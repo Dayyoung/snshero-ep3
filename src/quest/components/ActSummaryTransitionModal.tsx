@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { ChevronLeft, ChevronRight, FastForward, Sparkles } from 'lucide-react';
 import { getStageTitle } from '../storyCampaign';
+import { getDiaUiVfxUrl } from '../../dia/diaUiVfxAssets';
 import type { QuestLang } from '../types';
 
 export interface ActDef {
@@ -109,25 +110,14 @@ export const ActFloralTitleBanner: React.FC<ActFloralTitleBannerProps> = ({
           textShadow: '0 2px 10px rgba(0,0,0,0.95), 0 0 18px rgba(0,0,0,0.85)',
         }}
       >
-        {/* Corner & Top/Bottom Botanical Floral Frame SVGs (luminous white-gold overlay) */}
-        <svg
+        {/* Bespoke Google Flow Nano Banana 3 Antique Gold Filigree Crest Divider */}
+        <img
+          src={getDiaUiVfxUrl('ui_act_divider_gold')}
+          alt=""
           aria-hidden="true"
-          viewBox="0 0 280 44"
-          className="pointer-events-none mb-2 h-8 w-56 text-amber-100/95 drop-shadow-[0_2px_8px_rgba(0,0,0,0.95)] sm:h-9 sm:w-64"
-          fill="none"
-        >
-          <path d="M20 22 C65 6, 105 6, 140 22 C175 6, 215 6, 260 22" stroke="currentColor" strokeWidth="1.6" />
-          <path d="M36 26 C75 36, 108 34, 140 22 C172 34, 205 36, 244 26" stroke="#fde68a" strokeWidth="1.2" opacity="0.9" />
-          <circle cx="140" cy="18" r="5" fill="#fde047" stroke="#ffffff" strokeWidth="1.4" />
-          <circle cx="131" cy="14" r="3.2" fill="#ffffff" />
-          <circle cx="149" cy="14" r="3.2" fill="#ffffff" />
-          <circle cx="133" cy="24" r="3" fill="#fef08a" />
-          <circle cx="147" cy="24" r="3" fill="#fef08a" />
-          <circle cx="76" cy="14" r="3" fill="#ffffff" />
-          <circle cx="204" cy="14" r="3" fill="#ffffff" />
-          <circle cx="24" cy="22" r="2.6" fill="#fde047" />
-          <circle cx="256" cy="22" r="2.6" fill="#fde047" />
-        </svg>
+          decoding="async"
+          className="pointer-events-none mb-2 h-11 w-60 object-contain drop-shadow-[0_3px_10px_rgba(0,0,0,0.92)] sm:h-12 sm:w-72"
+        />
 
         <div className="inline-flex items-center gap-1.5 rounded-sm border border-amber-200/50 bg-[#1a120c]/90 px-3 py-1 text-[11px] font-black tracking-[0.2em] text-amber-100 uppercase">
           <Sparkles className="h-3.5 w-3.5 text-yellow-200" aria-hidden="true" />
@@ -144,19 +134,13 @@ export const ActFloralTitleBanner: React.FC<ActFloralTitleBannerProps> = ({
           {isKo ? `제${act.startEp}화 ~ 제${act.endEp}화` : `Episodes ${act.startEp} – ${act.endEp}`}
         </div>
 
-        <svg
+        <img
+          src={getDiaUiVfxUrl('ui_act_divider_gold')}
+          alt=""
           aria-hidden="true"
-          viewBox="0 0 280 40"
-          className="pointer-events-none mt-2 h-7 w-56 text-amber-100/95 drop-shadow-[0_2px_8px_rgba(0,0,0,0.95)] sm:h-8 sm:w-64"
-          fill="none"
-        >
-          <path d="M24 18 C72 34, 108 32, 140 18 C172 32, 208 34, 256 18" stroke="currentColor" strokeWidth="1.6" />
-          <circle cx="140" cy="20" r="4.5" fill="#fde047" stroke="#ffffff" strokeWidth="1.3" />
-          <circle cx="129" cy="22" r="2.8" fill="#ffffff" />
-          <circle cx="151" cy="22" r="2.8" fill="#ffffff" />
-          <circle cx="84" cy="27" r="2.5" fill="#ffffff" />
-          <circle cx="196" cy="27" r="2.5" fill="#ffffff" />
-        </svg>
+          decoding="async"
+          className="pointer-events-none mt-2 h-9 w-52 -scale-y-100 object-contain opacity-90 drop-shadow-[0_3px_10px_rgba(0,0,0,0.92)] sm:h-10 sm:w-60"
+        />
 
         <div className="mt-2 text-[10px] font-bold text-amber-100/85 tabular-nums">
           {isKo

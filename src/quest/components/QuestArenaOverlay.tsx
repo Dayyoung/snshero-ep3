@@ -1380,8 +1380,14 @@ export const QuestArenaOverlay: React.FC<QuestArenaOverlayProps> = ({
                 }
               />
               <div className="shrink-0 border-b border-[#ded3c7] pb-2.5 pr-12">
-                <h2 id={levelUpTitleId} className="flex items-center gap-1.5 text-base font-bold">
-                  <Sparkles className="h-4 w-4 shrink-0" aria-hidden="true" />
+                <h2 id={levelUpTitleId} className="flex items-center gap-2 text-base font-bold">
+                  <img
+                    src={getDiaUiVfxUrl('ui_levelup_crown_crest')}
+                    alt=""
+                    aria-hidden="true"
+                    decoding="async"
+                    className="h-8 w-10 shrink-0 object-contain"
+                  />
                   <span>{isKo ? `레벨 업! Lv.${arenaHud?.level || 1}` : `LEVEL UP! Lv.${arenaHud?.level || 1}`}</span>
                 </h2>
                 <p className="mt-0.5 text-xs text-[#574b42]">

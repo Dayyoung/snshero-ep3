@@ -1,4 +1,5 @@
 import React, { useEffect, useRef } from 'react';
+import { getDiaUiVfxImage } from '../../dia/diaUiVfxAssets';
 import type { QuestLang } from '../types';
 
 interface WhirlwindTransitionOverlayProps {
@@ -86,49 +87,44 @@ export const WhirlwindTransitionOverlay: React.FC<WhirlwindTransitionOverlayProp
       ctx.save();
       ctx.translate(cx, cy);
 
-      // Precision counter-rotating golden & celestial-cyan Astrolabe Rift rings (soft luminance)
+      // Bespoke Google Flow Nano Banana 3 Celestial Astrolabe Dimensional Rift Ring
       const outerR = Math.min(w, h) * (0.42 - easeOut * 0.14);
-      const midR = Math.min(w, h) * (0.28 - easeOut * 0.08);
       const coreR = Math.min(w, h) * (0.13 + Math.sin(p * Math.PI) * 0.04);
-
-      const drawSegmentedArc = (r: number, segs: number, rot: number, color: string, width: number) => {
+      const astrolabeImg = getDiaUiVfxImage('vfx_rift_astrolabe');
+      if (astrolabeImg) {
+        const ringDia = Math.min(w, h) * (0.86 - easeOut * 0.18);
         ctx.save();
-        ctx.rotate(rot);
-        ctx.strokeStyle = color;
-        ctx.lineWidth = width;
-        const arcSpan = (Math.PI * 2) / segs;
-        for (let i = 0; i < segs; i++) {
-          ctx.beginPath();
-          ctx.arc(0, 0, Math.max(8, r), i * arcSpan, i * arcSpan + arcSpan * 0.62);
-          ctx.stroke();
-        }
+        ctx.rotate(motionP * 0.85);
+        ctx.globalCompositeOperation = 'lighter';
+        ctx.globalAlpha = Math.min(0.95, 0.35 + Math.sin(p * Math.PI) * 0.65);
+        ctx.drawImage(astrolabeImg, -ringDia * 0.5, -ringDia * 0.5, ringDia, ringDia);
         ctx.restore();
-      };
 
-      drawSegmentedArc(outerR, 6, motionP * 1.35, 'rgba(217, 170, 56, 0.42)', 2.0);
-      drawSegmentedArc(midR, 4, -motionP * 1.9, 'rgba(56, 189, 248, 0.45)', 2.0);
-      drawSegmentedArc(coreR, 3, motionP * 2.4, 'rgba(253, 224, 130, 0.48)', 2.2);
-
-      // 3 layered tapered celestial energy ribbons curving smoothly inward (subdued alpha)
-      for (let arm = 0; arm < 3; arm++) {
-        const baseA = (arm * Math.PI * 2) / 3 + motionP * 2.6;
-        for (let seg = 14; seg >= 1; seg--) {
-          const t0 = seg / 14;
-          const t1 = (seg - 1) / 14;
-          const r0 = outerR * (1.25 - easeOut * 0.55) * t0;
-          const r1 = outerR * (1.25 - easeOut * 0.55) * t1;
-          const a0 = baseA + (1 - t0) * 1.45;
-          const a1 = baseA + (1 - t1) * 1.45;
-          ctx.strokeStyle =
-            arm === 0
-              ? `rgba(245, 194, 66, ${(0.34 * (1 - t0 * 0.65)).toFixed(2)})`
-              : `rgba(56, 189, 248, ${(0.32 * (1 - t0 * 0.65)).toFixed(2)})`;
-          ctx.lineWidth = Math.max(1.2, (1 - t0 * 0.7) * 4.5);
-          ctx.beginPath();
-          ctx.moveTo(Math.cos(a0) * r0, Math.sin(a0) * r0);
-          ctx.lineTo(Math.cos(a1) * r1, Math.sin(a1) * r1);
-          ctx.stroke();
-        }
+        ctx.save();
+        ctx.rotate(-motionP * 1.35);
+        ctx.globalCompositeOperation = 'lighter';
+        ctx.globalAlpha = Math.min(0.45, 0.12 + Math.sin(p * Math.PI) * 0.32);
+        const innerDia = ringDia * 0.62;
+        ctx.drawImage(astrolabeImg, -innerDia * 0.5, -innerDia * 0.5, innerDia, innerDia);
+        ctx.restore();
+      } else {
+        const midR = Math.min(w, h) * (0.28 - easeOut * 0.08);
+        const drawSegmentedArc = (r: number, segs: number, rot: number, color: string, width: number) => {
+          ctx.save();
+          ctx.rotate(rot);
+          ctx.strokeStyle = color;
+          ctx.lineWidth = width;
+          const arcSpan = (Math.PI * 2) / segs;
+          for (let i = 0; i < segs; i++) {
+            ctx.beginPath();
+            ctx.arc(0, 0, Math.max(8, r), i * arcSpan, i * arcSpan + arcSpan * 0.62);
+            ctx.stroke();
+          }
+          ctx.restore();
+        };
+        drawSegmentedArc(outerR, 6, motionP * 1.35, 'rgba(217, 170, 56, 0.42)', 2.0);
+        drawSegmentedArc(midR, 4, -motionP * 1.9, 'rgba(56, 189, 248, 0.45)', 2.0);
+        drawSegmentedArc(coreR, 3, motionP * 2.4, 'rgba(253, 224, 130, 0.48)', 2.2);
       }
 
       // Soft starlight dust converging into the center rift

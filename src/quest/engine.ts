@@ -5983,6 +5983,10 @@ export class BrowserQuestEngine {
       this.exitWorldMapOverview();
     }
     this.tutorialFocusTile = null;
+    void ensureQuestSpriteSheets(
+      this.assets,
+      TAVERN_NPCS.map((n) => n.spriteId),
+    );
     this.worldMode = 'tavern_interior';
     this.width = TAVERN_INTERIOR_SIZE.width;
     this.height = TAVERN_INTERIOR_SIZE.height;

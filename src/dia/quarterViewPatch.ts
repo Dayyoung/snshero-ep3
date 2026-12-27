@@ -687,7 +687,7 @@ function drawNameplateAndHp(
   const cssW = ctx.canvas ? ctx.canvas.clientWidth || ctx.canvas.width : 0;
   const cssH = ctx.canvas ? ctx.canvas.clientHeight || ctx.canvas.height : 0;
   // Cull nameplates belonging to offscreen buildings/NPCs so they never pile up along viewport margins
-  if (cssW > 0 && (sx < -42 || sx > cssW + 42)) {
+  if (cssW > 0 && (sx < -12 || sx > cssW + 12)) {
     ctx.restore();
     return;
   }
@@ -3353,10 +3353,10 @@ function renderQuarterViewSnshero(engine: any, now: number): void {
     }
 
     if (isTavern) {
-      // Christmas Fireplace (north wall), Holly Wreaths, Grand Christmas Tree & Gift Piles in 3D Tavern
-      const fpPos = proj.worldToScreen(12.0, 1.5);
+      // Christmas Fireplace (north wall visible on 390px mobile), Holly Wreaths, Grand Christmas Tree & Gift Piles in 3D Tavern
+      const fpPos = proj.worldToScreen(6.2, 1.5);
       drawQueue.push({
-        sortKey: 13.6,
+        sortKey: 7.7,
         draw: () => {
           const fpImg = getXmasPropImg('xmas_fireplace');
           const fw = 3.2 * tilePx;
@@ -3365,23 +3365,23 @@ function renderQuarterViewSnshero(engine: any, now: number): void {
           }
           const wrImg = getXmasPropImg('xmas_wreath');
           if (wrImg) {
-            for (const wx of [5.5, 18.5]) {
+            for (const wx of [3.2, 9.8]) {
               const wPos = proj.worldToScreen(wx, 1.25);
-              const ww = 1.65 * tilePx;
+              const ww = 1.55 * tilePx;
               ctx.drawImage(wrImg, wPos.sx - ww * 0.5, wPos.sy - ww * 0.85, ww, ww);
             }
           }
         },
       });
-      // Place Grand Tavern Christmas Tree neatly in left hearth corner so Innkeeper Balian (12,4) stands 100% unobstructed
-      const treePos = proj.worldToScreen(8.6, 3.6);
+      // Place Grand Tavern Christmas Tree in cozy far-left hearth corner so Innkeeper Balian (12,4), fireplace & wreaths are 100% unobstructed
+      const treePos = proj.worldToScreen(3.4, 4.4);
       drawQueue.push({
-        sortKey: 12.2,
-        draw: () => drawXmasTreeWithGlow(ctx, treePos.sx, treePos.sy, tilePx, now, 1.18),
+        sortKey: 7.8,
+        draw: () => drawXmasTreeWithGlow(ctx, treePos.sx, treePos.sy, tilePx, now, 1.15),
       });
       for (const [gx, gy] of [
-        [7.4, 4.4],
-        [9.8, 4.4],
+        [2.4, 5.4],
+        [4.6, 5.2],
         [3.4, 9.2],
         [20.4, 9.2],
       ]) {

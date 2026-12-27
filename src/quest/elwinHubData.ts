@@ -630,8 +630,8 @@ export const TAVERN_NPCS: TavernNpcDef[] = [
   {
     id: 'tavern_host',
     action: 'heal',
-    x: 12,
-    y: 4,
+    x: 9,
+    y: 5,
     spriteId: 'npc_balian',
     portraitUrl: PORTRAITS.balian,
     nameKo: '여관주 발리안',
@@ -645,7 +645,7 @@ export const TAVERN_NPCS: TavernNpcDef[] = [
   {
     id: 'tavern_silia',
     action: 'chat',
-    x: 6,
+    x: 7,
     y: 6,
     spriteId: 'companion_celia',
     portraitUrl: PORTRAITS.celia,
@@ -660,8 +660,8 @@ export const TAVERN_NPCS: TavernNpcDef[] = [
   {
     id: 'tavern_grimli',
     action: 'chat',
-    x: 17,
-    y: 6,
+    x: 11,
+    y: 7,
     spriteId: 'companion_grimli',
     portraitUrl: PORTRAITS.grimli,
     nameKo: '그림리',
@@ -676,7 +676,7 @@ export const TAVERN_NPCS: TavernNpcDef[] = [
     id: 'tavern_bruno',
     action: 'chat',
     x: 6,
-    y: 10,
+    y: 9,
     spriteId: 'npc_villager_baker',
     portraitUrl: PORTRAITS.elwin,
     nameKo: '제빵사 브루노',
@@ -690,7 +690,7 @@ export const TAVERN_NPCS: TavernNpcDef[] = [
   {
     id: 'tavern_kaze',
     action: 'concert',
-    x: 18,
+    x: 13,
     y: 10,
     spriteId: 'kaze',
     portraitUrl: PORTRAITS.kaze,

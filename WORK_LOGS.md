@@ -8655,3 +8655,10 @@
 - **주요 수정 파일**: `src/quest/engine.ts`, `src/quest/QuestApp.tsx`, `src/quest/components/CharacterOthelloModal.tsx`, `src/quest/rpgData.ts`, `src/quest/components/QuestModals.tsx`, `src/dia/DiaCharacterAndInventory.tsx`, `docs/game-d2-hourly-qa-log.md`.
 - **핵심 개선**: 세계 지도에서 선술집/도서관/기지마을 진입 시 줌 고정 버그 해소, Act 배너 세계 지도 중첩 차단, 오델로 4영웅 선택부 `grid-cols-4` 전환(그림리 잘림 해소), 무지개 동산 한글 헤더 말줄임 제거, 전체 `/game` TSX `<44px` 버튼 4건→0건 완료.
 - **검증**: `npx tsc --noEmit` 0 errors, `npm run build` 성공, Playwright `390×844`(KO/EN) 전수 검증 통과 (`ovfX=false`, `koLeak=[]`, `errors=0`, `404=0`).
+
+
+## 2026-12-28 00:52 — /game 모바일 상용 완성도 집중 개선 Round 13 (Nano Banana 3 2K 시네마틱 UI/VFX 6종·카단 방패·아스트롤라베 전환·선술집 5인 NPC 구도)
+- **에셋 생성**: Google Flow `Nano Banana 3 (2K, 사고 수준 높음)` Sheet #11A/#11B → `public/dia-assets/ui-vfx/{ui_act_divider_gold,vfx_kadan_star_shield,ui_levelup_crown_crest,vfx_rift_astrolabe,vfx_meteor_impact_ring,vfx_quake_shock_ring}.webp` 6종 추출.
+- **주요 수정 파일**: `src/dia/diaUiVfxAssets.ts`, `src/quest/components/ActSummaryTransitionModal.tsx`, `src/quest/components/WhirlwindTransitionOverlay.tsx`, `src/dia/arenaQuarterViewPatch.ts`, `src/quest/components/QuestArenaOverlay.tsx`, `src/quest/QuestApp.tsx`, `src/quest/elwinHubData.ts`, `src/quest/engine.ts`, `src/dia/quarterViewPatch.ts`, `public/sw.js`, `docs/game-d2-hourly-qa-log.md`.
+- **핵심 개선**: Act 배너 황금 필리그리 장식, 보스/무지개 동산 전환 천체 아스트롤라베 마법진, 카단 공전 성광 방패, 운석/공성 낙하 마법진, 그림리 지진 충격파 링, 레벨업 왕관 문장 2K 교체 및 선술집 5인 NPC+벽난로+트리 390px 풀프레임 완성.
+- **검증**: `npx tsc --noEmit` 0 errors, `npm run build` 성공, Playwright `390×844`(KO/EN)·`1280×800` 6종 에셋 전량 로드 및 실플레이 검증 통과 (`ovfX=false`, `errors=0`, `404=0`).

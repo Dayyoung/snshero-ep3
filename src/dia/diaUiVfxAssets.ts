@@ -32,7 +32,13 @@ export type DiaUiVfxKey =
   | 'vfx_proj_lance'
   | 'vfx_proj_abyss_orb'
   | 'vfx_flame_nova_ring'
-  | 'vfx_curse_sigil';
+  | 'vfx_curse_sigil'
+  | 'ui_act_divider_gold'
+  | 'vfx_kadan_star_shield'
+  | 'ui_levelup_crown_crest'
+  | 'vfx_rift_astrolabe'
+  | 'vfx_meteor_impact_ring'
+  | 'vfx_quake_shock_ring';
 
 const uiVfxCache = new Map<DiaUiVfxKey, HTMLImageElement>();
 

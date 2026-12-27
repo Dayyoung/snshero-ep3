@@ -409,3 +409,29 @@
   4. `src/quest/rpgData.ts`: 무지개 동산 한국어 제목을 `'비밀의 무지개 동산'`으로 정돈해 `390px` 헤더 말줄임 완전 해소.
   5. `src/quest/components/QuestModals.tsx` & `src/dia/DiaCharacterAndInventory.tsx`: 잔여 4개 버튼 `44px+` 확장 → **`src/quest/components/**` + `src/dia/**` 전체 `<44px` 버튼 0건 달성**.
 - **검증**: `npx tsc --noEmit` 0 errors, `npm run build` 성공, Playwright `390×844` (KO/EN) 슬롯머신·세계 지도·오델로·선술집·무지개 동산 재검증 통과 (`ovfX=false`, `koLeak=[]`, `errors=0`, `404=0`).
+
+
+---
+
+### 회차 `GAME-MOB-R13` (2026-12-28 00:52 KST) — Google Flow Nano Banana 3 (2K) 시네마틱 UI·전투 VFX 6종 신규 제작·연동 및 엘윈 선술집 390px 5인 NPC 풀프레임 완성 (Round 13)
+- **에셋 생성 (Google Flow `Nano Banana 3`, `2K`, 사고 수준 `높음`, 16:9 2시트 #11A/#11B)**:
+  - `public/dia-assets/ui-vfx/ui_act_divider_gold.webp` (`640×180`, 앤티크 황금 필리그리 사파이어 별 배너 장식)
+  - `public/dia-assets/ui-vfx/vfx_kadan_star_shield.webp` (`256×256`, 카단 공전 성광 은빛-사파이어 카이트 룬 방패)
+  - `public/dia-assets/ui-vfx/ui_levelup_crown_crest.webp` (`320×240`, 레벨업 날개 황금 왕관 별 문장)
+  - `public/dia-assets/ui-vfx/vfx_rift_astrolabe.webp` (`512×512`, 천체 황동-사파이어 차원 균열 아스트롤라베 마법진)
+  - `public/dia-assets/ui-vfx/vfx_meteor_impact_ring.webp` (`512×512`, 용암 균열 운석·공성 포격 낙하 마법진)
+  - `public/dia-assets/ui-vfx/vfx_quake_shock_ring.webp` (`512×512`, 그림리 지진 충격파 황금 룬 파편 링)
+- **주요 수정 내역**:
+  1. **Act 배너 & 차원 균열 보스 전환 2K 아트워크 교체 (`ActSummaryTransitionModal.tsx`, `WhirlwindTransitionOverlay.tsx`, `QuestApp.tsx`)**:
+     - Act 1~4 배너의 수작업 SVG 선·점 장식을 2K 황금 필리그리 장식(`ui_act_divider_gold.webp`)으로 교체.
+     - 보스·타워·무지개 동산 진입 전환 오버레이의 얇은 캔버스 원호를 이중 역회전 `vfx_rift_astrolabe.webp`로 업그레이드하고, `whirlwindReq` 활성 중 `ActFloralTitleBanner` 중복 노출 차단.
+  2. **카단 초기 공전 방패·운석/공성 낙하·지진 충격파·레벨업 문장 2K 교체 (`arenaQuarterViewPatch.ts`, `QuestArenaOverlay.tsx`, `diaUiVfxAssets.ts`)**:
+     - EP 1~3 카단 공전 평면 청록 다각형 방패 → `vfx_kadan_star_shield.webp` + 은은한 성광 후광.
+     - 이그니스 운석/공성 포탄 바닥 `ctx.arc` 경고 원 → 회전 `vfx_meteor_impact_ring.webp`.
+     - 그림리 `quake_slam` 노란 선 원 → `vfx_quake_shock_ring.webp`.
+     - 아레나 레벨업 모달 헤더 아이콘 → `ui_levelup_crown_crest.webp`.
+  3. **엘윈 선술집(홈) 390px 모바일 5인 NPC + 벽난로 + 트리 완벽 구도 (`elwinHubData.ts`, `engine.ts`, `quarterViewPatch.ts`)**:
+     - 실내 진입 시 `TAVERN_NPCS` 스프라이트 즉시 프리로드 추가 및 `drawNameplateAndHp` 오프스크린 컷(`±12px`) 강화.
+     - 여관주 발리안·실리아·그림리·제빵사 브루노·음유시인 카제 및 벽난로·홀리 리스·대형 트리를 아이소메트릭 `390×844` 중앙 카펫 프레임 안에 조화롭게 재배치해 입장 즉시 전 요소 100% 가시화.
+  4. **Service Worker 캐시 갱신 (`public/sw.js`)**: `v39-20261228-r13-cinematic-vfx` 반영.
+- **검증**: `npx tsc --noEmit` 0 errors, `npm run build` 성공, Playwright `390×844` (KO/EN) & `1280×800` 신규 6종 2K WebP 전량 로드 및 Act 배너·카단 방패·아스트롤라베 전환·선술집 5인 NPC 실검증 통과 (`ovfX=false`, `errors=0`, `404=0`).

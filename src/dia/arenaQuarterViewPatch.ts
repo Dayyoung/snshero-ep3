@@ -672,11 +672,22 @@ export function installArenaQuarterViewMode(): void {
           ctx.fill();
         }
         const wavePct = (this.elapsedSec * 1.6) % 1;
-        ctx.strokeStyle = `rgba(251, 191, 36, ${((1 - wavePct) * 0.58 * fade).toFixed(3)})`;
-        ctx.lineWidth = 2.5;
-        ctx.beginPath();
-        ctx.arc(0, 0, z.radius * (0.25 + wavePct * 0.75), 0, Math.PI * 2);
-        ctx.stroke();
+        const quakeRing = getDiaUiVfxImage('vfx_quake_shock_ring');
+        if (quakeRing) {
+          ctx.save();
+          if (useAdditive) ctx.globalCompositeOperation = 'lighter';
+          ctx.globalAlpha = (1 - wavePct * 0.72) * 0.85 * fade;
+          const qR = z.radius * (0.45 + wavePct * 0.68);
+          ctx.rotate(this.elapsedSec * 0.35);
+          ctx.drawImage(quakeRing, -qR, -qR, qR * 2, qR * 2);
+          ctx.restore();
+        } else {
+          ctx.strokeStyle = `rgba(251, 191, 36, ${((1 - wavePct) * 0.58 * fade).toFixed(3)})`;
+          ctx.lineWidth = 2.5;
+          ctx.beginPath();
+          ctx.arc(0, 0, z.radius * (0.25 + wavePct * 0.75), 0, Math.PI * 2);
+          ctx.stroke();
+        }
         ctx.restore();
         continue;
       }
@@ -733,18 +744,28 @@ export function installArenaQuarterViewMode(): void {
       ctx.restore();
     }
 
-    // 1d. Ground Target Warning Rings for Ignis Meteors & Siege Cannonballs
+    // 1d. Ground Target Warning Rings for Ignis Meteors & Siege Cannonballs (Bespoke Nano Banana 3 Molten Seal)
+    const meteorSeal = getDiaUiVfxImage('vfx_meteor_impact_ring');
     for (let i = 0; i < this.ultMeteors.length; i++) {
       const mt = this.ultMeteors[i];
       const t = Math.max(0, Math.min(1, mt.progress));
       ctx.save();
-      ctx.fillStyle = `rgba(239, 68, 68, ${(0.07 + t * 0.12).toFixed(3)})`;
-      ctx.strokeStyle = 'rgba(251, 146, 60, 0.58)';
-      ctx.lineWidth = 1.8;
-      ctx.beginPath();
-      ctx.arc(mt.targetX, mt.targetY, mt.radius * (0.35 + t * 0.65), 0, Math.PI * 2);
-      ctx.fill();
-      ctx.stroke();
+      if (meteorSeal) {
+        ctx.translate(mt.targetX, mt.targetY);
+        ctx.rotate(this.elapsedSec * 0.9 + i);
+        if (useAdditive) ctx.globalCompositeOperation = 'lighter';
+        ctx.globalAlpha = 0.42 + t * 0.52;
+        const mR = mt.radius * (0.55 + t * 0.55);
+        ctx.drawImage(meteorSeal, -mR, -mR, mR * 2, mR * 2);
+      } else {
+        ctx.fillStyle = `rgba(239, 68, 68, ${(0.07 + t * 0.12).toFixed(3)})`;
+        ctx.strokeStyle = 'rgba(251, 146, 60, 0.58)';
+        ctx.lineWidth = 1.8;
+        ctx.beginPath();
+        ctx.arc(mt.targetX, mt.targetY, mt.radius * (0.35 + t * 0.65), 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+      }
       ctx.restore();
     }
 
@@ -753,22 +774,27 @@ export function installArenaQuarterViewMode(): void {
         const cb = this.siegeCannonballs[i];
         const t = Math.max(0, Math.min(1, cb.progress));
         ctx.save();
-        ctx.beginPath();
-        ctx.arc(cb.targetX, cb.targetY, cb.radius, 0, Math.PI * 2);
-        ctx.fillStyle = `rgba(220, 38, 38, ${(0.12 + t * 0.22).toFixed(2)})`;
-        ctx.fill();
-        ctx.strokeStyle = `rgba(248, 113, 113, ${(0.55 + t * 0.45).toFixed(2)})`;
-        ctx.lineWidth = 2.2;
-        ctx.stroke();
-        ctx.beginPath();
-        ctx.arc(cb.targetX, cb.targetY, cb.radius * t, 0, Math.PI * 2);
-        ctx.strokeStyle = 'rgba(251, 191, 36, 0.85)';
-        ctx.lineWidth = 1.8;
-        ctx.stroke();
-        ctx.beginPath();
-        ctx.arc(cb.targetX, cb.targetY, 6 + t * 14, 0, Math.PI * 2);
-        ctx.fillStyle = 'rgba(0, 0, 0, 0.45)';
-        ctx.fill();
+        if (meteorSeal) {
+          ctx.translate(cb.targetX, cb.targetY);
+          ctx.rotate(-this.elapsedSec * 0.75 + i);
+          if (useAdditive) ctx.globalCompositeOperation = 'lighter';
+          ctx.globalAlpha = 0.45 + t * 0.5;
+          const cR = cb.radius * (0.65 + t * 0.42);
+          ctx.drawImage(meteorSeal, -cR, -cR, cR * 2, cR * 2);
+        } else {
+          ctx.beginPath();
+          ctx.arc(cb.targetX, cb.targetY, cb.radius, 0, Math.PI * 2);
+          ctx.fillStyle = `rgba(220, 38, 38, ${(0.12 + t * 0.22).toFixed(2)})`;
+          ctx.fill();
+          ctx.strokeStyle = `rgba(248, 113, 113, ${(0.55 + t * 0.45).toFixed(2)})`;
+          ctx.lineWidth = 2.2;
+          ctx.stroke();
+          ctx.beginPath();
+          ctx.arc(cb.targetX, cb.targetY, cb.radius * t, 0, Math.PI * 2);
+          ctx.strokeStyle = 'rgba(251, 191, 36, 0.85)';
+          ctx.lineWidth = 1.8;
+          ctx.stroke();
+        }
         ctx.restore();
       }
     }
@@ -1839,40 +1865,62 @@ export function installArenaQuarterViewMode(): void {
       }
     }
 
-    // 2e. Upright Orbiting Starlight Wing-Blades
+    // 2e. Upright Orbiting Starlight Wing-Blades (Bespoke Google Flow Nano Banana 3 Silver-Sapphire Rune Shield)
     if (orbitLv > 0) {
       const bladeCount = Math.min(5, 1 + Math.floor((orbitLv + 1) / 2));
       const orbitR = 68 + Math.min(22, (orbitLv - 1) * 3);
+      const starShieldImg = getDiaUiVfxImage('vfx_kadan_star_shield');
       ctx.save();
       ctx.lineCap = 'butt';
       ctx.lineJoin = 'bevel';
-      if (useAdditive) ctx.globalCompositeOperation = 'lighter';
       for (let b = 0; b < bladeCount; b++) {
         const ang = this.orbitAngle + (b * Math.PI * 2) / bladeCount;
         const bx = this.playerX + Math.cos(ang) * orbitR;
         const by = this.playerY + Math.sin(ang) * orbitR;
         const bsx = worldToScreenX(bx, by);
-        const bsy = worldToScreenY(bx, by) - 10 * zoomScale;
-        const tx = (-Math.sin(ang) - Math.cos(ang)) * ISO_X;
-        const ty = (-Math.sin(ang) + Math.cos(ang)) * ISO_Y;
-        const screenAng = Math.atan2(ty, tx);
+        const bsy = worldToScreenY(bx, by) - 12 * zoomScale;
         ctx.save();
-        ctx.translate(bsx, bsy);
-        ctx.rotate(screenAng);
-        ctx.globalAlpha = 0.28;
-        ctx.fillStyle = '#38bdf8';
-        this.tracePoly(ctx, BLADE_OUTER_PTS, 1.24 * zoomScale);
-        ctx.fill();
-        ctx.globalAlpha = 1;
-        ctx.fillStyle = '#38bdf8';
-        this.tracePoly(ctx, BLADE_OUTER_PTS, zoomScale);
-        ctx.fill();
-        ctx.strokeStyle = '#e0f2fe';
-        ctx.lineWidth = 1.2 * zoomScale;
-        ctx.stroke();
-        ctx.fillStyle = '#fef9c3';
-        this.tracePoly(ctx, BLADE_CORE_PTS, zoomScale);
-        ctx.fill();
+        if (starShieldImg) {
+          const bob = Math.sin(this.elapsedSec * 6.5 + b * 2.1) * 2.2 * zoomScale;
+          const sz = 36 * zoomScale;
+          // Subtle starlight halo behind the hand-painted shield
+          if (useAdditive) {
+            ctx.save();
+            ctx.globalCompositeOperation = 'lighter';
+            const glow = ctx.createRadialGradient(bsx, bsy + bob, 2, bsx, bsy + bob, sz * 0.62);
+            glow.addColorStop(0, 'rgba(125, 211, 252, 0.45)');
+            glow.addColorStop(1, 'rgba(56, 189, 248, 0)');
+            ctx.fillStyle = glow;
+            ctx.beginPath();
+            ctx.arc(bsx, bsy + bob, sz * 0.62, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+          }
+          ctx.translate(bsx, bsy + bob);
+          ctx.rotate(Math.sin(this.elapsedSec * 4.2 + b) * 0.16);
+          ctx.drawImage(starShieldImg, -sz * 0.5, -sz * 0.5, sz, sz);
+        } else {
+          const tx = (-Math.sin(ang) - Math.cos(ang)) * ISO_X;
+          const ty = (-Math.sin(ang) + Math.cos(ang)) * ISO_Y;
+          const screenAng = Math.atan2(ty, tx);
+          if (useAdditive) ctx.globalCompositeOperation = 'lighter';
+          ctx.translate(bsx, bsy);
+          ctx.rotate(screenAng);
+          ctx.globalAlpha = 0.28;
+          ctx.fillStyle = '#38bdf8';
+          this.tracePoly(ctx, BLADE_OUTER_PTS, 1.24 * zoomScale);
+          ctx.fill();
+          ctx.globalAlpha = 1;
+          ctx.fillStyle = '#38bdf8';
+          this.tracePoly(ctx, BLADE_OUTER_PTS, zoomScale);
+          ctx.fill();
+          ctx.strokeStyle = '#e0f2fe';
+          ctx.lineWidth = 1.2 * zoomScale;
+          ctx.stroke();
+          ctx.fillStyle = '#fef9c3';
+          this.tracePoly(ctx, BLADE_CORE_PTS, zoomScale);
+          ctx.fill();
+        }
         ctx.restore();
       }
       ctx.restore();
