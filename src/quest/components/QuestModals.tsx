@@ -552,7 +552,7 @@ export const RelicsModal: React.FC<RelicsModalProps> = ({ lang, strings, hud, on
                   ? '하급 룬'
                   : 'Low Rune',
           subBadge: `Lv.${r.reqLevel}`,
-          desc: `${isKo ? '무기' : 'Wpn'}: ${formatDiaStatLine(r.weaponStats, isKo) || '-'} | ${isKo ? '방어구' : 'Arm'}: ${formatDiaStatLine(r.armorStats, isKo) || '-'}`,
+          desc: `${isKo ? '무기' : 'Wpn'}: ${formatDiaStatLine(r.weaponStats, isKo) || '-'} | ${isKo ? '방어구' : 'Arm'}: ${formatDiaStatLine(r.armorHelmStats, isKo) || '-'}`,
           iconUrl: r.iconUrl,
           accentClass: 'text-[#b45309]',
         };
@@ -1167,7 +1167,7 @@ export const CampaignMapModal: React.FC<CampaignMapModalProps> = ({
                           if ((e.target as HTMLElement)?.closest('[data-map-control="true"]')) return;
                           activePointersRef.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
                           if (activePointersRef.current.size === 2) {
-                            const pts = Array.from(activePointersRef.current.values());
+                            const pts = Array.from(activePointersRef.current.values()) as Array<{ x: number; y: number }>;
                             pinchRef.current = {
                               dist: Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y) || 1,
                               startZoom: mapZoom,
@@ -1191,7 +1191,7 @@ export const CampaignMapModal: React.FC<CampaignMapModalProps> = ({
                             activePointersRef.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
                           }
                           if (activePointersRef.current.size === 2 && pinchRef.current) {
-                            const pts = Array.from(activePointersRef.current.values());
+                            const pts = Array.from(activePointersRef.current.values()) as Array<{ x: number; y: number }>;
                             const curDist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
                             applyMapZoom(pinchRef.current.startZoom * (curDist / pinchRef.current.dist));
                             return;

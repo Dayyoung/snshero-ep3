@@ -8549,3 +8549,14 @@
   - 노멀 `r0_afk` (`EP30·38·40 × 2`, 48전): **`25/48 (52.1%)`, `1.44회/클래스`** (자동투자 전 `4/27` → 후 `21/21`, 7회 누적 `172/288 = 59.7%`, `1.21회/클래스`).
   - 나이트메어 (80전): `r1_base` **`0/40 (0.0%)`**, `r1_geared` **`40/40 (100.0%, hp 73.0% / mp 42.3%)`**.
   - 지옥 `r2_full` 3캐스터/하이브리드 (18전): **`16/18 (88.9%)`** (`necromancer 6/6`, `paladin 6/6`, `warlock 4/6` `mp 17.4~21.2%` `0-MP` 0건; `4%/8.0s` 누적 `63/68 = 92.6%`).
+
+
+## 2026-12-27 21:53 — /game 모바일 상용 완성도 집중 개선 Round 1 (첫 진입·HUD·튜토리얼·타입 0에러)
+- **목표**: `docs/intent/game-mobile-commercial-polish-11h.md` 11시간 타임박스 Round 1 수행.
+- **주요 수정 파일**:
+  - `src/quest/components/SantaGoblinEventModal.tsx`: 모바일 `1/2`–`X` 겹침 및 `<`/`>` 화살표 본문 침범 해소, 탭·페이지네이션 `44×44px` 확장, 이모지 제거.
+  - `src/quest/components/ActSummaryTransitionModal.tsx`, `src/quest/QuestApp.tsx`: Act 배너 시네마틱 스크림 추가 및 타 오버레이(아레나/튜토리얼/대화) 겹침 방지, 필드 `AUTO`/`기지귀환` `z-20` 통일, 햄버거 닫기 `44×44px`, HUD 이모지 전량 Lucide 교체.
+  - `src/quest/components/ScarecrowTutorialOverlay.tsx`: 불필요 공백 제거 및 모바일 터치 문구 개선.
+  - `src/quest/components/QuestTopLeftHudCard.tsx`, `src/quest/components/QuestArenaOverlay.tsx`, `src/quest/components/QuestBottomHud.tsx`, `src/dia/DiaRpgOverlay.tsx`: 모바일 상단 카드 2줄 경량화(세로 44px 확보), `[NG+0]` 중복 제거, iOS 하단 안전 영역 반영.
+  - `src/quest/components/QuestModals.tsx`, `src/quest/types.ts`: 기존 `tsc` 16건(`r.armorHelmStats`·핀치 타입·`NpcSpriteOverrideKind`) 해소.
+- **검증**: `npx tsc --noEmit` 0 errors, `npm run build` 성공, Playwright `390×844`(KO/EN)·`1280×800`(KO) 실플레이 스크린샷·DOM 무결성 통과(`errors=0`, `smallTargets=0`, `overflowX=false`).

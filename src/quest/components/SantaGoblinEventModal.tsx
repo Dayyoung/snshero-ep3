@@ -1,5 +1,5 @@
 import React, { useEffect, useId, useRef, useState } from 'react';
-import { ChevronLeft, ChevronRight, Gift, Megaphone, Sparkles } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Compass, Gift, Megaphone, Sparkles } from 'lucide-react';
 import type { QuestLang } from '../types';
 import {
   QuestOverlayClose,
@@ -126,7 +126,7 @@ export const SantaGoblinEventModal: React.FC<SantaGoblinEventModalProps> = ({
         />
 
         {/* Slide Switcher Tabs (Event / Latest Patch Notice) */}
-        <div className="flex shrink-0 items-center justify-between gap-2 border-b border-[#ded3c7] bg-[#f5eee3] px-3 py-2 pr-12 sm:px-4">
+        <div className="flex shrink-0 items-center justify-between gap-2 border-b border-[#ded3c7] bg-[#f5eee3] px-3 py-1.5 pr-16 sm:px-4 sm:py-2">
           <div className="flex items-center gap-1.5" role="tablist" aria-label={isKo ? '이벤트 및 공지 슬라이드' : 'Event and Notice Slides'}>
             <button
               type="button"
@@ -134,13 +134,13 @@ export const SantaGoblinEventModal: React.FC<SantaGoblinEventModalProps> = ({
               aria-selected={slideIndex === 0}
               data-testid="santa-event-tab-event"
               onClick={() => setSlideIndex(0)}
-              className={`inline-flex min-h-[32px] items-center gap-1 rounded-sm border px-2.5 py-1 text-[11px] font-black transition-colors ${
+              className={`inline-flex min-h-[44px] items-center gap-1.5 rounded-sm border px-3 py-1.5 text-xs font-black transition-colors ${
                 slideIndex === 0
                   ? 'border-[#a12f35] bg-[#a12f35] text-[#faf7f0]'
                   : 'border-[#cfc3b5] bg-[#faf7f0] text-[#574b42] hover:bg-[#efe6d8]'
               }`}
             >
-              <Sparkles className="h-3 w-3 shrink-0" aria-hidden="true" />
+              <Sparkles className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
               <span>{isKo ? '이벤트' : 'Event'}</span>
             </button>
             <button
@@ -149,17 +149,17 @@ export const SantaGoblinEventModal: React.FC<SantaGoblinEventModalProps> = ({
               aria-selected={slideIndex === 1}
               data-testid="santa-event-tab-patch"
               onClick={() => setSlideIndex(1)}
-              className={`inline-flex min-h-[32px] items-center gap-1 rounded-sm border px-2.5 py-1 text-[11px] font-black transition-colors ${
+              className={`inline-flex min-h-[44px] items-center gap-1.5 rounded-sm border px-3 py-1.5 text-xs font-black transition-colors ${
                 slideIndex === 1
                   ? 'border-[#365f4d] bg-[#365f4d] text-[#faf7f0]'
                   : 'border-[#cfc3b5] bg-[#faf7f0] text-[#574b42] hover:bg-[#efe6d8]'
               }`}
             >
-              <Megaphone className="h-3 w-3 shrink-0" aria-hidden="true" />
-              <span>{isKo ? '최신 패치 공지' : 'Patch Notes'}</span>
+              <Megaphone className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+              <span>{isKo ? '패치 공지' : 'Patch Notes'}</span>
             </button>
           </div>
-          <span className="text-[11px] font-black text-[#6b6058] tabular-nums">
+          <span className="shrink-0 text-[11px] font-black text-[#6b6058] tabular-nums">
             {slideIndex + 1} / 2
           </span>
         </div>
@@ -204,11 +204,14 @@ export const SantaGoblinEventModal: React.FC<SantaGoblinEventModalProps> = ({
                 <div className="space-y-1">
                   <h2
                     id={slideIndex === 0 ? titleId : undefined}
-                    className="text-base font-black tracking-tight text-[#241c17] sm:text-lg"
+                    className="flex items-center gap-1.5 text-base font-black tracking-tight text-[#241c17] sm:text-lg"
                   >
-                    {isKo
-                      ? '🎅 산타 고블린 출몰 이벤트!'
-                      : '🎅 Santa Goblin Event!'}
+                    <Gift className="h-4 w-4 shrink-0 text-[#a12f35]" aria-hidden="true" />
+                    <span>
+                      {isKo
+                        ? '산타 고블린 출몰 이벤트!'
+                        : 'Santa Goblin Event!'}
+                    </span>
                   </h2>
                   <p className="text-xs leading-relaxed text-[#574b42]">
                     {isKo
@@ -220,7 +223,7 @@ export const SantaGoblinEventModal: React.FC<SantaGoblinEventModalProps> = ({
                 <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                   <div className={`${overlaySection} rounded-sm p-2.5 space-y-1`}>
                     <div className="flex items-center gap-1.5 text-xs font-black text-[#a12f35]">
-                      <span>🌈</span>
+                      <Compass className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                       <span>
                         {isKo ? '무지개 동산 타워모드' : 'Whimsydale Tower Mode'}
                       </span>
@@ -299,53 +302,61 @@ export const SantaGoblinEventModal: React.FC<SantaGoblinEventModalProps> = ({
               </div>
             </div>
           </div>
+        </div>
 
-          {/* Left / Right Slide Controls */}
+        {/* Bottom Slide Controls + Dot Indicators (Zero text overlap on mobile!) */}
+        <div className="flex shrink-0 items-center justify-between gap-3 border-t border-[#ded3c7]/70 bg-[#faf7f0] px-3 py-1 sm:px-5">
           <button
             type="button"
             data-testid="santa-event-prev-btn"
             onClick={goPrev}
             aria-label={isKo ? '이전 슬라이드' : 'Previous slide'}
-            className="absolute left-1.5 top-1/2 z-10 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full border border-[#cfc3b5] bg-[#faf7f0]/90 text-[#241c17] shadow-md transition hover:bg-[#faf7f0] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#a12f35]"
+            className="inline-flex h-11 min-w-[44px] items-center justify-center gap-1 rounded-sm border border-[#cfc3b5] bg-[#f5eee3] px-2.5 text-[11px] font-black text-[#241c17] transition hover:bg-[#ebe1d0] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#a12f35]"
           >
-            <ChevronLeft className="h-5 w-5" aria-hidden="true" />
+            <ChevronLeft className="h-4 w-4 shrink-0" aria-hidden="true" />
+            <span className="hidden sm:inline">{isKo ? '이전' : 'Prev'}</span>
           </button>
+
+          <div className="flex items-center justify-center gap-2">
+            {([0, 1] as const).map((idx) => (
+              <button
+                key={idx}
+                type="button"
+                onClick={() => setSlideIndex(idx)}
+                aria-label={
+                  idx === 0
+                    ? isKo
+                      ? '1번 슬라이드: 산타 고블린 이벤트'
+                      : 'Slide 1: Santa Goblin Event'
+                    : isKo
+                      ? '2번 슬라이드: 최신 패치 공지'
+                      : 'Slide 2: Latest Patch Notes'
+                }
+                className="flex min-h-[44px] min-w-[28px] items-center justify-center"
+              >
+                <span
+                  className={`block h-2 rounded-full transition-all ${
+                    slideIndex === idx
+                      ? idx === 0
+                        ? 'w-6 bg-[#a12f35]'
+                        : 'w-6 bg-[#365f4d]'
+                      : 'w-2 bg-[#cfc3b5] hover:bg-[#9c8f82]'
+                  }`}
+                />
+              </button>
+            ))}
+          </div>
+
           <button
             type="button"
             data-testid="santa-event-next-btn"
             onClick={goNext}
             aria-label={isKo ? '다음 슬라이드 (최신 패치 공지)' : 'Next slide (Patch Notes)'}
-            className="absolute right-1.5 top-1/2 z-10 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full border border-[#cfc3b5] bg-[#faf7f0]/90 text-[#241c17] shadow-md transition hover:bg-[#faf7f0] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#a12f35]"
+            className="inline-flex h-11 min-w-[44px] items-center justify-center gap-1 rounded-sm border border-[#cfc3b5] bg-[#f5eee3] px-2.5 text-[11px] font-black text-[#241c17] transition hover:bg-[#ebe1d0] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#a12f35]"
           >
-            <ChevronRight className="h-5 w-5" aria-hidden="true" />
+            <span className="hidden sm:inline">{isKo ? '다음' : 'Next'}</span>
+            <ChevronRight className="h-4 w-4 shrink-0" aria-hidden="true" />
           </button>
-        </div>
-
-        {/* Dot Indicators */}
-        <div className="flex shrink-0 items-center justify-center gap-2 border-t border-[#ded3c7]/70 bg-[#faf7f0] py-1.5">
-          {([0, 1] as const).map((idx) => (
-            <button
-              key={idx}
-              type="button"
-              onClick={() => setSlideIndex(idx)}
-              aria-label={
-                idx === 0
-                  ? isKo
-                    ? '1번 슬라이드: 산타 고블린 이벤트'
-                    : 'Slide 1: Santa Goblin Event'
-                  : isKo
-                    ? '2번 슬라이드: 최신 패치 공지'
-                    : 'Slide 2: Latest Patch Notes'
-              }
-              className={`h-2 rounded-full transition-all ${
-                slideIndex === idx
-                  ? idx === 0
-                    ? 'w-6 bg-[#a12f35]'
-                    : 'w-6 bg-[#365f4d]'
-                  : 'w-2 bg-[#cfc3b5] hover:bg-[#9c8f82]'
-              }`}
-            />
-          ))}
         </div>
 
         {/* Footer: Don't Show Again Checkbox + Confirm CTA (44px+ Touch Targets) */}

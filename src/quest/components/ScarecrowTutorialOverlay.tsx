@@ -64,18 +64,18 @@ const FIELD_TUTORIAL_STEPS: TutorialStepDef[] = [
       '눈히어로는 ① 필드 탐험 → ② 타워 보스전 → ③ 엘윈 기지마을 성장 3단계로 진행돼. EP 1 클리어 전까지는 AUTO 모드가 고정돼 이동·사냥·보스전까지 알아서 이어가!',
     bodyEn:
       'SNSHero flows through Field Exploration → Tower Boss Battles → Elwin Village Growth. Until EP 1 is cleared, AUTO stays ON to handle movement, combat, and bosses automatically!',
-    highlightNoteKo: '★ EP 1 클리어 후 언제든 수동/AUTO 자유 전환!',
-    highlightNoteEn: '★ Free manual/AUTO toggle unlocks after EP 1!',
+    highlightNoteKo: 'EP 1 클리어 후 언제든 수동/AUTO 자유 전환!',
+    highlightNoteEn: 'Free manual/AUTO toggle unlocks after EP 1!',
   },
   {
     id: 'field_bottom',
     selector: '[data-testid="quest-bottom-hud"]',
-    titleKo: '1줄 스킬·대시 & 클릭 물약 오브',
+    titleKo: '1줄 스킬·대시 & 터치 물약 오브',
     titleEn: '1-Row Skills & Dash · Orb Potions',
     bodyKo:
-      '하단 중앙에서 4개 스킬(1~4)과 회피 대시(Space/Shift)를 쓰고, 양쪽 HP(Q)·MP(E) 오브를 직접 누르면 즉시 물약을 마실 수 있어!',
+      '하단 중앙에서 4개 스킬과 회피 대시를 쓰고(PC: 1~4, Space), 양쪽 HP·MP 오브를 직접 터치하면 즉시 물약을 마실 수 있어!',
     bodyEn:
-      'Use 4 skills (1–4) and Dash (Space/Shift) in the center row, and tap the HP (Q) or MP (E) orb directly to drink potions anytime!',
+      'Cast 4 skills and Dash in the bottom bar (PC: 1–4, Space), and tap the HP or MP orb directly to drink potions anytime!',
   },
   {
     id: 'field_portal',
@@ -104,23 +104,23 @@ const TOWER_TUTORIAL_STEPS: TutorialStepDef[] = [
     id: 'tower_bottom',
     selector: '[data-testid="quest-bottom-hud"]',
     titleKo: '스킬·대시 & HP/MP 물약 오브',
-    titleEn: 'Skills, Dash & Clickable Orb Potions',
+    titleEn: 'Skills, Dash & Tap Orb Potions',
     bodyKo:
-      '1~4 스킬과 대시(Space/Shift)로 보스 공격을 피하고, 체력·마나가 부족할 땐 양쪽 HP(Q)·MP(E) 오브를 직접 클릭해 회복해!',
+      '하단 스킬과 대시로 보스 공격을 피하고, 체력·마나가 부족할 땐 양쪽 HP·MP 오브를 직접 터치해 즉시 회복해!',
     bodyEn:
-      'Dodge boss attacks with Dash (Space/Shift), cast 1–4 skills, and tap the HP (Q) or MP (E) orb directly for instant potions!',
+      'Dodge boss attacks with Dash, fire skills from the bottom bar, and tap the HP or MP orb directly for instant potions!',
   },
   {
     id: 'tower_slot',
     selector: '[data-testid="tower-slot-lever-btn"]',
-    titleKo: '100% 발동 4대 영웅 필살기 (단축키 5)',
-    titleEn: '100% Hero Ultimate Lever (Key 5)',
+    titleKo: '100% 발동 4대 영웅 필살기',
+    titleEn: '100% Hero Ultimate Lever',
     bodyKo:
       '10초마다 필살기를 누르면 카단(3초 무적 방패)·실리아(3초 회복 순풍)·이그니스(3초 화염 운석)·그림리(3초 지진 둔화) 중 하나가 실패 없이 즉시 발동돼!',
     bodyEn:
       'Every 10s, trigger Kadan (3s Shield), Silia (3s Heal Wind), Ignis (3s Meteors), or Grimli (3s Quake Slow) with 0% failure!',
-    highlightNoteKo: '★ 완료 시 AUTO 전투가 바로 이어집니다!',
-    highlightNoteEn: '★ AUTO combat resumes right away!',
+    highlightNoteKo: '완료 시 AUTO 전투가 바로 이어집니다!',
+    highlightNoteEn: 'AUTO combat resumes right away!',
   },
 ];
 
@@ -380,13 +380,13 @@ export const ScarecrowTutorialOverlay: React.FC<ScarecrowTutorialOverlayProps> =
         </div>
       )}
 
-      {/* Scarecrow Speech Bubble Card — fixed box height prevents CLS on 5s auto-advance */}
+      {/* Scarecrow Speech Bubble Card — compact auto-height without dead whitespace */}
       <div
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
         data-testid="scarecrow-tutorial-card"
-        className={`fixed inset-x-3 ${cardPositionClass} z-[75] mx-auto flex h-[388px] max-h-[72dvh] w-auto max-w-md flex-col overflow-hidden border border-[#a58c69] bg-[#faf7f0] p-3 text-[#241c17] sm:inset-x-4 sm:h-[396px] sm:p-4`}
+        className={`fixed inset-x-3 ${cardPositionClass} z-[75] mx-auto flex h-auto min-h-[212px] max-h-[68dvh] w-auto max-w-md flex-col overflow-hidden rounded-sm border border-[#a58c69] bg-[#faf7f0] p-3 text-[#241c17] shadow-2xl sm:inset-x-4 sm:p-4`}
       >
         <div className="flex min-h-0 flex-1 items-start gap-3">
           {/* Scarecrow NPC Portrait */}

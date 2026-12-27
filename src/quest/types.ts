@@ -146,7 +146,11 @@ export type NpcSpriteOverrideKind =
   | 'npc_gilgamesh'
   | 'npc_balian'
   | 'npc_sylphid'
-  | 'chancellor_lucian';
+  | 'chancellor_lucian'
+  | 'mistassassin'
+  | 'corsair'
+  | 'managolem'
+  | 'spectre';
 
 export interface WorldAmbientNpcDef {
   id: string;

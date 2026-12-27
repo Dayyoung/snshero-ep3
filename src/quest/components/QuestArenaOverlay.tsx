@@ -619,8 +619,8 @@ export const QuestArenaOverlay: React.FC<QuestArenaOverlayProps> = ({
           ? `무한의 탑 ${config.towerFloor}층`
           : `Tower F${config.towerFloor}`
         : isKo
-          ? `EP ${config.episode} · ${config.titleKo.replace(/^\[[^\]]+\]\s*EP\s*\d+\s*·\s*/i, '')}`
-          : `EP ${config.episode} · ${config.titleEn.replace(/^\[[^\]]+\]\s*EP\s*\d+\s*·\s*/i, '')}`,
+          ? `EP ${config.episode} · ${config.titleKo.replace(/^\[[^\]]+\]\s*(?:EP\s*\d+\s*·\s*)?/i, '')}`
+          : `EP ${config.episode} · ${config.titleEn.replace(/^\[[^\]]+\]\s*(?:EP\s*\d+\s*·\s*)?/i, '')}`,
     [config.mode, config.towerFloor, config.episode, config.titleKo, config.titleEn, isKo],
   );
   const arenaCompanionKey = (arenaHud?.companions || [])

@@ -175,3 +175,19 @@
   - `src/dia/diaArenaSkillsBridge.ts`
   - `src/quest/components/QuestBottomHud.tsx`
   - `docs/game-d2-hourly-qa-log.md`
+
+
+---
+
+### 회차 `GAME-MOB-R1` (2026-12-27 21:53 KST) — 모바일 첫 진입 팝업·Act 배너·튜토리얼·상단 HUD 상용 폴리싱 (Round 1)
+- **점검 대상**: 모바일(`390×844` · `375×812`) 및 데스크톱(`1280×800`) 한·영(`?lang=ko`, `?lang=en`) 실플레이 첫 진입·이벤트 팝업·튜토리얼·필드/아레나 HUD
+- **발견 및 수정 내역**:
+  1. **이벤트·패치노트 모달(`src/quest/components/SantaGoblinEventModal.tsx`)**: 우상단 `1/2` 카운터가 `X` 닫기 버튼과 겹치던 결함(`pr-16`), 좌우 `<`/`>` 화살표가 모바일 본문 텍스트를 가리던 결함(하단 페이지네이션 바 `44×44px` 버튼으로 이동), 탭 버튼 `32px → 44px` 확장, 시스템 이모지(`🎅`/`🌈`) → Lucide 아이콘 교체.
+  2. **Act 타이틀 배너(`src/quest/components/ActSummaryTransitionModal.tsx`, `src/quest/QuestApp.tsx`)**: 아레나·튜토리얼·대화창·이벤트 팝업 중 겹쳐 뜨던 현상 차단 및 시네마틱 다크 리본 스크림 적용으로 밝은 초원/설원 위 가독성 확보.
+  3. **허수아비 튜토리얼(`src/quest/components/ScarecrowTutorialOverlay.tsx`, `src/quest/QuestApp.tsx`)**: 고정 `388px` 높이의 빈 여백 제거(`h-auto min-h-[212px]`), 모바일 터치 친화 문구 정비, 필드 `AUTO`·`기지귀환` z-index `z-[60] → z-20` 통일로 튜토리얼 카드 뒤 버튼 돌출/겹침(`overlaps=2 → 0`) 해결.
+  4. **상단·하단 HUD 모바일 최적화(`QuestTopLeftHudCard.tsx`, `QuestArenaOverlay.tsx`, `QuestBottomHud.tsx`, `QuestApp.tsx`, `DiaRpgOverlay.tsx`)**:
+     - 모바일 상단 카드 3줄(`108px`) → 2줄(`~64px`) 압축 및 `[0환생]`/`[NG+0]` 중복 표기 제거.
+     - 필드 상단 날씨/시간/공성/레이드/메뉴 내 시스템 이모지 전량 Lucide 아이콘으로 교체(Zero-Emoji), 햄버거 닫기 버튼 `32×32 → 44×44`, 모바일 메뉴 단축키 문자 → 화살표(`›`) 전환.
+     - 하단 HUD에 iOS 세이프 에어리어(`env(safe-area-inset-bottom)`) 적용.
+  5. **전역 타입 무결성 해소(`QuestModals.tsx`, `types.ts`)**: 연대기 룬 방어구 스탯 오타(`r.armorStats → r.armorHelmStats`)·핀치 줌 타입·`NpcSpriteOverrideKind` 누락 4종 보완으로 `npx tsc --noEmit` 오류 **0건** 달성.
+- **검증**: `npx tsc --noEmit` 0 errors, `npm run build` 성공, Playwright `390×844` (KO/EN) · `1280×800` (KO) 실플레이 스크린샷 및 DOM 점검 통과 (`consoleErrors=0`, `smallTargetCount=0`, `docOverflowX=false`).

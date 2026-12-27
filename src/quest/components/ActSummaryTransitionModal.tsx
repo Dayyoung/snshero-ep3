@@ -99,14 +99,21 @@ export const ActFloralTitleBanner: React.FC<ActFloralTitleBannerProps> = ({
       aria-modal="false"
       data-testid="quest-act-floral-banner"
       onClick={() => onCompleteRef.current()}
-      className="pointer-events-none fixed inset-0 z-[72] flex items-center justify-center bg-transparent p-4 font-mono"
+      className="pointer-events-none fixed inset-0 z-[72] flex items-center justify-center bg-transparent px-3 py-4 font-mono sm:p-4"
     >
-      <div className="pointer-events-auto relative flex w-full max-w-md cursor-pointer flex-col items-center bg-transparent px-4 py-3 text-center text-white [text-shadow:0_2px_10px_rgba(0,0,0,0.95),0_0_20px_rgba(0,0,0,0.85)]">
+      <div
+        className="pointer-events-auto relative flex w-full max-w-md cursor-pointer flex-col items-center px-6 py-5 text-center text-white sm:px-8 sm:py-6"
+        style={{
+          background:
+            'linear-gradient(180deg, rgba(16, 11, 8, 0) 0%, rgba(16, 11, 8, 0.86) 14%, rgba(16, 11, 8, 0.9) 86%, rgba(16, 11, 8, 0) 100%)',
+          textShadow: '0 2px 10px rgba(0,0,0,0.95), 0 0 18px rgba(0,0,0,0.85)',
+        }}
+      >
         {/* Corner & Top/Bottom Botanical Floral Frame SVGs (luminous white-gold overlay) */}
         <svg
           aria-hidden="true"
           viewBox="0 0 280 44"
-          className="pointer-events-none mb-2 h-9 w-64 text-white/95 drop-shadow-[0_2px_8px_rgba(0,0,0,0.95)]"
+          className="pointer-events-none mb-2 h-8 w-56 text-amber-100/95 drop-shadow-[0_2px_8px_rgba(0,0,0,0.95)] sm:h-9 sm:w-64"
           fill="none"
         >
           <path d="M20 22 C65 6, 105 6, 140 22 C175 6, 215 6, 260 22" stroke="currentColor" strokeWidth="1.6" />
@@ -122,25 +129,25 @@ export const ActFloralTitleBanner: React.FC<ActFloralTitleBannerProps> = ({
           <circle cx="256" cy="22" r="2.6" fill="#fde047" />
         </svg>
 
-        <div className="inline-flex items-center gap-1.5 border border-white/45 bg-black/25 px-3 py-0.5 text-[11px] font-black tracking-[0.22em] text-white uppercase">
+        <div className="inline-flex items-center gap-1.5 rounded-sm border border-amber-200/50 bg-[#1a120c]/90 px-3 py-1 text-[11px] font-black tracking-[0.2em] text-amber-100 uppercase">
           <Sparkles className="h-3.5 w-3.5 text-yellow-200" aria-hidden="true" />
           <span>{isKo ? `ACT ${act.act} 시작` : `ACT ${act.act} BEGINS`}</span>
         </div>
 
-        <h2 className="mt-3 text-2xl font-black tracking-tight text-white sm:text-3xl">
+        <h2 className="mt-2.5 text-xl font-black tracking-tight text-white sm:text-3xl">
           {isKo ? act.titleKo : act.titleEn}
         </h2>
-        <p className="mt-1.5 text-xs font-bold leading-relaxed text-white/95 sm:text-sm">
+        <p className="mt-1.5 max-w-[30ch] text-xs font-bold leading-relaxed text-amber-50/95 sm:max-w-[36ch] sm:text-sm">
           {isKo ? act.subKo : act.subEn}
         </p>
-        <div className="mt-2 text-xs font-extrabold text-white/90">
+        <div className="mt-2 text-[11px] font-extrabold tracking-wider text-amber-200/95 sm:text-xs">
           {isKo ? `제${act.startEp}화 ~ 제${act.endEp}화` : `Episodes ${act.startEp} – ${act.endEp}`}
         </div>
 
         <svg
           aria-hidden="true"
           viewBox="0 0 280 40"
-          className="pointer-events-none mt-2 h-8 w-64 text-white/95 drop-shadow-[0_2px_8px_rgba(0,0,0,0.95)]"
+          className="pointer-events-none mt-2 h-7 w-56 text-amber-100/95 drop-shadow-[0_2px_8px_rgba(0,0,0,0.95)] sm:h-8 sm:w-64"
           fill="none"
         >
           <path d="M24 18 C72 34, 108 32, 140 18 C172 32, 208 34, 256 18" stroke="currentColor" strokeWidth="1.6" />
@@ -151,7 +158,7 @@ export const ActFloralTitleBanner: React.FC<ActFloralTitleBannerProps> = ({
           <circle cx="196" cy="27" r="2.5" fill="#ffffff" />
         </svg>
 
-        <div className="mt-2 text-[10px] font-bold text-white/85 tabular-nums">
+        <div className="mt-2 text-[10px] font-bold text-amber-100/85 tabular-nums">
           {isKo
             ? `${autoPlay ? '자동 진행 중 · ' : ''}${secondsLeft}초 후 계속 (터치 시 즉시 진행)`
             : `${autoPlay ? 'AUTO · ' : ''}Continues in ${secondsLeft}s (Tap to skip)`}
