@@ -8684,3 +8684,9 @@
 - **주요 수정 파일**: `src/dia/diaUiVfxAssets.ts`, `src/quest/elwinHubData.ts`, `src/dia/quarterViewPatch.ts`, `public/sw.js` (`v40`), `docs/game-d2-hourly-qa-log.md`.
 - **핵심 개선**: 빈 타일이던 엘윈 대도서관 실내에 2K 대형 서가 5기·마법진 부유 마도서 독서대·일렁이는 황동 촛대 2기 디오라마 구축 및 아리아(`npc_villager_scholar`)·엘리아나(`npc_sylphid`) 고유 8×3 스프라이트 분리, 3D 영화관·금고·무기고·제단·대장간 한/영 모바일 전수 검증.
 - **검증**: `npx tsc --noEmit` 0 errors, `npm run build` 성공, Playwright `390×844`(KO/EN)·`1280×800` 검증 통과 (`ovfX=false`, `smallCount=0`, `koLeak=[]`, `errors=0`, `404=0`).
+
+
+## 2026-12-28 01:22 — /game 모바일 상용 완성도 집중 개선 Round 16 (대장간·콜로세움 HUD/콜아웃 클램핑·랭킹탑/보급소 카피·햄버거 배지·마을 경영 미니바)
+- **주요 수정 파일**: `src/quest/components/ElwinFacilityModals.tsx`, `src/quest/components/QuestArenaOverlay.tsx`, `src/quest/arenaEngine.ts`, `src/quest/QuestApp.tsx`, `src/quest/components/KingsmarchMapOverlay.tsx`, `src/quest/components/QuestSupplyShopModal.tsx`, `docs/game-d2-hourly-qa-log.md`.
+- **핵심 개선**: 대장간 골드 줄바꿈·물약 설명 2줄 확장·아이콘 찌그러짐 해소, 콜로세움 상단 타이틀·상대명 무잘림 표시 및 등장 플로팅 콜아웃 모바일 `AUTO`/`ULT` 안전 여백 클램핑, 햄버거 메뉴 오픈 시 뒤쪽 배지 삐져나옴 제거, 마을 경영 미니바 하단 HUD 겹침 해소 및 건물 스프라이트 교체(이모지 제거), 랭킹탑·보급소 개발자 용어(`WebSocket`, `H5 Opt-In`) 상용 카피화.
+- **검증**: `npx tsc --noEmit` 0 errors, `npm run build` 성공, Playwright `390×844`(KO/EN)·`1280×800`(EN) 15개 화면 실검증 통과 (`ovfX=false`, `smallCount=0`, `koLeak=[]`, `errors=0`, `404=0`).

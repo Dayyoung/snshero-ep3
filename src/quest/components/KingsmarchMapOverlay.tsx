@@ -190,8 +190,8 @@ export const KingsmarchMapOverlay: React.FC<KingsmarchMapOverlayProps> = ({
     spawnFloatText(id, `Lv.${next.districts[id].level} UP!`);
     onNotify?.(
       isKo
-        ? `${def.icon} ${def.nameKo} Lv.${next.districts[id].level} 업그레이드 완료!`
-        : `${def.icon} ${def.nameEn} upgraded to Lv.${next.districts[id].level}!`,
+        ? `${def.nameKo} Lv.${next.districts[id].level} 업그레이드 완료!`
+        : `${def.nameEn} upgraded to Lv.${next.districts[id].level}!`,
     );
   };
 
@@ -212,8 +212,8 @@ export const KingsmarchMapOverlay: React.FC<KingsmarchMapOverlayProps> = ({
     spawnFloatText(id, isKo ? `+1 일꾼` : `+1 Worker`);
     onNotify?.(
       isKo
-        ? `${def.icon} ${def.nameKo} 일꾼 배정 완료 (${next.districts[id].workers}/${MAX_DISTRICT_WORKERS})`
-        : `${def.icon} Worker assigned to ${def.nameEn} (${next.districts[id].workers}/${MAX_DISTRICT_WORKERS})`,
+        ? `${def.nameKo} 일꾼 배정 완료 (${next.districts[id].workers}/${MAX_DISTRICT_WORKERS})`
+        : `Worker assigned to ${def.nameEn} (${next.districts[id].workers}/${MAX_DISTRICT_WORKERS})`,
     );
   };
 
@@ -389,16 +389,28 @@ export const KingsmarchMapOverlay: React.FC<KingsmarchMapOverlayProps> = ({
           onClick={(e) => e.stopPropagation()}
           className={
             isOverview
-              ? 'fixed bottom-[64px] right-2 left-2 z-50 flex justify-end sm:bottom-[68px] sm:left-auto sm:right-4'
+              ? 'fixed bottom-[max(100px,calc(96px+env(safe-area-inset-bottom)))] right-2 left-2 z-50 flex justify-end sm:bottom-[104px] sm:left-auto sm:right-4'
               : 'mt-2 flex justify-end'
           }
         >
           <div className="flex w-full flex-wrap items-center justify-between gap-2 rounded-sm border border-[#e5d4b3]/50 bg-[#1a1512]/90 px-2.5 py-2 font-mono text-[#faf7f0] shadow-[0_8px_24px_rgba(0,0,0,0.65)] backdrop-blur-md sm:w-auto sm:flex-nowrap sm:gap-3 sm:px-3">
             {/* Building Compact Summary */}
             <div className="flex min-w-0 items-center gap-2">
-              <span className="text-lg leading-none" aria-hidden="true">
-                {selectedDef.icon}
-              </span>
+              <img
+                src={
+                  selectedDef.id === 'hall'
+                    ? '/quest-assets/buildings/town_hall.webp'
+                    : selectedDef.id === 'mine'
+                      ? '/quest-assets/buildings/frost_mine.webp'
+                      : selectedDef.id === 'farm'
+                        ? '/quest-assets/buildings/elwin_farm.webp'
+                        : '/quest-assets/buildings/harbor_trade.webp'
+                }
+                alt=""
+                aria-hidden="true"
+                decoding="async"
+                className="h-8 w-8 shrink-0 object-contain drop-shadow-[0_2px_3px_rgba(0,0,0,0.65)]"
+              />
               <div className="min-w-0 leading-tight">
                 <div className="flex items-center gap-1.5 text-xs font-black text-[#fef08a]">
                   <span className="truncate">{isKo ? selectedDef.nameKo : selectedDef.nameEn}</span>

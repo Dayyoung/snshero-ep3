@@ -3395,11 +3395,11 @@ export class QuestArenaEngine {
     });
     this.pushFloatingNum({
       x,
-      y: y - 48,
+      y: y - 84,
       text:
         this.lang === 'ko'
-          ? `${opp.nameKo} 등장! (${opp.scalePct}%)`
-          : `${opp.nameEn} Enters! (${opp.scalePct}%)`,
+          ? `${opp.nameKo} (${opp.scalePct}%)`
+          : `${opp.nameEn} (${opp.scalePct}%)`,
       color: '#fbbf24',
       life: 1.8,
       isCrit: true,
@@ -4680,18 +4680,39 @@ export class QuestArenaEngine {
       ctx.restore();
     }
 
-    // 9. Floating Damage / Loot Text (Pre-rendered outlined text stamps to eliminate per-frame strokeText rasterization)
+    // 9. Floating Damage / Loot Text (Pre-rendered outlined text stamps + mobile HUD margin clamping for wide callouts)
     if (this.floatingNums.length > 0) {
       ctx.save();
+      const isCompactArena = viewW * zoomScale < 640;
+      const calloutSidePad = isCompactArena ? 74 / zoomScale : 24 / zoomScale;
+      const maxCalloutW = Math.max(96, viewW - calloutSidePad * 2);
       for (let i = 0; i < this.floatingNums.length; i++) {
         const f = this.floatingNums[i];
         if (f.x < viewMinX || f.x > viewMaxX || f.y < viewMinY || f.y > viewMaxY) continue;
-        const fx = Math.round(f.x);
+        let fx = Math.round(f.x);
         const fy = Math.round(f.y);
         ctx.globalAlpha = Math.max(0, Math.min(1, f.life * 1.6));
         const stamp = this.getFloatingTextSprite(ctx, f.text, f.color, Boolean(f.isCrit));
         if (stamp) {
-          ctx.drawImage(stamp.canvas, fx - stamp.hw, fy - stamp.hh, stamp.w, stamp.h);
+          let drawW = stamp.w;
+          let drawH = stamp.h;
+          if (drawW > maxCalloutW) {
+            const fit = maxCalloutW / drawW;
+            drawW = Math.round(drawW * fit);
+            drawH = Math.round(drawH * fit);
+          }
+          const drawHw = Math.round(drawW * 0.5);
+          const drawHh = Math.round(drawH * 0.5);
+          if (drawW > 90) {
+            const minCenterX = camX + calloutSidePad + drawHw;
+            const maxCenterX = camX + viewW - calloutSidePad - drawHw;
+            if (minCenterX <= maxCenterX) {
+              fx = Math.round(Math.max(minCenterX, Math.min(maxCenterX, fx)));
+            } else {
+              fx = Math.round(camX + viewW * 0.5);
+            }
+          }
+          ctx.drawImage(stamp.canvas, fx - drawHw, fy - drawHh, drawW, drawH);
         } else {
           ctx.textAlign = 'center';
           ctx.textBaseline = 'middle';

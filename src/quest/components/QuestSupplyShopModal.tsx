@@ -503,7 +503,7 @@ export const QuestSupplyShopModal: React.FC<QuestSupplyShopModalProps> = ({
                         <span className="text-xs font-black text-[#231f1a] sm:text-sm">
                           {isKo
                             ? `보상형 광고 보고 +${adQuota.goldPerAd}G · 동상자 1개`
-                            : `Watch H5 Ad: +${adQuota.goldPerAd}G & 1 Bronze Chest`}
+                            : `Watch Rewarded Ad: +${adQuota.goldPerAd}G & 1 Bronze Chest`}
                         </span>
                         <span
                           data-testid="supply-rewarded-ad-quota"
@@ -524,8 +524,8 @@ export const QuestSupplyShopModal: React.FC<QuestSupplyShopModalProps> = ({
                       </div>
                       <p className="mt-0.5 text-[10.5px] font-bold leading-snug text-[#524b3e]">
                         {isKo
-                          ? 'Google H5 Games 공식 Opt-In 보상형 광고 · 동상자(장비 3개·신화 찬스) + 골드 전용(현금 환전 불가)'
-                          : 'Official Google H5 Games Opt-In Ad · Bronze Chest (3 Gear) & Gold only (non-transferable)'}
+                          ? '공식 보상형 광고 시청 · 동상자(장비 3개·신화 확률) + 골드 전용(현금 환전 불가)'
+                          : 'Official Rewarded Ad · Bronze Chest (3 Gear) & Gold only (non-transferable)'}
                       </p>
                       {justClaimedInfo && (
                         <div

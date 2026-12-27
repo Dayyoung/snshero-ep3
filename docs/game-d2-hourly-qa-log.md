@@ -467,3 +467,22 @@
   3. **엘윈 시설 모달 전수 모바일 검수 & Service Worker 캐시 갱신 (`public/sw.js`)**:
      - 3D 영화관·금고·무기고·제단·대장간 상점 한/영 `390×844` 검수 통과 (`ovfX=false`, `smallCount=0`, `koLeak=[]`) 및 `v40-20261228-r15-library-diorama` 반영.
 - **검증**: `npx tsc --noEmit` 0 errors, `npm run build` 성공, Playwright `390×844` (KO/EN) & `1280×800` 실검증 통과 (`ovfX=false`, `smallCount=0`, `koLeak=[]`, `errors=0`, `404=0`).
+
+
+---
+
+### 회차 `GAME-MOB-R16` (2026-12-28 01:22 KST) — 대장간·콜로세움 HUD/등장 콜아웃·랭킹탑/보급소 카피·햄버거 배지·마을 경영 미니바 모바일 완성도 개선 (Round 16)
+- **실플레이 진단 항목 (`390×844` 한/영 & `1280×800`)**:
+  1. 대장간·물약 상점(`ElwinFacilityModals.tsx`) 모바일 영문 뷰에서 우상단 골드(`105\nG`)가 2줄로 줄바꿈되고, 물약 설명이 `truncate`로 1줄 말줄임 잘림, 대장간 `Swords` 아이콘이 가로로 찌그러짐.
+  2. 콜로세움 무한 투기장(`QuestArenaOverlay.tsx`, `arenaEngine.ts`) 영문 모바일 상단 타이틀이 `EP 1 · Colosseum Endless Ar...`로 잘리고, 연승 바의 상대 이름도 `Initiate Gladiator Ky...`로 잘리며, 등장 플로팅 콜아웃(`Initiate Gladiator Kyle Enters! (100%)`)이 영웅 스프라이트·데미지 숫자·좌측 `AUTO` 버튼과 충돌.
+  3. 햄버거 메뉴 드로어 오픈 시 뒤쪽 버튼의 노란 상자 개수 배지(`hamburger-chest-badge`)가 드로어 우상단 모서리 뒤로 삐져나옴.
+  4. 엘윈 마을 경영 미니 컨트롤 바(`KingsmarchMapOverlay.tsx`)가 `bottom-[64px]`로 모바일 하단 HP/MP 오브·스킬바(`QuestBottomHud`)와 겹치며 원시 이모지(`🏛️/⛏️/🌾/⛵`) 노출.
+  5. 랭킹탑의 `WebSocket 실시간 랭킹 동기화` 및 보급소 보상형 광고의 `Watch H5 Ad` / `Google H5 Games 공식 Opt-In` 등 개발자 기술 용어 노출.
+- **주요 수정 내역**:
+  1. `src/quest/components/ElwinFacilityModals.tsx`: 골드 칩 `whitespace-nowrap shrink-0`, 물약 설명 `line-clamp-2 leading-snug`, `Swords` 아이콘 `shrink-0`, 랭킹탑 문구를 `실시간 글로벌 랭킹 동기화` / `Live Global Ranking Sync`로 상용화.
+  2. `src/quest/components/QuestArenaOverlay.tsx`: `colosseum`·`whimsydale`·`siege` 모드 상단 HUD에서 불필요한 `EP 1 · ` 접두사를 제거하고, 콜로세움 상대명 `max-w-[180px] truncate`를 해제해 한·영 전 문자열 무잘림 표시.
+  3. `src/quest/arenaEngine.ts`: 콜로세움 상대 등장 콜아웃 Y 오프셋 상향(`y - 84`) 및 간결화 + 아레나 광폭 플로팅 콜아웃(`drawW > 90`)에 모바일 좌우 `AUTO`/`필살기` 버튼 `74px` 안전 여백 클램핑·자동 축소 로직 도입.
+  4. `src/quest/QuestApp.tsx`: `menuOpen` 상태에서 `hamburger-chest-badge` 숨김 처리.
+  5. `src/quest/components/KingsmarchMapOverlay.tsx`: 하단 미니바를 `bottom-[max(100px,calc(96px+env(safe-area-inset-bottom)))]`로 상향해 하단 오브/스킬바와 0겹침 확보, 원시 이모지를 건물 스프라이트 썸네일(`town_hall`/`frost_mine`/`elwin_farm`/`harbor_trade`)로 교체 및 토스트 이모지 제거.
+  6. `src/quest/components/QuestSupplyShopModal.tsx`: 보상형 광고 카드 카피를 `Watch Rewarded Ad` / `공식 보상형 광고 시청`으로 자연스럽게 정비.
+- **검증**: `npx tsc --noEmit` 0 errors, `npm run build` 성공, Playwright `390×844` (KO/EN) & `1280×800` (EN) 15개 화면 실검증 전수 통과 (`ovfX=false`, `smallCount=0`, `koLeak=[]`, `errors=0`, `404=0`).

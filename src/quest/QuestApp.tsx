@@ -2116,7 +2116,7 @@ export const QuestApp: React.FC = () => {
                   >
                     {menuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
                   </button>
-                  {ownedChestCount > 0 && (
+                  {!menuOpen && ownedChestCount > 0 && (
                     <span
                       data-testid="hamburger-chest-badge"
                       className="pointer-events-none absolute -top-1.5 -right-1.5 flex h-5 min-w-[20px] items-center justify-center rounded-full border-2 border-[#231e19] bg-amber-400 px-1 text-[10px] font-black text-[#231f1a] shadow"

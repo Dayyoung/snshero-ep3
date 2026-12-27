@@ -693,8 +693,8 @@ export const ElwinFacilityModal: React.FC<ElwinFacilityModalProps> = ({
                   <span className="text-xs font-extrabold text-[#241c17] sm:text-sm">
                     {isKo ? '디아블로 II 연금 물약 상점 (아카라 · 라이산더)' : 'Diablo II Apothecary Potions (Akara · Lysander)'}
                   </span>
-                  <span className="font-mono text-[11px] font-bold text-[#704c24]">
-                    {(diaState.liveGold || hud.gold).toLocaleString()} G
+                  <span className="shrink-0 whitespace-nowrap font-mono text-[11px] font-bold tabular-nums text-[#704c24]">
+                    {(diaState.liveGold || hud.gold).toLocaleString()}G
                   </span>
                 </div>
                 <div className="grid max-h-60 grid-cols-1 gap-2 overflow-y-auto overscroll-contain sm:grid-cols-2">
@@ -721,7 +721,7 @@ export const ElwinFacilityModal: React.FC<ElwinFacilityModalProps> = ({
                               {isKo ? pot.nameKo : pot.nameEn}{' '}
                               <span className="text-[#704c24]">({owned})</span>
                             </div>
-                            <div className="truncate text-[11px] text-[#574b42]">
+                            <div className="line-clamp-2 text-[11px] leading-snug text-[#574b42]">
                               {isKo ? pot.descKo : pot.descEn}
                             </div>
                           </div>
@@ -748,7 +748,7 @@ export const ElwinFacilityModal: React.FC<ElwinFacilityModalProps> = ({
               <div>
                 <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2">
                   <span className="inline-flex items-center gap-1.5 text-xs font-extrabold text-[#241c17] sm:text-sm">
-                    <Swords className="h-3.5 w-3.5 text-[#a12f35]" aria-hidden="true" />
+                    <Swords className="h-3.5 w-3.5 shrink-0 text-[#a12f35]" aria-hidden="true" />
                     <span>
                       {isKo
                         ? '디아블로 II 대장간 특선 장비 · 룬워드 소켓 베이스 (찰시 · 파라)'
@@ -947,7 +947,7 @@ export const ElwinFacilityModal: React.FC<ElwinFacilityModalProps> = ({
                 <div className="flex flex-wrap items-center gap-2 text-xs font-bold text-[#241c17]">
                   <Crown className="h-4 w-4 shrink-0 text-[#704c24]" aria-hidden="true" />
                   <span>
-                    {isKo ? 'WebSocket 실시간 랭킹 동기화' : 'WebSocket Live Ranking Sync'}
+                    {isKo ? '실시간 글로벌 랭킹 동기화' : 'Live Global Ranking Sync'}
                   </span>
                   <span className="rounded-sm border border-[#365f4d] bg-[#eaf3ee] px-1.5 py-0.5 text-[10px] font-bold text-[#286044]">
                     {hud.coopTransport === 'LIVE_GLOBAL'

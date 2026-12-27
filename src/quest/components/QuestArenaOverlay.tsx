@@ -613,17 +613,23 @@ export const QuestArenaOverlay: React.FC<QuestArenaOverlayProps> = ({
     }
   };
 
-  const arenaEpisodeLabel = useMemo(
-    () =>
-      config.mode === 'infinite_tower'
-        ? isKo
-          ? `무한의 탑 ${config.towerFloor}층`
-          : `Tower F${config.towerFloor}`
-        : isKo
-          ? `EP ${config.episode} · ${config.titleKo.replace(/^\[[^\]]+\]\s*(?:EP\s*\d+\s*·\s*)?/i, '')}`
-          : `EP ${config.episode} · ${config.titleEn.replace(/^\[[^\]]+\]\s*(?:EP\s*\d+\s*·\s*)?/i, '')}`,
-    [config.mode, config.towerFloor, config.episode, config.titleKo, config.titleEn, isKo],
-  );
+  const arenaEpisodeLabel = useMemo(() => {
+    if (config.mode === 'infinite_tower') {
+      return isKo ? `무한의 탑 ${config.towerFloor}층` : `Tower F${config.towerFloor}`;
+    }
+    const cleanTitle = (isKo ? config.titleKo : config.titleEn).replace(
+      /^\[[^\]]+\]\s*(?:EP\s*\d+\s*·\s*)?/i,
+      '',
+    );
+    if (
+      config.mode === 'colosseum' ||
+      config.mode === 'whimsydale' ||
+      config.mode === 'siege'
+    ) {
+      return cleanTitle;
+    }
+    return `EP ${config.episode} · ${cleanTitle}`;
+  }, [config.mode, config.towerFloor, config.episode, config.titleKo, config.titleEn, isKo]);
   const arenaCompanionKey = (arenaHud?.companions || [])
     .map((c) => (isKo ? c.nameKo : c.nameEn))
     .join('\u0001');
@@ -804,7 +810,7 @@ export const QuestArenaOverlay: React.FC<QuestArenaOverlayProps> = ({
                   ({isKo ? '최고' : 'Best'} {arenaHud?.colosseumBestStreak ?? 0})
                 </span>
                 {arenaHud?.colosseumOpponentName && (
-                  <span className="truncate max-w-[180px] text-[#241c17]">
+                  <span className="break-words text-[#241c17]">
                     · {arenaHud.colosseumOpponentName}
                   </span>
                 )}
