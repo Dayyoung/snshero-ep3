@@ -3437,6 +3437,118 @@ function renderQuarterViewSnshero(engine: any, now: number): void {
         });
       }
     } else {
+      // Bespoke Google Flow Nano Banana 3 (2K) Elwin Grand Library Interior Diorama
+      const shelfImg = getDiaUiVfxImage('prop_lib_bookshelf');
+      const lecternImg = getDiaUiVfxImage('prop_lib_lectern');
+      const candImg = getDiaUiVfxImage('prop_lib_candelabra');
+      const libSealImg = getDiaUiVfxImage('vfx_waypoint_circle');
+
+      // 1. Grand Oak Bookshelves lining the north & west stone walls
+      const shelfSpots: Array<[number, number, number]> = [
+        [3.4, 2.0, 2.7],
+        [6.6, 2.0, 2.7],
+        [9.8, 2.0, 2.7],
+        [2.0, 5.2, 2.55],
+        [2.0, 8.4, 2.55],
+      ];
+      for (const [bx, by, sc] of shelfSpots) {
+        const sPos = proj.worldToScreen(bx, by);
+        drawQueue.push({
+          sortKey: bx + by + 0.3,
+          draw: () => {
+            if (!shelfImg) return;
+            const sw = sc * tilePx;
+            ctx.fillStyle = 'rgba(10, 6, 20, 0.34)';
+            ctx.beginPath();
+            ctx.ellipse(sPos.sx, sPos.sy + tilePx * 0.08, sw * 0.38, sw * 0.14, 0, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.drawImage(shelfImg, sPos.sx - sw * 0.5, sPos.sy - sw * 0.88, sw, sw);
+          },
+        });
+      }
+
+      // 2. Central Enchanted Grimoire Lectern over Arcane Floor Seal
+      const lecPos = proj.worldToScreen(8.8, 5.4);
+      drawQueue.push({
+        sortKey: 8.8 + 5.4 + 0.4,
+        draw: () => {
+          const lw = 2.15 * tilePx;
+          if (libSealImg) {
+            ctx.save();
+            ctx.translate(lecPos.sx, lecPos.sy + tilePx * 0.04);
+            ctx.scale(1, 0.5);
+            ctx.rotate((sceneTime || 0) * 0.00045);
+            ctx.globalCompositeOperation = 'lighter';
+            ctx.globalAlpha = 0.42 + 0.16 * Math.sin(now * 0.003);
+            const sd = lw * 1.35;
+            ctx.drawImage(libSealImg, -sd * 0.5, -sd * 0.5, sd, sd);
+            ctx.restore();
+          }
+          ctx.fillStyle = 'rgba(10, 6, 20, 0.34)';
+          ctx.beginPath();
+          ctx.ellipse(lecPos.sx, lecPos.sy + tilePx * 0.06, lw * 0.32, lw * 0.13, 0, 0, Math.PI * 2);
+          ctx.fill();
+          if (lecternImg) {
+            ctx.drawImage(lecternImg, lecPos.sx - lw * 0.5, lecPos.sy - lw * 0.86, lw, lw);
+          }
+          const pageGlow = ctx.createRadialGradient(
+            lecPos.sx,
+            lecPos.sy - lw * 0.62,
+            2,
+            lecPos.sx,
+            lecPos.sy - lw * 0.62,
+            lw * 0.55,
+          );
+          const gPulse = 0.22 + 0.12 * Math.sin(now * 0.004);
+          pageGlow.addColorStop(0, `rgba(125, 211, 252, ${gPulse.toFixed(2)})`);
+          pageGlow.addColorStop(0.55, `rgba(251, 191, 36, ${(gPulse * 0.45).toFixed(2)})`);
+          pageGlow.addColorStop(1, 'rgba(56, 189, 248, 0)');
+          ctx.fillStyle = pageGlow;
+          ctx.beginPath();
+          ctx.arc(lecPos.sx, lecPos.sy - lw * 0.62, lw * 0.55, 0, Math.PI * 2);
+          ctx.fill();
+        },
+      });
+
+      // 3. Twin Standing Brass Candelabras symmetrically framing the royal lectern inside 390px viewports
+      for (const [cx, cy, phase] of [
+        [4.8, 5.6, 0],
+        [10.8, 4.8, 1.9],
+      ] as Array<[number, number, number]>) {
+        const cPos = proj.worldToScreen(cx, cy);
+        drawQueue.push({
+          sortKey: cx + cy + 0.45,
+          draw: () => {
+            const cw = 1.65 * tilePx;
+            const ch = cw * 1.5;
+            const flick = 0.88 + 0.12 * Math.sin(now * 0.009 + phase);
+            const warm = ctx.createRadialGradient(
+              cPos.sx,
+              cPos.sy - ch * 0.68,
+              2,
+              cPos.sx,
+              cPos.sy - ch * 0.68,
+              cw * 1.45 * flick,
+            );
+            warm.addColorStop(0, 'rgba(253, 224, 71, 0.34)');
+            warm.addColorStop(0.5, 'rgba(249, 115, 22, 0.14)');
+            warm.addColorStop(1, 'rgba(249, 115, 22, 0)');
+            ctx.fillStyle = warm;
+            ctx.beginPath();
+            ctx.arc(cPos.sx, cPos.sy - ch * 0.68, cw * 1.45 * flick, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.fillStyle = 'rgba(10, 6, 20, 0.32)';
+            ctx.beginPath();
+            ctx.ellipse(cPos.sx, cPos.sy + tilePx * 0.06, cw * 0.28, cw * 0.11, 0, 0, Math.PI * 2);
+            ctx.fill();
+            if (candImg) {
+              ctx.drawImage(candImg, cPos.sx - cw * 0.5, cPos.sy - ch * 0.88, cw, ch);
+            }
+          },
+        });
+      }
+
       const ex = proj.worldToScreen(LIBRARY_INTERIOR_SIZE.exitX + 0.5, LIBRARY_INTERIOR_SIZE.exitY + 0.5);
       drawQueue.push({
         sortKey: LIBRARY_INTERIOR_SIZE.exitX + LIBRARY_INTERIOR_SIZE.exitY + 0.7,

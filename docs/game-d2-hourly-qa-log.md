@@ -450,3 +450,20 @@
   3. `src/quest/components/QuestArenaOverlay.tsx`: 승리 전리품 모달 제목 `truncate` → `line-clamp-2 leading-snug`로 전환해 한·영 40화 전체 제목 무잘림 표시.
   4. `src/quest/elwinHubData.ts`, `src/quest/engine.ts`, `src/quest/QuestApp.tsx`: 대도서관 2사서(아리아 `7,8`, 엘리아나 `11,7`)를 `390px` 모바일 중앙 프레임으로 재배치 및 입장 즉시 스프라이트 프리로드 추가.
 - **검증**: `npx tsc --noEmit` 0 errors, `npm run build` 성공, Playwright `390×844` 전 8직업 대체 빌드·EP 40 한/영 승리 모달(`victoryTitle` 무잘림)·엘윈 대도서관 실검증 통과 (`ovfX=false`, `errors=0`, `404=0`).
+
+
+---
+
+### 회차 `GAME-MOB-R15` (2026-12-28 01:10 KST) — Google Flow Nano Banana 3 (2K) 엘윈 대도서관 3종 가구 프롭 신규 제작·실내 디오라마 완성 & 고유 사서 스프라이트 분리 (Round 15)
+- **에셋 생성 (Google Flow `Nano Banana 3`, `2K`, 사고 수준 `높음`, 16:9 Sheet #12, 녹색 장정 보존 BFS 추출)**:
+  - `public/dia-assets/ui-vfx/prop_lib_bookshelf.webp` (`384×384`, 중세 다크오크 황금 문장 대형 서가)
+  - `public/dia-assets/ui-vfx/prop_lib_lectern.webp` (`320×320`, 부유 마도서 아이보리 석재-황금 독서대)
+  - `public/dia-assets/ui-vfx/prop_lib_candelabra.webp` (`256×384`, 3구 황동 스탠딩 촛대 및 사파이어 펜던트)
+- **주요 수정 내역**:
+  1. **엘윈 대도서관 실내 2K 디오라마 구축 (`src/dia/quarterViewPatch.ts`, `src/dia/diaUiVfxAssets.ts`)**:
+     - 기존 텅 빈 보라색 타일 실내에 북·서쪽 벽면 대형 서가 5기, 중앙 회전 룬 마법진(`vfx_waypoint_circle`) 위 부유 마도서 독서대, 좌우 대칭 일렁이는 촛불 광원 스탠딩 황동 촛대 2기를 배치해 `390×844` 모바일·`1280×800` 데스크톱 모두 한눈에 들어오는 로열 도서관 완성.
+  2. **사서 2인 고유 HD 스프라이트 분리 (`src/quest/elwinHubData.ts`)**:
+     - 동일 클론 `villagegirl` → 왼쪽 사서 아리아(`npc_villager_scholar`) · 오른쪽 사서 엘리아나(`npc_sylphid`, 위치 `11,8` 대칭 교정)로 캐릭터 개성 극대화.
+  3. **엘윈 시설 모달 전수 모바일 검수 & Service Worker 캐시 갱신 (`public/sw.js`)**:
+     - 3D 영화관·금고·무기고·제단·대장간 상점 한/영 `390×844` 검수 통과 (`ovfX=false`, `smallCount=0`, `koLeak=[]`) 및 `v40-20261228-r15-library-diorama` 반영.
+- **검증**: `npx tsc --noEmit` 0 errors, `npm run build` 성공, Playwright `390×844` (KO/EN) & `1280×800` 실검증 통과 (`ovfX=false`, `smallCount=0`, `koLeak=[]`, `errors=0`, `404=0`).

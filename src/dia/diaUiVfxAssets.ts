@@ -38,7 +38,10 @@ export type DiaUiVfxKey =
   | 'ui_levelup_crown_crest'
   | 'vfx_rift_astrolabe'
   | 'vfx_meteor_impact_ring'
-  | 'vfx_quake_shock_ring';
+  | 'vfx_quake_shock_ring'
+  | 'prop_lib_bookshelf'
+  | 'prop_lib_lectern'
+  | 'prop_lib_candelabra';
 
 const uiVfxCache = new Map<DiaUiVfxKey, HTMLImageElement>();
 

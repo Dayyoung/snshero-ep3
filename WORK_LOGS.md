@@ -8677,3 +8677,10 @@
 - **주요 수정 파일**: `src/quest/arenaEngine.ts`, `src/dia/arenaQuarterViewPatch.ts`, `src/quest/components/QuestArenaOverlay.tsx`, `src/quest/elwinHubData.ts`, `src/quest/engine.ts`, `src/quest/QuestApp.tsx`, `docs/game-d2-hourly-qa-log.md`.
 - **핵심 개선**: 8직업 대체 빌드 전수 라이브 검수, 아레나 드랍 픽업 `[물약]/[룬]/[보석]/[참]/[장비]` 스마트 태그 및 D2 등급별 컬러 적용, 모바일 좌우 버튼 대역 드랍 라벨 안전 클램핑, 승리 모달 EP 제목 `line-clamp-2` 말줄임 해소, 대도서관 2사서 `390px` 모바일 중앙 구도 및 스프라이트 프리로드 보강.
 - **검증**: `npx tsc --noEmit` 0 errors, `npm run build` 성공, Playwright `390×844`(KO/EN) 실검증 통과 (`ovfX=false`, `errors=0`, `404=0`).
+
+
+## 2026-12-28 01:10 — /game 모바일 상용 완성도 집중 개선 Round 15 (Nano Banana 3 2K 대도서관 가구 3종·실내 디오라마 완성·고유 사서 2인 스프라이트)
+- **에셋 생성**: Google Flow `Nano Banana 3 (2K, 사고 수준 높음)` Sheet #12 → `public/dia-assets/ui-vfx/{prop_lib_bookshelf,prop_lib_lectern,prop_lib_candelabra}.webp` 3종 추출.
+- **주요 수정 파일**: `src/dia/diaUiVfxAssets.ts`, `src/quest/elwinHubData.ts`, `src/dia/quarterViewPatch.ts`, `public/sw.js` (`v40`), `docs/game-d2-hourly-qa-log.md`.
+- **핵심 개선**: 빈 타일이던 엘윈 대도서관 실내에 2K 대형 서가 5기·마법진 부유 마도서 독서대·일렁이는 황동 촛대 2기 디오라마 구축 및 아리아(`npc_villager_scholar`)·엘리아나(`npc_sylphid`) 고유 8×3 스프라이트 분리, 3D 영화관·금고·무기고·제단·대장간 한/영 모바일 전수 검증.
+- **검증**: `npx tsc --noEmit` 0 errors, `npm run build` 성공, Playwright `390×844`(KO/EN)·`1280×800` 검증 통과 (`ovfX=false`, `smallCount=0`, `koLeak=[]`, `errors=0`, `404=0`).
