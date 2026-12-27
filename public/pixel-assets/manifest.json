@@ -4982,10 +4982,10 @@
       "colors": 24
     },
     "/quest-assets/snshero/hd-sprites/celia_8x3.webp": {
-      "source": "pixelbanana-flow-8x3",
+      "source": "pixelbanana-flow-8x3-v2-chibi",
       "grid": "64x64x24",
       "output": "2048x768",
-      "installedAt": "2026-12-26T22:12:36Z"
+      "installedAt": "2026-12-27T01:26:18Z"
     },
     "/quest-assets/snshero/hd-sprites/corsair_8x3.webp": {
       "source": "local-pixel",
@@ -6392,7 +6392,7 @@
       "colors": 24
     }
   },
-  "updatedAt": "2026-12-26T22:02:14Z",
+  "updatedAt": "2026-12-27T01:26:18Z",
   "totalAssets": 1065,
   "pixelbananaCount": 5
 }
