@@ -8558,6 +8558,15 @@
   - 지옥 장벽 (88전): `r2_noaltar_gear` **`16/24 (66.7%)`**, `r2_no_set` **`17/24 (70.8%)`** (`19:14`와 클래스별 100% 동일 재현), `r2_partial` 실보스 **`1/38 (2.6%)`** (`EP20~40` 실보스 **`0/30 = 0.0%`**).
   - 나이트메어 (80전): `r1_target` **`16/40 (40.0%, 4회 누적 77/160 = 48.1%)`**, `r1_noaltar_build` **`16/40 (40.0%, 3회 누적 35/120 = 29.2%)`** (`0→29.2→48.1→100.0%` 계단 유지).
 
+## 2026-12-27 23:08 — /game `R2~R5(6f1b601f)` 이후 정기 회귀 검증 (176전, `r2_full` 48/48)
+- **테스트 대상**: `https://dayyoung-macbookpro.tail3717a4.ts.net/game` (`6f1b601f`, 마운트 실패/타임아웃 0건)
+- **원칙 준수**: 캐릭터 스탯·스킬·아이템 데이터 및 로직 미수정(0건), 적대 요소 추가 변경 없음(0건).
+- **산출물**: `balance_reports/2026-12-27_2308.md`, `balance_reports/SUMMARY.md` 갱신.
+- **검증 결과**:
+  - 노멀 `r0_afk` (`EP30·38·40 × 2`, 48전): **`25/48 (52.1%), 1.44회/클래스`** (`21:06`과 100% 일치; 자동투자 전 `4/27` → 후 `21/21`, 8회 누적 `197/336 = 58.6%`, `1.24회/클래스`).
+  - 나이트메어 (80전): `r1_target` **`19/40 (47.5%, 5회 누적 96/200 = 48.0%)`**, `r1_geared` **`40/40 (100.0%, hp 75.6% / mp 42.7%)`**.
+  - 지옥 `r2_full` 전 8직업 (48전): **`48/48 (100.0%)`** (`warlock 6/6, mp 20.6~21.4%`, `sorceress 6/6`, `necromancer 6/6`, `paladin 6/6`, 강세4 `24/24`; `4%/8.0s` 누적 `111/116 = 95.7%`).
+
 
 ## 2026-12-27 21:53 — /game 모바일 상용 완성도 집중 개선 Round 1 (첫 진입·HUD·튜토리얼·타입 0에러)
 - **목표**: `docs/intent/game-mobile-commercial-polish-11h.md` 11시간 타임박스 Round 1 수행.
@@ -8594,3 +8603,10 @@
 - **주요 수정 파일**: `src/dia/diaUiVfxAssets.ts`, `src/quest/storyCampaign.ts`, `src/quest/colosseumStore.ts`, `src/dia/arenaQuarterViewPatch.ts`, `src/quest/arenaEngine.ts`, `src/quest/engine.ts`, `src/quest/QuestApp.tsx`, `src/dia/diaEngineBridge.ts`, `src/dia/diaBossPatternsPatch.ts`, `public/sw.js`.
 - **핵심 개선**: 5대 누락 보스 초상화·콜로세움 3종 404 해소 및 EP 4 초상화↔스프라이트 일치 복원, Act 보스 벡터 링→2K 룬 인장 교체, 직선/십자/붉은 번개/맹독/서리 보스 패턴 2K VFX 교체, 사망 모달 `ui_defeat_crest.webp` 적용, 포털 석조 웨이포인트 발판 추가, 모바일 대미지 숫자 지터 분산 및 경량 햅틱 적용, 잔존 이모지 제거.
 - **검증**: `npx tsc --noEmit` 0 errors, `npm run build` 성공, Playwright `390×844` 실플레이 검증 통과 (`ALL 12 LOADED OK`, `errors=0`, `404=0`).
+
+
+## 2026-12-27 23:10 — /game 모바일 상용 완성도 집중 개선 Round 6 (8직업 실전 검수 & Nano Banana 3 투사체·노바·저주 VFX 6종)
+- **에셋 생성**: Google Flow `Nano Banana 3 (2K, 사고 수준 높음)` Sheet #5 → `public/dia-assets/ui-vfx/{vfx_proj_arrow,vfx_proj_flame,vfx_proj_lance,vfx_proj_abyss_orb,vfx_flame_nova_ring,vfx_curse_sigil}.webp` 6종 추출.
+- **주요 수정 파일**: `src/dia/diaUiVfxAssets.ts`, `src/dia/arenaQuarterViewPatch.ts`, `src/dia/diaArenaSkillsBridge.ts`, `public/sw.js`.
+- **핵심 개선**: 평면 벡터 화살/화염구/창/보스 육각형 투사체, 이그니스 8각형 벡터 링, 드래곤 실드 점선 원, 네크로맨서 저주 빨간 점 전량 2K Nano Banana 3 아트로 교체.
+- **검증**: `npx tsc --noEmit` 0 errors, `npm run build` 성공, Playwright `390×844` 전 8직업 라이브 전투 검증 (`ovfX=false`, `brokenImgs=[]`, `404=0`).
