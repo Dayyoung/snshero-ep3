@@ -870,3 +870,19 @@
   1. `src/quest/components/QuestArenaOverlay.tsx`: `arena-boss-hp-bar`를 2단 컴팩트 바(좌측 초상화 + 상단 `[BOSS]/[보스]` 배지·풀폭 보스명·수치 + 하단 25/50/75% 구간선 포함 풀폭 체력바)로 승격; 액트 보스 배지·등장 팝업 한국어(`ACT N 보스`, `ACT N 스페셜 보스`) 현지화.
   2. `src/dia/arenaQuarterViewPatch.ts`, `src/quest/arenaEngine.ts`: 비숫자 텍스트 콜아웃(`/[A-Za-z가-힣\[]/` 매칭)에 수직 레인 충돌 회피(`placedCallouts` 최대 4단 스태거링)를 적용해 스킬·버프·물약·장비 팝업 겹침 해소 (순수 데미지 숫자는 경량 고속 유지).
 - **검증**: `npx tsc --noEmit` 0 errors, `npm run build` 성공, Playwright 아마존(EP 1 KO/EN)·암살자(EP 10 EN)·야만용사(EP 20 EN)·성기사(EP 30 KO / EP 40 EN & Desktop) 풀 4슬롯 스킬바 + 보스전 실전투 검증 통과 (`bossTruncated: false`, `ovfX=false`, `smallCount=0`, `koLeak=[]`, `404=0`).
+
+
+---
+
+### 회차 `GAME-MOB-R39` (2026-12-28 06:12 KST) — 34종 극한 반응형 스트레스 감사(`360×740`~`1280×800` × 본편/6대 독립 시설 × 한·영) & 모바일 가로(`844×390`) 채팅 버튼 MP 오브 침범 제거·상단 에피소드 제목 폭 복구(`E...` → `223px`)·채팅 아이콘 직관화·슬라임 경주 `내 선택` 현지화 (Round 39)
+- **실플레이 진단 항목 (`360×740` · `430×932` · `844×390` 가로 · `768×1024` iPad · `1280×800` × `/game` 및 6대 독립 시설 한·영 34조합 전수 감사)**:
+  1. 34개 조합 전수 `ovfX=false`, `smallCount=0`, `koLeak=[]`, `emojis=[]`, `404=0` 달성.
+  2. 시각 검수에서 모바일 가로(`844×390`) 하단 우측 `[Full Chat 1]` 버튼이 `sm:bottom-3` 고정으로 인해 **파란 MP 오브 위를 덮어 가리는 충돌** 발견, 또한 닫힘 상태 채팅 버튼이 취소선 말풍선(`MessageSquareOff`) 아이콘을 써서 채팅 비활성처럼 오인됨.
+  3. 모바일 가로(`844×390`) 상단 HUD 1줄에 줌 배지(`2.05x`)·`· List`·`Morning · Clear`가 모두 펼쳐지면서 에피소드 제목이 `E...` 한 글자로 찌그러짐.
+  4. 스토리 내레이션 바(`sm:bottom-[102px]`)가 가로 화면에서 하단 물약 배지(`3 (Q)`) 상단과 근접하며, 슬라임 그랑프리 한국어 모드 캔버스에 `MY PICK` 영문 배지가 잔존함.
+- **주요 수정 내역**:
+  1. `src/quest/components/LiveChatPanel.tsx`: 닫힘 채팅 버튼 아이콘 `<MessageSquareOff>` → `<MessageSquare>` 교체, `min-[480px]:bottom-[106px] lg:right-3 lg:bottom-3` 및 텍스트 `hidden lg:inline` 조정으로 가로폰(`844×390`)·태블릿(`768×1024`) MP 오브 겹침 100% 해소 (`chatOverlapsMp=false`).
+  2. `src/quest/components/QuestTopLeftHudCard.tsx`, `src/quest/QuestApp.tsx`: `quest-hud-zoom` 배지 `lg:inline-flex`, `· List`/`· 목록` 및 시간/날씨 텍스트를 `sm:hidden lg:inline`으로 최적화해 가로폰(`844×390`) 에피소드 제목 폭 `~14px → 223~238px` 확보 (`768×1024` iPad에서는 `329px` 풀타이틀 노출).
+  3. `src/quest/components/StoryCinematicOverlay.tsx`: `StoryNarrationBar` `sm:bottom-[110px]` 상향으로 하단 물약 배지 간격 확보.
+  4. `src/quest/standalone/QuestSlimeRacePage.tsx`: 캔버스 `MY PICK` 배지 한국어 `내 선택` 분기 적용.
+- **검증**: `npx tsc --noEmit` 0 errors, `npm run build` 성공, Playwright `844×390`(KO/EN)·`768×1024`(EN)·`360×740`(KO)·`1280×800`(EN)·슬라임 그랑프리(KO) 실측 통과 (`chatOverlapsMp=false`, `stageW=213~329px`, `ovfX=false`, `smallCount=0`, `errs=0`).

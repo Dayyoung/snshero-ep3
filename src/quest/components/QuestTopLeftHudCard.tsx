@@ -106,7 +106,7 @@ export const QuestTopLeftHudCard: React.FC<QuestTopLeftHudCardProps> = React.mem
           <span
             data-testid="quest-hud-zoom"
             title={isKo ? `현재 화면 배율 ${zoom.toFixed(2)}x` : `Current Screen Zoom ${zoom.toFixed(2)}x`}
-            className="hidden shrink-0 items-center gap-0.5 rounded-sm border border-[#241c17]/15 bg-[#eee3d1] px-1.5 py-0.5 text-[10px] font-bold leading-none text-[#5d4628] tabular-nums sm:inline-flex"
+            className="hidden shrink-0 items-center gap-0.5 rounded-sm border border-[#241c17]/15 bg-[#eee3d1] px-1.5 py-0.5 text-[10px] font-bold leading-none text-[#5d4628] tabular-nums lg:inline-flex"
           >
             <ZoomIn className="h-2.5 w-2.5 shrink-0 opacity-75" aria-hidden="true" />
             {zoom.toFixed(2)}x

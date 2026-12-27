@@ -379,7 +379,7 @@ export const StoryNarrationBar: React.FC<StoryNarrationBarProps> = React.memo(({
   const currentLine = lines[lineIdx] || brief.oneLine;
 
   return (
-    <div className="pointer-events-none fixed inset-x-0 bottom-[98px] z-15 flex justify-center px-3 sm:bottom-[102px]">
+    <div className="pointer-events-none fixed inset-x-0 bottom-[98px] z-15 flex justify-center px-3 sm:bottom-[110px]">
       <div
         data-testid="quest-story-narration"
         className="flex max-w-[calc(100vw-24px)] items-center gap-1.5 rounded-sm border border-amber-500/35 bg-[#12101a]/85 px-2.5 py-1 text-[11px] font-semibold text-amber-100/95 shadow-lg backdrop-blur-xs sm:max-w-lg sm:px-3"

@@ -2133,7 +2133,7 @@ export const QuestApp: React.FC = () => {
                     {lang === 'ko' ? `접속 ${hud.coopCount}명` : `${hud.coopCount} Online`}
                   </span>
                   {hud.coopCount > 1 && (
-                    <span className="text-[11px] font-black text-sky-300">
+                    <span className="text-[11px] font-black text-sky-300 sm:hidden lg:inline">
                       {lang === 'ko' ? '· 목록' : '· List'}
                     </span>
                   )}
@@ -2175,21 +2175,21 @@ export const QuestApp: React.FC = () => {
                       data-testid="quest-time-weather-badge"
                     >
                       <TodIcon className="h-3.5 w-3.5 shrink-0 text-amber-300" aria-hidden="true" />
-                      <span className="hidden min-[375px]:inline">
+                      <span className="hidden min-[375px]:inline sm:hidden lg:inline">
                         {lang === 'ko' ? tod.labelKo : tod.labelEn}
                       </span>
                       <span className="text-stone-400">·</span>
                       {hud.isIndoor ? (
                         <>
                           <Building2 className="h-3.5 w-3.5 shrink-0 text-amber-200" aria-hidden="true" />
-                          <span className="hidden min-[375px]:inline">
+                          <span className="hidden min-[375px]:inline sm:hidden lg:inline">
                             {lang === 'ko' ? '실내' : 'Indoor'}
                           </span>
                         </>
                       ) : (
                         <>
                           <WeatherIcon className="h-3.5 w-3.5 shrink-0 text-sky-200" aria-hidden="true" />
-                          <span className="hidden min-[375px]:inline">
+                          <span className="hidden min-[375px]:inline sm:hidden lg:inline">
                             {lang === 'ko'
                               ? getWeatherMeta(hud.weather).labelKo
                               : getWeatherMeta(hud.weather).labelEn}

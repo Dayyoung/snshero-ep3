@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Crown, Flame, MessageSquare, MessageSquareOff, Send, Swords, Users, X } from 'lucide-react';
+import { Crown, Flame, MessageSquare, Send, Swords, Users, X } from 'lucide-react';
 import type { QuestChatMessage, QuestLang } from '../types';
 
 export interface LiveChatPanelProps {
@@ -85,9 +85,9 @@ export const LiveChatPanel: React.FC<LiveChatPanelProps> = React.memo(({
 
   return (
     <>
-      {/* Floating Chat Toggle Button (clears bottom narration/action bar) */}
+      {/* Floating Chat Toggle Button (clears bottom narration/action bar & MP orb on landscape/tablet) */}
       {!open && (
-        <div className="pointer-events-auto fixed right-2 bottom-[160px] z-30 min-[480px]:bottom-2 sm:right-3 sm:bottom-3">
+        <div className="pointer-events-auto fixed right-2 bottom-[160px] z-30 min-[480px]:bottom-[106px] lg:right-3 lg:bottom-3">
           <button
             type="button"
             data-testid="quest-chat-toggle-btn"
@@ -98,8 +98,8 @@ export const LiveChatPanel: React.FC<LiveChatPanelProps> = React.memo(({
             onClick={onToggleOpen}
             className="bq-btn-stone relative flex min-h-[44px] min-w-[44px] items-center justify-center gap-1.5 px-2.5 font-mono text-xs font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#d1ae79]"
           >
-            <MessageSquareOff className="h-4 w-4" aria-hidden="true" />
-            <span className="hidden sm:inline">
+            <MessageSquare className="h-4 w-4" aria-hidden="true" />
+            <span className="hidden lg:inline">
               {isKo ? '전체 채팅' : 'Full Chat'}
             </span>
             {unreadCount > 0 && (

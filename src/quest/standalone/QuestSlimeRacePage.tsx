@@ -404,7 +404,7 @@ export const QuestSlimeRacePage: React.FC = () => {
           ctx.font = '900 10px ui-monospace, monospace';
           ctx.textAlign = 'center';
           ctx.textBaseline = 'middle';
-          const tag = 'MY PICK';
+          const tag = isKoRef.current ? '내 선택' : 'MY PICK';
           const tw = ctx.measureText(tag).width + 12;
           const pickX = Math.min(W - tw * 0.5 - 6, sx + spriteSize * 0.52 + tw * 0.5 + 4);
           const pickY = laneMidY - hopY - 2;

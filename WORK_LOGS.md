@@ -8908,3 +8908,9 @@
   - 지옥 `r2_full` 전 8직업 (`EP30·38·40 × 2`, 48전): **`47/48 (97.9%)`** (7직업 100%, `warlock 6/6`, `sorceress 5/6`; `4%/8.0s` 누적 `259/268 = 96.6%`)
 - **원칙 준수**: 캐릭터/스킬/아이템 로직 및 적대 요소 수정 **0건** (11시간 연속 `19:14~06:10` 균형 유지).
 - **산출물**: `balance_reports/2026-12-28_0610.md`, `balance_reports/SUMMARY.md`.
+
+
+## 2026-12-28 06:12 — `/game` 모바일 상용 완성도 개선 Round 39 (34조합 극한 반응형 감사·가로모드 채팅↔MP 오브 충돌 해소·에피소드 제목 폭 복구·채팅 아이콘 개선·슬라임 경주 `내 선택` 현지화)
+- **주요 수정 파일**: `src/quest/components/LiveChatPanel.tsx`, `src/quest/components/QuestTopLeftHudCard.tsx`, `src/quest/QuestApp.tsx`, `src/quest/components/StoryCinematicOverlay.tsx`, `src/quest/standalone/QuestSlimeRacePage.tsx`, `docs/game-d2-hourly-qa-log.md`.
+- **핵심 개선**: 모바일 가로(`844×390`) 및 태블릿(`768×1024`)에서 채팅 버튼이 MP 오브를 가리던 겹침 제거 및 취소선 아이콘→정상 말풍선 아이콘 개선, 줌·날씨·목록 브레이크포인트 최적화로 가로모드 에피소드 제목 폭 `223~238px` 확보, 스토리 자막 여유 간격 확보, 슬라임 경주 캔버스 `내 선택` 현지화.
+- **검증**: `npx tsc --noEmit` 0 errors, `npm run build` 성공, 34조합(`360×740`~`1280×800`, `/game` + 6대 독립 시설, KO/EN) 전수 통과 (`chatOverlapsMp=false`, `ovfX=false`, `smallCount=0`, `koLeak=[]`, `emojis=[]`, `404=0`). 로컬 커밋 전용(`git push` 미실행).
