@@ -4843,8 +4843,8 @@ export class BrowserQuestEngine {
         if (curLv < 10) {
           this.showToast(
             this.lang === 'ko'
-              ? `🔒 월드 레이드는 레벨 10부터 참가할 수 있습니다! (현재 Lv.${curLv})`
-              : `🔒 World Raid unlocks at Lv.10! (Current: Lv.${curLv})`,
+              ? `월드 레이드는 레벨 10부터 참가할 수 있습니다! (현재 Lv.${curLv})`
+              : `World Raid unlocks at Lv.10! (Current: Lv.${curLv})`,
           );
           return;
         }
@@ -10627,8 +10627,8 @@ export class BrowserQuestEngine {
     if (curLv < 10) {
       this.showToast(
         this.lang === 'ko'
-          ? `🔒 월드 레이드는 레벨 10부터 참가할 수 있습니다! (현재 Lv.${curLv})`
-          : `🔒 World Raid unlocks at Lv.10! (Current: Lv.${curLv})`,
+          ? `월드 레이드는 레벨 10부터 참가할 수 있습니다! (현재 Lv.${curLv})`
+          : `World Raid unlocks at Lv.10! (Current: Lv.${curLv})`,
       );
       return false;
     }
@@ -10682,8 +10682,8 @@ export class BrowserQuestEngine {
     const bossName = this.lang === 'ko' ? raid.def.nameKo : raid.def.nameEn;
     this.showToast(
       this.lang === 'ko'
-        ? `⚔️ [${bossName}] 레이드 전장으로 즉시 이동했습니다!`
-        : `⚔️ Teleported to [${bossName}] World Raid Field!`,
+        ? `[${bossName}] 레이드 전장으로 즉시 이동했습니다!`
+        : `Teleported to [${bossName}] World Raid Field!`,
     );
     this.broadcastSelfState(true);
     this.emitHud();

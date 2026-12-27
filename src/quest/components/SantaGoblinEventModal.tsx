@@ -332,7 +332,7 @@ export const SantaGoblinEventModal: React.FC<SantaGoblinEventModalProps> = ({
                       ? '2번 슬라이드: 최신 패치 공지'
                       : 'Slide 2: Latest Patch Notes'
                 }
-                className="flex min-h-[44px] min-w-[28px] items-center justify-center"
+                className="flex min-h-[44px] min-w-[44px] items-center justify-center"
               >
                 <span
                   className={`block h-2 rounded-full transition-all ${

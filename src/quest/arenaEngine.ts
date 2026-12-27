@@ -731,8 +731,8 @@ export class QuestArenaEngine {
         siegeList.push({
           id: `peer:${peer.id}`,
           spriteId: peerSprites[idx % peerSprites.length],
-          nameKo: `🟢 ${peer.name}`,
-          nameEn: `🟢 ${peer.name}`,
+          nameKo: peer.name,
+          nameEn: peer.name,
           color: '#22c55e',
           x: Math.cos(ang) * 165,
           y: Math.sin(ang) * 165,
@@ -922,7 +922,7 @@ export class QuestArenaEngine {
       this.floatingNums.push({
         x: this.playerX,
         y: this.playerY - 46,
-        text: this.lang === 'ko' ? '🛡️ 카단 · 용의 숨결 (3초 무적 보호막)' : "🛡️ KADAN · DRAGON'S BREATH (3s IMMUNE)",
+        text: this.lang === 'ko' ? '카단 · 용의 숨결 (3초 무적 보호막)' : "KADAN · DRAGON'S BREATH (3s IMMUNE)",
         color: '#7dd3fc',
         life: 1.5,
         isCrit: true,
@@ -962,7 +962,7 @@ export class QuestArenaEngine {
       this.floatingNums.push({
         x: this.playerX,
         y: this.playerY - 46,
-        text: this.lang === 'ko' ? '🍃 실리아 · 바람의 노래 (3초 체력재생)' : '🍃 SILIA · SONG OF THE WIND (3s REGEN)',
+        text: this.lang === 'ko' ? '실리아 · 바람의 노래 (3초 체력재생)' : 'SILIA · SONG OF THE WIND (3s REGEN)',
         color: '#4ade80',
         life: 1.5,
         isCrit: true,
@@ -993,7 +993,7 @@ export class QuestArenaEngine {
       this.floatingNums.push({
         x: this.playerX,
         y: this.playerY - 46,
-        text: this.lang === 'ko' ? '☄️ 이그니스 · 운석 소환 (3초 화염 운석)' : '☄️ IGNIS · METEOR SUMMON (3s BURN)',
+        text: this.lang === 'ko' ? '이그니스 · 운석 소환 (3초 화염 운석)' : 'IGNIS · METEOR SUMMON (3s BURN)',
         color: '#fb923c',
         life: 1.5,
         isCrit: true,
@@ -1017,7 +1017,7 @@ export class QuestArenaEngine {
       this.floatingNums.push({
         x: this.playerX,
         y: this.playerY - 46,
-        text: this.lang === 'ko' ? '🔨 그림리 · 지면강타 (3초 지진 & 둔화)' : '🔨 GRIMLI · EARTHQUAKE SLAM (3s SLOW)',
+        text: this.lang === 'ko' ? '그림리 · 지면강타 (3초 지진 & 둔화)' : 'GRIMLI · EARTHQUAKE SLAM (3s SLOW)',
         color: '#fbbf24',
         life: 1.5,
         isCrit: true,
@@ -1920,7 +1920,7 @@ export class QuestArenaEngine {
         this.floatingNums.push({
           x: this.playerX,
           y: this.playerY - 72,
-          text: this.lang === 'ko' ? '⚔️ 2페이즈 · 내성 공병대 총공격!' : '⚔️ PHASE 2 · INNER SAPPER SURGE!',
+          text: this.lang === 'ko' ? '2페이즈 · 내성 공병대 총공격!' : 'PHASE 2 · INNER SAPPER SURGE!',
           color: '#fbbf24',
           life: 2.2,
           isCrit: true,
@@ -1937,7 +1937,7 @@ export class QuestArenaEngine {
         this.floatingNums.push({
           x: this.playerX,
           y: this.playerY - 72,
-          text: this.lang === 'ko' ? '👑 3페이즈 · 성채 총사령관 출현!' : '👑 PHASE 3 · CITADEL WARLORD!',
+          text: this.lang === 'ko' ? '3페이즈 · 성채 총사령관 출현!' : 'PHASE 3 · CITADEL WARLORD!',
           color: '#f43f5e',
           life: 2.4,
           isCrit: true,
@@ -2872,8 +2872,8 @@ export class QuestArenaEngine {
         y: this.playerY - 62,
         text:
           this.lang === 'ko'
-            ? `🔥 ${nextSt.aiKillStreak}연승 격파! (+${streakGold}G)`
-            : `🔥 ${nextSt.aiKillStreak} WIN STREAK! (+${streakGold}G)`,
+            ? `${nextSt.aiKillStreak}연승 격파! (+${streakGold}G)`
+            : `${nextSt.aiKillStreak} WIN STREAK! (+${streakGold}G)`,
         color: '#fde047',
         life: 1.9,
         isCrit: true,
@@ -3176,7 +3176,7 @@ export class QuestArenaEngine {
       this.pushFloatingNum({
         x: this.playerX,
         y: this.playerY - 28,
-        text: this.lang === 'ko' ? '🛡️ 무적!' : '🛡️ IMMUNE!',
+        text: this.lang === 'ko' ? '무적!' : 'IMMUNE!',
         color: '#7dd3fc',
         life: 0.65,
       });
@@ -3282,8 +3282,8 @@ export class QuestArenaEngine {
           y: this.playerY - 58,
           text:
             this.lang === 'ko'
-              ? '💀 패배 · 연승 초기화 · 투기장 즉시 부활!'
-              : '💀 DEFEATED · Streak Reset · Respawned!',
+              ? '패배 · 연승 초기화 · 투기장 즉시 부활!'
+              : 'DEFEATED · Streak Reset · Respawned!',
           color: '#fb7185',
           life: 2.1,
           isCrit: true,
@@ -3858,7 +3858,7 @@ export class QuestArenaEngine {
         ctx.textAlign = 'center';
         ctx.lineWidth = 3;
         ctx.strokeStyle = 'rgba(0,0,0,0.82)';
-        const label = `🛡️ ${z.life.toFixed(1)}s`;
+        const label = `SHIELD ${z.life.toFixed(1)}s`;
         ctx.strokeText(label, 0, -shieldSize * 0.66);
         ctx.fillStyle = '#e0f2fe';
         ctx.fillText(label, 0, -shieldSize * 0.66);
@@ -3895,7 +3895,7 @@ export class QuestArenaEngine {
         ctx.textAlign = 'center';
         ctx.lineWidth = 3;
         ctx.strokeStyle = 'rgba(0,0,0,0.82)';
-        const label = `🍃 +HP ${z.life.toFixed(1)}s`;
+        const label = `+HP ${z.life.toFixed(1)}s`;
         ctx.strokeText(label, 0, -z.radius * 0.16);
         ctx.fillStyle = '#bbf7d0';
         ctx.fillText(label, 0, -z.radius * 0.16);
@@ -3955,7 +3955,7 @@ export class QuestArenaEngine {
         ctx.textAlign = 'center';
         ctx.lineWidth = 3;
         ctx.strokeStyle = 'rgba(0,0,0,0.82)';
-        const label = `🔨 SLOW ${z.life.toFixed(1)}s`;
+        const label = `SLOW ${z.life.toFixed(1)}s`;
         ctx.strokeText(label, 0, -18);
         ctx.fillStyle = '#fde68a';
         ctx.fillText(label, 0, -18);

@@ -335,8 +335,11 @@ export const ScarecrowTutorialOverlay: React.FC<ScarecrowTutorialOverlayProps> =
     Boolean(rect) &&
     typeof window !== 'undefined' &&
     rect!.top + rect!.height > window.innerHeight * 0.45;
+  const isMidScreenTarget = Boolean(rect) && rect!.top < 440;
   const cardPositionClass = placeCardTop
-    ? 'top-[68px] sm:top-[76px]'
+    ? isMidScreenTarget
+      ? 'top-[12px] sm:top-[68px]'
+      : 'top-[68px] sm:top-[76px]'
     : 'bottom-[96px] sm:bottom-[104px]';
   const badgeHorizClass =
     rect && typeof window !== 'undefined'

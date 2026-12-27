@@ -75,8 +75,8 @@ export const ColosseumModal: React.FC<ColosseumModalProps> = ({
     setHeavyReadyAt(0);
     setBattleLog([
       isKo
-        ? `⚔️ [${opp.nameKo}] (전투력 배율 ${opp.scalePct}%) 투기장 입장!`
-        : `⚔️ [${opp.nameEn}] (Power ${opp.scalePct}%) enters the arena!`,
+        ? `[${opp.nameKo}] (전투력 배율 ${opp.scalePct}%) 투기장 입장!`
+        : `[${opp.nameEn}] (Power ${opp.scalePct}%) enters the arena!`,
     ]);
     setDuelPhase('fighting');
   };
@@ -94,8 +94,8 @@ export const ColosseumModal: React.FC<ColosseumModalProps> = ({
     setDuelPhase('victory');
     if (next.aiKillStreak >= 3) {
       onAnnounceResult(
-        `🔥 [${hud.playerName}]님이 콜로세움 AI ${next.aiKillStreak}연속 처치(킬 스트릭)를 달성했습니다! (+${opp.rewardGold}G)`,
-        `🔥 [${hud.playerName}] reached a ${next.aiKillStreak} Colosseum AI Kill Streak! (+${opp.rewardGold}G)`,
+        `[${hud.playerName}]님이 콜로세움 AI ${next.aiKillStreak}연속 처치(킬 스트릭)를 달성했습니다! (+${opp.rewardGold}G)`,
+        `[${hud.playerName}] reached a ${next.aiKillStreak} Colosseum AI Kill Streak! (+${opp.rewardGold}G)`,
       );
     }
   };
@@ -122,8 +122,8 @@ export const ColosseumModal: React.FC<ColosseumModalProps> = ({
     setAiHp(nextAi);
     pushLog(
       isKo
-        ? `${heavy ? '💥 성검 강타!' : '⚔️ 검격'} 적에게 ${dmg} 피해!`
-        : `${heavy ? '💥 Heavy Strike!' : '⚔️ Slash'} dealt ${dmg} DMG!`,
+        ? `${heavy ? '[강타] 성검 강타!' : '[검격]'} 적에게 ${dmg} 피해!`
+        : `${heavy ? '[HEAVY] Strike!' : '[SLASH]'} dealt ${dmg} DMG!`,
     );
     if (nextAi <= 0) {
       finishVictory(aiOpponent);
@@ -134,7 +134,7 @@ export const ColosseumModal: React.FC<ColosseumModalProps> = ({
     if (duelPhase !== 'fighting') return;
     setGuarding(true);
     guardingRef.current = true;
-    pushLog(isKo ? '🛡️ 아이기스 방패 전개 (다음 피해 65% 감소)' : '🛡️ Shield Raised (-65% next damage)');
+    pushLog(isKo ? '[방어] 아이기스 방패 전개 (다음 피해 65% 감소)' : '[GUARD] Shield Raised (-65% next damage)');
   };
 
   // AI turn ticker while fighting
@@ -155,8 +155,8 @@ export const ColosseumModal: React.FC<ColosseumModalProps> = ({
       setPlayerHp(nextP);
       pushLog(
         isKo
-          ? `🩸 ${aiOpponent.nameKo}의 ${isCrit ? '치명타 ' : ''}반격! -${dmg} HP`
-          : `🩸 ${aiOpponent.nameEn} ${isCrit ? 'CRIT ' : ''}hit for -${dmg} HP`,
+          ? `${aiOpponent.nameKo}의 ${isCrit ? '치명타 ' : ''}반격! -${dmg} HP`
+          : `${aiOpponent.nameEn} ${isCrit ? 'CRIT ' : ''}hit for -${dmg} HP`,
       );
       if (nextP <= 0) {
         finishDefeat();
@@ -213,7 +213,7 @@ export const ColosseumModal: React.FC<ColosseumModalProps> = ({
         >
           <div>
             <div className="text-[10px] font-bold text-[#6c5e50]">
-              {isKo ? '🔥 현재 연속 처치' : '🔥 Kill Streak'}
+              {isKo ? '현재 연속 처치' : 'Kill Streak'}
             </div>
             <div
               data-testid="colosseum-kill-streak"
@@ -224,7 +224,7 @@ export const ColosseumModal: React.FC<ColosseumModalProps> = ({
           </div>
           <div>
             <div className="text-[10px] font-bold text-[#6c5e50]">
-              {isKo ? '🏆 최고 연승' : '🏆 Best Streak'}
+              {isKo ? '최고 연승' : 'Best Streak'}
             </div>
             <div className="mt-0.5 text-sm font-black text-[#704c24] tabular-nums">
               {colState.bestKillStreak}
@@ -232,7 +232,7 @@ export const ColosseumModal: React.FC<ColosseumModalProps> = ({
           </div>
           <div>
             <div className="text-[10px] font-bold text-[#6c5e50]">
-              {isKo ? '💀 누적 AI 처치' : '💀 Total AI Kills'}
+              {isKo ? '누적 AI 처치' : 'Total AI Kills'}
             </div>
             <div className="mt-0.5 text-sm font-black text-[#241c17] tabular-nums">
               {colState.totalAiKills}

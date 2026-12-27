@@ -373,3 +373,21 @@
      - `class_sanctuary` 평면 녹색 타원 → 회전 `vfx_waypoint_circle.webp`, 월드 레이드 보스 붉은 위협 링 & 광역 텔레그래프 → `vfx_act_boss_seal.webp` / `vfx_curse_sigil.webp` / `vfx_fire_beam.webp` 2K 아트 연동.
      - 데스크톱 좌우 `✨광고제거` 이모지 제거 및 빌드 선택 모달 모바일 고아 단어 줄바꿈 해소.
 - **검증**: `openWorldData` 경계 감사 `ok=32, oob=0`, `npx tsc --noEmit` 0 errors, `npm run build` 성공, Playwright `390×844` & `1280×800` (KO/EN) 엘윈 광장·대장간·전직 제단·기지마을·안개절벽 실검증 통과 (`ovfX=false`, `errors=0`, `404=0`).
+
+
+---
+
+### 회차 `GAME-MOB-R11` (2026-12-28 00:34 KST) — 빌드 선택 영문 한글 누출·29px 닫기 수정, 375px 튜토리얼 겹침 해소, 선술집 NPC 트리 가림 해결, 산타 페이지네이션 44px+ & 전 UI Zero-Emoji 마감 (Round 11)
+- **점검 및 발견 결함 (`375×812` & `390×844`, KO/EN 라이브 감사)**:
+  1. `DiaRpgOverlay.tsx` 빌드 선택 모달에서 영문(`?lang=en`) 진입 시 `preset.nameKo` 7종(`해머딘`, `피스트딘`, `홀파딘` 등)이 부제로 누출되고, 우상단 `Close (Esc)` 버튼이 `shrink-0` 누락으로 `29×44px`로 찌그러짐.
+  2. `ScarecrowTutorialOverlay.tsx` 소형 `375×812` 영문 모드에서 튜토리얼 카드가 중앙 `AUTO` 스포트라이트 상단을 약 45px 가림.
+  3. `quarterViewPatch.ts` 선술집 실내 크리스마스 트리(`12.0, 6.2`)가 여관주 발리안(`12, 4`)을 정면으로 가림.
+  4. `SantaGoblinEventModal.tsx` 슬라이드 도트 터치 폭 `28px` → `44px` 미달.
+  5. 모바일 상단 광고 스트립(`✨AD제거`), 비밀의 무지개 동산 헤더(`🌈`), 보스 패턴 알림(`☠️🔥⚡💀❄️🌀`), 아레나 궁극기/콜아웃(`🛡️🍃☄️🔨⚔️👑🔥💀`), 콜로세움 모달, 레이드/잠금 토스트(`🔒⚔️`) 등 잔존 시스템 이모지 다수 발견.
+- **주요 수정 내역**:
+  1. `src/dia/DiaRpgOverlay.tsx`: 빌드 선택 헤더에 `min-w-0 flex-1` + 닫기 버튼 `shrink-0` 적용(`29×44 → 44×44`), 영문 모드 `preset.nameKo` 부제 제거(`koLeak: 7 → 0`).
+  2. `src/quest/components/ScarecrowTutorialOverlay.tsx`: 중앙 타깃(`rect.top < 440`) 스포트라이트 시 카드 위치를 `top-[12px]`로 자동 상향해 `375×812` 영문에서도 `AUTO` 완전 노출 확보.
+  3. `src/dia/quarterViewPatch.ts`: 선술집 대형 크리스마스 트리를 `(8.6, 3.6)` 좌측 벽난로 코너로 이동해 여관주 발리안·실리아·그림리 100% 시야 확보 + 무지개 동산 포탈 `🌈` 제거.
+  4. `src/quest/components/SantaGoblinEventModal.tsx`: 슬라이드 인디케이터 `min-w-[28px] → min-w-[44px]` 확장 (`santaSmall: []`).
+  5. **전 Active UI Zero-Emoji 마감 (`QuestAdSenseShell.tsx`, `rpgData.ts`, `diaBossPatternsPatch.ts`, `arenaEngine.ts`, `ColosseumModal.tsx`, `engine.ts`)**: 모바일 상단 광고 버튼·무지개 동산·보스 패턴·아레나 콜아웃·콜로세움·레이드 토스트 잔존 시스템 이모지 전량 제거.
+- **검증**: `npx tsc --noEmit` 0 errors, `npm run build` 성공, Playwright `375×812` & `390×844` (KO/EN) 튜토리얼·빌드 선택·산타 모달·선술집·월드 레이드·무지개 동산·낚시·오락실·NPC 대화 전수 검증 통과 (`ovfX=false`, `smallCount=0`, `koLeak=[]`, `hasRainbow=false`, `errors=0`, `404=0`).

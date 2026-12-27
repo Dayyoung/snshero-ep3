@@ -3158,7 +3158,7 @@ function renderQuarterViewSnshero(engine: any, now: number): void {
             ctx,
             sx,
             sy - tilePx * 2.25,
-            engine.lang === 'ko' ? '🌈 무지개 동산 포탈' : '🌈 Whimsydale Portal',
+            engine.lang === 'ko' ? '무지개 동산 포탈' : 'Whimsydale Portal',
             '#f0abfc',
             '#d946ef',
             zoom,
@@ -3373,14 +3373,15 @@ function renderQuarterViewSnshero(engine: any, now: number): void {
           }
         },
       });
-      const treePos = proj.worldToScreen(12.0, 6.2);
+      // Place Grand Tavern Christmas Tree neatly in left hearth corner so Innkeeper Balian (12,4) stands 100% unobstructed
+      const treePos = proj.worldToScreen(8.6, 3.6);
       drawQueue.push({
-        sortKey: 18.2,
-        draw: () => drawXmasTreeWithGlow(ctx, treePos.sx, treePos.sy, tilePx, now, 1.28),
+        sortKey: 12.2,
+        draw: () => drawXmasTreeWithGlow(ctx, treePos.sx, treePos.sy, tilePx, now, 1.18),
       });
       for (const [gx, gy] of [
-        [10.2, 6.6],
-        [13.4, 6.6],
+        [7.4, 4.4],
+        [9.8, 4.4],
         [3.4, 9.2],
         [20.4, 9.2],
       ]) {

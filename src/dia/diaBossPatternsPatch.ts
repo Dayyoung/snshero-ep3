@@ -485,7 +485,7 @@ export function installDiaBossPatterns(): void {
               labelEn: 'POISON NOVA!',
               bossRef: boss,
             });
-            this.pushFloatingNum?.({ x: boss.x, y: boss.y - 54, text: isKo ? '☠️ 독성 노바!' : '☠️ POISON NOVA!', color: '#10b981', life: 1.0, isCrit: true });
+            this.pushFloatingNum?.({ x: boss.x, y: boss.y - 54, text: isKo ? '독성 노바!' : 'POISON NOVA!', color: '#10b981', life: 1.0, isCrit: true });
           } else if (chosen === 'firestorm_ring') {
             list.push({
               id: nextTelegraphId++,
@@ -506,7 +506,7 @@ export function installDiaBossPatterns(): void {
               labelEn: 'FIRESTORM NOVA!',
               bossRef: boss,
             });
-            this.pushFloatingNum?.({ x: boss.x, y: boss.y - 56, text: isKo ? '🔥 파이어스톰 노바!' : '🔥 FIRESTORM!', color: '#fb923c', life: 1.05, isCrit: true });
+            this.pushFloatingNum?.({ x: boss.x, y: boss.y - 56, text: isKo ? '파이어스톰 노바!' : 'FIRESTORM!', color: '#fb923c', life: 1.05, isCrit: true });
           } else if (chosen === 'bolt_barrage') {
             const col = actSpec?.accentColor || '#a855f7';
             list.push({
@@ -528,7 +528,7 @@ export function installDiaBossPatterns(): void {
               labelEn: actSpec?.act === 3 ? '7-WAY CHARGED BOLT!' : 'ELEMENTAL VOLLEY!',
               bossRef: boss,
             });
-            this.pushFloatingNum?.({ x: boss.x, y: boss.y - 54, text: isKo ? '⚡ 부채꼴 투사체!' : '⚡ BARRAGE!', color: col, life: 0.85, isCrit: true });
+            this.pushFloatingNum?.({ x: boss.x, y: boss.y - 54, text: isKo ? '부채꼴 투사체!' : 'BARRAGE!', color: col, life: 0.85, isCrit: true });
           } else if (chosen === 'skull_orb') {
             list.push({
               id: nextTelegraphId++,
@@ -549,7 +549,7 @@ export function installDiaBossPatterns(): void {
               labelEn: 'SKULL FROST ORB!',
               bossRef: boss,
             });
-            this.pushFloatingNum?.({ x: boss.x, y: boss.y - 54, text: isKo ? '💀 빙결 해골 오브!' : '💀 SKULL ORB!', color: '#38bdf8', life: 0.9, isCrit: true });
+            this.pushFloatingNum?.({ x: boss.x, y: boss.y - 54, text: isKo ? '빙결 해골 오브!' : 'SKULL ORB!', color: '#38bdf8', life: 0.9, isCrit: true });
           } else if (chosen === 'red_lightning_hose') {
             list.push({
               id: nextTelegraphId++,
@@ -571,7 +571,7 @@ export function installDiaBossPatterns(): void {
               bossRef: boss,
               hoseTickAcc: 0,
             });
-            this.pushFloatingNum?.({ x: boss.x, y: boss.y - 58, text: isKo ? '⚡ 붉은 번개 브레스!!' : '⚡ RED LIGHTNING HOSE!!', color: '#f43f5e', life: 1.1, isCrit: true });
+            this.pushFloatingNum?.({ x: boss.x, y: boss.y - 58, text: isKo ? '붉은 번개 브레스!!' : 'RED LIGHTNING HOSE!!', color: '#f43f5e', life: 1.1, isCrit: true });
           } else if (chosen === 'frost_charge') {
             const cAngle = Math.atan2(this.playerY - boss.y, this.playerX - boss.x);
             const rawDx = this.playerX + Math.cos(cAngle) * 45;
@@ -598,7 +598,7 @@ export function installDiaBossPatterns(): void {
               labelEn: 'ABYSSAL FROST CHARGE!',
               bossRef: boss,
             });
-            this.pushFloatingNum?.({ x: boss.x, y: boss.y - 54, text: isKo ? '❄️ 심연 돌진 강타!' : '❄️ FROST CHARGE!', color: '#38bdf8', life: 0.9, isCrit: true });
+            this.pushFloatingNum?.({ x: boss.x, y: boss.y - 54, text: isKo ? '심연 돌진 강타!' : 'FROST CHARGE!', color: '#38bdf8', life: 0.9, isCrit: true });
           } else if (chosen === 'line_beam') {
             list.push({
               id: nextTelegraphId++,
@@ -622,7 +622,7 @@ export function installDiaBossPatterns(): void {
             this.pushFloatingNum?.({
               x: boss.x,
               y: boss.y - (boss.radius || 28) - 24,
-              text: isKo ? '⚡ 직선 광역 포격!' : '⚡ LINE BEAM!',
+              text: isKo ? '직선 광역 포격!' : 'LINE BEAM!',
               color: '#fb923c',
               life: 0.95,
               isCrit: true,
@@ -650,7 +650,7 @@ export function installDiaBossPatterns(): void {
             this.pushFloatingNum?.({
               x: boss.x,
               y: boss.y - (boss.radius || 28) - 24,
-              text: isKo ? '✚ 십자 광역 파동!' : '✚ CROSS BLAST!',
+              text: isKo ? '십자 광역 파동!' : 'CROSS BLAST!',
               color: '#f87171',
               life: 0.95,
               isCrit: true,
@@ -685,7 +685,7 @@ export function installDiaBossPatterns(): void {
             this.pushFloatingNum?.({
               x: boss.x,
               y: boss.y - (boss.radius || 28) - 24,
-              text: isKo ? '🌀 순간이동 예고!' : '🌀 BLINKING!',
+              text: isKo ? '순간이동 예고!' : 'BLINKING!',
               color: '#c084fc',
               life: 0.9,
               isCrit: true,

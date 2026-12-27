@@ -889,7 +889,7 @@ export const DiaRpgOverlay: React.FC = () => {
                     />
                   </div>
                 )}
-                <div>
+                <div className="min-w-0 flex-1">
                   <p className="text-[10px] font-black uppercase tracking-widest text-[#704c24]">
                     {cls
                       ? lang === 'ko'
@@ -897,7 +897,7 @@ export const DiaRpgOverlay: React.FC = () => {
                         : `${cls.nameEn} · All Builds (${classBuildPresets.length})`
                       : 'DIABLO 2 BUILD CHOICE'}
                   </p>
-                  <h2 id="dia-skill-picker-title" className="text-base font-black text-[#241c17]">
+                  <h2 id="dia-skill-picker-title" className="text-sm sm:text-base font-black text-[#241c17] leading-snug">
                     {lang === 'ko'
                       ? '원하는 빌드를 선택하면 AI가 스킬을 자동 투자합니다'
                       : 'Pick a Build — AI Auto-Invests Skills for You'}
@@ -908,7 +908,7 @@ export const DiaRpgOverlay: React.FC = () => {
                 type="button"
                 onClick={() => setActiveWindow(null)}
                 aria-label={lang === 'ko' ? '닫기 (Esc)' : 'Close (Esc)'}
-                className="dia-paper-btn flex h-11 w-11 items-center justify-center"
+                className="dia-paper-btn flex h-11 w-11 shrink-0 items-center justify-center"
               >
                 <X size={18} />
               </button>
@@ -1047,9 +1047,11 @@ export const DiaRpgOverlay: React.FC = () => {
                                 <div className="text-sm font-black text-[#241c17] leading-tight">
                                   {lang === 'ko' ? preset.nameKo : preset.nameEn}
                                 </div>
-                                <div className="truncate text-[10px] font-bold text-[#6b6058]">
-                                  {lang === 'ko' ? preset.nameEn : preset.nameKo}
-                                </div>
+                                {lang === 'ko' && (
+                                  <div className="truncate text-[10px] font-bold text-[#6b6058]">
+                                    {preset.nameEn}
+                                  </div>
+                                )}
                               </div>
                             </div>
 

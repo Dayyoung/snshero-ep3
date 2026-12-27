@@ -216,7 +216,7 @@ export const QuestAdSenseShell: React.FC<QuestAdSenseShellProps> = React.memo(({
                 title={isKo ? '보급소에서 광고 영구 제거' : 'Remove Ads in Supply Shop'}
                 className="hidden min-[412px]:inline-flex min-h-[44px] min-w-[44px] shrink-0 cursor-pointer items-center justify-center rounded-sm border border-amber-400/50 bg-amber-950/90 px-2 text-[11px] font-extrabold text-amber-200 transition-colors hover:bg-amber-900"
               >
-                {isKo ? '✨AD제거' : '✨No Ads'}
+                {isKo ? 'AD제거' : 'No Ads'}
               </button>
             ) : (
               <span className="hidden min-[412px]:inline-block shrink-0 rounded-sm border border-amber-500/35 bg-black/70 px-1 py-0.5 text-[8px] font-extrabold tracking-wider text-amber-200/75 uppercase">

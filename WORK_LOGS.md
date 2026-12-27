@@ -8643,3 +8643,9 @@
 - **주요 수정 파일**: `src/quest/engine.ts`, `src/quest/openWorldData.ts`, `src/dia/quarterViewPatch.ts`, `src/quest/components/QuestAdSenseShell.tsx`, `src/dia/DiaRpgOverlay.tsx`, `docs/game-d2-hourly-qa-log.md`.
 - **핵심 개선**: Region 0 `ensureLandmarkAssetsLoaded` 누락 수정으로 엘윈 마을 16개 Nano Banana 3 건물 즉시 표시, 건물 앞 바위/나무 관통 제거, 전 12종 오픈월드 NPC 경계 이탈(12→0) 및 대장간/광장 재배치, 오프스크린 이름표 컬링, 모바일 캔버스 말풍선 2줄 자동 줄바꿈 & 좌우 버튼 회피 클램핑, `class_sanctuary`/월드 레이드 보스 텔레그래프 2K VFX 교체, 데스크톱 광고 버튼 이모지 제거.
 - **검증**: `openWorldData` 경계 감사 `ok=32, oob=0`, `npx tsc --noEmit` 0 errors, `npm run build` 성공, Playwright `390×844`·`1280×800`(KO/EN) 검증 통과 (`ovfX=false`, `errors=0`, `404=0`).
+
+
+## 2026-12-28 00:34 — /game 모바일 상용 완성도 집중 개선 Round 11 (빌드 선택 영문 누출/29px 버튼·375px 튜토리얼·선술집 NPC 가림·산타 44px·전 UI Zero-Emoji)
+- **주요 수정 파일**: `src/dia/DiaRpgOverlay.tsx`, `src/quest/components/ScarecrowTutorialOverlay.tsx`, `src/dia/quarterViewPatch.ts`, `src/quest/components/SantaGoblinEventModal.tsx`, `src/quest/components/QuestAdSenseShell.tsx`, `src/quest/rpgData.ts`, `src/dia/diaBossPatternsPatch.ts`, `src/quest/arenaEngine.ts`, `src/quest/components/ColosseumModal.tsx`, `src/quest/engine.ts`, `docs/game-d2-hourly-qa-log.md`.
+- **핵심 개선**: 빌드 선택 모달 영문 한글 누출 7건→0건 및 닫기 버튼 `29×44→44×44` 교정, `375×812` 영문 튜토리얼 카드↔`AUTO` 겹침 해소, 선술집 실내 크리스마스 트리 재배치로 여관주 발리안 가림 제거, 산타 모달 페이지네이션 `44px+` 확장, 모바일 상단 광고·무지개 동산·보스 패턴·아레나·콜로세움·레이드 토스트 잔존 시스템 이모지 전량 제거.
+- **검증**: `npx tsc --noEmit` 0 errors, `npm run build` 성공, Playwright `375×812`·`390×844`(KO/EN) 전수 검증 통과 (`ovfX=false`, `smallCount=0`, `koLeak=[]`, `errors=0`, `404=0`).
