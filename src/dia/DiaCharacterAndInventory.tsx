@@ -1087,15 +1087,24 @@ export const DiaInventoryPanel: React.FC<DiaInventoryPanelProps> = ({
         <div className="space-y-3">
           {/* 10 Equipment Slots */}
           <div className="dia-paper-inset rounded-sm p-3">
-            <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-              <span className="text-xs font-black text-[#241c17]">
-                {ko ? '10슬롯 장착 장비 (터치하여 상세·소켓 관리)' : '10 Equipped Slots (Tap to Inspect / Socket)'}
-              </span>
-              <div className="flex flex-wrap items-center gap-1.5">
+            <div className="mb-2.5 space-y-2">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="text-xs font-black text-[#241c17]">
+                  {ko ? '10슬롯 장착 장비 · 터치하여 관리' : '10 Equipped Slots · Tap to Inspect'}
+                </span>
+                {!isSimple && (
+                  <span className="text-[11px] font-bold text-[#704c24] dia-tabular">
+                    {ko
+                      ? `누적 드랍 ${profile.dropStats.totalDrops} · 유니크 ${profile.dropStats.uniquesFound} · 세트 ${profile.dropStats.setsFound}`
+                      : `Drops ${profile.dropStats.totalDrops} · Uniques ${profile.dropStats.uniquesFound} · Sets ${profile.dropStats.setsFound}`}
+                  </span>
+                )}
+              </div>
+              <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-1.5">
                 <button
                   type="button"
                   onClick={() => showResult(swapDiaWeaponSet())}
-                  className="dia-paper-btn flex min-h-[44px] items-center gap-1 px-2.5 text-[11px] font-black"
+                  className="dia-paper-btn flex min-h-[44px] items-center justify-center gap-1 px-2.5 text-[11px] font-black"
                   title={ko ? '단축키 X: 무기 I / II 세트 전환' : 'Hotkey X: Swap Weapon Sets I / II'}
                 >
                   <RefreshCw size={12} aria-hidden="true" />
@@ -1109,7 +1118,7 @@ export const DiaInventoryPanel: React.FC<DiaInventoryPanelProps> = ({
                 <button
                   type="button"
                   onClick={() => showResult(repairDiaEquipmentAll())}
-                  className="dia-paper-btn flex min-h-[44px] items-center gap-1 px-2.5 text-[11px] font-black"
+                  className="dia-paper-btn flex min-h-[44px] items-center justify-center gap-1 px-2.5 text-[11px] font-black"
                 >
                   <Hammer size={12} aria-hidden="true" />
                   <span>
@@ -1125,27 +1134,20 @@ export const DiaInventoryPanel: React.FC<DiaInventoryPanelProps> = ({
                 <button
                   type="button"
                   onClick={() => showResult(autoEquipBestDiaGear())}
-                  className="dia-crimson-btn min-h-[44px] px-3 text-[11px] font-black"
+                  className="dia-crimson-btn flex min-h-[44px] items-center justify-center px-3 text-[11px] font-black"
                 >
                   {ko ? '최적 장비 자동 장착' : 'Auto-Equip Best'}
                 </button>
-                <label className="flex min-h-[44px] cursor-pointer items-center gap-2 rounded-sm border border-[#cfc3b5] bg-[#faf7f0] px-2.5 text-[11px] font-bold text-[#241c17] select-none">
+                <label className="flex min-h-[44px] cursor-pointer items-center justify-center sm:justify-start gap-1.5 rounded-sm border border-[#cfc3b5] bg-[#faf7f0] px-2.5 text-[11px] font-bold text-[#241c17] select-none">
                   <input
                     type="checkbox"
                     data-testid="dia-auto-optimize-checkbox"
                     checked={profile.autoOptimizeOnEpisodeClear !== false}
                     onChange={(e) => setAutoOptimizeOnEpisodeClear(e.target.checked)}
-                    className="h-5 w-5 accent-[#a12f35]"
+                    className="h-4 w-4 shrink-0 accent-[#a12f35]"
                   />
-                  <span>{ko ? '자동 아이템 최적화' : 'Auto-Optimize Gear'}</span>
+                  <span className="leading-tight">{ko ? '자동 최적화' : 'Auto-Optimize'}</span>
                 </label>
-                {!isSimple && (
-                  <span className="text-[11px] font-bold text-[#704c24] dia-tabular">
-                    {ko
-                      ? `누적 드랍 ${profile.dropStats.totalDrops} · 유니크 ${profile.dropStats.uniquesFound} · 세트 ${profile.dropStats.setsFound}`
-                      : `Drops ${profile.dropStats.totalDrops} · Uniques ${profile.dropStats.uniquesFound} · Sets ${profile.dropStats.setsFound}`}
-                  </span>
-                )}
               </div>
             </div>
 
@@ -1254,16 +1256,19 @@ export const DiaInventoryPanel: React.FC<DiaInventoryPanelProps> = ({
                     onClick={() => {
                       useDiaBeltSlot(idx);
                     }}
-                    className="dia-paper-btn flex min-h-[48px] items-center gap-2 p-2 text-left"
+                    className="dia-paper-btn flex min-h-[52px] items-center gap-2 p-2 text-left"
                   >
-                    <div className="dia-d2-icon-well h-8 w-8">
+                    <div className="dia-d2-icon-well relative h-9 w-9 shrink-0">
                       {pDef && <img src={pDef.iconUrl} alt="" loading="eager" decoding="async" className="dia-d2-icon-img" />}
+                      <span className="absolute -right-1 -top-1 flex h-4 min-w-[16px] items-center justify-center rounded-sm bg-[#241c17] px-1 text-[9px] font-black text-[#faf7f0] dia-tabular">
+                        {idx + 1}
+                      </span>
                     </div>
                     <div className="min-w-0 flex-1">
-                      <div className="truncate text-[11px] font-black text-[#241c17]">
-                        [{idx + 1}] {pDef ? (ko ? pDef.nameKo : pDef.nameEn) : '-'}
+                      <div className="line-clamp-2 text-[11px] font-black leading-tight text-[#241c17] break-keep">
+                        {pDef ? (ko ? pDef.nameKo : pDef.nameEn) : '-'}
                       </div>
-                      <div className="text-[10px] font-black text-[#a12f35] dia-tabular">
+                      <div className="mt-0.5 text-[10px] font-black text-[#a12f35] dia-tabular">
                         x{cnt}
                       </div>
                     </div>

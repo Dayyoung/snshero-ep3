@@ -763,3 +763,22 @@
   3. `src/quest/QuestApp.tsx`, `src/quest/components/QuestArenaOverlay.tsx`: `SantaGoblinEventModal` 및 `ScarecrowTutorialOverlay`에 전투(`activeArenaReq`), 레벨업(`choices`), 승리 요약(`victorySummary`), 월드맵(`worldMapOverview`), 시설/이벤트 모달 배타 가드 추가.
   4. `src/quest/engine.ts`, `src/quest/components/ScarecrowTutorialOverlay.tsx`: `EP0 Scarecrow Guide` → `Scarecrow Guide` (`허수아비 교관`), `Episode 0 Training` → `Starter Training` (`입문 특훈`), `during EP 0` → `until EP 1 is cleared` (`EP 1 클리어 전까지`) 일관 정비.
 - **검증**: `npx tsc --noEmit` 0 errors, `npm run build` 성공, Playwright `390×844`(KO/EN) EP 1 설원 바닥·EP 31 사막 바닥·레벨업 모달·승리 요약·월드맵·오픈월드 명판 Z-순서·무기고·윔지데일 전수 시각 검증 통과 (`ovfX=false`, `smallCount=0`, `koLeak=[]`, `errors=0`, `404=0`).
+
+
+---
+
+### 회차 `GAME-MOB-R32` (2026-12-28 04:58 KST) — Google Flow Nano Banana 3 2K 심리스 바닥 3종(EP 2 해안 항구·EP 4~5 빙하 강변·바람섬 성소)·D2 인벤토리 2×2 모바일 툴바 & 허리띠 물약 코너 배지/2줄 전체명·대장간 물약 설명 잘림 해제·D2 모달 `Escape` 키 닫기 지원 (Round 32)
+- **신규 Google Flow `Nano Banana 3 (2K, 사고 수준 높음)` 에셋 3종 (누적 73종)**:
+  - **Sheet #29 (`Stone_pier_ground_texture_0b2a8a21.jpg`)** → `public/quest-assets/arena/ep_tiles/ep_tile_harbor_dock.webp` (`768×768` 원본 심리스 WebP `115 KB`, `lum=99.0` — EP 2 해안 항구 아레나의 미러 수직 기둥을 차분한 해안 슬레이트 석판·목재 보강재로 전면 교체).
+  - **Sheet #30 (`Frozen_riverbank_2D_RPG_texture_a8fc2bdd.jpg`)** → `public/quest-assets/arena/ep_tiles/ep_tile_ice_riverbank.webp` (`768×768` 최소 오차 퀼팅 WebP `94 KB`, `lum=89.4` — EP 4~5의 눈부신 백색 빙하 타일(`lum=170.5`)을 반투명 사파이어 빙판·서리 낀 강돌로 전면 교체).
+  - **Sheet #31 (`Fantasy_RPG_island_ground_texture_fccf8f5d.jpg`)** → `public/quest-assets/arena/ep_tiles/ep_tile_wind_isle.webp` (`768×768` 심리스 WebP `94 KB`, `lum=106.0` — 전체 최명도 눈부심 타일(`lum=187.8`)을 차분한 세이지 잔디·바람 문양 석회암으로 전면 교체).
+- **실플레이 진단 항목 (`375×812` KO/EN 소형 모바일 실측 스크린샷 감사)**:
+  1. D2 인벤토리(`DiaCharacterAndInventory.tsx`)의 10슬롯 장착 장비 툴바가 3+1 불균형 줄바꿈을 만들고 제목 `Socket)`이 고립 줄바꿈되며, 4슬롯 허리띠 물약이 `[1] Light He...`, `[2] 하급 마나 ...`로 잘림.
+  2. 대장간·상점(`ElwinFacilityModals.tsx`)의 디아블로 II 연금 물약 설명이 `line-clamp-2`로 공식 중간(`VIT...`, `+...`)에서 잘리고 `진열 새로고침` 버튼이 좌측에 홀로 남음.
+  3. 디아블로 II 오버레이 모달(`DiaRpgOverlay.tsx`: 인벤토리·능력치·스킬트리·빌드 선택기·전직 제단)이 다른 게임 모달과 달리 `Escape` 키로 닫히지 않음.
+- **주요 수정 내역**:
+  1. `public/quest-assets/arena/ep_tiles/{ep_tile_harbor_dock,ep_tile_ice_riverbank,ep_tile_wind_isle}.webp`, `public/sw.js` (`v52`): 2K Nano Banana 3 무미러 심리스 바닥 3종 적용 및 SW 캐시 `v52` 갱신.
+  2. `src/dia/DiaCharacterAndInventory.tsx`: 10슬롯 제목 1줄화 및 4대 액션 툴바 `grid-cols-2 sm:flex` 대칭 2×2 배치, 4슬롯 허리띠 물약 번호(`1~4`)를 아이콘 우상단 배지로 분리하고 `line-clamp-2`로 한·영 물약명 전문 표시.
+  3. `src/quest/components/ElwinFacilityModals.tsx`: 물약 설명 `line-clamp-2` 제거(`break-keep` 전문 노출), `진열 새로고침` 버튼 모바일 전폭(`w-full sm:w-auto`) 정렬.
+  4. `src/dia/DiaRpgOverlay.tsx`: `Escape` 키 전역 핸들러 추가(중첩 확인창/빌드 선택기 우선 닫기 → 활성 D2 모달 닫기).
+- **검증**: `npx tsc --noEmit` 0 errors, `npm run build` 성공, Playwright `375×812`(KO/EN) 인벤토리·`Escape` 닫기(`invLeft=0`)·대장간 상점·EP 2 해안 항구·EP 4 빙하 강변 전투 전수 시각 검증 통과 (`ovfX=false`, `smallCount=0`, `koLeak=[]`, `emojis=[]`, `errors=0`, `404=0`).

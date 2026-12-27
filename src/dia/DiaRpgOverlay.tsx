@@ -314,6 +314,26 @@ export const DiaRpgOverlay: React.FC = () => {
     };
   }, []);
 
+  // Close active Diablo II modal on Escape (nested confirm/picker first)
+  useEffect(() => {
+    if (!activeWindow && !sanctuaryConfirm) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return;
+      const el = document.activeElement as HTMLElement | null;
+      if (el && (['INPUT', 'TEXTAREA', 'SELECT'].includes(el.tagName) || el.isContentEditable)) return;
+      if (sanctuaryConfirm) {
+        setSanctuaryConfirm(null);
+      } else if (activeWindow === 'skill_picker') {
+        setActiveWindow(null);
+      } else if (activeWindow) {
+        setActiveWindow(null);
+        setAssignTargetSlot(null);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [activeWindow, sanctuaryConfirm]);
+
   useEffect(() => {
     if (state.showEp4Modal) {
       setEp4Nickname(state.profile.nickname || (state.lang === 'ko' ? '카단' : 'Kadan'));

@@ -2,6 +2,16 @@
 
 이 문서는 매시 정각 주기 스케줄러 및 수동 실행 시 스프레드시트 작업 동기화, 코드 수정 및 검증, 작업 내역을 기록하는 영구 로그입니다.
 
+## [2026-12-28 04:58 KST] [SNSHero(`/game`) 모바일 상용 완성도 집중 개선 Round 32 — Google Flow Nano Banana 3 2K 심리스 해안 항구·빙하 강변·바람섬 바닥 3종·D2 인벤토리 2×2 툴바/허리띠 물약 전체명·상점 설명 잘림 해소·D2 모달 `Escape` 닫기 지원]
+- **작업 내용**:
+  1. **Google Flow `Nano Banana 3 (2K, 사고 수준 높음)` 무미러 심리스 바닥 타일 3종 교체 (`public/quest-assets/arena/ep_tiles/{ep_tile_harbor_dock,ep_tile_ice_riverbank,ep_tile_wind_isle}.webp`, `public/sw.js` `v52`)**: EP 2 해안 항구 석판(`115 KB`), EP 4~5 빙하 강변(`94 KB`), 바람섬 성소(`94 KB`) 타일을 눈부심과 미러 패턴 없는 차분한 전투용 2K 바닥으로 전면 교체.
+  2. **D2 인벤토리 모바일 레이아웃 개선 (`src/dia/DiaCharacterAndInventory.tsx`)**: 10슬롯 장착 장비 툴바 2×2 대칭 그리드화, 4슬롯 허리띠 물약 번호를 아이콘 코너 배지로 분리해 `Light Healing Potion` / `하급 치유 물약` 등 전체명 표시.
+  3. **대장간·물약 상점 가독성 개선 (`src/quest/components/ElwinFacilityModals.tsx`)**: 연금 물약 설명의 `line-clamp-2` 잘림 제거 및 `진열 새로고침` 모바일 전폭 정렬.
+  4. **D2 오버레이 `Escape` 키 닫기 지원 (`src/dia/DiaRpgOverlay.tsx`)**: 인벤토리·능력치·스킬트리·빌드 선택기·전직 제단 모달을 `Escape`로 단계별 닫기 지원.
+- **검증 결과**:
+  - `npx tsc --noEmit` 0 errors, `npm run build` 성공.
+  - Playwright E2E (`375×812` KO/EN): 인벤토리, `Escape` 닫기(`invLeft=0`), 대장간 상점, EP 2 해안 항구·EP 4 빙하 강변 실전투 시각 검증 통과 (`ovfX=false`, `smallCount=0`, `koLeak=[]`, 콘솔/페이지/404 에러 0건).
+
 ## [2026-12-28 04:46 KST] [SNSHero(`/game`) 모바일 상용 완성도 집중 개선 Round 31 — Google Flow Nano Banana 3 2K 심리스 설원·사막·늪지 바닥 타일 3종(6파일)·오픈월드 명판 Z-순서 후순위 패스·산타 이벤트/튜토리얼 모달 중첩 차단·`EP 0` 문구 정리]
 - **작업 내용**:
   1. **Google Flow `Nano Banana 3 (2K, 사고 수준 높음)` 무미러 심리스 바닥 타일 3종 교체 (`public/quest-assets/arena/ep_tiles/{ep_tile_snow_bridge,ep_tile_sand_river,ep_tile_venom_marsh}.webp`, `floor_{snow,desert,swamp}.webp`, `public/sw.js` `v51`)**: 최소 오차 경계 퀼팅으로 2×2 타일링 이음매와 미러 패턴을 완전 제거한 설원 석판(EP 1), 사막 사암 유적(EP 31), 고대 늪지 유적 타일 적용.

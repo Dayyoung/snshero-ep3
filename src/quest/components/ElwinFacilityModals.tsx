@@ -723,7 +723,7 @@ export const ElwinFacilityModal: React.FC<ElwinFacilityModalProps> = ({
                               {isKo ? pot.nameKo : pot.nameEn}{' '}
                               <span className="text-[#704c24]">({owned})</span>
                             </div>
-                            <div className="line-clamp-2 text-[11px] leading-snug text-[#574b42]">
+                            <div className="text-[11px] leading-snug text-[#574b42] break-keep">
                               {isKo ? pot.descKo : pot.descEn}
                             </div>
                           </div>
@@ -761,7 +761,7 @@ export const ElwinFacilityModal: React.FC<ElwinFacilityModalProps> = ({
                     type="button"
                     data-testid="shop-refresh-btn"
                     onClick={() => setShopRefreshTick((t) => t + 1)}
-                    className={`${overlaySecondary} inline-flex items-center gap-1.5`}
+                    className={`${overlaySecondary} inline-flex w-full items-center justify-center gap-1.5 sm:w-auto`}
                   >
                     <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
                     <span>{isKo ? '진열 새로고침' : 'Refresh Stock'}</span>
