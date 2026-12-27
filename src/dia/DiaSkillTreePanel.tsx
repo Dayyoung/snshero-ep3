@@ -367,6 +367,7 @@ const TreeSlabColumn: React.FC<{
                     <img
                       src={getDiaSkillIconUrl(skill.id)}
                       alt=""
+                      loading="eager"
                       decoding="async"
                       className="dia-d2-stone-tile-img"
                     />
@@ -400,7 +401,8 @@ const TreeSlabColumn: React.FC<{
                     </span>
                   </button>
                   <span
-                    className={`mt-0.5 ${compact ? 'max-w-[60px] text-[9px]' : 'max-w-[74px] text-[10px]'} truncate text-center font-bold leading-tight ${
+                    title={lang === 'ko' ? skill.nameKo : skill.nameEn}
+                    className={`relative z-10 mt-0.5 ${compact ? 'max-w-[64px] text-[9px]' : 'max-w-[78px] text-[10px]'} truncate rounded-sm bg-[#faf7f0]/95 px-1 text-center font-bold leading-tight ${
                       isOffered
                         ? 'text-[#a12f35]'
                         : isBoosted

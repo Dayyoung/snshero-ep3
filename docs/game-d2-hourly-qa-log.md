@@ -155,3 +155,23 @@
   - `src/quest/engine.ts`
   - `docs/game-d2-hourly-qa-log.md`
 - **검증**: `npx tsc --noEmit`(수정 파일 0 에러), `vite build` 및 `dist/` 동기화 완료.
+
+---
+
+### 회차 `GAME-D2-029 ~ GAME-D2-040` (2026-12-27 16:59 KST 통합 반영)
+- **점검 대상**: 필드 모드 카단·실리아 정지 숨쉬기 모션 + 라이브 브라우저 점검(`GAME-D2-029`·`030`) 발견 UI·VFX 결함 일괄 수정
+- **수정 내역**:
+  1. **필드 모드 카단·실리아 정지 숨쉬기 동작 (`src/quest/engine.ts`)**: 정지(`idle`) 상태의 카단·실리아(및 파티 동료)에 발바닥 기준 사인파 호흡 스케일·리프트(`breathScaleY`, `breathScaleX`, `breathLiftY`)와 캐릭터별 위상차를 적용. 스프라이트 시트·단일 이미지·실내 허브 렌더러 모두 반영.
+  2. **스킬트리 연결선–텍스트 관통 겹침 해소 및 아이콘 지연 개선 (`src/dia/DiaSkillTreePanel.tsx`)**: 스킬명 라벨에 `relative z-10 rounded-sm bg-[#faf7f0]/95 px-1` 배경 배지와 `title` 툴팁을 적용해 SVG 화살표가 글자를 관통하지 않도록 개선, 아이콘에 `loading="eager"` 적용.
+  3. **스킬트리 단축키 `K` 보조 지원 (`src/dia/DiaRpgOverlay.tsx`)**: 기존 `T` 외에 `K` 키로도 스킬트리 모달을 여닫을 수 있도록 추가.
+  4. **인벤토리 장착 장비명 잘림·허리띠 단축키 안내 개선 (`src/dia/DiaCharacterAndInventory.tsx`)**: 10슬롯 장착 장비명을 2줄 표시(`line-clamp-2`) + 전체 이름 `title` 툴팁으로 개선, 4슬롯 허리띠 안내 문구를 실제 조작(`클릭 또는 Q/E 즉시 사용` / `Click or Q/E Quick Use`)과 일치시키고 아이콘에 `loading="eager"` 적용.
+  5. **원소술사 `얼음 작렬` 빙결 결정 VFX 보강 (`src/dia/diaArenaSkillsBridge.ts`)**: `proj_ice_bolt` 투사체에 가산 블렌딩 빙결 결정(Ice Shard) + 냉기 코어 글로우 레이어 추가.
+  6. **하단 HUD `DASH` 버튼 쿨타임 진행률 수치 오버레이 (`src/quest/components/QuestBottomHud.tsx`)**: 대시 쿨타임 중 남은 비율(`%`)을 버튼 중앙에 직관적으로 표시.
+- **수정 파일**:
+  - `src/quest/engine.ts`
+  - `src/dia/DiaSkillTreePanel.tsx`
+  - `src/dia/DiaRpgOverlay.tsx`
+  - `src/dia/DiaCharacterAndInventory.tsx`
+  - `src/dia/diaArenaSkillsBridge.ts`
+  - `src/quest/components/QuestBottomHud.tsx`
+  - `docs/game-d2-hourly-qa-log.md`

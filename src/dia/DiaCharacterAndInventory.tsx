@@ -1174,7 +1174,8 @@ export const DiaInventoryPanel: React.FC<DiaInventoryPanelProps> = ({
                         {ko ? labelKo : labelEn}
                       </div>
                       <div
-                        className="truncate text-xs font-black"
+                        title={eq ? (ko ? eq.nameKo : eq.nameEn) : undefined}
+                        className="line-clamp-2 text-[11px] font-black leading-tight break-keep"
                         style={{ color: badge ? badge.text : '#95877a' }}
                       >
                         {eq ? (ko ? eq.nameKo : eq.nameEn) : ko ? '비어 있음' : 'Empty'}
@@ -1204,7 +1205,7 @@ export const DiaInventoryPanel: React.FC<DiaInventoryPanelProps> = ({
           {/* 4-Slot Quick Potion Belt Strip */}
           <div className="dia-paper-inset rounded-sm p-2.5">
             <div className="mb-1.5 flex items-center justify-between text-xs font-black">
-              <span>{ko ? '4슬롯 허리띠 물약 (단축키 1~4 즉시 사용)' : '4-Slot Potion Belt (Hotkeys 1–4)'}</span>
+              <span>{ko ? '4슬롯 허리띠 물약 (클릭 또는 Q/E 즉시 사용)' : '4-Slot Potion Belt (Click or Q/E Quick Use)'}</span>
               <button
                 type="button"
                 onClick={() => setSubTab('potions')}
@@ -1229,7 +1230,7 @@ export const DiaInventoryPanel: React.FC<DiaInventoryPanelProps> = ({
                     className="dia-paper-btn flex items-center gap-2 p-1.5 text-left"
                   >
                     <div className="dia-d2-icon-well h-8 w-8">
-                      {pDef && <img src={pDef.iconUrl} alt="" className="dia-d2-icon-img" />}
+                      {pDef && <img src={pDef.iconUrl} alt="" loading="eager" decoding="async" className="dia-d2-icon-img" />}
                     </div>
                     <div className="min-w-0 flex-1">
                       <div className="truncate text-[11px] font-black text-[#241c17]">

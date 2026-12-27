@@ -587,7 +587,7 @@ export const DiaRpgOverlay: React.FC = () => {
         e.preventDefault();
         setSheetSubTab('gear');
         setActiveWindow((prev) => (prev === 'inventory' ? null : 'inventory'));
-      } else if (e.code === 'KeyT' || key === 't') {
+      } else if (e.code === 'KeyT' || key === 't' || e.code === 'KeyK' || key === 'k') {
         e.preventDefault();
         setAssignTargetSlot(null);
         setActiveWindow((prev) => (prev === 'skills' ? null : 'skills'));

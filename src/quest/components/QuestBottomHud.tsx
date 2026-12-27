@@ -438,11 +438,16 @@ export const QuestBottomHud: React.FC<QuestBottomHudProps> = React.memo(({
                   {isKo ? dashMoveSkill.skill.nameKo : dashMoveSkill.skill.nameEn}
                 </span>
                 {dashCooldownPct > 0.05 && (
-                  <div
-                    data-testid="hud-dash-cd"
-                    className="pointer-events-none absolute inset-x-0 bottom-0 bg-black/70"
-                    style={{ height: `${Math.round(dashCooldownPct * 100)}%` }}
-                  />
+                  <>
+                    <div
+                      data-testid="hud-dash-cd"
+                      className="pointer-events-none absolute inset-x-0 bottom-0 bg-black/70"
+                      style={{ height: `${Math.round(dashCooldownPct * 100)}%` }}
+                    />
+                    <span className="pointer-events-none absolute inset-0 flex items-center justify-center text-[10px] font-black text-cyan-100 tabular-nums drop-shadow">
+                      {Math.round(dashCooldownPct * 100)}%
+                    </span>
+                  </>
                 )}
               </button>
             ) : (
@@ -457,11 +462,16 @@ export const QuestBottomHud: React.FC<QuestBottomHudProps> = React.memo(({
               >
                 <span>DASH</span>
                 {dashCooldownPct > 0.05 && (
-                  <div
-                    data-testid="hud-dash-cd"
-                    className="pointer-events-none absolute inset-x-0 bottom-0 bg-black/70"
-                    style={{ height: `${Math.round(dashCooldownPct * 100)}%` }}
-                  />
+                  <>
+                    <div
+                      data-testid="hud-dash-cd"
+                      className="pointer-events-none absolute inset-x-0 bottom-0 bg-black/70"
+                      style={{ height: `${Math.round(dashCooldownPct * 100)}%` }}
+                    />
+                    <span className="pointer-events-none absolute inset-0 flex items-center justify-center text-[10px] font-black text-emerald-100 tabular-nums drop-shadow">
+                      {Math.round(dashCooldownPct * 100)}%
+                    </span>
+                  </>
                 )}
               </button>
             )}

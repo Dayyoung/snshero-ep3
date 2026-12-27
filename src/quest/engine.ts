@@ -13795,6 +13795,30 @@ export class BrowserQuestEngine {
             }
           }
 
+          // Smooth foot-anchored breathing idle animation for Kadan & Celia (and party companions) in Field Mode
+          const isIdleHeroOrCompanion =
+            !isMounted &&
+            sceneTime > 0 &&
+            actor.animState === 'idle' &&
+            (actor.kind === 'player' || actor.kind === 'companion');
+          const isKadanOrCelia =
+            actor.kind === 'player' ||
+            artKey === 'companion_celia' ||
+            actor.spriteId === 'companion_celia';
+          const breathPhaseOffset =
+            actor.kind === 'player'
+              ? 0
+              : artKey === 'companion_celia' || actor.spriteId === 'companion_celia'
+                ? 1.35
+                : artKey === 'companion_ignis' || actor.spriteId === 'companion_ignis'
+                  ? 2.6
+                  : 3.9;
+          const breathAmp = isIdleHeroOrCompanion ? (isKadanOrCelia ? 0.042 : 0.018) : 0;
+          const breathWave = breathAmp > 0 ? Math.sin(sceneTime * 0.0036 + breathPhaseOffset) : 0;
+          const breathScaleY = 1 + breathWave * breathAmp;
+          const breathScaleX = 1 - breathWave * (breathAmp * 0.48);
+          const breathLiftY = breathAmp > 0 ? -Math.max(0, breathWave) * (1.25 * this.zoom) : 0;
+
           if (sheetImg && smeta) {
             let col = smeta.idleStart;
             let row = smeta.idleRow;
@@ -13814,7 +13838,8 @@ export class BrowserQuestEngine {
             const footPad = drawSize * (8 / 256);
             ctx.imageSmoothingEnabled = true;
             if (needsActorSave) {
-              ctx.translate(tilePx / 2, foot + footPad);
+              ctx.translate(tilePx / 2, foot + footPad + breathLiftY);
+              if (breathAmp > 0) ctx.scale(breathScaleX, breathScaleY);
               ctx.drawImage(
                 sheetImg,
                 col * smeta.frameW,
@@ -13829,6 +13854,30 @@ export class BrowserQuestEngine {
               if (actor.kind === 'player' && (this.save.selectedHero || 'kadan') === 'kadan') {
                 drawKadanSkinOverlay(ctx, this.cachedKadanSkin, artH, sceneTime);
               }
+            } else if (breathAmp > 0) {
+              const centerX = baseOx + tilePx / 2;
+              const feetY = baseOy + foot + footPad + breathLiftY;
+              ctx.save();
+              ctx.translate(centerX, feetY);
+              ctx.scale(breathScaleX, breathScaleY);
+              ctx.drawImage(
+                sheetImg,
+                col * smeta.frameW,
+                row * smeta.frameH,
+                smeta.frameW,
+                smeta.frameH,
+                -drawSize / 2,
+                -drawSize,
+                drawSize,
+                drawSize,
+              );
+              if (actor.kind === 'player' && (this.save.selectedHero || 'kadan') === 'kadan') {
+                const skin = this.cachedKadanSkin;
+                if (skin !== 'default') {
+                  drawKadanSkinOverlay(ctx, skin, artH, sceneTime);
+                }
+              }
+              ctx.restore();
             } else {
               const centerX = baseOx + tilePx / 2;
               const feetY = baseOy + foot + footPad;
@@ -13860,14 +13909,15 @@ export class BrowserQuestEngine {
             const hop = walk ? Math.abs(Math.sin(phase)) * tilePx * 0.08 : 0;
             const lean = sceneTime > 0 ? attacking ? 0.13 : walk ? Math.sin(phase) * 0.045 : 0 : 0;
             ctx.imageSmoothingEnabled = true;
-            if (needsActorSave || lean) {
+            if (needsActorSave || lean || breathAmp > 0) {
               if (!needsActorSave) {
                 ctx.save();
-                ctx.translate(baseOx + tilePx / 2, baseOy + foot - hop);
+                ctx.translate(baseOx + tilePx / 2, baseOy + foot - hop + breathLiftY);
               } else {
-                ctx.translate(tilePx / 2, foot - hop);
+                ctx.translate(tilePx / 2, foot - hop + breathLiftY);
               }
               if (lean) ctx.rotate(lean);
+              if (breathAmp > 0) ctx.scale(breathScaleX, breathScaleY);
               ctx.drawImage(img, -width / 2, -artH, width, artH);
               if (actor.kind === 'player' && (this.save.selectedHero || 'kadan') === 'kadan') {
                 drawKadanSkinOverlay(ctx, this.cachedKadanSkin, artH, sceneTime);
@@ -14972,6 +15022,15 @@ export class BrowserQuestEngine {
               tilePx * 0.78,
             );
           }
+          const isInteriorIdle = sceneTime > 0 && act.animState !== 'walk';
+          const isInteriorKadanOrCelia = act.isPlayer || act.artKey === 'companion_celia';
+          const iBreathAmp = isInteriorIdle ? (isInteriorKadanOrCelia ? 0.042 : 0.02) : 0;
+          const iBreathPhase = act.isPlayer ? 0 : act.artKey === 'companion_celia' ? 1.35 : 2.7;
+          const iBreathWave = iBreathAmp > 0 ? Math.sin(sceneTime * 0.0036 + iBreathPhase) : 0;
+          const iBreathSy = 1 + iBreathWave * iBreathAmp;
+          const iBreathSx = 1 - iBreathWave * (iBreathAmp * 0.48);
+          const iBreathLiftY = iBreathAmp > 0 ? -Math.max(0, iBreathWave) * (1.25 * this.zoom) : 0;
+
           if (sheetImg && smeta) {
             const row = act.animState === 'walk' ? smeta.walkRow : smeta.idleRow;
             const walkStep = smeta.walkFrames >= 6 ? 75 : 120;
@@ -14983,7 +15042,8 @@ export class BrowserQuestEngine {
             const drawSize = artH * (256 / 232);
             const footPad = drawSize * (8 / 256);
             ctx.imageSmoothingEnabled = true;
-            ctx.translate(tilePx / 2, foot + footPad);
+            ctx.translate(tilePx / 2, foot + footPad + iBreathLiftY);
+            if (iBreathAmp > 0) ctx.scale(iBreathSx, iBreathSy);
             ctx.drawImage(
               sheetImg,
               col * smeta.frameW,
@@ -14997,7 +15057,8 @@ export class BrowserQuestEngine {
             );
           } else if (img) {
             ctx.imageSmoothingEnabled = true;
-            ctx.translate(tilePx / 2, foot);
+            ctx.translate(tilePx / 2, foot + iBreathLiftY);
+            if (iBreathAmp > 0) ctx.scale(iBreathSx, iBreathSy);
             ctx.drawImage(img, -width / 2, -artH, width, artH);
           }
           if (act.isPlayer && (this.save.selectedHero || 'kadan') === 'kadan') {

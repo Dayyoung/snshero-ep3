@@ -5852,11 +5852,34 @@ function renderDiaEntities(engine: any, nowMs: number) {
       if (p.additive && engine.perfTier !== 'low') {
         ctx.globalCompositeOperation = 'lighter';
       }
+      if (p.spriteKey === 'proj_ice_bolt') {
+        // Enhanced D2R Ice Blast / Glacial Spike crystalline shard + frost glow
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+        const frostR = Math.max(12, pSz * 0.42);
+        const frostGrad = ctx.createRadialGradient(0, 0, 0, 0, 0, frostR);
+        frostGrad.addColorStop(0, 'rgba(240, 249, 255, 0.92)');
+        frostGrad.addColorStop(0.45, 'rgba(56, 189, 248, 0.65)');
+        frostGrad.addColorStop(1, 'rgba(14, 165, 233, 0)');
+        ctx.fillStyle = frostGrad;
+        ctx.beginPath();
+        ctx.arc(0, 0, frostR, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#e0f2fe';
+        ctx.beginPath();
+        ctx.moveTo(frostR * 0.88, 0);
+        ctx.lineTo(-frostR * 0.28, -frostR * 0.34);
+        ctx.lineTo(-frostR * 0.72, 0);
+        ctx.lineTo(-frostR * 0.28, frostR * 0.34);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+      }
       if (img) {
         ctx.drawImage(img, -pSz * 0.5, -pSz * 0.5, pSz, pSz);
       } else {
-      ctx.fillStyle = p.color;
-      ctx.beginPath();
+        ctx.fillStyle = p.color;
+        ctx.beginPath();
         ctx.arc(0, 0, p.hitRadius * 0.45 * scale, 0, Math.PI * 2);
         ctx.fill();
       }
