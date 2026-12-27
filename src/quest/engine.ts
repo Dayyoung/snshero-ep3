@@ -1193,10 +1193,8 @@ export class BrowserQuestEngine {
         if (regionKeys.length > 0) {
           void ensureQuestSpriteSheets(this.assets, regionKeys);
         }
-        if (reg.id !== 0) {
-          void ensureVehicleAssetsLoaded(this.assets);
-          void ensureLandmarkAssetsLoaded(this.assets);
-        }
+        void ensureVehicleAssetsLoaded(this.assets);
+        void ensureLandmarkAssetsLoaded(this.assets);
       }
       if (this.worldRaid && this.worldRaid.status === 'active' && this.worldRaid.def.regionId === reg.id) {
         void ensureWorldRaidAssetsLoaded(this.assets, this.worldRaid.bossKind);

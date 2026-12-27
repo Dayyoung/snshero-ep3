@@ -250,7 +250,7 @@ export const QuestAdSenseShell: React.FC<QuestAdSenseShellProps> = React.memo(({
                     onClick={onOpenSupplyShop}
                     className="inline-flex min-h-[44px] min-w-[44px] cursor-pointer items-center justify-center rounded-sm border border-amber-400/40 bg-amber-950/85 px-2 text-[11px] font-extrabold text-amber-300 transition-colors hover:bg-amber-900 hover:text-yellow-200"
                   >
-                    {isKo ? '✨광고제거' : '✨No Ads'}
+                    {isKo ? '광고제거' : 'No Ads'}
                   </button>
                 ) : (
                   <span>Google Ads</span>
@@ -290,7 +290,7 @@ export const QuestAdSenseShell: React.FC<QuestAdSenseShellProps> = React.memo(({
                     onClick={onOpenSupplyShop}
                     className="inline-flex min-h-[44px] min-w-[44px] cursor-pointer items-center justify-center rounded-sm border border-amber-400/40 bg-amber-950/85 px-2 text-[11px] font-extrabold text-amber-300 transition-colors hover:bg-amber-900 hover:text-yellow-200"
                   >
-                    {isKo ? '✨광고제거' : '✨No Ads'}
+                    {isKo ? '광고제거' : 'No Ads'}
                   </button>
                 ) : (
                   <span>Google Ads</span>

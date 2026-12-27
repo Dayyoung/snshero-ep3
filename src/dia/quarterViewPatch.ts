@@ -1,4 +1,4 @@
-import { ensureQuestSpriteSheets, ensureWorldRaidAssetsLoaded, ensureVehicleAssetsLoaded } from '../quest/assets';
+import { ensureLandmarkAssetsLoaded, ensureQuestSpriteSheets, ensureWorldRaidAssetsLoaded, ensureVehicleAssetsLoaded } from '../quest/assets';
 import { getItemSpriteName } from '../quest/gameData';
 import {
   ELWIN_HUB_DECOR_TREES,
@@ -19,6 +19,7 @@ import {
 } from './diaArenaSkillsBridge';
 import { DIA_CLASS_ANIM_META, DIA_SUMMON_SHEET_FRAME_COUNT } from './diaSkillSpriteMap';
 import { getActiveDiaShapeshiftForm, getDiaRpgState, tickDiaShapeshiftState } from './diaRpgState';
+import { getDiaUiVfxImage } from './diaUiVfxAssets';
 import { isDiaQuarterViewEnabled } from './diaViewMode';
 import {
   getDiaZeldaAssetsVersion,
@@ -684,6 +685,16 @@ function drawNameplateAndHp(
   const pillW = tw + padX * 2;
   const pillH = fontSize + 6;
   const cssW = ctx.canvas ? ctx.canvas.clientWidth || ctx.canvas.width : 0;
+  const cssH = ctx.canvas ? ctx.canvas.clientHeight || ctx.canvas.height : 0;
+  // Cull nameplates belonging to offscreen buildings/NPCs so they never pile up along viewport margins
+  if (cssW > 0 && (sx < -42 || sx > cssW + 42)) {
+    ctx.restore();
+    return;
+  }
+  if (cssH > 0 && (y < -32 || y > cssH + 32)) {
+    ctx.restore();
+    return;
+  }
   const clampedX =
     cssW > pillW + 12 ? Math.max(6 + pillW * 0.5, Math.min(cssW - 6 - pillW * 0.5, sx)) : sx;
   ctx.fillStyle = 'rgba(14, 11, 8, 0.84)';
@@ -1953,19 +1964,23 @@ function renderQuarterViewSnshero(engine: any, now: number): void {
         if (cl.bx1 < minTx - 2 || cl.bx0 > maxTx + 2 || cl.by1 < minTy - 2 || cl.by0 > maxTy + 2) continue;
         const spanTilesW = cl.bx1 - cl.bx0 + 1;
         const spanTilesH = cl.by1 - cl.by0 + 1;
-        // Skip legacy baked pixel-house clusters whenever a Nano Banana 3 hub facility occupies that plot
-        if (spanTilesW >= 4 && spanTilesH >= 4 && (world?.hubFacilities || []).length > 0) {
+        // Skip legacy baked pixel-house, rock, and tree clusters whenever ANY Nano Banana 3 hub facility occupies that plot
+        if ((world?.hubFacilities || []).length > 0) {
           const cxTile = (cl.bx0 + cl.bx1 + 1) * 0.5;
           const cyTile = (cl.by0 + cl.by1 + 1) * 0.5;
-          const coveredByFac = (world?.hubFacilities || []).some(
-            (fac) =>
-              fac.id !== 'class_sanctuary' &&
-              engine.assets?.images?.get(`fac-${fac.id}`)?.complete &&
-              cxTile >= fac.x - 1.5 &&
+          const coveredByFac = (world?.hubFacilities || []).some((fac) => {
+            const hasArt =
+              fac.id === 'class_sanctuary' ||
+              Boolean(engine.assets?.images?.get(`fac-${fac.id}`)?.complete);
+            if (!hasArt) return false;
+            const footY = (fac.doorY ?? fac.y + 8) + 1.5;
+            return (
+              cxTile >= fac.x - 1.8 &&
               cxTile <= fac.x + 8.5 &&
-              cyTile >= fac.y - 1.5 &&
-              cyTile <= fac.doorY + 1.5,
-          );
+              cyTile >= fac.y - 1.8 &&
+              cyTile <= footY
+            );
+          });
           if (coveredByFac) continue;
         }
         const objScale = spanTilesW >= 5 ? tilePx * 1.08 : tilePx * 1.14;
@@ -2394,6 +2409,9 @@ function renderQuarterViewSnshero(engine: any, now: number): void {
 
     // 2g-bis. Base Village Class Altar Building (전직 제단) & Facility Nameplates in 3D Quarter-View
     engine.__diaFieldSanctuaryHitRect = null;
+    if ((world?.hubFacilities || []).length > 0 && engine.assets && !engine.assets.images?.has('fac-tavern')) {
+      void ensureLandmarkAssetsLoaded(engine.assets);
+    }
     for (const fac of world?.hubFacilities || []) {
       if (fac.id === 'class_sanctuary') {
         if (fac.x + 8 < minTx || fac.x - 4 > maxTx || fac.y + 8 < minTy || fac.y - 4 > maxTy) continue;
@@ -2424,11 +2442,23 @@ function renderQuarterViewSnshero(engine: any, now: number): void {
             );
             drawGroundedBuildingShadow(ctx, sx, sy, size, size);
             const pulse = sceneTime > 0 ? 0.65 + 0.35 * Math.sin(sceneTime * 0.006) : 0.85;
-            ctx.strokeStyle = `rgba(16, 185, 129, ${pulse.toFixed(2)})`;
-            ctx.lineWidth = 2.6;
-            ctx.beginPath();
-            ctx.ellipse(sx, sy - size * 0.08, size * 0.46, Math.max(9, size * 0.15), 0, 0, Math.PI * 2);
-            ctx.stroke();
+            const wpSeal = getDiaUiVfxImage('vfx_waypoint_circle');
+            if (wpSeal) {
+              ctx.save();
+              ctx.translate(sx, sy - size * 0.06);
+              ctx.scale(1, 0.5);
+              ctx.rotate((sceneTime || 0) * 0.0005);
+              ctx.globalAlpha = 0.52 + 0.25 * pulse;
+              const sealD = size * 0.92;
+              ctx.drawImage(wpSeal, -sealD * 0.5, -sealD * 0.5, sealD, sealD);
+              ctx.restore();
+            } else {
+              ctx.strokeStyle = `rgba(16, 185, 129, ${pulse.toFixed(2)})`;
+              ctx.lineWidth = 2.6;
+              ctx.beginPath();
+              ctx.ellipse(sx, sy - size * 0.08, size * 0.46, Math.max(9, size * 0.15), 0, 0, Math.PI * 2);
+              ctx.stroke();
+            }
             if (bImg && bImg.complete && bImg.naturalWidth > 0) {
               ctx.drawImage(bImg, sx - size * 0.5, sy - size * 0.82, size, size);
             }
@@ -2469,13 +2499,15 @@ function renderQuarterViewSnshero(engine: any, now: number): void {
       }
     }
 
-    // 2g-ter. Map-Wide Christmas Festival Decorations (Base Village plazas, Tavern entrance & Open World Waypoints)
+    // 2g-ter. Map-Wide Christmas Festival Decorations (anchored dynamically to Elwin hubSpawn + Open World Waypoints)
     {
+      const hubX = world?.hubSpawn?.x ?? 62;
+      const hubY = world?.hubSpawn?.y ?? 42;
       const xmasSpots: Array<{ tx: number; ty: number; scale: number; withGifts?: boolean }> = [
-        { tx: 134.8, ty: 184.8, scale: 1.05, withGifts: true }, // Right beside 🎄 선술집(홈) entrance
-        { tx: 131.5, ty: 173.5, scale: 1.15, withGifts: true }, // Central combat plaza
-        { tx: 106.0, ty: 173.5, scale: 1.0, withGifts: true },  // West district plaza
-        { tx: 162.0, ty: 173.5, scale: 1.0, withGifts: false }, // East entertainment plaza
+        { tx: hubX + 4.2, ty: hubY + 9.8, scale: 0.96, withGifts: true },   // Between Tavern & Farm Altar
+        { tx: hubX - 16.8, ty: hubY + 10.8, scale: 0.98, withGifts: true }, // West plaza (Supply/Colosseum)
+        { tx: hubX + 15.8, ty: hubY + 10.6, scale: 0.96, withGifts: false }, // East plaza (Arcade)
+        { tx: hubX - 1.5, ty: hubY - 3.8, scale: 1.0, withGifts: true },    // North plaza (Ranking/Inf Tower)
       ];
       for (const wp of world?.waypoints || []) {
         if (typeof wp.x === 'number' && typeof wp.y === 'number') {
@@ -2733,7 +2765,7 @@ function renderQuarterViewSnshero(engine: any, now: number): void {
               ctx.fill();
               const f1 = proj.worldToScreen(cx + ux * ft.lengthTiles * progress + nx, cy + uy * ft.lengthTiles * progress + ny);
               const f2 = proj.worldToScreen(cx + ux * ft.lengthTiles * progress - nx, cy + uy * ft.lengthTiles * progress - ny);
-              ctx.fillStyle = 'rgba(249, 115, 22, 0.48)';
+              ctx.fillStyle = 'rgba(249, 115, 22, 0.34)';
               ctx.beginPath();
               ctx.moveTo(p0.sx, p0.sy);
               ctx.lineTo(f1.sx, f1.sy);
@@ -2741,6 +2773,24 @@ function renderQuarterViewSnshero(engine: any, now: number): void {
               ctx.lineTo(p3.sx, p3.sy);
               ctx.closePath();
               ctx.fill();
+              const fireBeamImg = getDiaUiVfxImage('vfx_fire_beam');
+              if (fireBeamImg && progress > 0.15) {
+                const startMid = proj.worldToScreen(cx, cy);
+                const endMid = proj.worldToScreen(cx + ux * ft.lengthTiles * progress, cy + uy * ft.lengthTiles * progress);
+                const dxB = endMid.sx - startMid.sx;
+                const dyB = endMid.sy - startMid.sy;
+                const distB = Math.hypot(dxB, dyB);
+                if (distB > 8) {
+                  ctx.save();
+                  ctx.translate(startMid.sx, startMid.sy);
+                  ctx.rotate(Math.atan2(dyB, dxB));
+                  ctx.globalCompositeOperation = 'lighter';
+                  ctx.globalAlpha = 0.45 + 0.4 * progress;
+                  const beamH = Math.max(18, ft.halfWidthTiles * tilePx * 1.45);
+                  ctx.drawImage(fireBeamImg, 0, -beamH * 0.5, distB, beamH);
+                  ctx.restore();
+                }
+              }
               ctx.strokeStyle = '#fb923c';
               ctx.lineWidth = Math.max(2, 2 * zoom);
               ctx.setLineDash([7, 5]);
@@ -2765,11 +2815,24 @@ function renderQuarterViewSnshero(engine: any, now: number): void {
               ctx.setLineDash([]);
               const rx = ft.radiusTiles * halfW * 1.4;
               const ry = rx * 0.5;
-              ctx.fillStyle = 'rgba(168, 85, 247, 0.25)';
-              ctx.beginPath();
-              ctx.ellipse(dstP.sx, dstP.sy, rx * (0.25 + 0.75 * progress), ry * (0.25 + 0.75 * progress), 0, 0, Math.PI * 2);
-              ctx.fill();
+              const curseSealImg = getDiaUiVfxImage('vfx_curse_sigil') || getDiaUiVfxImage('vfx_act_boss_seal');
+              if (curseSealImg) {
+                ctx.save();
+                ctx.translate(dstP.sx, dstP.sy);
+                ctx.scale(1, 0.5);
+                ctx.rotate(now * 0.0018);
+                ctx.globalAlpha = 0.4 + 0.45 * progress;
+                const d = rx * (0.65 + 0.4 * progress) * 2;
+                ctx.drawImage(curseSealImg, -d * 0.5, -d * 0.5, d, d);
+                ctx.restore();
+              } else {
+                ctx.fillStyle = 'rgba(168, 85, 247, 0.25)';
+                ctx.beginPath();
+                ctx.ellipse(dstP.sx, dstP.sy, rx * (0.25 + 0.75 * progress), ry * (0.25 + 0.75 * progress), 0, 0, Math.PI * 2);
+                ctx.fill();
+              }
               ctx.strokeStyle = '#c084fc';
+              ctx.lineWidth = Math.max(2, 2 * zoom);
               ctx.beginPath();
               ctx.ellipse(dstP.sx, dstP.sy, rx, ry, 0, 0, Math.PI * 2);
               ctx.stroke();
@@ -2838,7 +2901,7 @@ function renderQuarterViewSnshero(engine: any, now: number): void {
                 const fillLen = lenT * progress;
                 const f1 = proj.worldToScreen(cx + ux * fillLen + nx, cy + uy * fillLen + ny);
                 const f2 = proj.worldToScreen(cx + ux * fillLen - nx, cy + uy * fillLen - ny);
-                ctx.globalAlpha = 0.45;
+                ctx.globalAlpha = 0.35;
                 ctx.fillStyle = stroke;
                 ctx.beginPath();
                 ctx.moveTo(p0.sx, p0.sy);
@@ -2848,6 +2911,22 @@ function renderQuarterViewSnshero(engine: any, now: number): void {
                 ctx.closePath();
                 ctx.fill();
                 ctx.globalAlpha = 1;
+                const fireBeamImg = getDiaUiVfxImage('vfx_fire_beam');
+                if (fireBeamImg && progress > 0.15) {
+                  const sMid = proj.worldToScreen(cx, cy);
+                  const eMid = proj.worldToScreen(cx + ux * fillLen, cy + uy * fillLen);
+                  const dLen = Math.hypot(eMid.sx - sMid.sx, eMid.sy - sMid.sy);
+                  if (dLen > 8) {
+                    ctx.save();
+                    ctx.translate(sMid.sx, sMid.sy);
+                    ctx.rotate(Math.atan2(eMid.sy - sMid.sy, eMid.sx - sMid.sx));
+                    ctx.globalCompositeOperation = 'lighter';
+                    ctx.globalAlpha = 0.45 + 0.4 * progress;
+                    const beamH = Math.max(22, hwT * tilePx * 1.45);
+                    ctx.drawImage(fireBeamImg, 0, -beamH * 0.5, dLen, beamH);
+                    ctx.restore();
+                  }
+                }
               };
 
               if (pat === 'line_beam') {
@@ -2870,10 +2949,22 @@ function renderQuarterViewSnshero(engine: any, now: number): void {
                 }
                 const rx = raid.def.aoeRadiusTiles * halfW * 1.4;
                 const ry = rx * 0.5;
-                ctx.fillStyle = pat === 'blink_slam' ? 'rgba(168, 85, 247, 0.28)' : raid.def.aoeColor || 'rgba(239, 68, 68, 0.25)';
-                ctx.beginPath();
-                ctx.ellipse(aoePos.sx, aoePos.sy, rx * (0.25 + 0.75 * progress), ry * (0.25 + 0.75 * progress), 0, 0, Math.PI * 2);
-                ctx.fill();
+                const aoeSeal = getDiaUiVfxImage(pat === 'blink_slam' ? 'vfx_curse_sigil' : 'vfx_act_boss_seal');
+                if (aoeSeal) {
+                  ctx.save();
+                  ctx.translate(aoePos.sx, aoePos.sy);
+                  ctx.scale(1, 0.5);
+                  ctx.rotate(now * 0.0014);
+                  ctx.globalAlpha = 0.35 + 0.5 * progress;
+                  const sealD = rx * (0.55 + 0.5 * progress) * 2;
+                  ctx.drawImage(aoeSeal, -sealD * 0.5, -sealD * 0.5, sealD, sealD);
+                  ctx.restore();
+                } else {
+                  ctx.fillStyle = pat === 'blink_slam' ? 'rgba(168, 85, 247, 0.28)' : raid.def.aoeColor || 'rgba(239, 68, 68, 0.25)';
+                  ctx.beginPath();
+                  ctx.ellipse(aoePos.sx, aoePos.sy, rx * (0.25 + 0.75 * progress), ry * (0.25 + 0.75 * progress), 0, 0, Math.PI * 2);
+                  ctx.fill();
+                }
                 ctx.strokeStyle = pat === 'blink_slam' ? '#c084fc' : raid.def.aoeBorderColor || '#ef4444';
                 ctx.lineWidth = Math.max(2.2, 2.2 * zoom);
                 ctx.setLineDash([8, 6]);
@@ -2884,17 +2975,29 @@ function renderQuarterViewSnshero(engine: any, now: number): void {
               }
             }
 
-            // 2. Massive grounded shadow & boss threat ring
+            // 2. Massive grounded shadow & Nano Banana 3 boss threat seal
             ctx.fillStyle = 'rgba(0, 0, 0, 0.48)';
             ctx.beginPath();
             ctx.ellipse(sx, sy + tilePx * 0.18, drawW * 0.42, drawW * 0.18, 0, 0, Math.PI * 2);
             ctx.fill();
             const pulse = sceneTime > 0 ? 0.55 + 0.35 * Math.sin(sceneTime * 0.007) : 0.72;
-            ctx.strokeStyle = `rgba(239, 68, 68, ${pulse.toFixed(2)})`;
-            ctx.lineWidth = 2.6;
-            ctx.beginPath();
-            ctx.ellipse(sx, sy + tilePx * 0.18, drawW * 0.44, drawW * 0.2, 0, 0, Math.PI * 2);
-            ctx.stroke();
+            const bossSealImg = getDiaUiVfxImage('vfx_act_boss_seal');
+            if (bossSealImg) {
+              ctx.save();
+              ctx.translate(sx, sy + tilePx * 0.18);
+              ctx.scale(1, 0.46);
+              ctx.rotate((sceneTime || 0) * 0.0008);
+              ctx.globalAlpha = 0.58 + 0.28 * pulse;
+              const sealD = drawW * 1.12;
+              ctx.drawImage(bossSealImg, -sealD * 0.5, -sealD * 0.5, sealD, sealD);
+              ctx.restore();
+            } else {
+              ctx.strokeStyle = `rgba(239, 68, 68, ${pulse.toFixed(2)})`;
+              ctx.lineWidth = 2.6;
+              ctx.beginPath();
+              ctx.ellipse(sx, sy + tilePx * 0.18, drawW * 0.44, drawW * 0.2, 0, 0, Math.PI * 2);
+              ctx.stroke();
+            }
 
             const bob =
               raid.animState === 'move'
@@ -3147,6 +3250,17 @@ function renderQuarterViewSnshero(engine: any, now: number): void {
               1.6,
             );
             drawGroundedBuildingShadow(ctx, sx, sy, bw, bh);
+            const hubWpSeal = getDiaUiVfxImage('vfx_waypoint_circle');
+            if (hubWpSeal) {
+              ctx.save();
+              ctx.translate(sx, sy - bh * 0.06);
+              ctx.scale(1, 0.5);
+              ctx.rotate((sceneTime || 0) * 0.0005);
+              ctx.globalAlpha = 0.68;
+              const sealD = bw * 0.94;
+              ctx.drawImage(hubWpSeal, -sealD * 0.5, -sealD * 0.5, sealD, sealD);
+              ctx.restore();
+            }
             if (bImg && bImg.complete && bImg.naturalWidth > 0) {
               ctx.drawImage(bImg, sx - bw * 0.5, sy - bh * 0.80, bw, bh);
             }
@@ -3546,10 +3660,17 @@ function renderQuarterViewSnshero(engine: any, now: number): void {
 
   if (!engine.bossCutin && (!engine.activeChoice || engine.activeChoice.kind === 'blessing') && (engine.bubbles || []).length > 0) {
     ctx.save();
-    const fontSize = Math.max(11, Math.min(15, Math.round(6.2 * zoom)));
-    ctx.font = `600 ${fontSize}px -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif`;
+    const isNarrowViewport = vw < 520;
+    const fontSize = isNarrowViewport
+      ? Math.max(11, Math.min(12, Math.round(5.4 * zoom)))
+      : Math.max(11, Math.min(14, Math.round(6.0 * zoom)));
+    ctx.font = `700 ${fontSize}px -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif`;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
+    const maxTextW = isNarrowViewport
+      ? Math.max(120, Math.min(220, vw - 156))
+      : Math.max(120, Math.min(250, vw - 44));
+    const lineH = fontSize + 4;
     for (const b of engine.bubbles) {
       let owner: any = b.entityId === engine.player?.id ? engine.player : undefined;
       if (!owner) owner = (engine.npcs || []).find((x: any) => x.id === b.entityId);
@@ -3560,26 +3681,58 @@ function renderQuarterViewSnshero(engine: any, now: number): void {
       if (!owner) continue;
 
       const { sx, sy } = proj.worldToScreen(owner.x / TILE_SIZE + 0.5, owner.y / TILE_SIZE + 0.5);
-      const text = String(b.text || '').slice(0, 48);
-      const tw = ctx.measureText(text).width;
-      const bw = tw + 20;
-      const bh = fontSize + 12;
-      const bx = Math.max(bw * 0.5 + 8, Math.min(vw - bw * 0.5 - 8, sx));
-      const by = Math.max(bh + 8, sy - tilePx * 2.4);
+      if (sx < -48 || sx > vw + 48 || sy < -48 || sy > vh + 48) continue;
 
-      ctx.fillStyle = 'rgba(255, 255, 255, 0.94)';
-      ctx.strokeStyle = 'rgba(30, 41, 59, 0.72)';
+      const rawText = String(b.text || '').trim().slice(0, 56);
+      if (!rawText) continue;
+      // Word/char-wrap into at most 2 clean lines that always fit inside mobile viewports
+      const lines: string[] = [];
+      let cur = '';
+      for (const ch of rawText) {
+        const next = cur + ch;
+        if (ctx.measureText(next).width > maxTextW && cur.length > 0) {
+          lines.push(cur.trimEnd());
+          cur = ch.trimStart();
+          if (lines.length >= 2) break;
+        } else {
+          cur = next;
+        }
+      }
+      if (lines.length < 2 && cur.trim()) {
+        lines.push(cur.trim());
+      } else if (lines.length === 2 && cur.trim()) {
+        let last = lines[1];
+        while (last.length > 2 && ctx.measureText(`${last}…`).width > maxTextW) {
+          last = last.slice(0, -1);
+        }
+        lines[1] = `${last.trimEnd()}…`;
+      }
+
+      const widest = lines.reduce((m, l) => Math.max(m, ctx.measureText(l).width), 0);
+      const sidePad = isNarrowViewport ? 72 : 10;
+      const bw = Math.min(vw - sidePad * 2, widest + 18);
+      const bh = lines.length * lineH + 10;
+      const bx = Math.max(bw * 0.5 + sidePad, Math.min(vw - bw * 0.5 - sidePad, sx));
+      const minTopSafe = isNarrowViewport ? 124 : 72;
+      const by = Math.max(minTopSafe + bh * 0.5, Math.min(vh - 110 - bh * 0.5, sy - tilePx * 2.4 - (lines.length - 1) * 7));
+
+      ctx.fillStyle = 'rgba(250, 245, 232, 0.96)';
+      ctx.strokeStyle = 'rgba(84, 58, 34, 0.85)';
       ctx.lineWidth = 1.5;
       ctx.beginPath();
       if (typeof ctx.roundRect === 'function') {
-        ctx.roundRect(bx - bw * 0.5, by - bh * 0.5, bw, bh, 8);
+        ctx.roundRect(bx - bw * 0.5, by - bh * 0.5, bw, bh, 6);
       } else {
         ctx.rect(bx - bw * 0.5, by - bh * 0.5, bw, bh);
       }
       ctx.fill();
       ctx.stroke();
-      ctx.fillStyle = '#0f172a';
-      ctx.fillText(text, bx, by + 0.5);
+
+      ctx.fillStyle = '#1f160f';
+      const firstY = by - ((lines.length - 1) * lineH) * 0.5 + 0.5;
+      for (let li = 0; li < lines.length; li++) {
+        ctx.fillText(lines[li], bx, firstY + li * lineH);
+      }
     }
     ctx.restore();
   }
@@ -3735,8 +3888,9 @@ export function installQuarterViewMode(): void {
     const proj = makeProjection(this, state);
     const { tx, ty } = proj.screenToWorld(px, py);
 
-    // Check clicking "전직 제단" (Class Altar) building inside Base Village (swapped to x:166, y:180)
+    // Check clicking "전직 제단" (Class Altar) building inside Base Village (dynamic hubFacilities coords)
     if (this.worldMode === 'field') {
+      const sanctuaryFac = (this.assets?.world?.hubFacilities || []).find((f: any) => f?.id === 'class_sanctuary');
       const fRect = this.__diaFieldSanctuaryHitRect;
       const hitRect =
         fRect &&
@@ -3744,17 +3898,21 @@ export function installQuarterViewMode(): void {
         px <= fRect.x + fRect.w + 8 &&
         py >= fRect.y - 8 &&
         py <= fRect.y + fRect.h + 8;
-      const hitTiles = tx >= 165.5 && tx <= 172.5 && ty >= 179.5 && ty <= 188.5;
+      const sx0 = sanctuaryFac?.x ?? 88;
+      const sy0 = sanctuaryFac?.y ?? 44;
+      const doorX = sanctuaryFac?.doorX ?? sx0 + 3;
+      const doorY = sanctuaryFac?.doorY ?? sy0 + 8;
+      const hitTiles = tx >= sx0 - 0.5 && tx <= sx0 + 6.5 && ty >= sy0 - 0.5 && ty <= doorY + 0.5;
       if (hitRect || hitTiles) {
         this.audio?.unlock?.();
-        this.tapMarker = { x: 169, y: 188, expiresAt: Date.now() + 900 };
+        this.tapMarker = { x: doorX, y: doorY, expiresAt: Date.now() + 900 };
         this.player.targetId = null;
         this.autoPlay = false;
         this.pendingHubFacilityWalkId = null;
         const doorPt =
           typeof this.findNearestWalkableTile === 'function'
-            ? this.findNearestWalkableTile(169, 188)
-            : { x: 169, y: 188 };
+            ? this.findNearestWalkableTile(doorX, doorY)
+            : { x: doorX, y: doorY };
         this.player.gridX = doorPt.x;
         this.player.gridY = doorPt.y;
         this.player.x = doorPt.x * TILE_SIZE;

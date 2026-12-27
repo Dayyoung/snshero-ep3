@@ -348,3 +348,28 @@
   4. **보스 초상화↔캐릭터 정합성 강화 (`src/quest/storyCampaign.ts`)**:
      - EP 8(`장터의 약탈 두목`) → `PORTRAITS.redhorseAssassin`, EP 21(`붉은 늑대 기사단 감찰대장`) → `PORTRAITS.bolton`으로 정합 매칭(아르투스 오매칭 제거).
 - **검증**: `npx tsc --noEmit` 0 errors, `npm run build` 성공, Playwright `390×844` & `1280×800` (KO/EN) 부트 스플래시(`boot_ko` 한글/`boot_en` 영문 + `crestLoaded:true`), 보급소, 보석·룬 보관함, 데스크톱 필드 실검증 통과 (`ovfX=false`, `small=[]`, `koLeak=[]`, `errors=0`, `404=0`).
+
+
+---
+
+### 회차 `GAME-MOB-R10` (2026-12-28 00:22 KST) — 오픈월드 엘윈 기지마을 16개 건물 즉시 로드·바위/나무 관통 제거·전 12종 NPC 좌표 정상화·오프스크린 이름표/말풍선 모바일 클램핑 & 필드 보스 2K VFX 업그레이드 (Round 10)
+- **점검 및 발견 핵심 결함**:
+  1. `engine.ts`에서 `ensureLandmarkAssetsLoaded()`가 `if (reg.id !== 0)` 가드에 막혀 첫 진입 지역(엘윈 마을)의 Nano Banana 3 건물 16종(`선술집`, `콜로세움`, `앵벌재단`, `대장간`, `오락실`, `보상메일함` 등)이 빈 잔디 위 이름표로만 노출됨.
+  2. `openWorldData.ts`의 전 12종 `WORLD_AMBIENT_NPCS`가 구 맵 좌표(`y: 156`, `175` 등)를 유지해 12/12 전원이 대륙 경계 밖으로 밀려 바위·강가에 파묻힘 (`outOfBounds=12`).
+  3. `quarterViewPatch.ts`의 `drawNameplateAndHp`가 화면 밖 건물/NPC 이름표까지 우측 여백에 강제 클램핑해 `선술집/앵벌재단/오락실/전직 제단` 라벨이 겹쳐 쌓임.
+  4. `quarterViewPatch.ts` 건물 클러스터 제외 조건이 `4×4` 이상만 막아 1~3타일 바위·나무가 `앵벌재단` 등 건물 정면을 관통했고, `class_sanctuary` 클릭 타일(`165.5..172.5`)과 마을 `xmasSpots`(`134.8, 184.8`)도 구 좌표로 남아 있었음.
+  5. 모바일(`390×844`) 캔버스 NPC 말풍선이 1줄 무줄바꿈으로 렌더링되어 화면 우측 바깥으로 잘림.
+- **주요 수정 내역**:
+  1. **엘윈 기지마을 16개 건물 즉시 프리로드 & 바위/나무 관통 원천 차단 (`engine.ts`, `quarterViewPatch.ts`)**:
+     - `reg.id !== 0` 조건 제거 및 `quarterViewPatch` 허브 렌더링 시 `ensureLandmarkAssetsLoaded` 자동 보강으로 프레임 1부터 16개 2K 건물 즉시 노출.
+     - 모든 `hubFacilities`(`class_sanctuary` 포함) 풋프린트와 겹치는 1~3타일 바위·나무 클러스터 전량 제거.
+  2. **오픈월드 전 7개 지역 12종 환경 NPC & 축제 트리 좌표 전수 정상화 (`openWorldData.ts`, `quarterViewPatch.ts`)**:
+     - `snshero_world.json` 충돌/수역/건물 검증을 거쳐 전 12종 NPC(`엘윈 마을 수호 대장`, `대장장이 그림리`, `항해사 마린` 등)를 각 지역 개방 광장/대장간/선착장 앞 안전 타일로 재배치 (`ok=32, outOfBounds=0`).
+     - 마을 크리스마스 트리 4곳을 `hubSpawn` 기준 광장으로 동적 정렬하고 `class_sanctuary` 클릭 히트박스를 동적 좌표로 교정.
+  3. **오프스크린 이름표 컬링 & 모바일 2줄 말풍선 자동 줄바꿈 (`quarterViewPatch.ts`)**:
+     - 화면 밖 건물·NPC 이름표 즉시 컬링으로 우측 가장자리 라벨 겹침 0건 달성.
+     - 캔버스 말풍선을 모바일 `AUTO`/`기지귀환` 사이 안전 중앙 폭(`sidePad=72`) 내 최대 2줄 자동 줄바꿈·양피지 프레임으로 리디자인.
+  4. **필드·월드 레이드 보스 & 전직 제단 2K VFX 업그레이드 + 데스크톱 광고 버튼 이모지·빌드 헤더 마감 (`quarterViewPatch.ts`, `QuestAdSenseShell.tsx`, `DiaRpgOverlay.tsx`)**:
+     - `class_sanctuary` 평면 녹색 타원 → 회전 `vfx_waypoint_circle.webp`, 월드 레이드 보스 붉은 위협 링 & 광역 텔레그래프 → `vfx_act_boss_seal.webp` / `vfx_curse_sigil.webp` / `vfx_fire_beam.webp` 2K 아트 연동.
+     - 데스크톱 좌우 `✨광고제거` 이모지 제거 및 빌드 선택 모달 모바일 고아 단어 줄바꿈 해소.
+- **검증**: `openWorldData` 경계 감사 `ok=32, oob=0`, `npx tsc --noEmit` 0 errors, `npm run build` 성공, Playwright `390×844` & `1280×800` (KO/EN) 엘윈 광장·대장간·전직 제단·기지마을·안개절벽 실검증 통과 (`ovfX=false`, `errors=0`, `404=0`).

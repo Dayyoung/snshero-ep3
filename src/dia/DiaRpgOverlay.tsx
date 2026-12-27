@@ -893,8 +893,8 @@ export const DiaRpgOverlay: React.FC = () => {
                   <p className="text-[10px] font-black uppercase tracking-widest text-[#704c24]">
                     {cls
                       ? lang === 'ko'
-                        ? `${cls.nameKo} · 전체 빌드 선택 (${classBuildPresets.length}종 · AI 자동 스킬 투자)`
-                        : `${cls.nameEn} · All Builds (${classBuildPresets.length} Builds · AI Auto-Skills)`
+                        ? `${cls.nameKo} · 전체 빌드 (${classBuildPresets.length}종)`
+                        : `${cls.nameEn} · All Builds (${classBuildPresets.length})`
                       : 'DIABLO 2 BUILD CHOICE'}
                   </p>
                   <h2 id="dia-skill-picker-title" className="text-base font-black text-[#241c17]">

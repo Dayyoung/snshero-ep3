@@ -8637,3 +8637,9 @@
 - **주요 수정 파일**: `game.html`, `src/dia/DiaTownServicesPanel.tsx`, `src/dia/DiaCharacterAndInventory.tsx`, `src/quest/components/QuestSiegeOverlay.tsx`, `src/quest/components/BoatFishingModal.tsx`, `src/quest/components/QuestEndingCreditsOverlay.tsx`, `src/quest/storyCampaign.ts`, `docs/game-d2-hourly-qa-log.md`.
 - **핵심 개선**: 부트 스플래시 Nano Banana 3 문장·옵시디언 브론즈 카드 및 `?lang=ko` 우선 분기 수정, 마을 서비스/주얼 소켓 버튼 `min-h-[44px]` 확장, 공성전 오버레이 닫기 버튼 화면 이탈 방지·모바일 터치 분기·승패 2K 문장 적용, 선상 낚시 모바일 `(SPACE)` 숨김, 환생 모달 문장·소형 모바일 줄바꿈 보강, EP 8/21 보스 초상화 정합 매칭.
 - **검증**: `npx tsc --noEmit` 0 errors, `npm run build` 성공, Playwright `390×844`·`1280×800`(KO/EN) 검증 통과 (`crestLoaded:true`, `ovfX=false`, `small=[]`, `koLeak=[]`, `errors=0`, `404=0`).
+
+
+## 2026-12-28 00:22 — /game 모바일 상용 완성도 집중 개선 Round 10 (오픈월드 엘윈 16개 건물 즉시 로드·바위 관통 제거·12종 NPC 정상화·말풍선/이름표·필드 보스 2K VFX)
+- **주요 수정 파일**: `src/quest/engine.ts`, `src/quest/openWorldData.ts`, `src/dia/quarterViewPatch.ts`, `src/quest/components/QuestAdSenseShell.tsx`, `src/dia/DiaRpgOverlay.tsx`, `docs/game-d2-hourly-qa-log.md`.
+- **핵심 개선**: Region 0 `ensureLandmarkAssetsLoaded` 누락 수정으로 엘윈 마을 16개 Nano Banana 3 건물 즉시 표시, 건물 앞 바위/나무 관통 제거, 전 12종 오픈월드 NPC 경계 이탈(12→0) 및 대장간/광장 재배치, 오프스크린 이름표 컬링, 모바일 캔버스 말풍선 2줄 자동 줄바꿈 & 좌우 버튼 회피 클램핑, `class_sanctuary`/월드 레이드 보스 텔레그래프 2K VFX 교체, 데스크톱 광고 버튼 이모지 제거.
+- **검증**: `openWorldData` 경계 감사 `ok=32, oob=0`, `npx tsc --noEmit` 0 errors, `npm run build` 성공, Playwright `390×844`·`1280×800`(KO/EN) 검증 통과 (`ovfX=false`, `errors=0`, `404=0`).
