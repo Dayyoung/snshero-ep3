@@ -187,7 +187,7 @@ const TreeSlabColumn: React.FC<{
             {lang === 'ko' ? tree.nameKo : tree.nameEn}
           </div>
           <div className="truncate text-[10px] tracking-wider text-[#6b6058]">
-            {lang === 'ko' ? tree.nameEn : tree.nameKo}
+            {lang === 'ko' ? tree.nameEn : `${tree.skills.length} Skills · Lv.1–30`}
           </div>
         </div>
         <span className="dia-tabular shrink-0 rounded-sm border border-[#cfc3b5] bg-[#faf7f0] px-1.5 py-0.5 text-[11px] font-black text-[#704c24]">
@@ -402,7 +402,7 @@ const TreeSlabColumn: React.FC<{
                   </button>
                   <span
                     title={lang === 'ko' ? skill.nameKo : skill.nameEn}
-                    className={`relative z-10 mt-0.5 ${compact ? 'max-w-[64px] text-[9px]' : 'max-w-[78px] text-[10px]'} truncate rounded-sm bg-[#faf7f0]/95 px-1 text-center font-bold leading-tight ${
+                    className={`relative z-10 mt-0.5 ${compact ? 'max-w-[70px] text-[9px]' : 'max-w-[84px] text-[9.5px] sm:text-[10px]'} line-clamp-2 break-words rounded-sm bg-[#faf7f0]/95 px-1 text-center font-bold leading-[1.18] ${
                       isOffered
                         ? 'text-[#a12f35]'
                         : isBoosted
@@ -571,13 +571,13 @@ export const DiaSkillTreePanel: React.FC<DiaSkillTreePanelProps> = ({
               ? `하단 스킬창 ${assignSlotIndex + 1}번 슬롯 등록 모드 — 습득한 스킬을 클릭하면 즉시 등록됩니다.`
               : `Skill Bar Slot ${assignSlotIndex + 1} Assignment — Click any learned skill to register it.`}
           </div>
-          <div className="flex items-center gap-1">
+          <div className="flex flex-wrap items-center gap-1.5">
             {([0, 1, 2, 3] as const).map((slotIdx) => (
               <button
                 key={slotIdx}
                 type="button"
                 onClick={() => onAssignSlotChange?.(slotIdx)}
-                className={`min-h-[30px] min-w-[30px] rounded-sm border px-1.5 text-[11px] font-black dia-tabular ${
+                className={`min-h-[44px] min-w-[44px] rounded-sm border px-2 text-xs font-black dia-tabular ${
                   assignSlotIndex === slotIdx
                     ? 'border-[#365f4d] bg-[#365f4d] text-[#faf7f0]'
                     : 'border-[#cfc3b5] bg-[#faf7f0] text-[#241c17] hover:border-[#365f4d]'
@@ -592,7 +592,7 @@ export const DiaSkillTreePanel: React.FC<DiaSkillTreePanelProps> = ({
                 onClick={() => {
                   assignDiaSkillToBar(assignSlotIndex, null);
                 }}
-                className="ml-1 min-h-[30px] rounded-sm border border-[#a12f35] bg-[#fef2f2] px-2 text-[11px] font-black text-[#a12f35] hover:brightness-97"
+                className="min-h-[44px] rounded-sm border border-[#a12f35] bg-[#fef2f2] px-3 text-xs font-black text-[#a12f35] hover:brightness-97"
               >
                 {lang === 'ko' ? '슬롯 비우기' : 'Clear Slot'}
               </button>
@@ -635,7 +635,7 @@ export const DiaSkillTreePanel: React.FC<DiaSkillTreePanelProps> = ({
         </div>
       </div>
 
-      {/* Mobile 3-tree parchment tab switcher */}
+      {/* Mobile 3-tree parchment tab switcher — 2-line wrap prevents English truncation */}
       <div className="grid grid-cols-3 gap-1.5 lg:hidden" role="tablist">
         {cls.trees.map((tree, idx) => {
           const active = mobileTreeIdx === idx;
@@ -646,14 +646,16 @@ export const DiaSkillTreePanel: React.FC<DiaSkillTreePanelProps> = ({
               role="tab"
               aria-selected={active}
               onClick={() => setMobileTreeIdx(idx as 0 | 1 | 2)}
-              className={`min-h-[44px] rounded-sm border px-2 py-1.5 text-xs font-black transition ${
+              className={`flex min-h-[54px] flex-col items-center justify-center gap-0.5 rounded-sm border px-1.5 py-1.5 text-center transition ${
                 active
                   ? 'border-[#a12f35] bg-[#a12f35] text-[#faf7f0]'
                   : 'border-[#cfc3b5] bg-[#f5eee3] text-[#574b42]'
               }`}
             >
-              <div className="truncate">{lang === 'ko' ? tree.nameKo : tree.nameEn}</div>
-              <div className="text-[10px] opacity-85 dia-tabular">{buildSummary.treeTotals[idx]} PT</div>
+              <div className="line-clamp-2 text-[11px] font-black leading-[1.15]">
+                {lang === 'ko' ? tree.nameKo : tree.nameEn}
+              </div>
+              <div className="text-[10px] font-bold opacity-85 dia-tabular">{buildSummary.treeTotals[idx]} PT</div>
             </button>
           );
         })}
@@ -1032,7 +1034,7 @@ export const DiaSkillTreePanel: React.FC<DiaSkillTreePanelProps> = ({
                                 }
                               }
                             }}
-                            className={`min-h-[30px] min-w-[30px] rounded-sm border px-1.5 text-[11px] font-black dia-tabular transition ${
+                            className={`min-h-[44px] min-w-[44px] rounded-sm border px-2 text-xs font-black dia-tabular transition ${
                               isAssignedHere
                                 ? 'border-[#365f4d] bg-[#365f4d] text-[#faf7f0]'
                                 : 'border-[#cfc3b5] bg-[#faf7f0] text-[#241c17] hover:border-[#365f4d]'

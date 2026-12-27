@@ -433,7 +433,7 @@ export const DiaCharacterPanel: React.FC<DiaCharacterPanelProps> = ({
               <button
                 type="button"
                 onClick={() => autoInvestRecommendedDiaStats()}
-                className="dia-crimson-btn min-h-[32px] px-2.5 text-[11px] font-black"
+                className="dia-crimson-btn min-h-[44px] px-3 text-xs font-black"
               >
                 {ko ? `추천 자동 분배 (+${unspent})` : `Auto-Allocate (+${unspent})`}
               </button>
@@ -468,15 +468,15 @@ export const DiaCharacterPanel: React.FC<DiaCharacterPanelProps> = ({
                   disabled={unspent <= 0}
                   onClick={() => investDiaStat(row.key, 1)}
                   aria-label={`${row.key} +1`}
-                  className="dia-crimson-btn flex h-8 w-8 items-center justify-center text-xs font-black"
+                  className="dia-crimson-btn flex h-11 w-11 items-center justify-center text-xs font-black"
                 >
-                  <Plus size={13} />
+                  <Plus size={15} />
                 </button>
                 {unspent >= 5 && (
                   <button
                     type="button"
                     onClick={() => investDiaStat(row.key, 5)}
-                    className="dia-paper-btn h-8 px-1.5 text-[11px] font-black dia-tabular"
+                    className="dia-paper-btn flex h-11 min-w-[44px] items-center justify-center px-2 text-xs font-black dia-tabular"
                   >
                     +5
                   </button>
@@ -999,27 +999,33 @@ export const DiaInventoryPanel: React.FC<DiaInventoryPanelProps> = ({
 
   return (
     <div className="flex flex-col gap-3 text-[#241c17]">
-      {/* Simplified 3 Tabs: Gear, Gems & Runes, Potions */}
+      {/* Simplified 3 Tabs: Gear, Gems & Runes, Potions (zero truncation on 360px–430px phones!) */}
       <div className="grid grid-cols-3 gap-1.5" role="tablist">
         {(
           [
             {
               id: 'gear' as const,
               icon: Backpack,
-              ko: `장비 (${profile.inventory.length}/${DIA_BAG_CAPACITY})`,
-              en: `Gear (${profile.inventory.length}/${DIA_BAG_CAPACITY})`,
+              koShort: `장비 ${profile.inventory.length}`,
+              koFull: `장비 (${profile.inventory.length}/${DIA_BAG_CAPACITY})`,
+              enShort: `Gear ${profile.inventory.length}`,
+              enFull: `Gear (${profile.inventory.length}/${DIA_BAG_CAPACITY})`,
             },
             {
               id: 'stash' as const,
               icon: Gem,
-              ko: '보석 · 룬',
-              en: 'Gems & Runes',
+              koShort: '보석·룬',
+              koFull: '보석 · 룬',
+              enShort: 'Gems·Runes',
+              enFull: 'Gems & Runes',
             },
             {
               id: 'potions' as const,
               icon: FlaskConical,
-              ko: `물약 (${totalPotionCount})`,
-              en: `Potions (${totalPotionCount})`,
+              koShort: `물약 ${totalPotionCount}`,
+              koFull: `물약 (${totalPotionCount})`,
+              enShort: `Potions ${totalPotionCount}`,
+              enFull: `Potions (${totalPotionCount})`,
             },
           ]
         ).map((t) => {
@@ -1032,14 +1038,15 @@ export const DiaInventoryPanel: React.FC<DiaInventoryPanelProps> = ({
               role="tab"
               aria-selected={active}
               onClick={() => setSubTab(t.id)}
-              className={`flex min-h-[44px] items-center justify-center gap-1.5 rounded-sm border px-2 text-xs font-black transition ${
+              className={`flex min-h-[44px] items-center justify-center gap-1 rounded-sm border px-1.5 text-[11px] font-black transition sm:gap-1.5 sm:px-2 sm:text-xs ${
                 active
                   ? 'border-[#a12f35] bg-[#a12f35] text-[#faf7f0]'
                   : 'border-[#cfc3b5] bg-[#f5eee3] text-[#241c17] hover:border-[#95877a]'
               }`}
             >
-              <Icon size={14} aria-hidden="true" />
-              <span className="truncate">{ko ? t.ko : t.en}</span>
+              <Icon size={13} className="shrink-0" aria-hidden="true" />
+              <span className="whitespace-nowrap sm:hidden">{ko ? t.koShort : t.enShort}</span>
+              <span className="hidden truncate sm:inline">{ko ? t.koFull : t.enFull}</span>
             </button>
           );
         })}
@@ -1074,22 +1081,23 @@ export const DiaInventoryPanel: React.FC<DiaInventoryPanelProps> = ({
                 <button
                   type="button"
                   onClick={() => showResult(swapDiaWeaponSet())}
-                  className="dia-paper-btn flex min-h-[34px] items-center gap-1 px-2.5 text-[11px] font-black"
-                  title={ko ? '단축키 W: 무기 I / II 세트 전환' : 'Hotkey W: Swap Weapon Sets I / II'}
+                  className="dia-paper-btn flex min-h-[44px] items-center gap-1 px-2.5 text-[11px] font-black"
+                  title={ko ? '단축키 X: 무기 I / II 세트 전환' : 'Hotkey X: Swap Weapon Sets I / II'}
                 >
-                  <RefreshCw size={12} />
+                  <RefreshCw size={12} aria-hidden="true" />
                   <span>
                     {ko
-                      ? `스왑 ${profile.activeWeaponSet === 2 ? 'II' : 'I'} (W)`
-                      : `Swap ${profile.activeWeaponSet === 2 ? 'II' : 'I'} (W)`}
+                      ? `스왑 ${profile.activeWeaponSet === 2 ? 'II' : 'I'}`
+                      : `Swap ${profile.activeWeaponSet === 2 ? 'II' : 'I'}`}
                   </span>
+                  <span className="hidden sm:inline">(X)</span>
                 </button>
                 <button
                   type="button"
                   onClick={() => showResult(repairDiaEquipmentAll())}
-                  className="dia-paper-btn flex min-h-[34px] items-center gap-1 px-2.5 text-[11px] font-black"
+                  className="dia-paper-btn flex min-h-[44px] items-center gap-1 px-2.5 text-[11px] font-black"
                 >
-                  <Hammer size={12} />
+                  <Hammer size={12} aria-hidden="true" />
                   <span>
                     {estimateDiaTotalRepairGold(profile) > 0
                       ? ko
@@ -1103,17 +1111,17 @@ export const DiaInventoryPanel: React.FC<DiaInventoryPanelProps> = ({
                 <button
                   type="button"
                   onClick={() => showResult(autoEquipBestDiaGear())}
-                  className="dia-crimson-btn min-h-[34px] px-2.5 text-[11px] font-black"
+                  className="dia-crimson-btn min-h-[44px] px-3 text-[11px] font-black"
                 >
                   {ko ? '최적 장비 자동 장착' : 'Auto-Equip Best'}
                 </button>
-                <label className="flex min-h-[34px] cursor-pointer items-center gap-1.5 rounded-sm border border-[#cfc3b5] bg-[#faf7f0] px-2 text-[11px] font-bold text-[#241c17] select-none">
+                <label className="flex min-h-[44px] cursor-pointer items-center gap-2 rounded-sm border border-[#cfc3b5] bg-[#faf7f0] px-2.5 text-[11px] font-bold text-[#241c17] select-none">
                   <input
                     type="checkbox"
                     data-testid="dia-auto-optimize-checkbox"
                     checked={profile.autoOptimizeOnEpisodeClear !== false}
                     onChange={(e) => setAutoOptimizeOnEpisodeClear(e.target.checked)}
-                    className="h-4 w-4 accent-[#a12f35]"
+                    className="h-5 w-5 accent-[#a12f35]"
                   />
                   <span>{ko ? '자동 아이템 최적화' : 'Auto-Optimize Gear'}</span>
                 </label>
@@ -1204,14 +1212,19 @@ export const DiaInventoryPanel: React.FC<DiaInventoryPanelProps> = ({
 
           {/* 4-Slot Quick Potion Belt Strip */}
           <div className="dia-paper-inset rounded-sm p-2.5">
-            <div className="mb-1.5 flex items-center justify-between text-xs font-black">
-              <span>{ko ? '4슬롯 허리띠 물약 (클릭 또는 Q/E 즉시 사용)' : '4-Slot Potion Belt (Click or Q/E Quick Use)'}</span>
+            <div className="mb-2 flex items-center justify-between gap-2 text-xs font-black">
+              <span className="min-w-0 leading-snug">
+                {ko ? '4슬롯 허리띠 물약' : '4-Slot Potion Belt'}
+                <span className="hidden font-bold text-[#6b6058] sm:inline">
+                  {ko ? ' (클릭 또는 Q/E 즉시 사용)' : ' (Click or Q/E Quick Use)'}
+                </span>
+              </span>
               <button
                 type="button"
                 onClick={() => setSubTab('potions')}
-                className="text-[11px] font-black text-[#a12f35] underline"
+                className="dia-paper-btn flex min-h-[44px] shrink-0 items-center whitespace-nowrap px-2.5 text-[11px] font-black text-[#a12f35]"
               >
-                {ko ? '물약 교체·상점 →' : 'Manage Belt & Shop →'}
+                {ko ? '물약·상점 →' : 'Potions & Shop →'}
               </button>
             </div>
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
@@ -1227,7 +1240,7 @@ export const DiaInventoryPanel: React.FC<DiaInventoryPanelProps> = ({
                     onClick={() => {
                       useDiaBeltSlot(idx);
                     }}
-                    className="dia-paper-btn flex items-center gap-2 p-1.5 text-left"
+                    className="dia-paper-btn flex min-h-[48px] items-center gap-2 p-2 text-left"
                   >
                     <div className="dia-d2-icon-well h-8 w-8">
                       {pDef && <img src={pDef.iconUrl} alt="" loading="eager" decoding="async" className="dia-d2-icon-img" />}
@@ -1794,10 +1807,9 @@ export const DiaInventoryPanel: React.FC<DiaInventoryPanelProps> = ({
                     >
                       <div
                         data-testid="dia-item-detail-popup"
-                        className="w-full max-w-md max-h-[84dvh] overflow-y-auto overscroll-contain rounded-sm shadow-2xl"
-                        style={{ paddingBottom: 'max(8px, env(safe-area-inset-bottom))' }}
+                        className="dia-paper-panel flex max-h-[86dvh] w-full max-w-md flex-col overflow-hidden rounded-sm shadow-2xl"
                       >
-                        <div className="mb-1.5 flex items-center justify-between rounded-sm border border-[#cfc3b5] bg-[#faf7f0] px-3 py-1.5">
+                        <div className="flex shrink-0 items-center justify-between border-b border-[#ded3c7] bg-[#f5eee3] px-3 py-2">
                           <span className="text-xs font-black text-[#241c17]">
                             {ko ? '아이템 상세 정보' : 'Item Details'}
                           </span>
@@ -1806,12 +1818,17 @@ export const DiaInventoryPanel: React.FC<DiaInventoryPanelProps> = ({
                             data-testid="dia-item-detail-close"
                             aria-label={ko ? '아이템 상세 닫기' : 'Close item detail'}
                             onClick={() => setMobileItemPopupOpen(false)}
-                            className="dia-paper-btn flex h-11 w-11 items-center justify-center"
+                            className="dia-paper-btn flex h-11 w-11 shrink-0 items-center justify-center"
                           >
                             <X size={18} />
                           </button>
                         </div>
-                        {itemInspectorNode}
+                        <div
+                          className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-2.5"
+                          style={{ paddingBottom: 'max(12px, env(safe-area-inset-bottom))' }}
+                        >
+                          {itemInspectorNode}
+                        </div>
                       </div>
                     </div>,
                     document.body,
@@ -2111,10 +2128,10 @@ export const DiaInventoryPanel: React.FC<DiaInventoryPanelProps> = ({
                             x{count}
                           </span>
                         </div>
-                        <div className="truncate text-[10px] font-bold text-[#574b42]">
+                        <div className="line-clamp-2 text-[10px] font-bold leading-snug text-[#574b42]">
                           {ko
                             ? `무기: ${r.weaponDescKo} / 방어: ${r.armorDescKo}`
-                            : `Lv.${r.reqLevel} · ${r.weaponDescKo}`}
+                            : `Wpn: ${formatD2StatLines(r.weaponStats, 'en').join(', ') || '—'} · Arm: ${formatD2StatLines(r.armorHelmStats, 'en').join(', ') || '—'}`}
                         </div>
                       </div>
                     </div>
@@ -2129,7 +2146,7 @@ export const DiaInventoryPanel: React.FC<DiaInventoryPanelProps> = ({
                             ? `${upg.runeCount}x + ${ko ? reqGem.nameKo : reqGem.nameEn}`
                             : `${upg.runeCount}x -> #${r.num + 1}`
                         }
-                        className="dia-crimson-btn shrink-0 min-h-[32px] px-2 text-[11px] font-black dia-tabular"
+                        className="dia-crimson-btn flex min-h-[44px] min-w-[48px] shrink-0 items-center justify-center px-2.5 text-xs font-black dia-tabular"
                       >
                         {upg.runeCount}→1
                       </button>
@@ -2142,19 +2159,19 @@ export const DiaInventoryPanel: React.FC<DiaInventoryPanelProps> = ({
 
           {/* 35 Authentic Gems & Skulls */}
           <div className="dia-paper-inset rounded-sm p-3 space-y-2">
-            <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex flex-col gap-2">
               <span className="text-xs font-black text-[#241c17]">
                 {ko
                   ? '35종 보석 & 해골 보관함 (7종류 × 5등급 · 3개→상위 1개 조합)'
                   : '35 Gems & Skulls (7 Types × 5 Grades · 3-to-1 Cube Upgrade)'}
               </span>
-              <div className="flex flex-wrap gap-1">
+              <div className="flex items-center gap-1.5 overflow-x-auto pb-1">
                 {GEM_FAMILIES.map((gf) => (
                   <button
                     key={gf.id}
                     type="button"
                     onClick={() => setGemFilter(gf.id)}
-                    className={`rounded-sm border px-2 py-0.5 text-[11px] font-black ${
+                    className={`min-h-[44px] shrink-0 whitespace-nowrap rounded-sm border px-3 text-xs font-black ${
                       gemFilter === gf.id
                         ? 'border-[#a12f35] bg-[#a12f35] text-[#faf7f0]'
                         : 'border-[#cfc3b5] bg-[#faf7f0] text-[#574b42]'
@@ -2166,7 +2183,7 @@ export const DiaInventoryPanel: React.FC<DiaInventoryPanelProps> = ({
               </div>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-1.5 max-h-[260px] overflow-y-auto pr-0.5">
+            <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-1.5 max-h-[280px] overflow-y-auto pr-0.5">
               {DIA_D2_GEMS.filter((g) => gemFilter === 'all' || g.family === gemFilter).map((g) => {
                 const count = profile.gems[g.id] || 0;
                 const canUpgrade = Boolean(g.cubeNextId) && count >= 3;
@@ -2190,8 +2207,10 @@ export const DiaInventoryPanel: React.FC<DiaInventoryPanelProps> = ({
                             x{count}
                           </span>
                         </div>
-                        <div className="truncate text-[10px] font-bold text-[#574b42]">
-                          {g.weaponDescKo} · {g.armorDescKo}
+                        <div className="line-clamp-2 text-[10px] font-bold leading-snug text-[#574b42]">
+                          {ko
+                            ? `${g.weaponDescKo} · ${g.armorDescKo}`
+                            : `Wpn: ${formatD2StatLines(g.weaponStats, 'en').join(', ') || '—'} · Arm: ${formatD2StatLines(g.armorHelmStats, 'en').join(', ') || '—'}`}
                         </div>
                       </div>
                     </div>
@@ -2201,7 +2220,7 @@ export const DiaInventoryPanel: React.FC<DiaInventoryPanelProps> = ({
                         type="button"
                         disabled={!canUpgrade}
                         onClick={() => showResult(cubeUpgradeGem(g.id))}
-                        className="dia-crimson-btn shrink-0 min-h-[30px] px-2 text-[11px] font-black"
+                        className="dia-crimson-btn flex min-h-[44px] min-w-[48px] shrink-0 items-center justify-center px-2.5 text-xs font-black dia-tabular"
                       >
                         3→1
                       </button>
@@ -2281,13 +2300,13 @@ export const DiaInventoryPanel: React.FC<DiaInventoryPanelProps> = ({
                       </div>
                     </div>
 
-                    <div className="flex flex-wrap items-center justify-between gap-1 border-t border-[#ded3c7] pt-1.5">
-                      <div className="flex items-center gap-1">
+                    <div className="flex flex-col gap-1.5 border-t border-[#ded3c7] pt-2">
+                      <div className="flex flex-wrap items-center gap-1.5">
                         <button
                           type="button"
                           disabled={cnt <= 0}
                           onClick={() => showResult(useDiaPotion(pot.id))}
-                          className="dia-crimson-btn min-h-[30px] px-2.5 text-[11px] font-black"
+                          className="dia-crimson-btn min-h-[44px] flex-1 px-3 text-xs font-black"
                         >
                           {isThrow ? (ko ? '투척' : 'Throw') : ko ? '사용' : 'Use'}
                         </button>
@@ -2295,13 +2314,13 @@ export const DiaInventoryPanel: React.FC<DiaInventoryPanelProps> = ({
                           <button
                             type="button"
                             onClick={() => showResult(buyDiaPotionWithGold(pot.id))}
-                            className="dia-paper-btn min-h-[30px] px-2 text-[11px] font-black text-[#704c24] dia-tabular"
+                            className="dia-paper-btn min-h-[44px] flex-1 whitespace-nowrap px-2.5 text-xs font-black text-[#704c24] dia-tabular"
                           >
                             +{ko ? '구매' : 'Buy'} ({pot.buyGold}G)
                           </button>
                         ) : (
-                          <span className="px-1.5 text-[10px] font-black text-[#6d28d9]">
-                            {ko ? '드랍·함 전용' : 'Drop/Cube Only'}
+                          <span className="flex min-h-[44px] items-center rounded-sm border border-[#e9d5ff] bg-[#f5f3ff] px-2.5 text-[10px] font-black text-[#6d28d9]">
+                            {ko ? '드랍·함 전용' : 'Drop/Cube'}
                           </span>
                         )}
                         {pot.cubeNextId && (
@@ -2309,33 +2328,38 @@ export const DiaInventoryPanel: React.FC<DiaInventoryPanelProps> = ({
                             type="button"
                             disabled={cnt < 3}
                             onClick={() => showResult(cubeUpgradePotion(pot.id))}
-                            className="dia-paper-btn min-h-[30px] px-2 text-[11px] font-black"
+                            className="dia-paper-btn flex min-h-[44px] min-w-[48px] items-center justify-center px-2.5 text-xs font-black dia-tabular"
                           >
                             3→1
                           </button>
                         )}
                       </div>
 
-                      {/* Belt Slot [1..4] Quick Assignment */}
-                      <div className="flex items-center gap-0.5">
-                        {([0, 1, 2, 3] as const).map((bIdx) => {
-                          const assigned = profile.belt[bIdx] === pot.id;
-                          return (
-                            <button
-                              key={bIdx}
-                              type="button"
-                              onClick={() => assignPotionToBelt(bIdx, pot.id)}
-                              title={ko ? `벨트 ${bIdx + 1}번 슬롯에 등록` : `Assign to Belt [${bIdx + 1}]`}
-                              className={`h-7 w-7 rounded-sm border text-[11px] font-black dia-tabular ${
-                                assigned
-                                  ? 'border-[#a12f35] bg-[#a12f35] text-[#faf7f0]'
-                                  : 'border-[#cfc3b5] bg-[#f5eee3] text-[#574b42]'
-                              }`}
-                            >
-                              {bIdx + 1}
-                            </button>
-                          );
-                        })}
+                      {/* Belt Slot [1..4] Quick Assignment — Uniform 44px touch targets */}
+                      <div className="flex items-center gap-1.5">
+                        <span className="shrink-0 text-[10px] font-extrabold text-[#6b6058]">
+                          {ko ? '벨트' : 'Belt'}
+                        </span>
+                        <div className="grid flex-1 grid-cols-4 gap-1">
+                          {([0, 1, 2, 3] as const).map((bIdx) => {
+                            const assigned = profile.belt[bIdx] === pot.id;
+                            return (
+                              <button
+                                key={bIdx}
+                                type="button"
+                                onClick={() => assignPotionToBelt(bIdx, pot.id)}
+                                title={ko ? `벨트 ${bIdx + 1}번 슬롯에 등록` : `Assign to Belt [${bIdx + 1}]`}
+                                className={`flex min-h-[44px] items-center justify-center rounded-sm border text-xs font-black dia-tabular ${
+                                  assigned
+                                    ? 'border-[#a12f35] bg-[#a12f35] text-[#faf7f0]'
+                                    : 'border-[#cfc3b5] bg-[#f5eee3] text-[#574b42] hover:border-[#704c24]'
+                                }`}
+                              >
+                                {bIdx + 1}
+                              </button>
+                            );
+                          })}
+                        </div>
                       </div>
                     </div>
                   </div>

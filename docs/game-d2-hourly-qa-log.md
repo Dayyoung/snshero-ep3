@@ -213,3 +213,23 @@
   5. `src/quest/components/QuestArenaOverlay.tsx`: Act 보스 HP 바·등장 배너에 `ui_boss_skull_crest.webp`, 승리 전리품 모달에 `ui_victory_crest.webp` 적용, `🔥` 이모지→`Flame` 아이콘 교체, 보스 팝업 닫기·반복 중지 버튼 `44×44px` 확장.
   6. `public/sw.js`: 캐시 버전 `v35-20261227-mobile-polish` 상향 및 `/dia-assets/ui-vfx/` SWR 추가.
 - **검증**: `npx tsc --noEmit` 0 errors, `npm run build` 성공, Playwright `390×844` (KO/EN) · `1280×800` (KO) 실플레이 스크린샷 검증 통과 (`errors=0`, `404=0`).
+
+
+---
+
+### 회차 `GAME-MOB-R3` (2026-12-27 22:20 KST) — 모닥불 8직업 선택·인벤토리·캐릭터 스탯·스킬트리·전직 제단 모바일 상용 전면 개편 (Round 3)
+- **점검 및 개선 대상**: `390×844` · `375×812` 모바일 및 `1280×800` 데스크톱 한·영(`ko`/`en`) 핵심 5대 RPG 모달
+- **주요 수정 내역**:
+  1. **모닥불 8직업 선택(`src/dia/DiaClassSelectStage.tsx`, `src/dia/DiaRpgOverlay.tsx`)**:
+     - 모바일 캔버스에서 `야만용사`/`원소술사`·`Necromancer`/`Barbarian`/`Sorceress` 라벨이 겹치고 카단 검 뒤에 가리던 결함 해소 및 발밑 갈색 `ctx.stroke()` 원형 실선 제거(부드러운 방사형 발광으로 교체).
+     - 디오라마 하단에 초상화+직업명이 포함된 **4×2 터치 친화형 8직업 빠른 선택 그리드(`min-h-[48px]`)** 신설, 하단 요약 트리 목록 잘림(`truncate`) 제거.
+  2. **인벤토리·장비·보석/룬·물약(`src/dia/DiaCharacterAndInventory.tsx`)**:
+     - 모바일 3탭 잘림(`장비 (223/...`, `Gems & Ru...`, `Potions (...`) 전면 해소(모바일 축약/데스크톱 전체 반응형 표기).
+     - 구 단축키 오표기 `스왑 I (W)` → `스왑 I` (데스크톱 `(X)`) 정정, 스왑·수리·최적 자동장착·자동최적화 체크박스·물약 상점 이동 버튼·허리띠 슬롯·룬/보석 `3→1`·보석 필터·물약 카드 액션 및 벨트 1~4 버튼 전량 `44×44px` 이상 확장(소형 터치 타깃 37건 → **0건**).
+     - 영문 모드(`?lang=en`) 룬/보석 설명에 한글이 노출되던 누락을 `formatD2StatLines(..., 'en')`으로 100% 영문화 및 2줄 가독성 개선.
+     - 모바일 아이템 상세 팝업의 분리된 상단 헤더와 내부 카드 테두리를 단일 통일 패널로 정비.
+  3. **캐릭터 스탯 & 전직 제단(`DiaCharacterAndInventory.tsx`, `DiaRpgOverlay.tsx`)**:
+     - 스탯 `+1`/`+5` 버튼 `32×32 → 44×44px` 확장, 전직 제단 우상단 `X` 닫기 버튼이 모바일에서 `25×40px`로 찌그러지던 결함(`shrink-0 h-11 w-11`) 해결, 모달 백드롭 명암(`bg-[#241c17]/72`) 보강.
+  4. **스킬트리(`src/dia/DiaSkillTreePanel.tsx`)**:
+     - 영문 모드(`?lang=en`) 트리 헤더에 한글 부제목(`방어 오라`)이 노출되던 결함 수정(`10 Skills · Lv.1–30`), 모바일 3트리 탭(`Defensive A...`) 2줄 표시 전환, 스킬 노드명(`Resist Lig...`) 2줄 줄바꿈 적용, 슬롯 배정 버튼 `44×44px` 확장.
+- **검증**: `npx tsc --noEmit` 0 errors, `npm run build` 성공, Playwright `390×844` (KO/EN) · `375×812` (KO) · `1280×800` (KO) 전 모달 8종 실측 통과 (`smallCount=0`, `ovfX=false`, `errors=0`).

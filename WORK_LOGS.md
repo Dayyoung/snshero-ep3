@@ -8575,3 +8575,9 @@
 - **주요 수정 파일**: `src/dia/diaUiVfxAssets.ts`, `src/quest/components/QuestBottomHud.tsx`, `src/quest/QuestApp.tsx`, `src/dia/arenaQuarterViewPatch.ts`, `src/quest/arenaEngine.ts`, `src/dia/quarterViewPatch.ts`, `src/quest/components/QuestArenaOverlay.tsx`, `public/sw.js`.
 - **핵심 효과**: 기본 `DASH` 돌판 아이콘 통일, HP/MP 오브 엘릭서·포털·경험치 오브·골드 더미 2K 교체, 그림리 노란 원형 `stroke()` 및 화상/빙결/보스 실선 타원 제거, 타격·레벨업 빛기둥 VFX 강화, 모바일 드랍 이름표 좌우 클램핑, 보스 해골/승리 월계관 엠블럼 반영.
 - **검증**: `npx tsc --noEmit` 0 errors, `npm run build` 성공, Playwright `390×844`(KO/EN)·`1280×800`(KO) 실플레이 확인 (`errors=0`, `fails=0`).
+
+
+## 2026-12-27 22:20 — /game 모바일 상용 완성도 집중 개선 Round 3 (직업 선택·인벤토리·스탯·스킬트리·전직 제단)
+- **주요 수정 파일**: `src/dia/DiaClassSelectStage.tsx`, `src/dia/DiaRpgOverlay.tsx`, `src/dia/DiaCharacterAndInventory.tsx`, `src/dia/DiaSkillTreePanel.tsx`.
+- **핵심 개선**: 모닥불 8직업 4×2 터치 그리드 신설 및 라벨 겹침/발밑 실선 제거, 인벤토리 3탭/스킬트리 3탭/스킬명 말줄임 잘림 해소, 구 단축키 `(W)→(X)` 정정, 영문 모드 룬·보석·스킬트리 한글 누출 100% 제거, 전 모달 소형 터치 타깃(`32px`/`25px`) 전수 `44×44px+` 상향, 아이템 상세 팝업 프레임 통일.
+- **검증**: `npx tsc --noEmit` 0 errors, `npm run build` 성공, Playwright `390×844`(KO/EN)·`375×812`(KO)·`1280×800`(KO) 전 모달 검증 통과 (`smallCount=0`, `ovfX=false`, `errors=0`).

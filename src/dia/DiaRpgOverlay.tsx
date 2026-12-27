@@ -639,7 +639,7 @@ export const DiaRpgOverlay: React.FC = () => {
        * =================================================================== */}
       {state.showEp4Modal && (
         <div
-          className="pointer-events-auto fixed inset-0 z-[75] flex h-[100dvh] items-center justify-center bg-[#241c17]/55 p-2 sm:p-4"
+          className="pointer-events-auto fixed inset-0 z-[75] flex h-[100dvh] items-center justify-center bg-[#241c17]/72 p-2 sm:p-4"
           role="dialog"
           aria-modal="true"
           aria-labelledby="dia-ep4-modal-title"
@@ -799,7 +799,7 @@ export const DiaRpgOverlay: React.FC = () => {
                             {lang === 'ko' ? selectedCls.titleKo : selectedCls.titleEn}
                           </span>
                         </div>
-                        <p className="truncate text-[10px] font-semibold text-[#574b42]">
+                        <p className="text-[10px] font-semibold leading-snug text-[#574b42]">
                           {selectedCls.trees.map((t) => (lang === 'ko' ? t.nameKo : t.nameEn)).join(' · ')}
                         </p>
                         <div className="dia-tabular flex flex-wrap gap-1.5 text-[10px] font-bold text-[#241c17]">
@@ -1192,8 +1192,8 @@ export const DiaRpgOverlay: React.FC = () => {
                   >
                     <div className="min-w-0 flex-1 text-xs font-black text-[#241c17]">
                       {lang === 'ko'
-                        ? `⏱ ${skillAutoSeconds}초 후 추천 스킬 자동 투자: ${topRec?.skill.nameKo || '추천 빌드'} (직접 선택 시 취소)`
-                        : `⏱ Auto-investing in ${skillAutoSeconds}s: ${topRec?.skill.nameEn || 'Recommended'} (pick manually to cancel)`}
+                        ? `${skillAutoSeconds}초 후 추천 스킬 자동 투자: ${topRec?.skill.nameKo || '추천 빌드'} (직접 선택 시 취소)`
+                        : `Auto-investing in ${skillAutoSeconds}s: ${topRec?.skill.nameEn || 'Recommended'} (pick manually to cancel)`}
                     </div>
                     <button
                       type="button"
@@ -1201,7 +1201,7 @@ export const DiaRpgOverlay: React.FC = () => {
                         autoInvestRecommendedDiaSkills();
                         transitionAfterSkillsInvested();
                       }}
-                      className="dia-crimson-btn min-h-[40px] shrink-0 rounded-sm px-3 text-xs font-black"
+                      className="dia-crimson-btn min-h-[44px] shrink-0 rounded-sm px-3 text-xs font-black"
                     >
                       {lang === 'ko' ? '지금 자동 투자' : 'Auto-Invest Now'}
                     </button>
@@ -1236,7 +1236,7 @@ export const DiaRpgOverlay: React.FC = () => {
        * =================================================================== */}
       {activeWindow === 'char' && (
         <div
-          className="pointer-events-auto fixed inset-0 z-[70] flex h-[100dvh] items-center justify-center bg-[#241c17]/55 p-2 sm:p-4"
+          className="pointer-events-auto fixed inset-0 z-[70] flex h-[100dvh] items-center justify-center bg-[#241c17]/72 p-2 sm:p-4"
           role="dialog"
           aria-modal="true"
           aria-label={lang === 'ko' ? '캐릭터 스탯' : 'Character Stats'}
@@ -1308,7 +1308,7 @@ export const DiaRpgOverlay: React.FC = () => {
        * =================================================================== */}
       {activeWindow === 'inventory' && (
         <div
-          className="pointer-events-auto fixed inset-0 z-[70] flex h-[100dvh] items-center justify-center bg-[#241c17]/55 px-2 pt-[58px] pb-2 sm:p-4"
+          className="pointer-events-auto fixed inset-0 z-[70] flex h-[100dvh] items-center justify-center bg-[#241c17]/72 px-2 pt-[58px] pb-2 sm:p-4"
           role="dialog"
           aria-modal="true"
           aria-label={lang === 'ko' ? '인벤토리' : 'Inventory'}
@@ -1354,7 +1354,7 @@ export const DiaRpgOverlay: React.FC = () => {
        * =================================================================== */}
       {activeWindow === 'sanctuary' && (
         <div
-          className="pointer-events-auto fixed inset-0 z-[72] flex h-[100dvh] items-center justify-center bg-[#241c17]/55 p-2 sm:p-3"
+          className="pointer-events-auto fixed inset-0 z-[72] flex h-[100dvh] items-center justify-center bg-[#241c17]/72 p-2 sm:p-3"
           role="dialog"
           aria-modal="true"
           aria-labelledby="dia-sanctuary-title"
@@ -1365,15 +1365,15 @@ export const DiaRpgOverlay: React.FC = () => {
             }
           }}
         >
-          <div className="dia-paper-panel flex max-h-[86dvh] sm:max-h-[90dvh] w-full max-w-3xl flex-col overflow-hidden rounded-sm">
-            <div className="flex shrink-0 items-center justify-between border-b border-[#ded3c7] px-3 py-2.5 sm:px-4 sm:py-3">
-              <div className="flex items-center gap-2">
-                <RefreshCw size={18} color="#365f4d" aria-hidden="true" />
-                <div>
-                  <h2 id="dia-sanctuary-title" className="text-base font-black text-[#241c17]">
+          <div className="dia-paper-panel flex max-h-[88dvh] sm:max-h-[90dvh] w-full max-w-3xl flex-col overflow-hidden rounded-sm">
+            <div className="flex shrink-0 items-center justify-between gap-2 border-b border-[#ded3c7] bg-[#f5eee3] px-3 py-2.5 sm:px-4 sm:py-3">
+              <div className="flex min-w-0 flex-1 items-center gap-2">
+                <RefreshCw size={18} color="#365f4d" className="shrink-0" aria-hidden="true" />
+                <div className="min-w-0">
+                  <h2 id="dia-sanctuary-title" className="text-sm font-black leading-tight text-[#241c17] sm:text-base">
                     {lang === 'ko' ? '전직 제단 (클래스 · 스탯 · 스킬 초기화)' : 'Class Altar (Respec Class, Stats & Skills)'}
                   </h2>
-                  <p className="text-xs text-[#574b42]">
+                  <p className="mt-0.5 text-[11px] leading-snug text-[#574b42] sm:text-xs">
                     {lang === 'ko'
                       ? '레벨·골드·장비·소지품·진행도는 100% 보존되며 투자한 포인트만 전액 환급됩니다.'
                       : 'Level, gold, equipment, bag, and story progress are 100% preserved.'}
@@ -1387,7 +1387,7 @@ export const DiaRpgOverlay: React.FC = () => {
                   setActiveWindow(null);
                 }}
                 aria-label={lang === 'ko' ? '닫기 (Esc)' : 'Close (Esc)'}
-                className="dia-paper-btn flex h-10 w-10 items-center justify-center"
+                className="dia-paper-btn flex h-11 w-11 shrink-0 items-center justify-center"
               >
                 <X size={18} />
               </button>
@@ -1440,7 +1440,7 @@ export const DiaRpgOverlay: React.FC = () => {
                         key={c.id}
                         type="button"
                         onClick={() => setSanctuaryTargetClass(c.id)}
-                        className={`flex items-center gap-2 rounded-sm border px-2.5 py-2 text-left text-xs font-black transition ${
+                        className={`flex min-h-[44px] items-center gap-2 rounded-sm border px-2.5 py-2 text-left text-xs font-black transition ${
                           active
                             ? 'border-[#a12f35] bg-[#f8ebe7] text-[#a12f35]'
                             : 'border-[#cfc3b5] bg-[#faf7f0] text-[#241c17] hover:border-[#95877a]'
@@ -1723,7 +1723,7 @@ export const DiaRpgOverlay: React.FC = () => {
                     key={tab}
                     type="button"
                     onClick={() => setTestCatTab(tab)}
-                    className={`min-h-[38px] rounded-sm border px-2.5 text-xs font-black ${
+                    className={`min-h-[44px] rounded-sm border px-3 text-xs font-black ${
                       testCatTab === tab
                         ? 'border-[#201d1d] bg-[#201d1d] text-[#fdfcfc]'
                         : 'border-[#c6b9ab] bg-[#fdfcfc] text-[#3a3028]'
@@ -1738,7 +1738,7 @@ export const DiaRpgOverlay: React.FC = () => {
                 value={testCatQuery}
                 onChange={(e) => setTestCatQuery(e.target.value)}
                 placeholder={lang === 'ko' ? '번호(#30) / 이름 검색...' : 'Filter #ID or name...'}
-                className="min-h-[38px] flex-1 min-w-[140px] rounded-sm border border-[#c6b9ab] bg-[#fdfcfc] px-2.5 text-xs font-bold text-[#241c17]"
+                className="min-h-[44px] flex-1 min-w-[140px] rounded-sm border border-[#c6b9ab] bg-[#fdfcfc] px-3 text-xs font-bold text-[#241c17]"
               />
             </div>
 

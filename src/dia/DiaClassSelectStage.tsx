@@ -4,6 +4,7 @@ import { DIA_CLASSES, type DiaClassId } from './diaSkillsData';
 import {
   DIA_CLASS_ANIM_META,
   getDiaClassAnimSheetUrl,
+  getDiaClassPortraitUrl,
 } from './diaSkillSpriteMap';
 import { getDiaZeldaVfxImage, preloadDiaZeldaWorldAssets, type DiaZeldaVfxKey } from './diaZeldaWorldAssets';
 
@@ -182,11 +183,18 @@ export const DiaClassSelectStage: React.FC<DiaClassSelectStageProps> = ({
       ctx.fill();
 
       if (isSelectedHero) {
-        ctx.strokeStyle = CLASS_RING_COLOR[classId];
-        ctx.lineWidth = 2;
+        ctx.save();
+        ctx.translate(cx, footY - 2);
+        ctx.scale(1, 0.36);
+        const selGlow = ctx.createRadialGradient(0, 0, drawSize * 0.06, 0, 0, drawSize * 0.42);
+        selGlow.addColorStop(0, 'rgba(253, 224, 71, 0.42)');
+        selGlow.addColorStop(0.55, `${CLASS_RING_COLOR[classId]}44`);
+        selGlow.addColorStop(1, 'rgba(0, 0, 0, 0)');
+        ctx.fillStyle = selGlow;
         ctx.beginPath();
-        ctx.ellipse(cx, footY - 2, drawSize * 0.34, drawSize * 0.11, 0, 0, Math.PI * 2);
-        ctx.stroke();
+        ctx.arc(0, 0, drawSize * 0.42, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
       }
 
       ctx.translate(cx, footY);
@@ -335,11 +343,14 @@ export const DiaClassSelectStage: React.FC<DiaClassSelectStageProps> = ({
           hx,
           hy,
           bgSize,
-          isCompact ? 0.64 : 0.86,
+          isCompact ? 0.68 : 0.86,
           flipLeft,
           false,
         );
-        drawClassNameLabel(c.id, hx, hy, isCompact, false);
+        // On narrow mobile viewports, skip overlapping background arc text labels (handled cleanly by the 4x2 touch grid below)
+        if (!isCompact) {
+          drawClassNameLabel(c.id, hx, hy, isCompact, false);
+        }
       }
 
       // 3. Render Elwin Campfire in middle-foreground (steady fixed size, zero scaling pulse)
@@ -522,10 +533,58 @@ export const DiaClassSelectStage: React.FC<DiaClassSelectStageProps> = ({
                   ? '직업 고유 동작'
                   : 'Signature Flourish'
                 : isKo
-                  ? '캐릭터 클릭으로 직업 선택 · 동작 재시전'
-                  : 'Tap Any Hero to Select Class'}
+                  ? '아래 직업 버튼 또는 캐릭터 터치로 선택'
+                  : 'Tap Any Class Below or on Stage'}
           </span>
         </div>
+      </div>
+
+      {/* Touch-Friendly 8-Class Quick-Select Grid (Zero label overlap on 360px–430px phones!) */}
+      <div
+        data-testid="dia-class-quick-grid"
+        role="radiogroup"
+        aria-label={isKo ? '8직업 빠른 선택' : 'Select hero class'}
+        className="grid grid-cols-4 gap-1.5 sm:grid-cols-8"
+      >
+        {DIA_CLASSES.map((cls) => {
+          const active = cls.id === selectedClassId;
+          return (
+            <button
+              key={cls.id}
+              type="button"
+              role="radio"
+              aria-checked={active}
+              data-testid={`dia-class-pick-${cls.id}`}
+              onClick={() => {
+                if (active) {
+                  const now = typeof performance !== 'undefined' ? performance.now() : Date.now();
+                  phaseStartedAtRef.current = now - WALK_DURATION_MS;
+                  animPhaseRef.current = 'action';
+                  setAnimPhase('action');
+                } else {
+                  onSelectClass(cls.id);
+                }
+              }}
+              className={`flex min-h-[48px] flex-col items-center justify-center gap-1 rounded-sm border px-1 py-1.5 text-center transition ${
+                active
+                  ? 'border-[#a12f35] bg-[#f8ebe7] text-[#a12f35] ring-1 ring-[#a12f35]/40'
+                  : 'border-[#cfc3b5] bg-[#faf7f0] text-[#241c17] hover:border-[#704c24]'
+              }`}
+            >
+              <div className="h-7 w-7 shrink-0 overflow-hidden rounded-sm border border-[#9a7849]/70 bg-[#16110d]">
+                <img
+                  src={getDiaClassPortraitUrl(cls.id)}
+                  alt=""
+                  decoding="async"
+                  className="h-full w-full object-cover object-top"
+                />
+              </div>
+              <span className="w-full truncate text-[10px] font-black leading-none">
+                {isKo ? cls.nameKo : cls.nameEn}
+              </span>
+            </button>
+          );
+        })}
       </div>
     </div>
   );
