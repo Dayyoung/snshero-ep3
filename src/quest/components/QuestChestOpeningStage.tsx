@@ -519,14 +519,17 @@ export const QuestChestOpeningStage: React.FC<QuestChestOpeningStageProps> = ({
                 spriteReady={spriteReady}
               />
             </div>
-            <h2 className="bq-text-gold flex items-center justify-center gap-2 text-lg font-black sm:text-2xl">
-              <Sparkles className="h-5 w-5 text-amber-300" aria-hidden="true" />
-              {isKo ? `${meta.ko} 개봉! 획득 전리품 (${items.length}개)` : `${meta.en} Opened! (${items.length} Items)`}
+            <h2 className="bq-text-gold flex flex-wrap items-center justify-center gap-1.5 text-lg font-black sm:text-2xl">
+              <Sparkles className="h-5 w-5 shrink-0 text-amber-300" aria-hidden="true" />
+              <span>{isKo ? `${meta.ko} 개봉!` : `${meta.en} Opened!`}</span>
+              <span className="whitespace-nowrap">
+                {isKo ? `(${items.length}개)` : `(${items.length} Items)`}
+              </span>
             </h2>
             <p className="text-xs font-bold text-amber-100/90">
               {isKo
                 ? '디아블로 II 전리품이 D2 가방에 즉시 지급되었습니다!'
-                : 'All Diablo II spoils have been added to your D2 Bag!'}
+                : 'All Diablo II spoils added to your D2 Bag!'}
             </p>
           </div>
 
@@ -576,7 +579,7 @@ export const QuestChestOpeningStage: React.FC<QuestChestOpeningStageProps> = ({
                   </div>
 
                   <div className="relative z-10 w-full">
-                    <div className="truncate text-xs font-black text-[#231f1a]">
+                    <div className="line-clamp-2 min-h-[2.4em] text-xs font-black leading-snug text-[#231f1a]">
                       {isKo ? item.nameKo : item.nameEn}
                     </div>
                     <div className="mt-1 border-t border-[#b5ad94] pt-1 text-[10px] font-black text-[#4a4134] tabular-nums">

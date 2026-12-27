@@ -725,3 +725,21 @@
   4. `src/quest/components/QuestModals.tsx`, `src/quest/QuestApp.tsx`: 연대기 헤더 `Diablo II · Holy Grail` 1줄화, 음악연주장 헤더 `Elwin Concert Hall` + `Bard Rick` 부제 분리.
   5. `src/quest/engine.ts`, `src/dia/diaRpgState.ts`, `src/quest/standalone/QuestLastWarPage.tsx`, `public/sw.js` (`v49`): 런타임 잔존 이모지 전수 제거, 공성전 성채 안내 `(Tap to Enter)`/`(터치 입장)` 모바일 통일, SW 캐시 `v49` 갱신.
 - **검증**: `npx tsc --noEmit` 0 errors, `npm run build` 성공, Playwright `375×812`(KO/EN)·`1280×800`(EN) 로열 슬롯·슬라임 그랑프리·전직 제단 8직업·성배 연대기·음악연주장 전수 시각 검증 통과 (`ovfX=false`, `smallCount=0`, `koLeak=[]`, `emojis=[]`, `errors=0`, `404=0`).
+
+
+---
+
+### 회차 `GAME-MOB-R30` (2026-12-28 04:34 KST) — Google Flow Nano Banana 3 2K 심리스 궁정 석판 바닥 타일(`red_palace`/`floor_palace`) 교체·보급 상자 2줄 아이템명·아레나 레벨업 빌드 선택기 EN 한글 누출 수정·전투 `BLOCKED!` 부유 텍스트 겹침 해소 (Round 30)
+- **신규 Google Flow `Nano Banana 3 (2K, 사고 수준 높음)` 에셋 1종 (누적 67종)**:
+  - **Sheet #25 (`Fantasy_RPG_castle_floor_texture_64523c68.jpg`)** → `public/quest-assets/arena/floor_palace.webp` 및 `public/quest-assets/arena/ep_tiles/ep_tile_red_palace.webp` (`768×768` 최적화 WebP `88 KB`, 무미러 심리스 `H=3.1 / V=4.5`, 차분한 다크 슬레이트·앤티크 브론즈 필리그리 왕궁 석판).
+- **실플레이 진단 항목 (`390×844` KO/EN · `1280×800` EN 실측 스크린샷 및 밸런스 스모크 테스트 진단)**:
+  1. `EP 10` 왕궁 아레나(`ep_tile_red_palace.webp` / `floor_palace.webp`) 바닥이 고대비 적·백·금 체크보드 패턴으로 시선을 강하게 분산시켜 영웅·보스·스킬 VFX 실루엣 가독성을 해침.
+  2. 브론즈/실버/골드 보급 상자 개봉 결과 카드(`QuestChestOpeningStage.tsx`)가 `truncate` 1줄 잘림으로 `Mechanic's Antlers...`, `Socketed Breast Pl...` 등 장비명이 잘리고 `(3 Items)` 제목이 어색하게 줄바꿈됨.
+  3. 아레나 레벨업 빌드 선택 모달(`QuestArenaOverlay.tsx:1483`)의 영문(`?lang=en`) 모드에서 `{isKo ? preset.nameEn : preset.nameKo}` 역조건으로 인해 한글 빌드명이 그대로 노출(`koLeak`)되고 `Click for AI Auto-Skill` PC 문구가 남아 있음.
+  4. 전투 중 `BLOCKED!` / `방패 막기!` 플로팅 텍스트가 피격 데미지 숫자와 같은 높이에 떠서 `B102!KED!`처럼 겹쳐 보임.
+- **주요 수정 내역**:
+  1. `public/quest-assets/arena/floor_palace.webp`, `public/quest-assets/arena/ep_tiles/ep_tile_red_palace.webp`, `public/sw.js` (`v50`): 차분한 2K 심리스 다크 슬레이트·브론즈 필리그리 왕궁 석판으로 교체해 영웅·스킬·보스 가시성 극대화.
+  2. `src/quest/components/QuestChestOpeningStage.tsx`: 보상 카드 아이템명을 `line-clamp-2 min-h-[2.4em] leading-snug` 2줄 균등 높이로 전환해 영문/한글 긴 장비명 전문 표시 및 카드 스탯 구분선 정렬, `(3 Items)` 줄바꿈 및 부제 정비.
+  3. `src/quest/components/QuestArenaOverlay.tsx`: 영문 모드 빌드 선택기 `preset.nameKo` 한글 누출 제거(`{isKo && <div>{preset.nameEn}</div>}`), `Tap for AI Auto-Skill` / `터치 시 AI 자동스킬` 모바일 문구 통일.
+  4. `src/dia/diaArenaSkillsBridge.ts`, `src/dia/diaEngineBridge.ts`: `BLOCKED!` / `방패 막기!` 플로팅 텍스트 스폰 Y좌표를 14~20px 상향(`playerY - 54` / `player.y - 28`)해 데미지 숫자와 완전 분리.
+- **검증**: `node scripts/run_dia_balance_test.mjs --mode=smoke` **12/12 VICTORY** (밸런스 회귀 0건), `npx tsc --noEmit` 0 errors, `npm run build` 성공, Playwright `390×844`(KO/EN)·`1280×800`(EN) EP 10 왕궁 전투·보급 상자 개봉 전수 시각 검증 통과 (`ovfX=false`, `errors=0`, `404=0`).

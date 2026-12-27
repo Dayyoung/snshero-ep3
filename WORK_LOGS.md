@@ -2,6 +2,17 @@
 
 이 문서는 매시 정각 주기 스케줄러 및 수동 실행 시 스프레드시트 작업 동기화, 코드 수정 및 검증, 작업 내역을 기록하는 영구 로그입니다.
 
+## [2026-12-28 04:34 KST] [SNSHero(`/game`) 모바일 상용 완성도 집중 개선 Round 30 — Google Flow Nano Banana 3 2K 심리스 궁정 석판 바닥 타일(`red_palace`/`floor_palace`) 교체·보급 상자 2줄 아이템명·아레나 레벨업 EN 한글 누출 수정·`BLOCKED!` 텍스트 겹침 해소]
+- **작업 내용**:
+  1. **Google Flow `Nano Banana 3 (2K, 사고 수준 높음)` 심리스 왕궁 바닥 타일 교체 (`public/quest-assets/arena/floor_palace.webp`, `public/quest-assets/arena/ep_tiles/ep_tile_red_palace.webp`, `public/sw.js` `v50`)**: 고대비 적·백·금 체크보드 바닥을 무미러 심리스 다크 슬레이트·앤티크 브론즈 필리그리 석판(`768×768` WebP `88 KB`)으로 교체해 EP 10 등 왕궁 전투의 캐릭터·보스·VFX 가시성을 개선.
+  2. **보급 상자 개봉 결과 카드 가독성 개선 (`src/quest/components/QuestChestOpeningStage.tsx`)**: 보상 장비명 `truncate` 잘림을 `line-clamp-2 min-h-[2.4em] leading-snug`로 교체해 긴 한·영 장비명 전문 표시 및 카드 높이 정렬, `(3 Items)` 제목 줄바꿈 정리.
+  3. **아레나 레벨업 빌드 선택기 EN `koLeak` 제거 및 터치 문구 통일 (`src/quest/components/QuestArenaOverlay.tsx`)**: 영문 모드에서 한글 빌드명이 노출되던 역조건 수정 및 `Tap for AI Auto-Skill` 모바일 문구 통일.
+  4. **전투 `BLOCKED!` 플로팅 텍스트 Y-분리 (`src/dia/diaArenaSkillsBridge.ts`, `src/dia/diaEngineBridge.ts`)**: `BLOCKED!` / `방패 막기!` 출력 높이를 14~20px 상향해 피격 데미지 숫자와의 겹침 해소.
+- **검증 결과**:
+  - `node scripts/run_dia_balance_test.mjs --mode=smoke`: **12/12 VICTORY** (전투 밸런스 회귀 0건).
+  - `npx tsc --noEmit` 0 errors, `npm run build` 성공.
+  - Playwright E2E (`390×844` KO/EN, `1280×800` EN): EP 10 왕궁 바닥·보급 상자 개봉 5종 스크린샷 실측 검증 통과 (`ovfX=false`, 콘솔/페이지/404 에러 0건).
+
 ## [2026-12-27 10:36 KST] [SNSHero(`/game.html`) 이동기 스킬(`순간이동`·`칼날 이동` 등) 학습 시 대시 버튼 자동 교체 및 필드·타워 이동기 실행 연동]
 - **적용된 기능 내역**:
   1. **이동기 스킬 우선순위 판별 헬퍼 추가 (`src/dia/diaSkillsData.ts`)**:

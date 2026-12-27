@@ -1353,7 +1353,7 @@ export function installDiaRpgBridge(): void {
         this.audio?.play?.('parry');
         this.pushFloatingText?.(
           this.player.x + 8,
-          this.player.y - 14,
+          this.player.y - 28,
           this.lang === 'ko' ? '방패 막기!' : 'BLOCKED!',
           '#38bdf8',
           now,

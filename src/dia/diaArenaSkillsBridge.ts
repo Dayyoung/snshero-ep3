@@ -7683,7 +7683,7 @@ export function installDiaArenaSkillsBridge(): void {
         pushFloatingTextSafe(
           this,
           this.playerX,
-          this.playerY - 34,
+          this.playerY - 54,
           this.lang === 'ko' ? '방패 막기!' : 'BLOCKED!',
           '#38bdf8',
           0.7,

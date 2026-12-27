@@ -1479,9 +1479,11 @@ export const QuestArenaOverlay: React.FC<QuestArenaOverlayProps> = ({
                                 <div className="text-xs font-black text-[#241c17] leading-tight">
                                   {isKo ? preset.nameKo : preset.nameEn}
                                 </div>
-                                <div className="truncate text-[10px] font-bold text-[#6b6058]">
-                                  {isKo ? preset.nameEn : preset.nameKo}
-                                </div>
+                                {isKo && (
+                                  <div className="truncate text-[10px] font-bold text-[#6b6058]">
+                                    {preset.nameEn}
+                                  </div>
+                                )}
                               </div>
                             </div>
                             <p className="text-[11px] leading-relaxed text-[#574b42]">
@@ -1489,7 +1491,7 @@ export const QuestArenaOverlay: React.FC<QuestArenaOverlayProps> = ({
                             </p>
                           </div>
                           <div className="mt-2 border-t border-[#ded3c7] pt-1.5 text-[11px] font-black text-[#a12f35]">
-                            {isKo ? '클릭 시 AI 자동 스킬 투자' : 'Click for AI Auto-Skill'}
+                            {isKo ? '터치 시 AI 자동 스킬 투자' : 'Tap for AI Auto-Skill'}
                           </div>
                         </button>
                       );
