@@ -2275,11 +2275,11 @@ export const QuestApp: React.FC = () => {
                   }}
                   className="bq-row flex min-h-[44px] items-center justify-between px-3 text-xs font-black text-[#231f1a] hover:brightness-95"
                 >
-                  <span className="flex items-center gap-2">
-                    <Music className="h-4 w-4 text-[#a12f35]" aria-hidden="true" />
-                    <span>{lang === 'ko' ? `OST 앨범 (${QUEST_OST_TRACKS.length}곡 · 캐롤)` : `OST Album (${QUEST_OST_TRACKS.length} Tracks)`}</span>
+                  <span className="flex min-w-0 items-center gap-2 text-left">
+                    <Music className="h-4 w-4 shrink-0 text-[#a12f35]" aria-hidden="true" />
+                    <span className="truncate">{lang === 'ko' ? `OST 앨범 (${QUEST_OST_TRACKS.length}곡)` : `OST Album (${QUEST_OST_TRACKS.length})`}</span>
                   </span>
-                  <span className="rounded-sm bg-[#a12f35] px-1.5 py-0.5 text-[10px] font-black text-white">
+                  <span className="shrink-0 rounded-sm bg-[#a12f35] px-1.5 py-0.5 text-[10px] font-black text-white">
                     CAROL
                   </span>
                 </button>
@@ -2371,7 +2371,7 @@ export const QuestApp: React.FC = () => {
                   }}
                   title={lang === 'ko' ? '허수아비 튜토리얼 다시 보기' : 'Replay Scarecrow Tutorial'}
                   aria-label={lang === 'ko' ? '허수아비 튜토리얼 도움말' : 'Scarecrow Tutorial Help'}
-                  className="bq-row flex min-h-[44px] items-center justify-center gap-2 px-3 text-xs font-black text-[#524b3e] hover:brightness-95"
+                  className="bq-row flex min-h-[44px] items-center justify-start gap-2 px-3 text-left text-xs font-black text-[#524b3e] hover:brightness-95"
                 >
                   <HelpCircle className="h-4 w-4" />
                   <span>{lang === 'ko' ? '튜토리얼 다시 보기' : 'Replay Tutorial'}</span>
@@ -3576,8 +3576,8 @@ export const QuestApp: React.FC = () => {
                   </h2>
                   <p className="text-[11px] text-[#574b42]">
                     {lang === 'ko'
-                      ? '읽을 회차를 클릭하면 3D 하드커버 도서관으로 바로 펼쳐집니다'
-                      : 'Click any episode to open it in the 3D Hardcover Library'}
+                      ? '읽을 회차를 터치하면 3D 하드커버 도서관으로 바로 펼쳐집니다'
+                      : 'Tap any episode to open it in the 3D Hardcover Library'}
                   </p>
                 </div>
               </div>

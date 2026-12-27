@@ -1241,8 +1241,8 @@ export const QuestLibraryPage: React.FC = () => {
                               ? '터치하여 전체 화면 확대 보기'
                               : 'Tap to zoom page'
                             : isKo
-                              ? '클릭하여 왼쪽 페이지만 확대 보기'
-                              : 'Click to zoom Left Page only'
+                              ? '터치하여 왼쪽 페이지만 확대 보기'
+                              : 'Tap to zoom Left Page only'
                         }
                         className="paper-texture group relative flex h-full min-h-0 cursor-zoom-in flex-col justify-between overflow-hidden bg-[#f7eedb] p-4 text-left transition-colors hover:bg-[#fbf5e8] sm:p-6"
                         style={{
@@ -1277,8 +1277,8 @@ export const QuestLibraryPage: React.FC = () => {
                                 ? '터치 확대 · 좌우 스와이프 넘김'
                                 : 'Tap to zoom · Swipe to turn'
                               : isKo
-                                ? '본문 클릭 확대'
-                                : 'Click to zoom'}
+                                ? '본문 터치 확대'
+                                : 'Tap to zoom'}
                           </span>
                         </div>
                       </div>
@@ -1296,7 +1296,7 @@ export const QuestLibraryPage: React.FC = () => {
                             openSinglePageZoom('right');
                           }
                         }}
-                        title={isKo ? '클릭하여 오른쪽 페이지만 확대 보기' : 'Click to zoom Right Page only'}
+                        title={isKo ? '터치하여 오른쪽 페이지만 확대 보기' : 'Tap to zoom Right Page only'}
                         className="paper-texture group relative flex h-full min-h-0 cursor-zoom-in flex-col justify-between overflow-hidden bg-[#f2e6ce] p-2.5 text-left transition-colors hover:bg-[#f9f0de] sm:p-6"
                         style={{
                           boxShadow: 'inset 22px 0 28px -14px rgba(52, 31, 12, 0.36)',
@@ -1322,7 +1322,7 @@ export const QuestLibraryPage: React.FC = () => {
 
                         <div className="flex shrink-0 items-center justify-between border-t border-[#d4c19e]/60 pt-1 text-[10px] font-black text-[#7a6140]">
                           <span className="text-[9px] font-normal opacity-75">
-                            {isKo ? '본문 클릭 확대' : 'Click to zoom'}
+                            {isKo ? '본문 터치 확대' : 'Tap to zoom'}
                           </span>
                           <span>{activeRightIdx + 1}</span>
                         </div>
@@ -1436,8 +1436,8 @@ export const QuestLibraryPage: React.FC = () => {
 
               <div className="hidden text-center text-[11px] font-bold text-amber-200/80 sm:block">
                 {isKo
-                  ? `펼침 ${spreadIndex + 1} / ${totalSpreads} · 좌우 슬라이드 넘김 · 클릭 시 단독 확대`
-                  : `Spread ${spreadIndex + 1} / ${totalSpreads} · Swipe to flip · Click to zoom`}
+                  ? `펼침 ${spreadIndex + 1} / ${totalSpreads} · 좌우 슬라이드 넘김 · 터치 시 단독 확대`
+                  : `Spread ${spreadIndex + 1} / ${totalSpreads} · Swipe to flip · Tap to zoom`}
               </div>
 
               <button

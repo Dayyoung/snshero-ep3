@@ -813,3 +813,17 @@
   3. `src/quest/QuestApp.tsx`: `FarmAltarModal`에 `!activeArenaReq && !activeModal && (!hud?.pendingFacilityModal || hud.pendingFacilityModal === 'farm_altar')` 배타 가드 추가, 전역 `Escape` 키 핸들러를 확장해 산타 이벤트·PWA 안내·오델로·낚시·주점/도서관 확인창·앵벌 제단·시설 모달·마을 지구 패널·메뉴·모달·월드맵을 우선순위대로 닫도록 통합.
   4. `src/quest/arenaEngine.ts`, `src/quest/engine.ts`, `src/dia/DiaCharacterAndInventory.tsx`: 잔존 `⚠`/`⚠️`/`✅` 이모지 전면 제거(`적 대군 습격!` / `HORDE SURGE!`, `+...G` / `✓`), `Select any bag item and click Stash.` → `Tap any bag item and select Stash.` 모바일 문구 통일.
 - **검증**: `npx tsc --noEmit` 0 errors, `npm run build` 성공, Playwright `375×812`(KO/EN) 엘윈 기지마을 상단 HUD 클린 상태·`앵벌 제단` 명판/모달·`Escape` 닫기(`stillOpen=false`)·우편함·보급소(이중 중첩 0건) 전수 시각 검증 통과 (`ovfX=false`, `smallCount=0`, `koLeak=[]`, `emojis=[]`, `errors=0`, `404=0`).
+
+
+---
+
+### 회차 `GAME-MOB-R35` (2026-12-28 05:27 KST) — 햄버거 `부가컨텐츠` 좌측 정렬·1줄화, 실시간 접속 모험가 `EP` 배지 개편(고립 `·` 제거), 도서관·3D 극장·하단 HUD 모바일 터치 문구 통일, OST 앨범 모달 및 4대 D2 직업 실전투 검증 (Round 35)
+- **실플레이 진단 항목 (`375×812` KO/EN 소형 모바일 · `390×844` 멀티클래스 실전투 감사)**:
+  1. 햄버거 메뉴 `부가컨텐츠` 아코디언 내 `OST Album (16 Tracks)`가 2줄로 중앙 정렬 줄바꿈되고 `Replay Tutorial`은 중앙 정렬, `Chronicle`은 좌측 정렬로 정렬 기준이 어긋남.
+  2. `Online Adventurers`(`OnlinePlayersModal.tsx`) 영문 모바일 행에서 `EP 40 ·` 뒤에 고립된 가운뎃점(`·`)이 남아 `HP 1988/1988`과 2줄로 어색하게 갈라짐.
+  3. 대도서관(`QuestLibraryPage.tsx`), 3D 극장(`ElwinCinema3DModal.tsx`), 도서관 회차 선택(`QuestApp.tsx`), 하단 스킬 HUD(`QuestBottomHud.tsx`)에 PC 기준 문구(`Click to zoom`, `Click any episode`, `클릭하여`, `짧게 클릭`)가 잔존함.
+- **주요 수정 내역**:
+  1. `src/quest/QuestApp.tsx`: `menu-ost-album-btn` 라벨 `OST Album (16)` / `OST 앨범 (16곡)` 1줄화 및 좌측 정렬, `quest-tutorial-help-btn` `justify-start` 좌측 정렬 통일, 도서관 안내 `터치하면`/`Tap any episode` 모바일화.
+  2. `src/quest/components/OnlinePlayersModal.tsx`: `EP {stageId}`를 둥근 테두리 미니 배지로 분리하고 `HP {hp}/{maxHp}`에 `whitespace-nowrap` 적용해 고립 `·` 줄바꿈 제거.
+  3. `src/quest/standalone/QuestLibraryPage.tsx`, `src/quest/components/ElwinCinema3DModal.tsx`, `src/quest/components/QuestBottomHud.tsx`: 잔존 PC 클릭 안내 문구를 한·영 모두 모바일 터치 문구(`Tap` / `터치`)로 일괄 정비.
+- **검증**: `npx tsc --noEmit` 0 errors, `npm run build` 성공, Playwright `375×812`(KO/EN) 접속자 목록·부가컨텐츠 메뉴·OST 앨범 모달 및 `390×844` 원소술사·강령술사·드루이드·악마술사 4직업 실전투 시각 검증 통과 (`ovfX=false`, `smallCount=0`, `koLeak=[]`, `emojis=[]`, `errors=0`, `404=0`).

@@ -2,6 +2,15 @@
 
 이 문서는 매시 정각 주기 스케줄러 및 수동 실행 시 스프레드시트 작업 동기화, 코드 수정 및 검증, 작업 내역을 기록하는 영구 로그입니다.
 
+## [2026-12-28 05:27 KST] [SNSHero(`/game`) 모바일 상용 완성도 집중 개선 Round 35 — 햄버거 `부가컨텐츠` 좌측 정렬·1줄화, 실시간 접속 모험가 `EP` 배지 개편, 도서관·극장·HUD 모바일 터치 문구 통일 및 4직업 실전투 점검]
+- **작업 내용**:
+  1. **햄버거 `부가컨텐츠` 정렬·1줄화 (`src/quest/QuestApp.tsx`)**: `OST Album (16)` / `OST 앨범 (16곡)` 1줄화 및 `Replay Tutorial` 좌측 정렬 통일로 메뉴 전체 수직선 일관성 확보.
+  2. **실시간 접속 모험가 `EP` 미니 배지 (`src/quest/components/OnlinePlayersModal.tsx`)**: 고립 가운뎃점(`·`) 줄바꿈을 제거하고 깔끔한 `EP` 배지 + `whitespace-nowrap` HP 표기 적용.
+  3. **모바일 터치 문구 전수 통일 (`src/quest/standalone/QuestLibraryPage.tsx`, `src/quest/components/ElwinCinema3DModal.tsx`, `src/quest/components/QuestBottomHud.tsx`, `src/quest/QuestApp.tsx`)**: 잔존 PC `Click`/`클릭` 안내를 `Tap`/`터치`로 통일.
+- **검증 결과**:
+  - `npx tsc --noEmit` 0 errors, `npm run build` 성공.
+  - Playwright E2E (`375×812` KO/EN, `390×844` EN): 실시간 접속자 목록, 부가컨텐츠 메뉴, OST 앨범 모달, 원소술사·강령술사·드루이드·악마술사 4직업 실전투 시각 검증 통과 (`ovfX=false`, `smallCount=0`, `koLeak=[]`, `emojis=[]`, 콘솔/페이지/404 에러 0건).
+
 ## [2026-12-28 05:18 KST] [SNSHero(`/game`) 모바일 상용 완성도 집중 개선 Round 34 — 한국어 오타(`앵벌재단` → `앵벌 제단`) 전수 교정·상단 HUD 명판 비침 차단·`FarmAltarModal` 중첩 방지 및 전 시설 `Escape` 닫기 통합·잔존 런타임 이모지 제거]
 - **작업 내용**:
   1. **상단 HUD 뒤 오픈월드 명판 비침 차단 (`src/dia/quarterViewPatch.ts`)**: 모바일 상단 `64px`(데스크톱 `46px`) HUD 안전 영역 내 명판을 컬링해 `Ranking`/`실시간 랭킹탑` 라벨이 상단 바 뒤로 비치던 현상 해소.

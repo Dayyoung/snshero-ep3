@@ -496,8 +496,8 @@ export const ElwinCinema3DModal: React.FC<ElwinCinema3DModalProps> = ({ lang, on
 
           <p className="mt-5 text-center text-[11px] text-slate-400">
             {isKo
-              ? '원하는 의자(총 20석)를 클릭하면 해당 좌석의 3D 시점으로 입장합니다.'
-              : 'Click any of the 20 seats to enter that exact 3D viewing perspective.'}
+              ? '원하는 의자(총 20석)를 터치하면 해당 좌석의 3D 시점으로 입장합니다.'
+              : 'Tap any of the 20 seats to enter that exact 3D viewing perspective.'}
           </p>
         </div>
       ) : (

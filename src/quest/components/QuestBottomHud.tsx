@@ -319,12 +319,12 @@ export const QuestBottomHud: React.FC<QuestBottomHudProps> = React.memo(({
                     onContextMenu={(e) => e.preventDefault()}
                     title={
                       isKo
-                        ? `${idx + 1}번 스킬: ${diaSkill.nameKo} (Lv.${effRank}) · 짧게 클릭: 사용 / 길게 누르기: 스킬 등록·변경`
+                        ? `${idx + 1}번 스킬: ${diaSkill.nameKo} (Lv.${effRank}) · 짧게 터치: 사용 / 길게 누르기: 스킬 등록·변경`
                         : `Slot ${idx + 1}: ${diaSkill.nameEn} (Lv.${effRank}) · Tap: Cast / Hold: Assign or change`
                     }
                     aria-label={
                       isKo
-                        ? `${idx + 1}번 스킬 ${diaSkill.nameKo} 레벨 ${effRank}, 짧게 클릭하여 사용하거나 길게 눌러 변경`
+                        ? `${idx + 1}번 스킬 ${diaSkill.nameKo} 레벨 ${effRank}, 짧게 터치해 사용하거나 길게 눌러 변경`
                         : `Slot ${idx + 1} ${diaSkill.nameEn} Level ${effRank}, tap to cast or hold to change`
                     }
                     className={`relative flex h-11 w-full min-w-[44px] select-none items-center justify-center overflow-hidden border border-amber-400/80 bg-[#1c1510] transition hover:border-amber-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-300 sm:h-12 ${isPressing ? 'scale-95 ring-2 ring-amber-300' : ''}`}

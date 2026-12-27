@@ -80,10 +80,11 @@ export const OnlinePlayersModal: React.FC<OnlinePlayersModalProps> = ({
                     <div className="truncate text-xs font-black text-[#1f1912] sm:text-sm">
                       {peer.name}
                     </div>
-                    <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] font-bold text-[#5c5140] tabular-nums">
-                      <span>EP {peer.stageId}</span>
-                      <span>·</span>
-                      <span>
+                    <div className="mt-0.5 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[11px] font-bold text-[#5c5140] tabular-nums">
+                      <span className="shrink-0 whitespace-nowrap rounded-sm border border-[#cfc3b5] bg-[#faf7f0] px-1 text-[10px] font-black text-[#704c24]">
+                        EP {peer.stageId}
+                      </span>
+                      <span className="whitespace-nowrap">
                         HP {peer.hp}/{peer.maxHp}
                       </span>
                     </div>
