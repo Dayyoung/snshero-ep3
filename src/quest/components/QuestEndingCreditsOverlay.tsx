@@ -64,7 +64,7 @@ export const QuestEndingCreditsOverlay: React.FC<QuestEndingCreditsOverlayProps>
       {
         labelKo: '함께 싸운 동료들',
         labelEn: 'COMPANIONS OF LIGHT',
-        titleKo: '카단 · 셀리아 · 이그니스 · 그림리',
+        titleKo: '카단 · 실리아 · 이그니스 · 그림리',
         titleEn: 'Kadan · Celia · Ignis · Grimli',
         subKo: '일곱 스승과 모든 영웅들의 유산이 하나 된 승리',
         subEn: 'Six Masters and Champions united to reclaim peace',

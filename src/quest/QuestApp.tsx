@@ -2597,7 +2597,7 @@ export const QuestApp: React.FC = () => {
               </div>
             )}
 
-            {!tutorialMode && !activeModal && !menuOpen && hud.toastMessage && (
+            {!tutorialMode && !activeModal && !menuOpen && !fishingGameOpen && hud.toastMessage && (
               <div className={`${overlaySurface} pointer-events-none mx-auto max-w-[calc(100%-1rem)] px-3 py-1.5 text-center font-mono text-[11px] font-bold leading-snug shadow-sm sm:max-w-sm sm:text-xs`}>
                 {hud.toastMessage}
               </div>
@@ -2693,7 +2693,7 @@ export const QuestApp: React.FC = () => {
             !hud.pendingFacilityModal &&
             !menuOpen &&
             !tutorialMode &&
-            !hud.isDead && !isActFloralBannerVisible && (
+            !hud.isDead && !isActFloralBannerVisible && !fishingGameOpen && (
               <LiveChatPanel
                 lang={lang}
                 open={chatOpen}
@@ -3028,7 +3028,8 @@ export const QuestApp: React.FC = () => {
             !hasBlockingOverlay &&
             !hud.activeChoice &&
             !activeArenaReq &&
-            !chatOpen && (
+            !chatOpen &&
+            !fishingGameOpen && (
               <div
                 data-testid="quest-vehicle-bar"
                 className={`${overlaySurface} pointer-events-auto fixed bottom-[136px] left-1/2 z-30 flex -translate-x-1/2 flex-row items-center gap-1.5 p-1 font-mono sm:bottom-[102px]`}

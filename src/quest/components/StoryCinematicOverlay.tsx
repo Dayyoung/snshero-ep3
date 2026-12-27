@@ -213,15 +213,15 @@ export const PrologueRecapOverlay: React.FC<PrologueRecapOverlayProps> = ({
       aria-modal="true"
       aria-labelledby={titleId}
       data-testid="quest-prologue-recap"
-      className="fixed inset-0 z-45 flex items-center justify-center bg-[#080a14]/92 p-4 backdrop-blur-md"
+      className="fixed inset-0 z-45 flex items-center justify-center bg-[#080a14]/94 p-4 font-mono"
     >
       <div className="relative flex w-full max-w-xl flex-col gap-3">
-        <div className="flex items-center justify-between">
+        <div className="flex items-center justify-between gap-2">
           <div
             id={titleId}
-            className="inline-flex items-center gap-1.5 rounded-full border border-amber-400/50 bg-amber-950/70 px-3 py-1 text-xs font-black text-amber-200"
+            className="inline-flex items-center gap-1.5 rounded-sm border border-amber-400/50 bg-amber-950/80 px-3 py-1.5 text-xs font-black text-amber-200"
           >
-            <BookOpen className="h-3.5 w-3.5" aria-hidden="true" />
+            <BookOpen className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
             <span>
               {isKo ? '서장 요약 · 제1화~제3화 (비극의 시작)' : 'Prologue Recap · Episodes 1–3'}
             </span>
@@ -231,21 +231,21 @@ export const PrologueRecapOverlay: React.FC<PrologueRecapOverlayProps> = ({
             data-testid="quest-prologue-skip"
             onClick={finishOnce}
             aria-label={isKo ? '닫기' : 'Close'}
-            className="inline-flex min-h-[44px] items-center gap-1.5 rounded-sm border-2 border-red-300/90 bg-red-600 px-3.5 py-1.5 text-xs font-black text-white shadow-lg transition hover:bg-red-500 active:scale-95"
+            className="inline-flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-sm border border-red-300/80 bg-[#a12f35] px-3.5 py-1.5 text-xs font-black text-white transition hover:bg-[#8b262b] active:scale-95"
           >
             <X className="h-4 w-4 stroke-[2.75]" aria-hidden="true" />
             <span>{isKo ? '닫기' : 'Close'}</span>
           </button>
         </div>
 
-        <div className="relative aspect-[16/9] w-full overflow-hidden rounded-xl border-2 border-amber-400/55 bg-black shadow-2xl">
+        <div className="relative aspect-[16/9] w-full overflow-hidden rounded-sm border-2 border-amber-400/55 bg-black shadow-2xl">
           <img
             src={active.coverUrl}
             alt={active.title}
             className="h-full w-full object-cover"
           />
           <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/30 to-transparent" />
-          <div className="absolute right-3 top-3 rounded-full bg-black/70 px-2.5 py-1 text-[11px] font-bold tabular-nums text-amber-300">
+          <div className="absolute right-3 top-3 rounded-sm border border-amber-400/40 bg-black/75 px-2.5 py-1 text-[11px] font-bold tabular-nums text-amber-300">
             EP {active.episode} · {idx + 1}/{slides.length}
           </div>
           <div className="absolute bottom-3 left-4 right-4 text-left">

@@ -841,3 +841,19 @@
   2. `src/quest/engine.ts`: 2D 클래식 모드 오프스크린 추적기 `padBottom`을 모바일 `218px`로 상향, 마을/주점 말풍선 `camPxX` 기준 수평 클램핑 및 오프스크린 컬링, 2D 액터 명판 수평 뷰포트 클램핑 및 상단 HUD 안전 영역(`58px`/`42px`) 컬링 적용.
   3. `src/quest/elwinHubData.ts`, `src/quest/mailboxStore.ts`, `src/quest/engine.ts`, `src/quest/ostCatalog.ts`, `src/quest/arenaEngine.ts`, `src/quest/components/ScarecrowTutorialOverlay.tsx`, `src/quest/components/ElwinArcadeModal.tsx`, `src/quest/components/TowerSlotMachineModal.tsx`, `src/quest/components/QuestUltimateFxOverlay.tsx`: 파일명·내부 ID 불변 유지하면서 가시적 영문 UI 텍스트 `Silia`/`SILIA` → `Celia`/`CELIA` 100% 통일.
 - **검증**: `npx tsc --noEmit` 0 errors, `npm run build` 성공, Playwright `390×844`(EN)·`375×812`(KO)·`1280×800`(EN) 2D 클래식·선술집·우편함·OST 앨범 전수 실검증 통과 (`ovfX=false`, `smallCount=0`, `siliaCount=0`, `errs=0`, `404=0`).
+
+
+---
+
+### 회차 `GAME-MOB-R37` (2026-12-28 05:54 KST) — 선술집/도서관/기지마을 진입 시 탈것(선박·말·글라이더) 자동 하차 수정·바다 낚시 중복 토스트/하선바/채팅 버튼 가림 제거·한국어 `셀리아 → 실리아` 6곳 전수 통일·시네마틱/액트 요약 토큰 통일 (Round 37)
+- **실플레이 진단 항목 (`375×812` KO/EN 월드맵·오델로·바다낚시·공성전·3×3 타워 슬롯·선술집 실플레이 감사)**:
+  1. 바다에서 배(`ship`)나 필드 탈것에 탑승한 채 엘윈 선술집·대도서관·기지마을로 진입하면 탈것이 해제되지 않아 **선술집 실내 마룻바닥 위에서 카단이 범선을 타고 떠 있는 버그** 발생.
+  2. `BoatFishingModal` 오픈 시 상단 HUD 토스트가 모달 내부 결과 배너와 동일한 문구를 중복 출력하고, 하단에 `[× 하선]`(`quest-vehicle-bar`)과 `[💬 1]` 채팅 토글이 모달 카드 밑으로 삐져나와 시선을 분산시킴.
+  3. 한국어 UI 대부분(`62곳`)은 `실리아`인 반면 6곳(`i18n.ts`, `engine.ts`, `rpgData.ts` 2곳, `arenaEngine.ts`, `QuestEndingCreditsOverlay.tsx`)에만 `셀리아`가 남아 선술집 같은 방에 `[셀리아]`와 `[실리아]`가 동시 표시됨.
+  4. 2D 선술집 실내 모바일(`390px`)에서 NPC 역할 부제(`Saint of Gale · Festival Guide` / `Iron Shield · Hearth Guardian`)가 서로 충돌하고, `ActSummaryWebtoonModal`·`PrologueRecapOverlay`에 레거시 `rounded-full`/`rounded-xl` 스타일이 잔존함.
+- **주요 수정 내역**:
+  1. `src/quest/engine.ts`: `enterElwinHub`, `enterTavernInterior`, `enterLibraryInterior` 진입 시 `activeVehicle`/`player.vehicle`/`gliderExpiresAt`/`gliderLaunchPos`/`gliderAltitude` 일괄 자동 하차 초기화; 2D 선술집 `viewportW < 540` 모바일에서는 장문 역할 부제 생략해 명판 충돌 차단.
+  2. `src/quest/QuestApp.tsx`, `src/quest/components/BoatFishingModal.tsx`: `fishingGameOpen` 활성 시 상단 중복 토스트·하선 바(`quest-vehicle-bar`)·채팅 토글(`LiveChatPanel`) 숨김 및 모달 수직 정렬 최적화(`bottom-[152px] sm:bottom-[136px]`).
+  3. `src/quest/i18n.ts`, `src/quest/engine.ts`, `src/quest/rpgData.ts`, `src/quest/arenaEngine.ts`, `src/quest/components/QuestEndingCreditsOverlay.tsx`: 잔존 한국어 `셀리아` 6곳을 `실리아`로 전수 통일 (한·영 `실리아` / `Celia` 100% 정합).
+  4. `src/quest/components/ActSummaryTransitionModal.tsx`, `src/quest/components/StoryCinematicOverlay.tsx`: `rounded-sm` + `font-mono` 기반 플랫 시네마틱 토큰 통일.
+- **검증**: `npx tsc --noEmit` 0 errors, `npm run build` 성공, `셀리아` 잔존 0건, Playwright `375×812`(KO/EN)·`1280×800`(EN) 월드맵·오델로·공성전·3×3 슬롯·바다 낚시·선술집 실내(배 자동 하차 + `실리아`/`Celia` 통일) 전수 실검증 통과 (`ovfX=false`, `smallCount=0`, `koLeak=[]`, `errs=0`, `404=0`).

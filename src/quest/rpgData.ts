@@ -175,7 +175,7 @@ export const QUEST_HEROES: QuestHeroDef[] = [
   },
   {
     id: 'celia',
-    nameKo: '셀리아',
+    nameKo: '실리아',
     nameEn: 'Celia',
     titleKo: '창공의 바람 궁수',
     titleEn: 'Zephyr Ranger',
@@ -1349,7 +1349,7 @@ export const QUEST_ACTIVE_SKILLS: QuestActiveSkillDef[] = [
   },
   {
     id: 'skill_celia_gale',
-    nameKo: '셀리아의 질풍탄',
+    nameKo: '실리아의 질풍탄',
     nameEn: "Celia's Gale Bolt",
     descKo: 'Lv.1 단발 질풍탄에서 레벨이 오를수록 최대 5발 연속 사격으로 진화합니다.',
     descEn: 'Begins as a single wind bolt and scales up to a 5-shot fan volley.',

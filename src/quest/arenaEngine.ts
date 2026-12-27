@@ -634,7 +634,7 @@ export class QuestArenaEngine {
       angle: number;
     }> = [
       { id: 'grimli', spriteId: 'companion_grimli', nameKo: '그림리', nameEn: 'Grimli', color: '#facc15', unlockStage: 4, angle: Math.PI * 0.78 },
-      { id: 'celia', spriteId: 'companion_celia', nameKo: '셀리아', nameEn: 'Celia', color: '#34d399', unlockStage: 9, angle: -Math.PI * 0.72 },
+      { id: 'celia', spriteId: 'companion_celia', nameKo: '실리아', nameEn: 'Celia', color: '#34d399', unlockStage: 9, angle: -Math.PI * 0.72 },
       { id: 'ignis', spriteId: 'companion_ignis', nameKo: '이그니스', nameEn: 'Ignis', color: '#fb923c', unlockStage: 13, angle: Math.PI * 0.22 },
     ];
 

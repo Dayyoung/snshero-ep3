@@ -245,7 +245,7 @@ const COMPANION_ORDER: Array<{
   {
     id: 'celia',
     unlockStage: 9,
-    nameKo: '셀리아',
+    nameKo: '실리아',
     nameEn: 'Celia',
     spriteId: 'companion_celia',
     cooldownMs: 2100,
@@ -5659,6 +5659,11 @@ export class BrowserQuestEngine {
       );
     }
     const hubSpawn = this.assets.world.hubSpawn || { x: 140, y: 176 };
+    this.activeVehicle = 'none';
+    this.player.vehicle = 'none';
+    this.gliderExpiresAt = 0;
+    this.gliderLaunchPos = null;
+    this.gliderAltitude = 0;
     this.worldMode = 'field';
     this.width = this.worldWidth;
     this.height = this.worldHeight;
@@ -5987,6 +5992,11 @@ export class BrowserQuestEngine {
       this.assets,
       TAVERN_NPCS.map((n) => n.spriteId),
     );
+    this.activeVehicle = 'none';
+    this.player.vehicle = 'none';
+    this.gliderExpiresAt = 0;
+    this.gliderLaunchPos = null;
+    this.gliderAltitude = 0;
     this.worldMode = 'tavern_interior';
     this.width = TAVERN_INTERIOR_SIZE.width;
     this.height = TAVERN_INTERIOR_SIZE.height;
@@ -6124,6 +6134,11 @@ export class BrowserQuestEngine {
       this.assets,
       LIBRARY_LIBRARIANS.map((l) => l.spriteId),
     );
+    this.activeVehicle = 'none';
+    this.player.vehicle = 'none';
+    this.gliderExpiresAt = 0;
+    this.gliderLaunchPos = null;
+    this.gliderAltitude = 0;
     this.worldMode = 'library_interior';
     this.width = LIBRARY_INTERIOR_SIZE.width;
     this.height = LIBRARY_INTERIOR_SIZE.height;
@@ -15727,12 +15742,13 @@ export class BrowserQuestEngine {
       }
 
       for (const npc of TAVERN_NPCS) {
+        const rawSub = this.lang === 'ko' ? npc.roleKo : npc.roleEn;
         queueActor({
           x: npc.x * TILE_SIZE,
           y: npc.y * TILE_SIZE,
           artKey: npc.spriteId,
           name: this.lang === 'ko' ? npc.nameKo : npc.nameEn,
-          sub: this.lang === 'ko' ? npc.roleKo : npc.roleEn,
+          sub: this.viewportW < 540 ? '' : rawSub,
           color: npc.accentColor,
         });
       }

@@ -263,7 +263,7 @@ export const BoatFishingModal: React.FC<BoatFishingModalProps> = ({
       aria-modal="true"
       aria-labelledby={titleId}
       data-tier={spec.tier}
-      className="pointer-events-auto fixed inset-x-0 bottom-[198px] z-50 flex justify-center px-3 sm:bottom-[164px]"
+      className="pointer-events-auto fixed inset-x-0 bottom-[152px] z-50 flex justify-center px-3 sm:bottom-[136px]"
     >
       <div className={`${overlaySurface} relative w-full max-w-md p-4 font-mono`}>
         {/* Header */}

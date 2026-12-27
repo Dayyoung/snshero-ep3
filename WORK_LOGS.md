@@ -8883,3 +8883,9 @@
   - `src/quest/engine.ts`: 2D 클래식 모드 모바일 오프스크린 추적기 `padBottom` 상향(`218px`), 주민 말풍선 및 액터 명판 뷰포트 수평 클램핑·상단 HUD 안전 영역 컬링.
   - 9개 `/game` 모듈 영문 가시 텍스트 `Silia`/`SILIA` → `Celia`/`CELIA` 전수 통일 (파일명/내부 ID 불변).
 - **검증**: `npx tsc --noEmit` 0 errors, `npm run build` 성공, Playwright `390×844`·`375×812`·`1280×800` 한/영 전수 스크린샷 통과 (`ovfX=false`, `smallCount=0`, `siliaCount=0`, `errs=0`, `404=0`). 로컬 커밋 전용(`git push` 미실행).
+
+
+## 2026-12-28 05:54 — `/game` 모바일 상용 완성도 개선 Round 37 (실내/기지마을 진입 탈것 자동 하차·바다 낚시 중복 UI 정리·한국어 `실리아` 표기 100% 통일·시네마틱 토큰 통일)
+- **주요 수정 파일**: `src/quest/engine.ts`, `src/quest/QuestApp.tsx`, `src/quest/components/BoatFishingModal.tsx`, `src/quest/i18n.ts`, `src/quest/rpgData.ts`, `src/quest/arenaEngine.ts`, `src/quest/components/QuestEndingCreditsOverlay.tsx`, `src/quest/components/ActSummaryTransitionModal.tsx`, `src/quest/components/StoryCinematicOverlay.tsx`, `docs/game-d2-hourly-qa-log.md`.
+- **핵심 개선**: 선박/탈것 탑승 중 선술집·도서관·기지마을 진입 시 실내에 배가 그대로 따라오던 버그 수정, 바다 낚시 모달 중 중복 토스트/하선 바/채팅 버튼 숨김, 한국어 `셀리아 → 실리아` 6곳 통일(한/영 100% 일관화), 2D 선술집 모바일 부제 충돌 제거, 액트 요약/서장 시네마틱 `rounded-sm` + `font-mono` 통일.
+- **검증**: `npx tsc --noEmit` 0 errors, `npm run build` 성공, Playwright `375×812`(KO/EN)·`1280×800`(EN) 월드맵·오델로·공성전·타워 슬롯·바다 낚시·선술집 전수 통과 (`ovfX=false`, `smallCount=0`, `koLeak=[]`, `errs=0`, `404=0`). 로컬 커밋 전용(`git push` 미실행).

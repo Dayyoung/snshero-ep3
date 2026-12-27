@@ -253,10 +253,10 @@ export const ActSummaryWebtoonModal: React.FC<ActSummaryWebtoonModalProps> = ({
       aria-modal="true"
       aria-labelledby={titleId}
       data-testid="quest-act-summary-webtoon"
-      className="fixed inset-0 z-[72] flex flex-col items-center justify-center bg-[#060812]/95 p-3 text-center backdrop-blur-md sm:p-5"
+      className="fixed inset-0 z-[72] flex flex-col items-center justify-center bg-[#060812]/95 p-3 text-center font-mono sm:p-5"
     >
       <div className="relative flex w-full max-w-2xl flex-col items-center gap-3.5">
-        <div className="relative aspect-[16/9] w-full overflow-hidden rounded-xl border-2 border-amber-400/50 bg-black shadow-2xl">
+        <div className="relative aspect-[16/9] w-full overflow-hidden rounded-sm border-2 border-amber-400/50 bg-black shadow-2xl">
           {episodeCards.map((card, idx) =>
             idx <= slideIdx + 1 ? (
               <img
@@ -277,7 +277,7 @@ export const ActSummaryWebtoonModal: React.FC<ActSummaryWebtoonModalProps> = ({
           <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/85 via-transparent to-black/45" />
 
           <div className="absolute right-3 top-3 flex items-center gap-2">
-            <span className="rounded-full bg-black/65 px-2.5 py-1 text-[11px] font-bold tabular-nums text-amber-300">
+            <span className="rounded-sm border border-amber-400/40 bg-black/75 px-2.5 py-1 text-[11px] font-bold tabular-nums text-amber-300">
               {slideIdx + 1} / {episodeCards.length}
             </span>
             <button
@@ -285,7 +285,7 @@ export const ActSummaryWebtoonModal: React.FC<ActSummaryWebtoonModalProps> = ({
               data-testid="quest-act-summary-skip-btn"
               onClick={handleFinish}
               aria-label={isKo ? '요약 건너뛰고 다음 액트 시작' : 'Skip summary & start next Act'}
-              className="inline-flex min-h-[44px] items-center gap-1 rounded-full border border-amber-300/60 bg-black/75 px-3.5 py-1.5 text-xs font-black text-amber-200 hover:bg-amber-500/20"
+              className="inline-flex min-h-[44px] items-center gap-1 rounded-sm border border-amber-300/60 bg-black/80 px-3.5 py-1.5 text-xs font-black text-amber-200 hover:bg-amber-500/20"
             >
               <FastForward className="h-3.5 w-3.5" aria-hidden="true" />
               <span>{isKo ? '건너뛰기' : 'Skip'}</span>
@@ -314,7 +314,7 @@ export const ActSummaryWebtoonModal: React.FC<ActSummaryWebtoonModalProps> = ({
           {episodeCards.map((card, idx) => (
             <div
               key={card.ep}
-              className={`h-1.5 flex-1 rounded-full transition-colors ${
+              className={`h-1.5 flex-1 rounded-sm transition-colors ${
                 idx <= slideIdx ? 'bg-amber-400' : 'bg-white/20'
               }`}
             />
@@ -330,7 +330,7 @@ export const ActSummaryWebtoonModal: React.FC<ActSummaryWebtoonModalProps> = ({
               disabled={slideIdx <= 0}
               onClick={() => setSlideIdx((p) => Math.max(0, p - 1))}
               aria-label={isKo ? '이전 장면' : 'Previous scene'}
-              className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-full border border-white/25 bg-black/60 px-3 text-xs font-bold text-white/90 hover:bg-white/15 disabled:opacity-35"
+              className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-sm border border-white/25 bg-black/70 px-3 text-xs font-bold text-white/90 hover:bg-white/15 disabled:opacity-35"
             >
               <ChevronLeft className="h-4 w-4" aria-hidden="true" />
             </button>
@@ -340,7 +340,7 @@ export const ActSummaryWebtoonModal: React.FC<ActSummaryWebtoonModalProps> = ({
               disabled={slideIdx >= episodeCards.length - 1}
               onClick={() => setSlideIdx((p) => Math.min(episodeCards.length - 1, p + 1))}
               aria-label={isKo ? '다음 장면' : 'Next scene'}
-              className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-full border border-white/25 bg-black/60 px-3 text-xs font-bold text-white/90 hover:bg-white/15 disabled:opacity-35"
+              className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-sm border border-white/25 bg-black/70 px-3 text-xs font-bold text-white/90 hover:bg-white/15 disabled:opacity-35"
             >
               <ChevronRight className="h-4 w-4" aria-hidden="true" />
             </button>
@@ -355,7 +355,7 @@ export const ActSummaryWebtoonModal: React.FC<ActSummaryWebtoonModalProps> = ({
             type="button"
             data-testid="quest-act-summary-next-btn"
             onClick={handleFinish}
-            className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-full border border-amber-300/70 bg-amber-500/20 px-4 text-xs font-black text-amber-200 hover:bg-amber-500/35"
+            className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-sm border border-amber-300/70 bg-amber-500/20 px-4 text-xs font-black text-amber-200 hover:bg-amber-500/35"
           >
             <FastForward className="h-4 w-4" aria-hidden="true" />
             <span>

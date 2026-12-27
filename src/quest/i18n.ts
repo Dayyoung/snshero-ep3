@@ -326,7 +326,7 @@ const KO_STRINGS: QuestUIStrings = {
   worldMapFastTravelHint: '원하는 대륙 지역을 터치해 어디든 자유롭게 이동하거나 말·마차·배·패러글라이딩으로 탐험하세요.',
   gateUnlockedBanner: '관문 봉인 해제',
   partyLabel: '동행',
-  companionCelia: '셀리아',
+  companionCelia: '실리아',
   companionIgnis: '이그니스',
   companionGrimli: '그림리',
   companionJoinedToast: '{name} 동료가 1열 편대에 합류했습니다!',
