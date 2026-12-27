@@ -8587,3 +8587,10 @@
 - **주요 수정 파일**: `src/quest/engine.ts`, `src/quest/QuestApp.tsx`, `src/quest/components/FloatingJoystick.tsx`, `src/quest/components/ScarecrowTutorialOverlay.tsx`, `src/quest/quest.css`, `src/dia/quarterViewPatch.ts`, `src/quest/elwinHubData.ts`.
 - **핵심 개선**: 전체 세계 지도 심해 비네트/항해 격자 + Nano Banana 3 나침반 장식 + 2D 충돌 회피 카토그래퍼 필 라벨(한/영 겹침 0건), 하단 11개 지역 원탭 빠른 이동 아틀라스 도크(`44px+`), `travelToLandmark()` 연동, 중세 나침반 조이스틱 리디자인, 튜토리얼 스포트라이트 배지 자동 반전·클램핑, NPC/보스 앤티크 골드 메달리온 프레임, 산타/선술집/포탈 잔존 이모지 제거.
 - **검증**: `npx tsc --noEmit` 0 errors, `npm run build` 성공, Playwright `390×844`(KO/EN)·`375×812`(KO)·`1280×800`(KO) 검증 통과 (`smallButtons=[]`, `docOverflowX=false`, `404=0`).
+
+
+## 2026-12-27 22:57 — /game 모바일 상용 완성도 집중 개선 Round 5 (Nano Banana 3 보스 초상화 6종·보스 인장/광선/패배 문장 6종·전투 가독성)
+- **에셋 생성**: Google Flow `Nano Banana 3 (2K, 사고 수준 높음)` 2장 시트 → `public/quest-assets/portraits/boss_*.webp` 6종 + `public/dia-assets/ui-vfx/*.webp` 6종 추출 (`scripts/forge_dia_boss_portraits_and_vfx_r5.py`).
+- **주요 수정 파일**: `src/dia/diaUiVfxAssets.ts`, `src/quest/storyCampaign.ts`, `src/quest/colosseumStore.ts`, `src/dia/arenaQuarterViewPatch.ts`, `src/quest/arenaEngine.ts`, `src/quest/engine.ts`, `src/quest/QuestApp.tsx`, `src/dia/diaEngineBridge.ts`, `src/dia/diaBossPatternsPatch.ts`, `public/sw.js`.
+- **핵심 개선**: 5대 누락 보스 초상화·콜로세움 3종 404 해소 및 EP 4 초상화↔스프라이트 일치 복원, Act 보스 벡터 링→2K 룬 인장 교체, 직선/십자/붉은 번개/맹독/서리 보스 패턴 2K VFX 교체, 사망 모달 `ui_defeat_crest.webp` 적용, 포털 석조 웨이포인트 발판 추가, 모바일 대미지 숫자 지터 분산 및 경량 햅틱 적용, 잔존 이모지 제거.
+- **검증**: `npx tsc --noEmit` 0 errors, `npm run build` 성공, Playwright `390×844` 실플레이 검증 통과 (`ALL 12 LOADED OK`, `errors=0`, `404=0`).

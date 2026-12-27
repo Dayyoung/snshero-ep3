@@ -1401,12 +1401,37 @@ export class QuestArenaEngine {
     return dmg.toLocaleString();
   }
 
+  private lastHapticAtMs = 0;
+
+  private pulseMobileHaptic(ms: number): void {
+    if (typeof navigator === 'undefined' || typeof navigator.vibrate !== 'function') return;
+    if (typeof window !== 'undefined' && window.innerWidth >= 768) return;
+    const now = Date.now();
+    if (now - this.lastHapticAtMs < 180) return;
+    this.lastHapticAtMs = now;
+    try {
+      navigator.vibrate(ms);
+    } catch {
+      // Ignore browser gesture-policy errors
+    }
+  }
+
   private pushFloatingNum(entry: ArenaFloatingNum): void {
     const cap = this.getMaxFloatingNums();
     if (this.floatingNums.length >= cap) {
       this.floatingNums.shift();
     }
-    this.floatingNums.push(entry);
+    // Slight horizontal/vertical jitter separation when multiple hits stack at identical coords
+    const jitterX = (Math.random() - 0.5) * 18;
+    const jitterY = (Math.random() - 0.5) * 8;
+    this.floatingNums.push({
+      ...entry,
+      x: entry.x + jitterX,
+      y: entry.y + jitterY,
+    });
+    if (entry.isCrit) {
+      this.pulseMobileHaptic(10);
+    }
   }
 
   private spawnParticles(x: number, y: number, color: string, count = 8): void {

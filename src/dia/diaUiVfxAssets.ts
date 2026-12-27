@@ -1,7 +1,7 @@
 /**
- * Strictly on-demand loader for 16 bespoke Google Flow Nano Banana 3 (2K, High)
- * HUD icons, pickups, hit impacts, auras, portals, and UI ornaments under
- * /dia-assets/ui-vfx/*.webp.
+ * Strictly on-demand loader for bespoke Google Flow Nano Banana 3 (2K, High)
+ * HUD icons, pickups, hit impacts, auras, boss seals/beams, portals, and UI ornaments
+ * under /dia-assets/ui-vfx/*.webp.
  */
 
 export type DiaUiVfxKey =
@@ -20,7 +20,13 @@ export type DiaUiVfxKey =
   | 'ui_atlas_compass'
   | 'ui_boss_skull_crest'
   | 'ui_victory_crest'
-  | 'vfx_waypoint_circle';
+  | 'ui_defeat_crest'
+  | 'vfx_waypoint_circle'
+  | 'vfx_act_boss_seal'
+  | 'vfx_boss_frost_seal'
+  | 'vfx_boss_poison_ring'
+  | 'vfx_lightning_beam'
+  | 'vfx_fire_beam';
 
 const uiVfxCache = new Map<DiaUiVfxKey, HTMLImageElement>();
 

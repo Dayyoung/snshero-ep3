@@ -1030,7 +1030,7 @@ export function installDiaBossPatterns(): void {
             this.pushFloatingText?.(
               raid.x + 8,
               raid.y - 34,
-              this.lang === 'ko' ? '🌀 순간이동 강타!' : '🌀 BLINK SLAM!',
+              this.lang === 'ko' ? '순간이동 강타!' : 'BLINK SLAM!',
               '#c084fc',
               now,
             );
@@ -1185,7 +1185,7 @@ export function installDiaBossPatterns(): void {
           this.pushFloatingText?.(
             curRaid.x + 8,
             curRaid.y - 44,
-            this.lang === 'ko' ? '🌀 순간이동 강타 예고!' : '🌀 WARP SLAM INCOMING!',
+            this.lang === 'ko' ? '순간이동 강타 예고!' : 'WARP SLAM INCOMING!',
             '#c084fc',
             now,
           );
@@ -1193,7 +1193,7 @@ export function installDiaBossPatterns(): void {
           this.pushFloatingText?.(
             curRaid.x + 8,
             curRaid.y - 44,
-            this.lang === 'ko' ? '🔥 광역 직선 브레스!' : '🔥 LINE BREATH!',
+            this.lang === 'ko' ? '광역 직선 브레스!' : 'LINE BREATH!',
             '#fb923c',
             now,
           );
@@ -1201,7 +1201,7 @@ export function installDiaBossPatterns(): void {
           this.pushFloatingText?.(
             curRaid.x + 8,
             curRaid.y - 44,
-            this.lang === 'ko' ? '✚ 십자 대지 충격파!' : '✚ CROSS SHOCKWAVE!',
+            this.lang === 'ko' ? '십자 대지 충격파!' : 'CROSS SHOCKWAVE!',
             '#f87171',
             now,
           );

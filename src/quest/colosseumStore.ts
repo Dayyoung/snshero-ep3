@@ -38,14 +38,14 @@ const AI_TIERS: Array<{
     nameEn: 'Initiate Gladiator Kyle',
     titleKo: '신입 도전자',
     titleEn: 'Novice Challenger',
-    portraitUrl: '/quest-assets/webtoon/portraits/kadan.webp',
+    portraitUrl: '/hs-assets/upper-hd/041_Kadan.webp',
   },
   {
     nameKo: '철갑 백부장 바르토',
     nameEn: 'Iron Centurion Barto',
     titleKo: '강철의 수문장',
     titleEn: 'Steel Gatekeeper',
-    portraitUrl: '/hs-assets/characters/cutouts/040_Colossus.webp',
+    portraitUrl: '/quest-assets/portraits/boss_barto.webp',
   },
   {
     nameKo: '붉은 학살자 볼튼',
@@ -66,14 +66,14 @@ const AI_TIERS: Array<{
     nameEn: 'Abyssal King Belphegor',
     titleKo: '심연 정복자',
     titleEn: 'Abyss Conqueror',
-    portraitUrl: '/hs-assets/bosses/cutouts/belphegor.webp',
+    portraitUrl: '/hs-assets/upper-hd/013_Belphegor.webp',
   },
   {
     nameKo: '불멸의 패왕 레비아탄',
     nameEn: 'Immortal Overlord Leviathan',
     titleKo: '전설의 최강 AI',
     titleEn: 'Apex Arena Legend',
-    portraitUrl: '/hs-assets/bosses/cutouts/leviathan.webp',
+    portraitUrl: '/hs-assets/upper-hd/006_Leviathan.webp',
   },
 ];
 

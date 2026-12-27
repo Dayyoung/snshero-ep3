@@ -66,6 +66,7 @@ import { QuestTopLeftHudCard } from './components/QuestTopLeftHudCard';
 import { QuestBottomHud } from './components/QuestBottomHud';
 import { QuestAdSenseShell } from './components/QuestAdSenseShell';
 import { castDiaSkillBarSlot } from '../dia/diaArenaSkillsBridge';
+import { getDiaUiVfxUrl } from '../dia/diaUiVfxAssets';
 import { isDiaRuntimeActive } from '../dia/diaViewMode';
 import { initQuestH5GamesAds, requestQuestReviveAd, syncQuestH5AdSound } from './services/h5RewardedAds';
 import { ActFloralTitleBanner, ActSummaryWebtoonModal } from './components/ActSummaryTransitionModal';
@@ -3018,7 +3019,12 @@ export const QuestApp: React.FC = () => {
               onClick={() => engineRef.current?.respawnAndUpgradeInHub(true)}
               label={lang === 'ko' ? '닫기 및 부활' : 'Close & Respawn'}
             />
-            <Skull className="mx-auto h-10 w-10 text-[#a12f35]" aria-hidden="true" />
+            <img
+              src={getDiaUiVfxUrl('ui_defeat_crest')}
+              alt=""
+              aria-hidden="true"
+              className="mx-auto h-16 w-16 object-contain drop-shadow-md"
+            />
             <h2
               id="quest-death-modal-heading"
               className="mt-2 text-lg font-extrabold text-[#241c17]"
@@ -3083,23 +3089,24 @@ export const QuestApp: React.FC = () => {
                     onClick={handleTriggerReviveAd}
                     className="flex min-h-[50px] w-full items-center justify-center gap-2 rounded-sm border border-[#365f4d] bg-[#365f4d] px-3 text-xs font-black text-[#faf7f0] transition-colors hover:bg-[#284b3c] disabled:opacity-65"
                   >
+                    <Sparkles className="h-4 w-4 shrink-0 text-amber-300" aria-hidden="true" />
                     {reviveAdStatus === 'playing' ? (
                       <span>
-                        {lang === 'ko' ? '🎬 광고 재생 중… 종료 후 자동 부활' : '🎬 Ad Playing… Auto-Revive after completion'}
+                        {lang === 'ko' ? '광고 재생 중… 종료 후 자동 부활' : 'Ad Playing… Auto-Revive after completion'}
                       </span>
                     ) : isHsGameAdRemoved() ? (
                       <span>
-                        {lang === 'ko' ? '✨ 광고 제거 특전 · 즉시 제자리 부활' : '✨ Ad-Free Perk · Instant Revive Here'}
+                        {lang === 'ko' ? '광고 제거 특전 · 즉시 제자리 부활' : 'Ad-Free Perk · Instant Revive Here'}
                       </span>
                     ) : isManualDeathRevivePrompt && reviveAdCountdown > 0 && reviveAdStatus === 'idle' ? (
                       <span className="tabular-nums">
                         {lang === 'ko'
-                          ? `🎬 광고 보고 제자리 즉시 부활 (${reviveAdCountdown}초 후 자동 재생)`
-                          : `🎬 Watch H5 Ad to Revive Here (Auto in ${reviveAdCountdown}s)`}
+                          ? `광고 보고 제자리 즉시 부활 (${reviveAdCountdown}초 후 자동 재생)`
+                          : `Watch H5 Ad to Revive Here (Auto in ${reviveAdCountdown}s)`}
                       </span>
                     ) : (
                       <span>
-                        {lang === 'ko' ? '🎬 H5 광고 시청 & 제자리 즉시 부활' : '🎬 Watch H5 Ad & Revive Here'}
+                        {lang === 'ko' ? 'H5 광고 시청 & 제자리 즉시 부활' : 'Watch H5 Ad & Revive Here'}
                       </span>
                     )}
                   </button>

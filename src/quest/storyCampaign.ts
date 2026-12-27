@@ -60,12 +60,13 @@ export const PORTRAITS = {
   balthazar: '/hs-assets/bosses/cutouts/boss_balthazar.webp',
   morgana: '/hs-assets/bosses/cutouts/boss_morgana.webp',
   abyssLucian: '/hs-assets/bosses/cutouts/boss_abyss_lucian.webp',
-  bogart: '/hs-assets/bosses/cutouts/boss_bogart.webp',
+  bogart: '/quest-assets/portraits/boss_bogart.webp',
   bargast: '/hs-assets/bosses/cutouts/boss_bargast.webp',
-  lilith: '/hs-assets/bosses/cutouts/boss_lilith.webp',
-  barto: '/hs-assets/bosses/cutouts/boss_barto.webp',
-  bonedragon: '/hs-assets/bosses/cutouts/boss_bonedragon.webp',
-  karnak: '/hs-assets/bosses/cutouts/boss_karnak.webp',
+  lilith: '/quest-assets/portraits/boss_lilith.webp',
+  barto: '/quest-assets/portraits/boss_barto.webp',
+  bonedragon: '/quest-assets/portraits/boss_bonedragon.webp',
+  karnak: '/quest-assets/portraits/boss_karnak.webp',
+  redhorseAssassin: '/quest-assets/portraits/boss_redhorse_assassin.webp',
 } as const;
 
 export const STORY_RELICS: StoryRelicDef[] = [
@@ -623,7 +624,7 @@ const EPISODE_BLUEPRINTS: RawEpisodeBlueprint[] = [
     npcSpriteOverride: 'npc_gilgamesh',
     bossNameKo: '황실 적마 암살대장',
     bossNameEn: 'Imperial Red-Horse Captain',
-    bossPortrait: PORTRAITS.artus,
+    bossPortrait: PORTRAITS.redhorseAssassin,
     bossMob: 'crimsonraider',
     bossSpriteOverride: 'mistassassin',
     gruntMob: 'redhorse_raider',

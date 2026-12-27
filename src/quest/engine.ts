@@ -15043,6 +15043,18 @@ export class BrowserQuestEngine {
     const h = tilePx * 2.45 * pulse;
 
     ctx.save();
+    // Carved Nano Banana 3 glowing stone waypoint pad beneath Diablo portal
+    const wpImg = getDiaUiVfxImage('vfx_waypoint_circle');
+    if (wpImg) {
+      ctx.save();
+      ctx.translate(cx, cy + tilePx * 0.52);
+      ctx.scale(1, 0.52);
+      ctx.globalAlpha = 0.88;
+      ctx.imageSmoothingEnabled = true;
+      const wpSize = tilePx * 2.35;
+      ctx.drawImage(wpImg, -wpSize * 0.5, -wpSize * 0.5, wpSize, wpSize);
+      ctx.restore();
+    }
     // Ground reflection glow under the Diablo 2 portal
     const floorGrad = ctx.createRadialGradient(cx, cy + tilePx * 0.55, tilePx * 0.1, cx, cy + tilePx * 0.55, tilePx * 1.15);
     floorGrad.addColorStop(0, isBlue ? 'rgba(125, 211, 252, 0.72)' : 'rgba(251, 113, 133, 0.72)');

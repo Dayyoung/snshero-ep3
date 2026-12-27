@@ -109,8 +109,8 @@ function ensureDiaSanctuaryHubFacility(engine: any): void {
     tavernFac.y = 179 + dy;
     tavernFac.doorX = 140 + dx;
     tavernFac.doorY = 187 + dy;
-    tavernFac.labelKo = '🎄 선술집(홈)';
-    tavernFac.labelEn = '🎄 Tavern (Home)';
+    tavernFac.labelKo = '선술집(홈)';
+    tavernFac.labelEn = 'Tavern (Home)';
   }
   const existingSanctuary = world.hubFacilities.find((f: any) => f?.id === 'class_sanctuary');
   if (existingSanctuary) {

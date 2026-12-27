@@ -252,3 +252,24 @@
      - 허수아비 튜토리얼 `여기를 확인!` 배지 좌우 클램핑 및 상단 카드 배치 시 하단(`▲`) 자동 반전 처리(카드·배지 겹침 0건).
      - NPC/보스 대사창 초상화 프레임(`.bq-npc-bust-frame`)을 앤티크 골드 트림 다크 방사형 메달리온으로 업그레이드.
 - **검증**: `npx tsc --noEmit` 0 errors, `npm run build` 성공, Playwright `390×844` (KO/EN) · `375×812` (KO) · `1280×800` (KO) 전 구간 실측 통과 (`barVisible=true`, `dockVisible=true`, `regionBtnCount=11`, `smallButtons=[]`, `docOverflowX=false`, `404=0`, 원탭 `Mist Cliff` 이동 확인).
+
+
+---
+
+### 회차 `GAME-MOB-R5` (2026-12-27 22:57 KST) — Nano Banana 3 (2K) 누락 보스 초상화 6종·보스 룬 인장/광선/패배 문장 6종 제작 및 전투 타격감·404 0건 달성 (Round 5)
+- **에셋 생성 (Google Flow `Nano Banana 3`, `2K`, 사고 수준 `높음`)**:
+  - **Sheet #3** (`Dark_fantasy_RPG_boss_portraits_53baab3b.jpg`, 3×2 `#00FF00` 크로마키) → `scripts/forge_dia_boss_portraits_and_vfx_r5.py`로 `public/quest-assets/portraits/*.webp` 6종(`512×512`) 추출 (다크/크림 이중 배경 검수 통과):
+    - `boss_bogart.webp` (EP 31 고블린 왕 보가트), `boss_lilith.webp` (EP 32 나인섀도우 몽마 릴리스), `boss_barto.webp` (EP 25 철견대장 바르토), `boss_bonedragon.webp` (EP 33 고대 본드래곤), `boss_karnak.webp` (EP 37 혈기사 카르낙), `boss_redhorse_assassin.webp` (EP 4 황실 적마 암살대장 — 기존 아르투스 오매칭 교체).
+  - **Sheet #4** (`Game_VFX_sprite_sheet_grid_ef383f09.jpg`, 3×2 `#000000` 블랙) → `public/dia-assets/ui-vfx/*.webp` 6종 추출:
+    - `vfx_act_boss_seal.webp`, `vfx_boss_frost_seal.webp`, `vfx_boss_poison_ring.webp`, `vfx_lightning_beam.webp`, `vfx_fire_beam.webp`, `ui_defeat_crest.webp`.
+- **주요 수정 내역**:
+  1. **전 에피소드·콜로세움 보스 초상화 404 전면 해소 (`src/quest/storyCampaign.ts`, `src/quest/colosseumStore.ts`)**: 기존 404 상태였던 5대 보스 초상화 + 콜로세움 3종 초상화 경로 오류 + EP 4 초상화↔스프라이트 불일치 전량 해결.
+  2. **Act 보스 바닥 인장 & 9대 보스 패턴 비주얼 상용화 (`src/dia/arenaQuarterViewPatch.ts`, `src/dia/diaUiVfxAssets.ts`)**:
+     - Act 보스 발밑의 거친 핑크 실선·주황 점선 벡터 원 전면 제거 → `vfx_act_boss_seal.webp` / `vfx_boss_frost_seal.webp` 회전 룬 인장 + 방사형 광채로 교체.
+     - `line_beam`, `cross_beam`, `red_lightning_hose`, `blink_strike`, `frost_charge`, `poison_nova`, `firestorm_ring`, `skull_orb`의 평면 사각형 `strokeRect`/점선 벡터를 2K 번개 광선(`vfx_lightning_beam`)·화염 브레스(`vfx_fire_beam`)·서리 인장·맹독 링 VFX로 전면 교체.
+  3. **모바일 전투 가독성 & 햅틱 (`src/dia/arenaQuarterViewPatch.ts`, `src/quest/arenaEngine.ts`)**: 모바일(`w < 540`) 대미지 숫자 0.84배 정밀 스케일 + 동시 다단히트 X/Y 지터 분산 및 크리티컬 시 경량 모바일 진동(`navigator.vibrate(10)`, 180ms 쓰로틀) 추가.
+  4. **사망/부활 모달·엘윈 포털 웨이포인트·잔존 이모지 제거 (`src/quest/QuestApp.tsx`, `src/quest/engine.ts`, `src/dia/diaEngineBridge.ts`, `src/dia/diaBossPatternsPatch.ts`, `public/sw.js`)**:
+     - 사망 모달 상단에 `ui_defeat_crest.webp` 패배 문장 적용 및 `🎬`/`✨` 이모지 제거.
+     - `drawDiabloPortal()` 하단에 `vfx_waypoint_circle.webp` 석조 웨이포인트 발판 추가.
+     - `diaEngineBridge.ts` 선술집 `🎄` 및 월드 레이드 `🌀`/`🔥`/`✚` 이모지 제거, `public/sw.js` `v36-20261227-r5-boss-art` 캐시 갱신 및 `/quest-assets/portraits/` SWR 추가.
+- **검증**: `npx tsc --noEmit` 0 errors, `npm run build` 성공, Playwright `390×844` 실플레이 검증 통과 (`ALL 12 LOADED OK`, `errors=0`, `404=0`, EP 4 적마 암살대장 초상화↔스프라이트 100% 일치, EP 31 보가트·Act 4 심연화신 루시안·사망 모달 실측 확인).

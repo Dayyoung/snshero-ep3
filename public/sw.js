@@ -4,8 +4,8 @@
  * HTML, JS 번들, CSS, JSON, API 등 모든 코드/데이터는 실시간 네트워크에서 즉시 받아옵니다.
  */
 
-const MEDIA_CACHE_NAME = 'snshero-media-v35-20261227-mobile-polish';
-const STATIC_ASSET_CACHE_NAME = 'snshero-assets-v35-20261227-mobile-polish';
+const MEDIA_CACHE_NAME = 'snshero-media-v36-20261227-r5-boss-art';
+const STATIC_ASSET_CACHE_NAME = 'snshero-assets-v36-20261227-r5-boss-art';
 
 // 정적 이미지 및 불변 데이터 에셋 (iOS Safari AVPlayer의 HTTP 206 Range 오디오 스트림 충돌 원천 차단!)
 const MEDIA_EXT_REGEX = /\.(png|jpg|jpeg|webp|gif|svg|ico|avif)(\?.*)?$/i;
@@ -107,10 +107,11 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // 2.5. 스킬 VFX 스프라이트(/dia-assets/skill-vfx/), UI-VFX(/dia-assets/ui-vfx/) 및 픽셀 에셋(/pixel-assets/): Stale-While-Revalidate 전략
+  // 2.5. 스킬 VFX 스프라이트(/dia-assets/skill-vfx/), UI-VFX(/dia-assets/ui-vfx/), 보스 초상화(/quest-assets/portraits/) 및 픽셀 에셋(/pixel-assets/): Stale-While-Revalidate 전략
   if (
     url.pathname.startsWith('/dia-assets/skill-vfx/') ||
     url.pathname.startsWith('/dia-assets/ui-vfx/') ||
+    url.pathname.startsWith('/quest-assets/portraits/') ||
     url.pathname.startsWith('/pixel-assets/')
   ) {
     event.respondWith(

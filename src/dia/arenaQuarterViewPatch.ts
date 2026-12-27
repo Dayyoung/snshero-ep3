@@ -906,9 +906,52 @@ export function installArenaQuarterViewMode(): void {
       ctx.restore();
     }
 
-    // 1.35 Custom Diverse Boss Pattern Telegraphs (Line Beam / Cross Beam / Blink Strike)
+    // 1.35 Bespoke Nano Banana 3 Boss Pattern Telegraphs & Energy Beams (zero crude strokeRect boxes!)
     const diaBossTelegraphs: any[] | undefined = this.__diaBossTelegraphs;
     if (diaBossTelegraphs && diaBossTelegraphs.length > 0) {
+      const fireBeamImg = getDiaUiVfxImage('vfx_fire_beam');
+      const lightBeamImg = getDiaUiVfxImage('vfx_lightning_beam');
+      const frostSealImg = getDiaUiVfxImage('vfx_boss_frost_seal');
+      const poisonRingImg = getDiaUiVfxImage('vfx_boss_poison_ring');
+      const abyssSealImg = getDiaUiVfxImage('vfx_act_boss_seal');
+
+      const drawBeamCorridor = (
+        len: number,
+        halfW: number,
+        pct: number,
+        rgb: string,
+        beamImg: HTMLImageElement | null,
+      ) => {
+        // Soft tapered floor danger corridor (no flat strokeRect!)
+        const laneGrad = ctx.createLinearGradient(0, -halfW, 0, halfW);
+        laneGrad.addColorStop(0, `rgba(${rgb}, 0)`);
+        laneGrad.addColorStop(0.2, `rgba(${rgb}, 0.24)`);
+        laneGrad.addColorStop(0.5, `rgba(${rgb}, 0.44)`);
+        laneGrad.addColorStop(0.8, `rgba(${rgb}, 0.24)`);
+        laneGrad.addColorStop(1, `rgba(${rgb}, 0)`);
+        ctx.fillStyle = laneGrad;
+        ctx.fillRect(0, -halfW, len, halfW * 2);
+
+        // Advancing charge crest along corridor
+        const chargeLen = Math.max(12, len * pct);
+        const chargeGrad = ctx.createLinearGradient(0, 0, chargeLen, 0);
+        chargeGrad.addColorStop(0, `rgba(${rgb}, 0.18)`);
+        chargeGrad.addColorStop(0.82, `rgba(${rgb}, 0.56)`);
+        chargeGrad.addColorStop(1, 'rgba(255, 248, 220, 0.85)');
+        ctx.fillStyle = chargeGrad;
+        ctx.fillRect(0, -halfW * 0.72, chargeLen, halfW * 1.44);
+
+        if (beamImg) {
+          ctx.save();
+          ctx.globalCompositeOperation = 'lighter';
+          ctx.imageSmoothingEnabled = true;
+          ctx.globalAlpha = 0.55 + pct * 0.42;
+          const beamH = Math.max(halfW * 2.5, 42);
+          ctx.drawImage(beamImg, -8, -beamH * 0.5, chargeLen + 16, beamH);
+          ctx.restore();
+        }
+      };
+
       for (let i = 0; i < diaBossTelegraphs.length; i++) {
         const bt = diaBossTelegraphs[i];
         const pct = Math.max(0, Math.min(1, 1 - bt.life / Math.max(0.01, bt.maxLife)));
@@ -916,133 +959,156 @@ export function installArenaQuarterViewMode(): void {
         if (bt.kind === 'line_beam') {
           ctx.translate(bt.x, bt.y);
           ctx.rotate(bt.angle);
-          ctx.fillStyle = 'rgba(249, 115, 22, 0.18)';
-          ctx.fillRect(0, -bt.halfWidth, bt.length, bt.halfWidth * 2);
-          ctx.fillStyle = 'rgba(249, 115, 22, 0.44)';
-          ctx.fillRect(0, -bt.halfWidth, bt.length * pct, bt.halfWidth * 2);
-          ctx.strokeStyle = '#fb923c';
-          ctx.lineWidth = 2.6;
-          ctx.setLineDash([10, 6]);
-          ctx.strokeRect(0, -bt.halfWidth, bt.length, bt.halfWidth * 2);
-          ctx.setLineDash([]);
+          drawBeamCorridor(bt.length, bt.halfWidth, pct, '249, 115, 22', fireBeamImg);
         } else if (bt.kind === 'cross_beam') {
           ctx.translate(bt.x, bt.y);
           ctx.rotate(bt.angle);
           for (let arm = 0; arm < 4; arm++) {
             ctx.save();
             ctx.rotate((arm * Math.PI) / 2);
-            ctx.fillStyle = 'rgba(239, 68, 68, 0.16)';
-            ctx.fillRect(0, -bt.halfWidth, bt.length, bt.halfWidth * 2);
-            ctx.fillStyle = 'rgba(239, 68, 68, 0.42)';
-            ctx.fillRect(0, -bt.halfWidth, bt.length * pct, bt.halfWidth * 2);
-            ctx.strokeStyle = '#f87171';
-            ctx.lineWidth = 2.4;
-            ctx.setLineDash([9, 5]);
-            ctx.strokeRect(0, -bt.halfWidth, bt.length, bt.halfWidth * 2);
-            ctx.setLineDash([]);
+            drawBeamCorridor(bt.length, bt.halfWidth, pct, '239, 68, 68', fireBeamImg);
             ctx.restore();
           }
         } else if (bt.kind === 'blink_strike' || bt.kind === 'frost_charge') {
           const isFrost = bt.kind === 'frost_charge';
-          ctx.strokeStyle = isFrost ? 'rgba(56, 189, 248, 0.9)' : 'rgba(192, 132, 252, 0.8)';
+          // Tapered glowing path line
+          const pathGrad = ctx.createLinearGradient(bt.x, bt.y, bt.destX, bt.destY);
+          pathGrad.addColorStop(0, isFrost ? 'rgba(56, 189, 248, 0.08)' : 'rgba(192, 132, 252, 0.08)');
+          pathGrad.addColorStop(1, isFrost ? 'rgba(125, 211, 252, 0.78)' : 'rgba(216, 180, 254, 0.78)');
+          ctx.strokeStyle = pathGrad;
           ctx.lineWidth = isFrost ? 4 : 3;
-          ctx.setLineDash([8, 6]);
           ctx.beginPath();
           ctx.moveTo(bt.x, bt.y);
           ctx.lineTo(bt.destX, bt.destY);
           ctx.stroke();
-          ctx.setLineDash([]);
 
-          ctx.fillStyle = isFrost ? 'rgba(56, 189, 248, 0.2)' : 'rgba(168, 85, 247, 0.18)';
-          ctx.strokeStyle = isFrost ? 'rgba(125, 211, 252, 0.95)' : 'rgba(192, 132, 252, 0.95)';
-          ctx.lineWidth = 2.8;
+          // Landing seal using Nano Banana 3 Frost / Abyssal Rune Seal
+          const destRad = bt.radius;
+          const landGrad = ctx.createRadialGradient(bt.destX, bt.destY, destRad * 0.1, bt.destX, bt.destY, destRad);
+          landGrad.addColorStop(0, isFrost ? 'rgba(56, 189, 248, 0.34)' : 'rgba(168, 85, 247, 0.32)');
+          landGrad.addColorStop(0.75, isFrost ? 'rgba(14, 165, 233, 0.16)' : 'rgba(147, 51, 234, 0.16)');
+          landGrad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+          ctx.fillStyle = landGrad;
           ctx.beginPath();
-          ctx.arc(bt.destX, bt.destY, bt.radius, 0, Math.PI * 2);
+          ctx.arc(bt.destX, bt.destY, destRad, 0, Math.PI * 2);
           ctx.fill();
-          ctx.stroke();
 
-          ctx.fillStyle = isFrost ? 'rgba(56, 189, 248, 0.38)' : 'rgba(168, 85, 247, 0.36)';
-          ctx.beginPath();
-          ctx.arc(bt.destX, bt.destY, bt.radius * pct, 0, Math.PI * 2);
-          ctx.fill();
+          const landingSeal = isFrost ? frostSealImg : abyssSealImg;
+          if (landingSeal) {
+            ctx.save();
+            ctx.translate(bt.destX, bt.destY);
+            ctx.rotate(this.elapsedSec * (isFrost ? 1.1 : -1.2));
+            ctx.globalCompositeOperation = 'lighter';
+            ctx.globalAlpha = 0.58 + pct * 0.36;
+            const s = destRad * (1.85 + pct * 0.3);
+            ctx.drawImage(landingSeal, -s * 0.5, -s * 0.5, s, s);
+            ctx.restore();
+          }
         } else if (bt.kind === 'poison_nova' || bt.kind === 'firestorm_ring') {
           const isPoison = bt.kind === 'poison_nova';
           const outerGrad = ctx.createRadialGradient(bt.x, bt.y, bt.radius * 0.12, bt.x, bt.y, bt.radius);
           outerGrad.addColorStop(0, isPoison ? 'rgba(16, 185, 129, 0.05)' : 'rgba(251, 146, 60, 0.06)');
-          outerGrad.addColorStop(0.75, isPoison ? 'rgba(16, 185, 129, 0.22)' : 'rgba(251, 146, 60, 0.24)');
+          outerGrad.addColorStop(0.78, isPoison ? 'rgba(16, 185, 129, 0.24)' : 'rgba(251, 146, 60, 0.26)');
           outerGrad.addColorStop(1, 'rgba(0, 0, 0, 0)');
           ctx.fillStyle = outerGrad;
           ctx.beginPath();
           ctx.arc(bt.x, bt.y, bt.radius, 0, Math.PI * 2);
           ctx.fill();
 
-          const pulseR = Math.max(8, bt.radius * pct);
-          const pulseGrad = ctx.createRadialGradient(bt.x, bt.y, pulseR * 0.45, bt.x, bt.y, pulseR);
-          pulseGrad.addColorStop(0, 'rgba(0, 0, 0, 0)');
-          pulseGrad.addColorStop(0.72, isPoison ? 'rgba(110, 231, 183, 0.42)' : 'rgba(254, 240, 138, 0.45)');
-          pulseGrad.addColorStop(1, 'rgba(0, 0, 0, 0)');
-          ctx.fillStyle = pulseGrad;
-          ctx.beginPath();
-          ctx.arc(bt.x, bt.y, pulseR, 0, Math.PI * 2);
-          ctx.fill();
+          const ringSprite = isPoison ? poisonRingImg : abyssSealImg;
+          if (ringSprite) {
+            ctx.save();
+            ctx.translate(bt.x, bt.y);
+            ctx.rotate(this.elapsedSec * (isPoison ? 0.9 : -1.1));
+            ctx.globalCompositeOperation = 'lighter';
+            ctx.globalAlpha = 0.55 + pct * 0.4;
+            const d = Math.max(48, bt.radius * (0.65 + pct * 1.45));
+            ctx.drawImage(ringSprite, -d * 0.5, -d * 0.5, d, d);
+            ctx.restore();
+          }
         } else if (bt.kind === 'red_lightning_hose') {
           ctx.translate(bt.x, bt.y);
           ctx.rotate(bt.angle);
-          ctx.fillStyle = 'rgba(244, 63, 94, 0.24)';
-          ctx.fillRect(0, -bt.halfWidth, bt.length, bt.halfWidth * 2);
-          ctx.strokeStyle = '#fda4af';
-          ctx.lineWidth = 3;
+          drawBeamCorridor(bt.length, bt.halfWidth, Math.max(0.78, pct), '244, 63, 94', lightBeamImg);
+          // Secondary high-frequency electric filament over the Nano Banana lightning beam
+          ctx.save();
+          ctx.globalCompositeOperation = 'lighter';
+          ctx.strokeStyle = 'rgba(255, 228, 230, 0.9)';
+          ctx.lineWidth = 2.1;
           ctx.beginPath();
           ctx.moveTo(0, 0);
-          for (let seg = 1; seg <= 9; seg++) {
-            const jx = (bt.length / 9) * seg;
-            const jy = Math.sin(this.elapsedSec * 36 + seg * 2.1) * (bt.halfWidth * 0.55);
+          for (let seg = 1; seg <= 10; seg++) {
+            const jx = (bt.length / 10) * seg;
+            const jy = Math.sin(this.elapsedSec * 42 + seg * 2.3) * (bt.halfWidth * 0.36);
             ctx.lineTo(jx, jy);
           }
           ctx.stroke();
-          ctx.strokeStyle = '#f43f5e';
-          ctx.lineWidth = 2;
-          ctx.strokeRect(0, -bt.halfWidth, bt.length, bt.halfWidth * 2);
+          ctx.restore();
         } else if (bt.kind === 'bolt_barrage' || bt.kind === 'skull_orb') {
           const baseCol = bt.color || '#a855f7';
           ctx.translate(bt.x, bt.y);
           ctx.rotate(bt.angle);
           const halfArc = bt.kind === 'skull_orb' ? 0.18 : 0.56;
-          ctx.fillStyle = `${baseCol}2e`;
-          ctx.strokeStyle = baseCol;
-          ctx.lineWidth = 2.5;
+          const coneLen = bt.length || 290;
+          const coneGrad = ctx.createRadialGradient(0, 0, 12, 0, 0, coneLen);
+          coneGrad.addColorStop(0, `${baseCol}55`);
+          coneGrad.addColorStop(0.72, `${baseCol}28`);
+          coneGrad.addColorStop(1, `${baseCol}00`);
+          ctx.fillStyle = coneGrad;
           ctx.beginPath();
           ctx.moveTo(0, 0);
-          ctx.arc(0, 0, bt.length || 290, -halfArc, halfArc);
+          ctx.arc(0, 0, coneLen, -halfArc, halfArc);
           ctx.closePath();
           ctx.fill();
-          ctx.stroke();
+          if (bt.kind === 'skull_orb' && lightBeamImg) {
+            ctx.save();
+            ctx.globalCompositeOperation = 'lighter';
+            ctx.globalAlpha = 0.45 + pct * 0.35;
+            ctx.drawImage(lightBeamImg, 0, -24, coneLen * pct, 48);
+            ctx.restore();
+          }
         }
         ctx.restore();
       }
     }
 
-    // 1.36 Special Act Boss Ground Aura Ring & Rune Sigil on Isometric Ground
+    // 1.36 Special Act Boss Bespoke Nano Banana 3 Arcane Ground Seal (zero harsh vector rings!)
     if (Array.isArray(this.mobs)) {
+      const abyssSeal = getDiaUiVfxImage('vfx_act_boss_seal');
+      const frostSeal = getDiaUiVfxImage('vfx_boss_frost_seal');
+      const fallbackSigil = getDiaUiVfxImage('vfx_boss_telegraph_sigil');
       for (let i = 0; i < this.mobs.length; i++) {
         const m = this.mobs[i];
         const actSpec = m?.__actBossSpec;
         if (!m || !m.isBoss || m.hp <= 0 || !actSpec) continue;
-        const pulse = 1 + Math.sin(this.elapsedSec * 5.2) * 0.08;
+        const pulse = 1 + Math.sin(this.elapsedSec * 4.4) * 0.06;
+        const isFrostBoss =
+          actSpec.actNumber === 2 ||
+          String(actSpec.accentColor || '').toLowerCase().includes('38bdf8') ||
+          String(actSpec.accentColor || '').toLowerCase().includes('06b6d4');
+        const sealImg = isFrostBoss ? (frostSeal || fallbackSigil) : (abyssSeal || fallbackSigil);
+
         ctx.save();
         ctx.translate(m.x, m.y);
-        ctx.strokeStyle = actSpec.accentColor;
-        ctx.lineWidth = 3.2;
+        // Soft radial atmospheric floor aura
+        const auraR = 76 * pulse;
+        const auraGrad = ctx.createRadialGradient(0, 0, auraR * 0.1, 0, 0, auraR);
+        auraGrad.addColorStop(0, isFrostBoss ? 'rgba(56, 189, 248, 0.32)' : 'rgba(220, 38, 38, 0.34)');
+        auraGrad.addColorStop(0.62, isFrostBoss ? 'rgba(14, 165, 233, 0.14)' : 'rgba(180, 83, 9, 0.15)');
+        auraGrad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+        ctx.fillStyle = auraGrad;
         ctx.beginPath();
-        ctx.arc(0, 0, 56 * pulse, 0, Math.PI * 2);
-        ctx.stroke();
-        ctx.rotate(this.elapsedSec * 0.85);
-        ctx.strokeStyle = actSpec.secondaryColor;
-        ctx.setLineDash([10, 6]);
-        ctx.lineWidth = 2.2;
-        ctx.beginPath();
-        ctx.arc(0, 0, 72 * pulse, 0, Math.PI * 2);
-        ctx.stroke();
+        ctx.arc(0, 0, auraR, 0, Math.PI * 2);
+        ctx.fill();
+
+        if (sealImg) {
+          ctx.globalCompositeOperation = 'lighter';
+          ctx.imageSmoothingEnabled = true;
+          ctx.rotate(this.elapsedSec * 0.52);
+          ctx.globalAlpha = 0.72 + 0.14 * Math.sin(this.elapsedSec * 3.8);
+          const sealD = 148 * pulse;
+          ctx.drawImage(sealImg, -sealD * 0.5, -sealD * 0.5, sealD, sealD);
+        }
         ctx.restore();
       }
     }
@@ -2081,32 +2147,39 @@ export function installArenaQuarterViewMode(): void {
       ctx.restore();
     }
 
-    // 2l. Floating Damage & Loot Numbers
+    // 2l. Floating Damage & Loot Numbers (crisp mobile scaling + gentle pop-in + de-cluttered layering)
     if (this.floatingNums.length > 0) {
+      const compactMobile = w < 540;
+      const numScale = compactMobile ? 0.84 : 1.0;
+      const maxDraw = compactMobile ? 16 : 28;
+      const startIdx = Math.max(0, this.floatingNums.length - maxDraw);
       ctx.save();
-      for (let i = 0; i < this.floatingNums.length; i++) {
+      for (let i = startIdx; i < this.floatingNums.length; i++) {
         const f = this.floatingNums[i];
         const fx = Math.round(worldToScreenX(f.x, f.y));
-        const fy = Math.round(worldToScreenY(f.x, f.y) - 22 * zoomScale);
+        const fy = Math.round(worldToScreenY(f.x, f.y) - 24 * zoomScale);
         if (fx < -120 || fx > w + 120 || fy < -60 || fy > h + 60) continue;
-        ctx.globalAlpha = Math.max(0, Math.min(1, f.life * 1.6));
+        // Subtle pop-in scale on brand-new crits & clean fade-out
+        const popScale = f.isCrit && f.life > 0.62 ? 1.14 : 1.0;
+        const sc = zoomScale * numScale * popScale;
+        ctx.globalAlpha = Math.max(0, Math.min(1, f.life * 1.65));
         const stamp = this.getFloatingTextSprite(ctx, f.text, f.color, Boolean(f.isCrit));
         if (stamp) {
           ctx.drawImage(
             stamp.canvas,
-            fx - stamp.hw * zoomScale,
-            fy - stamp.hh * zoomScale,
-            stamp.w * zoomScale,
-            stamp.h * zoomScale,
+            fx - stamp.hw * sc,
+            fy - stamp.hh * sc,
+            stamp.w * sc,
+            stamp.h * sc,
           );
         } else {
           ctx.textAlign = 'center';
           ctx.textBaseline = 'middle';
           ctx.lineJoin = 'round';
           ctx.font = f.isCrit
-            ? `900 ${Math.round(18 * zoomScale)}px ui-monospace, monospace`
-            : `800 ${Math.round(14 * zoomScale)}px ui-monospace, monospace`;
-          ctx.lineWidth = (f.isCrit ? 4.2 : 3.2) * zoomScale;
+            ? `900 ${Math.round(17 * sc)}px ui-monospace, monospace`
+            : `800 ${Math.round(13 * sc)}px ui-monospace, monospace`;
+          ctx.lineWidth = (f.isCrit ? 4.0 : 3.0) * sc;
           ctx.strokeStyle = 'rgba(6, 10, 18, 0.94)';
           ctx.strokeText(f.text, fx, fy);
           ctx.fillStyle = f.color;
