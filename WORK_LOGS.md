@@ -8962,3 +8962,12 @@
 - **에셋 생성**: Google Flow `Nano Banana 3 (2K, 사고 수준 높음)` Sheet #44~#49 → `field_sand_path`, `field_snow_ground`, `field_autumn_grass`, `field_earth_cobble`, `sanctuary_stone`, `crystal_cavern` (누적 **96종**, 전 17/17 아레나 + 8/8 오픈월드 = **25/25 타일 바닥 100% 심리스 완결** · `public/sw.js` `v59`).
 - **주요 수정 파일**: `src/quest/components/QuestSpriteIcon.tsx`, `src/quest/components/StoryCinematicOverlay.tsx`, `public/sw.js`, `public/dia-assets/world/tiles/{field_sand_path,field_snow_ground,field_autumn_grass,field_earth_cobble,sanctuary_stone,crystal_cavern}.webp`, `docs/game-d2-hourly-qa-log.md`.
 - **검증**: `tsc --noEmit` 0 errors, `npm run build` 성공, Playwright `390×844`(KO/EN) + `1280×800` 실플레이 시각 검증 통과 (`ovfX=false`, `smallCount=0`, `koLeak=[]`, `errs=0`, `404=0`). 로컬 커밋 전용(`git push` 미실행).
+
+
+## 2026-12-28 07:46 — `/game` 모바일 최적화 상용 게임 완성도 11시간 마라톤 최종 회귀 검증 완료 및 마감 (Round 1~45 · 로컬 커밋 45건 · 2K 나노바나나3 96종)
+- **최종 검증 결과 (`HEAD: b57475ef`, `public/sw.js v59`)**:
+  - `./node_modules/.bin/tsc --noEmit`: **0 errors** / `npm run build`: **성공**
+  - 정적 에셋 감사 (`src/quest/**` + `src/dia/**`): **471건 중 누락 0건**
+  - 7대 뷰포트(`360×740`~`1280×800`) × 7대 라우트(`/game` 3D/2D/마을/선술집/아레나 + 6대 독립 시설) × KO/EN **46개 실브라우저 회귀 전수 통과** (`ovfX=false`, `smallCount=0`, `koLeak=[]`, `emojis=[]`, `chatOverlapsMp=false`, `bossTruncated=false`, `404=0`, 앱 에러 0건)
+  - 공식 전투 밸런스 스모크 회귀 (`DIA_TEST_URL=http://127.0.0.1:3000/game node scripts/run_dia_balance_test.mjs --mode=smoke`): **12 / 12 VICTORY (35.9s)** — 밸런스 수치·세이브 호환성 100% 보존 확인
+- **배포 상태**: 전 라운드 로컬 `git commit`만 수행 (`git push` 미실행, 사용자 확인 후 `/git-push` 대기).

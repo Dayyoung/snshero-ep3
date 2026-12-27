@@ -1003,3 +1003,32 @@
   2. `src/quest/components/StoryCinematicOverlay.tsx`: `PrologueRecapOverlay` 전용 하단 다크 시네마 레터박스 통일 및 `EpisodeStoryIntroCard` `rounded-sm` + `font-mono` 정비.
   3. `public/sw.js`: 캐시 버전 `v59` 승격.
 - **검증**: `./node_modules/.bin/tsc --noEmit` 0 errors, `npm run build` 성공, Playwright `390×844`(KO/EN) + `1280×800` 필드·대화 초상화 즉시 표시·엘윈 기지마을(초원+사암광장+모래길 통합) 전수 시각 검증 통과 (`ovfX=false`, `smallCount=0`, `koLeak=[]`, `errs=0`, `404=0`).
+
+
+---
+
+## 🏁 최종 11시간 마라톤 회귀 검증 및 종료 보고 (`2026-12-27 21:35 ~ 2026-12-28 07:47 KST` · 총 45 라운드 완결)
+
+### 1. 최종 정량 지표 요약
+- **총 완료 라운드 / 로컬 커밋**: **45 라운드** (`a4d5db32` ~ `b57475ef`, 원격 `git push` 미실행 · 사용자 수동 푸시 대기)
+- **스코프 격리 준수**: 오직 `/game` 전용 영역(`game.html`, `src/quest/**`, `src/dia/**`, `public/dia-assets/**`, `public/quest-assets/**`, `public/sw.js`)만 수정 — `/stone.html`, `/card.html`, `/index.html`, `/dia.html`, `/book.html`, `/webtoon.html`, 110종 미니게임 및 공용 비-`/game` 컴포넌트 **0건 수정**
+- **Google Flow `Nano Banana 3` (`2K`, 사고 수준 `높음`) 신규·교체 에셋**: 총 **96개 에셋** (49개 2K Flow 시트, 캐시 버전 `public/sw.js` `v59`)
+  - **전 25/25 (100%) 타일 바닥 심리스 교체 완결**: 16/16 에피소드 아레나 바닥 + 1/1 무지개 동산 바닥 + 8/8 오픈월드 바이옴 바닥(초원·마을 조약돌·사막 모래길·겨울 설원·가을 초원·고지대 흙돌·고대 석회 성소·수정 동굴) 전수 2×2 무봉제 검증 완료
+  - **보스/캐릭터 에셋**: 누락 보스 8×3 스프라이트 시트 5종 전수 제작(정적 에셋 404 **0건** 달성) + 보스 상반신 초상화 6종 + 카단 스킨 초상화 3종
+  - **전투/시네마틱 VFX & HUD**: HUD/픽업/오라/타격/투사체/빔/봉인/초승달 베기/아스트롤라베 차원문/액트 금빛 필리그리/승리·패배 문장 등 40+종
+  - **환경/배경/소품**: 엘윈마을 일출 타이틀 키아트 1종 + 5대 독립 시설 2K 파노라마(대도서관·극장·라스트워·로열 오락실·슬라임 스타디움) + 대도서관/선술집/오픈월드 3D 디오라마 소품(분수·오벨리스크·석조 아치 등)
+- **모바일 UX & 다국어 완성도**:
+  - 전 화면/모달/독립 시설 터치 타깃 `44×44px` 이상 100% 보장, 가로 오버플로우 0건, 가로모드(`844×390`) 채팅↔MP 오브 충돌 해소 및 에피소드 제목 폭 복구
+  - 한·영(`?lang=ko` / `?lang=en`) 100% 정합: 84종 룬어 영문 `highlightEn` 완비, `실리아`/`Celia` 전수 통일, `디아블로 II`/`Diablo II` 통일, PC `클릭`/`Click` → `터치`/`Tap` 전수 통일, 런타임 컬러 이모지 0건
+  - P0 첫 진입 `ActFloralTitleBanner ↔ bossCutin` HUD 소실 데드락 해결, 실내 진입 시 탈것(선박/말 등) 자동 하차, 2줄 상용 보스 HP 바 및 전투 콜아웃 수직 레인 분산, NPC/보스 초상화 즉시 디코딩(`loading="eager" decoding="sync"`)
+
+### 2. 최종 회귀 검증 통과 결과 (`2026-12-28 07:42~07:45 KST`)
+1. **TypeScript 타입 체크**: `./node_modules/.bin/tsc --noEmit` → **0 errors**
+2. **프로덕션 빌드**: `vite build && node scripts/post-build.js` → 성공 (`dist/` + `public/sw.js v59` 반영)
+3. **정적 에셋 전수 감사**: `src/quest/**` + `src/dia/**` 정적 에셋 참조 **471건 전수 검사 → `missing = 0`**
+4. **7대 뷰포트 × 7대 라우트 × 한/영 실브라우저 회귀 매트릭스 (총 46개 케이스)**:
+   - 대상 뷰포트: `360×740`, `375×812`, `390×844`(3D 필드·엘윈 기지마을·선술집·EP 10 아레나 보스·2D 클래식), `430×932`, `844×390`(가로모드), `768×1024`(iPad), `1280×800`(데스크톱) + 6대 독립 시설(`/quest-library`, `/quest-cinema`, `/quest-cinema?mode=concert`, `/quest-lastwar`, `/quest-slot`, `/quest-slime-race`)
+   - 결과: **46/46 전수 통과** (`ovfX=false`, `smallCount=0`, `koLeak=[]`, `emojis=[]`, `chatOverlapsMp=false`, `bossTruncated=false`, `bad404=0`, 앱 런타임 에러 **0건**)
+5. **공식 전투 밸런스 회귀 검증 (`--mode=smoke`)**:
+   - 명령: `DIA_TEST_URL=http://127.0.0.1:3000/game node scripts/run_dia_balance_test.mjs --mode=smoke`
+   - 결과: **12 / 12 VICTORY** (`35.9s`, `r0_afk` 4/4 · `r1_target` 4/4 · `r2_full` 4/4, 성기사·원소술사 EP 4·10 전승) — 기존 21시간 검증 전투 밸런스 및 `localStorage` 세이브 호환성 **100% 무손상 확인**.
