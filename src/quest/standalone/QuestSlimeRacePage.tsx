@@ -754,10 +754,20 @@ export const QuestSlimeRacePage: React.FC = () => {
         sound={{ muted, toggle: () => setMuted((m) => !m) }}
       />
 
-      {/* Main Content */}
-      <main className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto p-2 sm:p-3">
+      {/* Main Content with Bespoke Google Flow Nano Banana 3 (2K) Elwin Royal Hippodrome Stadium Panorama */}
+      <main className="relative flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto bg-[#1e1a14] p-2 sm:p-3">
+        <div className="pointer-events-none fixed inset-0 z-0 overflow-hidden sm:absolute">
+          <img
+            src="/dia-assets/ui-vfx/bg_slime_stadium.webp"
+            alt=""
+            aria-hidden="true"
+            decoding="async"
+            className="h-full w-full object-cover object-top"
+          />
+          <div className="absolute inset-0 bg-gradient-to-b from-[#1a150f]/58 via-[#1a150f]/48 to-[#1a150f]/82" />
+        </div>
         {/* Top Track Canvas + Live Rank Bar + Camera Toggle */}
-        <div className={`${facilityHud} relative mx-auto w-full max-w-5xl shrink-0 overflow-hidden`}>
+        <div className={`${facilityHud} relative z-10 mx-auto w-full max-w-5xl shrink-0 overflow-hidden`}>
           <canvas
             ref={canvasRef}
             data-testid="slime-race-canvas"
@@ -811,7 +821,7 @@ export const QuestSlimeRacePage: React.FC = () => {
         <div
           data-testid="slime-commentary"
           aria-live="polite"
-          className={`${facilityHud} mx-auto flex w-full max-w-5xl shrink-0 flex-wrap items-center justify-between gap-2 px-3 py-2 text-xs font-bold`}
+          className={`${facilityHud} relative z-10 mx-auto flex w-full max-w-5xl shrink-0 flex-wrap items-center justify-between gap-2 px-3 py-2 text-xs font-bold`}
         >
           <span className="min-w-0 flex-1">
             {commentary ||
@@ -839,7 +849,7 @@ export const QuestSlimeRacePage: React.FC = () => {
         {racePhase === 'finished' && resultInfo && (
           <div
             data-testid="slime-result-banner"
-            className={`${facilityPanel} mx-auto flex w-full max-w-5xl shrink-0 flex-wrap items-center justify-between gap-3 p-3`}
+            className={`${facilityPanel} relative z-10 mx-auto flex w-full max-w-5xl shrink-0 flex-wrap items-center justify-between gap-3 p-3`}
           >
             <div className="flex items-center gap-3">
               <Trophy className={`h-8 w-8 shrink-0 ${resultInfo.won ? 'text-[#805b24]' : 'text-[#665345]'}`} />
@@ -876,7 +886,7 @@ export const QuestSlimeRacePage: React.FC = () => {
         )}
 
         {/* Circuit Selector + 5-Slime Roster Cards */}
-        <div className="mx-auto flex w-full max-w-5xl flex-1 flex-col gap-2">
+        <div className="relative z-10 mx-auto flex w-full max-w-5xl flex-1 flex-col gap-2">
           {/* 3 Circuits Bar */}
           <div className="grid grid-cols-3 gap-1.5">
             {CIRCUITS.map((c) => (
@@ -887,10 +897,10 @@ export const QuestSlimeRacePage: React.FC = () => {
                 aria-pressed={circuitId === c.id}
                 data-testid={`slime-circuit-${c.id}`}
                 onClick={() => setCircuitId(c.id)}
-                className={`flex min-h-[44px] items-center justify-center gap-1.5 rounded-sm border px-2 text-xs font-black transition disabled:opacity-50 ${
+                className={`flex min-h-[44px] items-center justify-center gap-1.5 rounded-sm border px-2 text-xs font-black shadow-sm transition disabled:opacity-50 ${
                   circuitId === c.id
                     ? facilitySelected
-                    : 'border-[#d5c9bb] hover:border-[#a12f35]'
+                    : 'border-[#d5c9bb] bg-[#faf7f0]/95 text-[#241c17] hover:border-[#a12f35]'
                 }`}
               >
                 {c.id === 'volcano' ? <Flame className="h-3.5 w-3.5 shrink-0" aria-hidden="true" /> : <Sparkles className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />}
@@ -920,10 +930,10 @@ export const QuestSlimeRacePage: React.FC = () => {
                   aria-pressed={isPicked}
                   data-testid={`slime-pick-${r.id}`}
                   onClick={() => setSelectedSlime(r.id)}
-                  className={`flex items-center gap-2.5 rounded-sm border p-2 text-left transition sm:flex-col sm:items-stretch ${
+                  className={`flex items-center gap-2.5 rounded-sm border p-2 text-left shadow-sm transition sm:flex-col sm:items-stretch ${
                     isPicked
                       ? facilitySelected
-                      : 'border-[#d5c9bb] hover:border-[#a12f35]'
+                      : 'border-[#d5c9bb] bg-[#faf7f0]/95 text-[#241c17] hover:border-[#a12f35]'
                   }`}
                 >
                   <div className="flex items-center justify-between gap-2">
@@ -944,9 +954,9 @@ export const QuestSlimeRacePage: React.FC = () => {
                       <span>STA {r.sta}</span>
                       <span>REV {r.comeback}</span>
                     </div>
-                     <div className="mt-0.5 truncate text-[9px] text-[#805b24]">
-                      <Zap className="mr-0.5 inline h-2.5 w-2.5" />
-                      {isKo ? r.skillKo : r.skillEn}
+                    <div className="mt-0.5 flex items-center gap-1 truncate text-[10px] font-bold text-[#805b24]">
+                      <Zap className="h-2.5 w-2.5 shrink-0" aria-hidden="true" />
+                      <span className="truncate">{isKo ? r.skillKo : r.skillEn}</span>
                     </div>
                   </div>
                 </button>

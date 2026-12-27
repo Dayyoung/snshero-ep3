@@ -299,6 +299,21 @@ export const DiaRpgOverlay: React.FC = () => {
     return () => window.clearTimeout(timer);
   }, [activeWindow, statAutoSeconds, state.profile.unspentStatPoints]);
 
+  // Preload all 8 lightweight class master portraits once so Class Altar / Campfire never flashes blank squares
+  useEffect(() => {
+    if (typeof Image === 'undefined') return;
+    const imgs: HTMLImageElement[] = [];
+    for (const c of DIA_CLASSES) {
+      const im = new Image();
+      im.decoding = 'async';
+      im.src = getDiaClassPortraitUrl(c.id);
+      imgs.push(im);
+    }
+    return () => {
+      imgs.length = 0;
+    };
+  }, []);
+
   useEffect(() => {
     if (state.showEp4Modal) {
       setEp4Nickname(state.profile.nickname || (state.lang === 'ko' ? '카단' : 'Kadan'));

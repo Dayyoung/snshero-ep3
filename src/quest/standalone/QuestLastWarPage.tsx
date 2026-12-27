@@ -888,7 +888,7 @@ export const QuestLastWarPage: React.FC = () => {
             ctx.font = `900 ${Math.max(9, Math.round(14 * p.scale))}px ui-monospace, monospace`;
             ctx.textAlign = 'center';
             ctx.fillText(
-              br.kind === 'weapon' ? `⚡${Math.ceil(br.hp)}` : `${Math.ceil(br.hp)}`,
+              br.kind === 'weapon' ? `WP ${Math.ceil(br.hp)}` : `${Math.ceil(br.hp)}`,
               p.x,
               p.y - sz * 0.94,
             );

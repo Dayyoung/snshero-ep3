@@ -637,7 +637,7 @@ export const RelicsModal: React.FC<RelicsModalProps> = ({ lang, strings, hud, on
             <div className="flex items-center gap-2">
               <Award className="h-5 w-5 text-[#8c6b22]" aria-hidden="true" />
               <h2 id={titleId} className="text-base font-extrabold sm:text-lg">
-                {isKo ? '성배 연대기 · 디아블로 II 도감' : 'Holy Grail Chronicle · Diablo II'}
+                {isKo ? '성배 연대기 · 디아블로 II' : 'Diablo II · Holy Grail'}
               </h2>
             </div>
             <div

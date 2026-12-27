@@ -8797,3 +8797,10 @@
 - **주요 수정 파일**: `src/quest/components/QuestStartScreen.tsx`, `src/quest/components/QuestEndingCreditsOverlay.tsx`, `src/quest/QuestApp.tsx`, `src/quest/engine.ts`, `src/quest/standalone/QuestLibraryPage.tsx`, `src/quest/standalone/QuestCinemaPage.tsx`, `src/dia/quarterViewPatch.ts`, `src/dia/DiaRpgOverlay.tsx`, `public/sw.js` (`v48`), `docs/game-d2-hourly-qa-log.md`.
 - **핵심 개선**: 타이틀 화면 단색 CSS 언덕→2K 일출 키아트 전면 교체, 엔딩 크레딧 16:9 하단 전용 레터박스 자막·환생 모달 대칭 스택, 낚시 버튼×액트 배너 겹침 및 `🎣` 이모지 제거, 도서관 1페이지 문장 경계 분할 무잘림, 극장 원형 별빛, 모닥불 단일 스크롤 및 태블릿 명판 여백 확장.
 - **검증**: `npx tsc --noEmit` 0 errors, `npm run build` 성공, Playwright `375×812`(KO/EN)·`768×1024`(EN)·`1280×800`(EN) 전수 실검증 통과 (`ovfX=false`, `smallCount=0`, `koLeak=[]`, `emojis=[]`, `errors=0`, `404=0`).
+
+
+## 2026-12-28 04:18 — /game 모바일 상용 완성도 집중 개선 Round 29 (Nano Banana 3 2K 왕실 아케이드·슬라임 스타디움 파노라마 2종·전직 제단 8직업 프리로드·연대기/연주장 헤더·런타임 이모지 전면 제거)
+- **에셋 생성**: Google Flow `Nano Banana 3 (2K, 사고 수준 높음)` Sheet #23·#24 → `public/dia-assets/ui-vfx/bg_{elwin_arcade_tavern,slime_stadium}.webp` 2종 추출 (누적 66종 · 5대 독립 시설 100% 2K 파노라마 완성).
+- **주요 수정 파일**: `src/quest/standalone/QuestSlotPage.tsx`, `src/quest/standalone/QuestSlimeRacePage.tsx`, `src/dia/DiaRpgOverlay.tsx`, `src/quest/components/QuestModals.tsx`, `src/quest/QuestApp.tsx`, `src/quest/engine.ts`, `src/dia/diaRpgState.ts`, `src/quest/standalone/QuestLastWarPage.tsx`, `public/sw.js` (`v49`), `docs/game-d2-hourly-qa-log.md`.
+- **핵심 개선**: 로열 슬롯·슬라임 그랑프리 2K 스튜디오 파노라마 배경 + 고대비 크림 페이퍼 카드, 전직 제단 `Druid`/`Warlock` 빈 초상화 해소(8종 프리로드), 연대기/음악연주장 고립 줄바꿈 정리, 런타임 이모지 전수 제거 및 `(Tap to Enter)` 통일.
+- **검증**: `npx tsc --noEmit` 0 errors, `npm run build` 성공, Playwright `375×812`(KO/EN)·`1280×800`(EN) 전수 실검증 통과 (`ovfX=false`, `smallCount=0`, `koLeak=[]`, `emojis=[]`, `errors=0`, `404=0`).

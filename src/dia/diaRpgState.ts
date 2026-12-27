@@ -3868,10 +3868,10 @@ export function buyAltarSetPieceWithGold(
   const isFull = unlockedCount >= setDef.pieces.length;
   const msgKo = isFull
     ? `★ ${setDef.nameKo} 풀세트 영구 각인 완성! (미착용 시에도 전 효과 상시 적용)`
-    : `✨ ${pieceDef.nameKo} 영구 각인 완료! (${unlockedCount}/${setDef.pieces.length})`;
+    : `${pieceDef.nameKo} 영구 각인 완료! (${unlockedCount}/${setDef.pieces.length})`;
   const msgEn = isFull
     ? `★ ${setDef.nameEn} Full Set permanently imprinted! (Always active without equipping)`
-    : `✨ Permanently imprinted ${pieceDef.nameEn}! (${unlockedCount}/${setDef.pieces.length})`;
+    : `Permanently imprinted ${pieceDef.nameEn}! (${unlockedCount}/${setDef.pieces.length})`;
   notify(runtimeState.lang === 'ko' ? msgKo : msgEn);
   return { ok: true, msgKo, msgEn };
 }

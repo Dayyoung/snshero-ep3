@@ -2315,8 +2315,8 @@ export class BrowserQuestEngine {
     this.audio.play('chat');
     this.showToast(
       this.lang === 'ko'
-        ? `⚔️ ${peer.name}님에게 PK 선전포고를 보냈습니다! (3초 대기)`
-        : `⚔️ Sent PK challenge to ${peer.name}! (3s window)`,
+        ? `${peer.name}님에게 PK 선전포고를 보냈습니다! (3초 대기)`
+        : `Sent PK challenge to ${peer.name}! (3s window)`,
     );
     this.emitHud();
     return true;
@@ -2359,8 +2359,8 @@ export class BrowserQuestEngine {
     this.audio.playPlink('gate_open', 0.65);
     this.showToast(
       this.lang === 'ko'
-        ? `⚔️ ${req.challengerName}님과의 PK 전투 시작!`
-        : `⚔️ PK Duel started vs ${req.challengerName}!`,
+        ? `${req.challengerName}님과의 PK 전투 시작!`
+        : `PK Duel started vs ${req.challengerName}!`,
     );
     this.emitHud();
     return true;
@@ -3042,14 +3042,14 @@ export class BrowserQuestEngine {
     this.pushFloatingText(
       this.player.x + 8,
       this.player.y - 14,
-      this.lang === 'ko' ? '✨ 광고 부활!' : '✨ AD REVIVE!',
+      this.lang === 'ko' ? '광고 부활!' : 'AD REVIVE!',
       '#4ade80',
       now,
     );
     this.showToast(
       this.lang === 'ko'
-        ? '✨ 광고 시청 부활 완료! 체력/마나 100% 회복 & 3.5초 무적!'
-        : '✨ Ad Revive Complete! Full HP/MP restored & 3.5s Invincible!',
+        ? '광고 시청 부활 완료! 체력/마나 100% 회복 & 3.5초 무적!'
+        : 'Ad Revive Complete! Full HP/MP restored & 3.5s Invincible!',
     );
     this.persistSave(true);
     this.emitHud();
@@ -3231,7 +3231,7 @@ export class BrowserQuestEngine {
           nameKo: '폭풍기사드레이크',
           nameEn: 'StormKnightDrake',
           linesKo: [
-            '이번 공성전 꼭 성문 부수고 20분 버프 받아야지 🏰',
+            '이번 공성전 꼭 성문 부수고 20분 버프 받아야지!',
             '10화마다 나오는 요약 웹툰 다시 보니까 카단 스토리 웅장하네요',
             '무한의 탑 말퓨온한테 도전할 파티원 계신가요?',
           ],
@@ -3246,7 +3246,7 @@ export class BrowserQuestEngine {
           nameKo: '비전술사라이라',
           nameEn: 'ArcaneLyra',
           linesKo: [
-            '마을 대장간이랑 도서관 건물 새로 지어지니까 한눈에 딱 보이네요 ✨',
+            '마을 대장간이랑 도서관 건물 새로 지어지니까 한눈에 딱 보이네요!',
             '실리아 녹풍 궁극기 슬롯 터질 때마다 손맛 최고입니다',
             '패러글라이더 타고 40화 설원 절벽 날아다니는 거 너무 시원함!',
           ],
@@ -3261,7 +3261,7 @@ export class BrowserQuestEngine {
           nameKo: '흑철전사테인',
           nameEn: 'IronThane',
           linesKo: [
-            '골드 모아서 성진의 제단 축복부터 풀강하는 중입니다 💪',
+            '골드 모아서 성진의 제단 축복부터 풀강하는 중입니다!',
             '콜로세움에서 실제 유저분이랑 PK 한 판 붙고 싶네요! 마을 투기장 오실 분?',
             '자동(AUTO) 사냥 켜두고 선술집 미니게임 구경하는 맛도 쏠쏠하네요',
           ],
@@ -3989,8 +3989,8 @@ export class BrowserQuestEngine {
         this.player.x + 8,
         this.player.y - 26,
         this.lang === 'ko'
-          ? `⚔ 장비 최적화 +${gearRes.equippedUpgrades + gearEnhances}`
-          : `⚔ Gear Optimized +${gearRes.equippedUpgrades + gearEnhances}`,
+          ? `장비 최적화 +${gearRes.equippedUpgrades + gearEnhances}`
+          : `Gear Optimized +${gearRes.equippedUpgrades + gearEnhances}`,
         '#38bdf8',
         now,
       );
@@ -5740,12 +5740,12 @@ export class BrowserQuestEngine {
       this.pushFloatingText(
         this.player.x + 8,
         this.player.y - 18,
-        this.lang === 'ko' ? '💨 놓쳤다!' : '💨 MISSED!',
+        this.lang === 'ko' ? '놓쳤다!' : 'MISSED!',
         '#f87171',
         now,
       );
-      const labelKo = '💨 놓쳤습니다! 1단계부터 다시 도전하세요.';
-      const labelEn = '💨 Missed! Resetting to Tier 1 — try again.';
+      const labelKo = '놓쳤습니다! 1단계부터 다시 도전하세요.';
+      const labelEn = 'Missed! Resetting to Tier 1 — try again.';
       this.showToast(this.lang === 'ko' ? labelKo : labelEn);
       this.emitHud();
       return { quality: 'miss', labelKo, labelEn };
@@ -5886,8 +5886,8 @@ export class BrowserQuestEngine {
     this.broadcastSelfState(true);
     this.showToast(
       this.lang === 'ko'
-        ? `⚔️ 월드 이벤트 완료! EP ${ep} 맵으로 복귀해 에피소드를 이어갑니다.`
-        : `⚔️ World Event finished! Returning to EP ${ep} map to continue.`,
+        ? `월드 이벤트 완료! EP ${ep} 맵으로 복귀해 에피소드를 이어갑니다.`
+        : `World Event finished! Returning to EP ${ep} map to continue.`,
     );
     this.emitHud();
     return true;
@@ -5909,8 +5909,8 @@ export class BrowserQuestEngine {
       'system_siege',
       this.lang === 'ko' ? '공성전' : 'WORLD SIEGE',
       this.lang === 'ko'
-        ? `🏆 [${this.player.name}]님이 성채 공성전에서 승리해 파란 깃발을 세웠습니다!`
-        : `🏆 [${this.player.name}] captured the Siege Castle and raised the Blue Flag!`,
+        ? `[${this.player.name}]님이 성채 공성전에서 승리해 파란 깃발을 세웠습니다!`
+        : `[${this.player.name}] captured the Siege Castle and raised the Blue Flag!`,
       'siege',
     );
     this.persistSave(true);
@@ -5936,8 +5936,8 @@ export class BrowserQuestEngine {
       'system_siege',
       this.lang === 'ko' ? '공성전' : 'WORLD SIEGE',
       this.lang === 'ko'
-        ? '🛡️ 성채 수비대가 공성전을 방어했습니다! 다음 공성전을 준비하세요.'
-        : '🛡️ The Siege garrison held the Castle! Prepare for the next assault.',
+        ? '성채 수비대가 공성전을 방어했습니다! 다음 공성전을 준비하세요.'
+        : 'The Siege garrison held the Castle! Prepare for the next assault.',
       'siege',
     );
     this.showToast(
@@ -7560,8 +7560,8 @@ export class BrowserQuestEngine {
     if (optRes.ran && optRes.equippedCount > 0) {
       this.showToast(
         this.lang === 'ko'
-          ? `⚡ 에피소드 클리어 · 최적 장비 ${optRes.equippedCount}부위 자동 장착!`
-          : `⚡ Episode cleared · Auto-equipped ${optRes.equippedCount} best gear piece(s)!`,
+          ? `에피소드 클리어 · 최적 장비 ${optRes.equippedCount}부위 자동 장착!`
+          : `Episode cleared · Auto-equipped ${optRes.equippedCount} best gear piece(s)!`,
         3200,
       );
     }
@@ -7938,8 +7938,8 @@ export class BrowserQuestEngine {
     this.audio.playPlink('gate_open', 0.65);
     this.showToast(
       this.lang === 'ko'
-        ? `⚔️ ${formattedName}님이 수락! PK 전투 시작!`
-        : `⚔️ ${formattedName} accepted! PK Duel started!`,
+        ? `${formattedName}님이 수락! PK 전투 시작!`
+        : `${formattedName} accepted! PK Duel started!`,
     );
     this.emitHud();
   }
@@ -8023,8 +8023,8 @@ export class BrowserQuestEngine {
       this.centerCameraImmediate();
       this.showToast(
         this.lang === 'ko'
-          ? `⚔️ 쓰러졌습니다! 근처에서 부활해 결투를 이어갑니다. (스코어 ${duel.myScore} : ${duel.opponentScore})`
-          : `⚔️ Knocked out! Respawned nearby to continue the duel. (Score ${duel.myScore} : ${duel.opponentScore})`,
+          ? `쓰러졌습니다! 근처에서 부활해 결투를 이어갑니다. (스코어 ${duel.myScore} : ${duel.opponentScore})`
+          : `Knocked out! Respawned nearby to continue the duel. (Score ${duel.myScore} : ${duel.opponentScore})`,
       );
     }
 
@@ -8048,8 +8048,8 @@ export class BrowserQuestEngine {
       this.grantXp(30, Date.now());
       this.showToast(
         this.lang === 'ko'
-          ? `🏆 1승 획득! 현재 스코어 ${duel.myScore} : ${duel.opponentScore} (+30 XP)`
-          : `🏆 Point Scored! Duel Score ${duel.myScore} : ${duel.opponentScore} (+30 XP)`,
+          ? `1승 획득! 현재 스코어 ${duel.myScore} : ${duel.opponentScore} (+30 XP)`
+          : `Point Scored! Duel Score ${duel.myScore} : ${duel.opponentScore} (+30 XP)`,
       );
     } else {
       // Opponent forfeited or left
@@ -8057,8 +8057,8 @@ export class BrowserQuestEngine {
       this.player.targetId = null;
       this.showToast(
         this.lang === 'ko'
-          ? `⚔️ PK 결투 종료 (${winnerName})`
-          : `⚔️ PK Duel Ended (${winnerName})`,
+          ? `PK 결투 종료 (${winnerName})`
+          : `PK Duel Ended (${winnerName})`,
       );
     }
     this.broadcastSelfState(true);
@@ -10358,7 +10358,7 @@ export class BrowserQuestEngine {
           if (t.actor.hp <= 0) {
             t.actor.isDead = true;
             t.actor.respawnAt = now + 2600 + Math.floor(Math.random() * 1400);
-            this.pushFloatingText(t.actor.x + 8, t.actor.y - 16, '💀', '#ef4444', now);
+            this.pushFloatingText(t.actor.x + 8, t.actor.y - 16, 'KO', '#ef4444', now);
           }
         }
       }
@@ -10382,7 +10382,7 @@ export class BrowserQuestEngine {
           if (t.actor.hp <= 0) {
             t.actor.isDead = true;
             t.actor.respawnAt = now + 2400 + Math.floor(Math.random() * 1400);
-            this.pushFloatingText(t.actor.x + 8, t.actor.y - 14, '💀', '#ef4444', now);
+            this.pushFloatingText(t.actor.x + 8, t.actor.y - 14, 'KO', '#ef4444', now);
           }
         }
       }
@@ -10490,8 +10490,8 @@ export class BrowserQuestEngine {
     this.audio.play('death');
     this.showToast(
       this.lang === 'ko'
-        ? '💀 거대 보스의 일격에 쓰러졌습니다! 2.4초 후 레이드 전장으로 즉시 부활합니다!'
-        : '💀 Slain by the Giant Raid Boss! Rapid raid respawn in 2.4s!',
+        ? '거대 보스의 일격에 쓰러졌습니다! 2.4초 후 레이드 전장으로 즉시 부활합니다!'
+        : 'Slain by the Giant Raid Boss! Rapid raid respawn in 2.4s!',
     );
     this.emitHud();
   }
@@ -10564,8 +10564,8 @@ export class BrowserQuestEngine {
         senderName: this.lang === 'ko' ? '월드 레이드' : 'WORLD RAID',
         text:
           this.lang === 'ko'
-            ? `🏆 [${bossName}] 토벌 완료! (막타: ${slayerName})`
-            : `🏆 [${bossName}] SLAIN! (Final blow: ${slayerName})`,
+            ? `[${bossName}] 토벌 완료! (막타: ${slayerName})`
+            : `[${bossName}] SLAIN! (Final blow: ${slayerName})`,
         timestamp: now,
         kind: 'raid',
       },
@@ -13666,15 +13666,15 @@ export class BrowserQuestEngine {
             ctx.stroke();
             // Name & Countdown Banner
             const title = this.lang === 'ko'
-              ? `🏰 공성전 성채 (${isUserOwned ? '유저 소유' : 'AI 소유'})`
-              : `🏰 Siege Citadel (${isUserOwned ? 'Player' : 'AI Owned'})`;
+              ? `공성전 성채 (${isUserOwned ? '유저 소유' : 'AI 소유'})`
+              : `Siege Citadel (${isUserOwned ? 'Player' : 'AI Owned'})`;
             const timerText = sched.active
               ? (this.lang === 'ko'
-                  ? `⚔️ 공성전 진행중! 남은시간 ${formatSiegeCountdown(sched.remainingSec)} (클릭 입장)`
-                  : `⚔️ SIEGE LIVE! ${formatSiegeCountdown(sched.remainingSec)} left (Click to Enter)`)
+                  ? `공성전 진행중! 남은시간 ${formatSiegeCountdown(sched.remainingSec)} (터치 입장)`
+                  : `SIEGE LIVE! ${formatSiegeCountdown(sched.remainingSec)} left (Tap to Enter)`)
               : (this.lang === 'ko'
-                  ? `⏳ 다음 공성전까지 ${formatSiegeCountdown(sched.nextStartSec)} (클릭 연습/입장)`
-                  : `⏳ Next Siege in ${formatSiegeCountdown(sched.nextStartSec)} (Click to Enter)`);
+                  ? `다음 공성전까지 ${formatSiegeCountdown(sched.nextStartSec)} (터치 연습/입장)`
+                  : `Next Siege in ${formatSiegeCountdown(sched.nextStartSec)} (Tap to Enter)`);
             ctx.font = `900 ${Math.max(11, Math.round(5.0 * this.zoom))}px ui-monospace, monospace`;
             const bw = Math.max(ctx.measureText(title).width, ctx.measureText(timerText).width) + 24;
             const bx = fx - bw / 2;
@@ -14098,7 +14098,7 @@ export class BrowserQuestEngine {
               actor.kind === 'player'
                 ? this.getCachedPlayerDisplayName(actor.name)
                 : actor.kind === 'peer' && this.activePkDuel?.opponentPeerId === actor.peerId
-                  ? `⚔️ ${actor.name}`
+                  ? `[PK] ${actor.name}`
                   : actor.isFieldElite
                     ? `★ ${actor.name}`
                     : actor.name;
@@ -15774,8 +15774,8 @@ export class BrowserQuestEngine {
 
       // Left & Right Librarian Reading Desks (y === 6)
       for (const desk of [
-        { x: 5, color: '#f59e0b', label: this.lang === 'ko' ? '📖 웹소설 40권 서고' : '📖 40 WEB NOVELS' },
-        { x: 17, color: '#38bdf8', label: this.lang === 'ko' ? '🎨 웹툰 40화 서고' : '🎨 40 WEBTOONS' },
+        { x: 5, color: '#f59e0b', label: this.lang === 'ko' ? '웹소설 40권 서고' : '40 WEB NOVELS' },
+        { x: 17, color: '#38bdf8', label: this.lang === 'ko' ? '웹툰 40화 서고' : '40 WEBTOONS' },
       ]) {
         const dx = desk.x * tilePx;
         const dy = 5.8 * tilePx;

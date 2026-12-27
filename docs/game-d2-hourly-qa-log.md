@@ -705,3 +705,23 @@
   4. `src/quest/standalone/QuestLibraryPage.tsx`: `paginateText`에 1페이지 전용 예산(`310`자) 및 문장 경계 분할 로직 추가해 모바일·데스크톱 전 페이지 하단 잘림 0건 달성.
   5. `src/quest/standalone/QuestCinemaPage.tsx`, `src/dia/quarterViewPatch.ts`, `src/dia/DiaRpgOverlay.tsx`, `public/sw.js` (`v48`): 천장 별빛 `softDotTex` 원형 보케 적용, 오픈월드 명판 충돌 분산 5단계·가로 여백 6px 확대, 모닥불 빌드 리스트 모바일 단일 스크롤(`sm:max-h-[40dvh] sm:overflow-y-auto`) 및 하단 덱 슬림화.
 - **검증**: `npx tsc --noEmit` 0 errors, `npm run build` 성공, Playwright `375×812`(KO/EN)·`768×1024`(EN)·`1280×800`(EN) 엔딩 크레딧/환생·모닥불 클래스 선택·대도서관 1페이지·극장 별빛·태블릿 명판 전수 시각 검증 통과 (`ovfX=false`, `smallCount=0`, `koLeak=[]`, `emojis=[]`, `errors=0`, `404=0`).
+
+
+---
+
+### 회차 `GAME-MOB-R29` (2026-12-28 04:18 KST) — Google Flow Nano Banana 3 2K 왕실 아케이드 라운지·슬라임 히포드롬 스타디움 파노라마 2종(5대 독립 시설 100% 2K 파노라마 완성)·전직 제단 8직업 초상화 프리로드·연대기/음악연주장 헤더 정리·런타임 이모지 전면 제거 (Round 29)
+- **신규 Google Flow `Nano Banana 3 (2K, 사고 수준 높음)` 에셋 2종 (누적 66종)**:
+  - **Sheet #23 (`Fantasy_RPG_interior_panorama_ar…_0ae5453e.jpg`)** → `public/dia-assets/ui-vfx/bg_elwin_arcade_tavern.webp` (`1920×1080` 최적화 WebP `429 KB` — 금박 참나무 아치·진홍 왕실 배너·크리스탈 샹들리에·보물상자 왕실 아케이드 라운지).
+  - **Sheet #24 (`Fantasy_stadium_panorama_backgro…_b53c8fde.jpg`)** → `public/dia-assets/ui-vfx/bg_slime_stadium.webp` (`1920×1080` 최적화 WebP `387 KB` — 맑은 엘윈 왕실 슬라임 그랑프리 원형 경기장·관람석·만국기·원경 성채 파노라마).
+- **실플레이 진단 항목 (`375×812` KO/EN · `1280×800` EN 실측 스크린샷 진단)**:
+  1. 엘윈 로열 5릴 슬롯(`/quest-slot.html`)·슬라임 그랑프리(`/quest-slime-race.html`) 배경이 평면 단색 빈 여백으로 남아 있어 타 독립 시설(대도서관·극장·라스트워) 대비 몰입감이 떨어짐; 슬라임 카드 `<Zap>` 아이콘과 스킬명이 붙어 출력됨.
+  2. 전직 제단(Class Altar) 모달 첫 진입 시 브라우저 6커넥션 제한으로 7·8번 직업(`Druid`·`Warlock`) 초상화가 빈 사각형으로 깜빡임.
+  3. 성배 연대기(`Holy Grail Chronicle · / Diablo II`)·엘윈 음악연주장(`Elwin Concert Hall · Bard / Rick`) 제목에 고립 줄바꿈 발생.
+  4. `engine.ts`·`diaRpgState.ts`·`QuestLastWarPage.tsx` 런타임 토스트·PK 결투·월드 레이드·공성전 성채·도서관 서가·AI 채팅에 잔존 이모지(`⚔️`, `🏆`, `🛡️`, `✨`, `💨`, `⚡`, `💀`, `🏰`, `⏳`, `📖`, `🎨`, `💪`) 및 `(Click to Enter)` PC 문구가 남아 있음.
+- **주요 수정 내역**:
+  1. `src/quest/standalone/QuestSlotPage.tsx`: 2K `bg_elwin_arcade_tavern.webp` 왕실 아케이드 파노라마 배경 + 다크 비네팅 적용 및 캐비닛/하단 덱 `z-10` 승격.
+  2. `src/quest/standalone/QuestSlimeRacePage.tsx`: 2K `bg_slime_stadium.webp` 왕실 히포드롬 경기장 파노라마 적용, 미선택 서킷 탭·슬라임 카드에 `bg-[#faf7f0]/95` 고대비 크림 페이퍼 채움 및 `<Zap>` 스킬명 간격(`gap-1`) 정리.
+  3. `src/dia/DiaRpgOverlay.tsx`: 마운트 시 8개 직업 마스터 초상화(`*_master.webp`) 일괄 프리로드 추가 → 전직 제단 진입 즉시 8직업 초상화 100% 무지연 노출.
+  4. `src/quest/components/QuestModals.tsx`, `src/quest/QuestApp.tsx`: 연대기 헤더 `Diablo II · Holy Grail` 1줄화, 음악연주장 헤더 `Elwin Concert Hall` + `Bard Rick` 부제 분리.
+  5. `src/quest/engine.ts`, `src/dia/diaRpgState.ts`, `src/quest/standalone/QuestLastWarPage.tsx`, `public/sw.js` (`v49`): 런타임 잔존 이모지 전수 제거, 공성전 성채 안내 `(Tap to Enter)`/`(터치 입장)` 모바일 통일, SW 캐시 `v49` 갱신.
+- **검증**: `npx tsc --noEmit` 0 errors, `npm run build` 성공, Playwright `375×812`(KO/EN)·`1280×800`(EN) 로열 슬롯·슬라임 그랑프리·전직 제단 8직업·성배 연대기·음악연주장 전수 시각 검증 통과 (`ovfX=false`, `smallCount=0`, `koLeak=[]`, `emojis=[]`, `errors=0`, `404=0`).

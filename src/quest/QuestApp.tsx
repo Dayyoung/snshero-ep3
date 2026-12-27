@@ -3438,13 +3438,13 @@ export const QuestApp: React.FC = () => {
               <div className="flex min-w-0 items-center gap-2.5">
                 <Disc3 className="h-5 w-5 shrink-0 text-[#704c24]" aria-hidden="true" />
                 <div className="min-w-0">
-                  <h2 id="quest-concert-picker-heading" className="text-sm font-extrabold leading-snug break-words text-[#241c17] sm:text-base">
-                    {lang === 'ko' ? '엘윈 음악연주장 · 음유시인 릭 선곡' : 'Elwin Concert Hall · Bard Rick'}
+                  <h2 id="quest-concert-picker-heading" className="text-sm font-extrabold leading-snug text-[#241c17] sm:text-base">
+                    {lang === 'ko' ? '엘윈 음악연주장' : 'Elwin Concert Hall'}
                   </h2>
                   <p className="text-[11px] text-[#574b42]">
                     {lang === 'ko'
-                      ? '연주할 카단 OST 곡을 선택하면 3D 음악연주장에서 감상합니다'
-                      : 'Select a Kadan OST track to enjoy inside the 3D Concert Hall'}
+                      ? '음유시인 릭 · 카단 OST를 골라 3D 음악연주장에서 감상하세요'
+                      : 'Bard Rick · Select a Kadan OST track for the 3D Concert Hall'}
                   </p>
                 </div>
               </div>

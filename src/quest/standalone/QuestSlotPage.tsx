@@ -715,10 +715,20 @@ export const QuestSlotPage: React.FC = () => {
         </button>
       </FacilityHeader>
 
-      {/* Main Cabinet Stage */}
-      <main className="relative z-10 flex min-h-0 flex-1 flex-col items-center justify-between gap-2 overflow-y-auto px-2 py-2 sm:px-6 sm:py-3">
+      {/* Main Cabinet Stage with Bespoke Google Flow Nano Banana 3 (2K) Royal Elwin Arcade Lounge Panorama */}
+      <main className="relative z-10 flex min-h-0 flex-1 flex-col items-center justify-between gap-2 overflow-y-auto bg-[#16100c] px-2 py-2 sm:px-6 sm:py-3">
+        <div className="pointer-events-none fixed inset-0 z-0 overflow-hidden sm:absolute">
+          <img
+            src="/dia-assets/ui-vfx/bg_elwin_arcade_tavern.webp"
+            alt=""
+            aria-hidden="true"
+            decoding="async"
+            className="h-full w-full object-cover object-center"
+          />
+          <div className="absolute inset-0 bg-gradient-to-b from-[#160f0b]/60 via-[#160f0b]/48 to-[#160f0b]/78" />
+        </div>
         {/* Top Jackpot Marquee + Fever Meter */}
-        <div className="grid w-full max-w-4xl shrink-0 grid-cols-3 gap-1.5 sm:gap-3">
+        <div className="relative z-10 grid w-full max-w-4xl shrink-0 grid-cols-3 gap-1.5 sm:gap-3">
           <div className={`${facilityHud} flex flex-col items-center justify-center px-2 py-1.5 text-center`}>
             <span className="text-[9px] font-black tracking-widest text-amber-300">{isKo ? '그랜드 잭팟' : 'GRAND JACKPOT'}</span>
             <span className="text-sm font-black tabular-nums text-yellow-200 sm:text-lg">
@@ -761,7 +771,7 @@ export const QuestSlotPage: React.FC = () => {
 
         {/* ORNATE 5-REEL PHYSICAL CABINET */}
         <div
-          className={`relative flex w-full max-w-4xl flex-1 flex-col justify-center ${
+          className={`relative z-10 flex w-full max-w-4xl flex-1 flex-col justify-center ${
             cabinetShake ? 'slot-shake' : ''
           }`}
         >
@@ -966,7 +976,7 @@ export const QuestSlotPage: React.FC = () => {
         </div>
 
         {/* Bottom Arcade Control Deck (44px+ Mobile & Desktop Touch Controls) */}
-        <div className={`${facilityPanel} w-full max-w-4xl shrink-0 p-2 sm:p-3`}>
+        <div className={`${facilityPanel} relative z-10 w-full max-w-4xl shrink-0 p-2 sm:p-3`}>
           <div className="flex flex-wrap items-center justify-between gap-2">
             {/* Bet Selector */}
             <div className="flex flex-wrap items-center gap-1">
