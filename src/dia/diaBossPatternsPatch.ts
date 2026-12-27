@@ -60,6 +60,107 @@ let installed = false;
 let nextTelegraphId = 1;
 
 /**
+ * Authentic Diablo II Mana Burn (마나 번) hostile affix/boss gimmick for Nightmare (r>=1) & Hell (r>=2).
+ * Uses a per-arena cooldown (4.0s Nightmare / 4.5s Hell) so the MP orb oscillates dynamically
+ * without permanently locking non-Warmth classes at 0 MP.
+ */
+function applyEnemyManaBurn(
+  arena: any,
+  pctOfMaxMp: number,
+  labelKo: string,
+  bossReinc = 1,
+): number {
+  if (!arena || arena.status !== 'running' || pctOfMaxMp <= 0) return 0;
+  if (arena.isPlayerInsideDragonShield?.() || (arena.mythicStealthTimer || 0) > 0) return 0;
+  const elapsed = Number(arena.elapsedSec) || 0;
+  const icd = bossReinc >= 2 ? 4.5 : 4.0;
+  const lastAt = Number(arena.__diaLastManaBurnSec ?? -999);
+  if (elapsed - lastAt < icd) return 0;
+  arena.__diaLastManaBurnSec = elapsed;
+
+  const maxMp = Math.max(1, Number(arena.maxMp) || 100);
+  const curMp = Math.max(0, Number(arena.mp) || 0);
+  const burn = Math.max(12, Math.round(maxMp * pctOfMaxMp));
+  const drained = Math.min(curMp, burn);
+  arena.mp = Math.max(0, curMp - burn);
+  arena.__diaManaBurnCount = (arena.__diaManaBurnCount || 0) + 1;
+  if (drained > 0) {
+    arena.pushFloatingNum?.({
+      x: arena.playerX + 12,
+      y: arena.playerY - 52,
+      text: `-${Math.round(drained)} ${arena.lang === 'en' ? 'MANA BURN' : '마나 번'}`,
+      color: '#38bdf8',
+      life: 0.85,
+      isCrit: false,
+    });
+    arena.spawnParticles?.(arena.playerX, arena.playerY, '#38bdf8', 5);
+  }
+  return drained;
+}
+
+/**
+ * Nightmare (Reincarnation 1) Hostile Crushing Strike & Mana Burn (악몽 강타 / 악몽 파쇄).
+ * Combines flat damage with authentic D2 Crushing Blow (% of Max HP) so high-armor/high-HP Nightmare
+ * players experience genuine HP/MP orb swings (dipping to 40~70% & triggering potions) without unfair one-shots.
+ */
+function applyNightmarePiercingStrike(
+  arena: any,
+  flatDmg: number,
+  labelKo: string,
+  sourcePrefix: 'BOSS' | 'ELITE',
+  maxHpCapRatio: number,
+  mpBurnPct: number,
+  minHpRatio = 0,
+): void {
+  if (!arena || arena.status !== 'running') return;
+  if (arena.isPlayerInsideDragonShield?.() || (arena.mythicStealthTimer || 0) > 0) return;
+  if (mpBurnPct > 0) {
+    applyEnemyManaBurn(arena, mpBurnPct, labelKo, 1);
+  }
+  const maxHp = Math.max(1, Number(arena.maxHp) || 1000);
+  const effectiveRaw = Math.max(flatDmg, minHpRatio > 0 ? Math.round(maxHp * minHpRatio) : 0);
+  if (effectiveRaw <= 0) return;
+  const cap = Math.max(10, Math.round(maxHp * maxHpCapRatio));
+  const dmg = Math.max(1, Math.min(cap, Math.round(effectiveRaw)));
+  const hpBefore = Number(arena.hp) || 0;
+  const srcName = `${sourcePrefix}:${labelKo}`;
+  arena.__diaHitsTaken = (arena.__diaHitsTaken || 0) + 1;
+  arena.__diaLastHitInfo = {
+    source: srcName,
+    dmgKind: 'nightmare_pierce',
+    isBoss: sourcePrefix === 'BOSS',
+    isElite: sourcePrefix === 'ELITE',
+    rawDmg: dmg,
+    mitigated: dmg,
+    actualLoss: Math.min(Math.max(0, Math.round(hpBefore)), dmg),
+    playerHpAfter: Math.max(0, Math.round(hpBefore - dmg)),
+    atSec: Number((arena.elapsedSec || 0).toFixed(2)),
+  };
+  const dmgMap = (arena.__diaDamageBySource ||= {});
+  dmgMap[srcName] = (dmgMap[srcName] || 0) + Math.min(Math.max(0, Math.round(hpBefore)), dmg);
+  arena.pushFloatingNum?.({
+    x: arena.playerX - 10,
+    y: arena.playerY - 38,
+    text: `-${dmg} ${arena.lang === 'en' ? 'NIGHTMARE' : '악몽강타'}`,
+    color: '#c084fc',
+    life: 0.85,
+    isCrit: true,
+  });
+  arena.spawnParticles?.(arena.playerX, arena.playerY, '#a855f7', 5);
+  arena.audio?.play?.('hurt');
+  if (hpBefore - dmg <= 0) {
+    arena.hp = 1;
+    arena.invincibleTimer = 0;
+    arena.__diaIncomingDmgKind = 'spell';
+    arena.__diaIncomingAttackerMob = null;
+    arena.__diaIncomingBossLabel = labelKo;
+    arena.applyDamageToPlayer?.(Math.max(999999, maxHp * 500), 0);
+  } else {
+    arena.hp = hpBefore - dmg;
+  }
+}
+
+/**
  * Hell (Reincarnation 2+) Boss Gimmick: Abyssal Sunder (심연 파쇄).
  * Inflicts flat, armor-piercing abyssal damage scaled strictly by episode, reincarnation & enrage duration
  * so maxed-gear players cannot sit at 100% HP forever and must complete Star Altar + Set + full build.
@@ -69,9 +170,13 @@ function applyHellAbyssalSunder(
   flatDmg: number,
   labelKo: string,
   bossReinc: number,
+  mpBurnPct = 0,
 ): void {
   if (!arena || arena.status !== 'running' || bossReinc < 2 || flatDmg <= 0) return;
   if (arena.isPlayerInsideDragonShield?.() || (arena.mythicStealthTimer || 0) > 0) return;
+  if (mpBurnPct > 0) {
+    applyEnemyManaBurn(arena, mpBurnPct, labelKo, bossReinc);
+  }
   const dmg = Math.max(1, Math.round(flatDmg));
   const hpBefore = Number(arena.hp) || 0;
   const srcName = `BOSS:${labelKo}`;
@@ -211,8 +316,92 @@ export function installDiaBossPatterns(): void {
         ? boss.__actBossSpec || getDiaActBossForEpisode(ep, this.config?.mode)
         : null;
 
-      // Hell (Reincarnation 2+) Boss Passive Gimmick: Abyssal Corruption Aura Pulse every 2.0s
-      // Deals flat unmitigable pressure escalating rapidly with bossAliveSec enrage so Hell demands MAX Altar + Full Gear + Build.
+      // Track read-only HP/MP orb oscillation telemetry for balance testing
+      if (this.maxHp > 0) {
+        const hpPct = Math.max(0, Math.min(100, (Number(this.hp || 0) / Number(this.maxHp)) * 100));
+        if (this.__diaMinHpPct === undefined || hpPct < this.__diaMinHpPct) this.__diaMinHpPct = hpPct;
+        const wasLowHp = Boolean(this.__diaWasLowHp);
+        if (!wasLowHp && hpPct < 75) {
+          this.__diaHpDipCount = (this.__diaHpDipCount || 0) + 1;
+          this.__diaWasLowHp = true;
+        } else if (wasLowHp && hpPct >= 85) {
+          this.__diaWasLowHp = false;
+        }
+      }
+      if (this.maxMp > 0) {
+        const mpPct = Math.max(0, Math.min(100, (Number(this.mp || 0) / Number(this.maxMp)) * 100));
+        if (this.__diaMinMpPct === undefined || mpPct < this.__diaMinMpPct) this.__diaMinMpPct = mpPct;
+        const wasLowMp = Boolean(this.__diaWasLowMp);
+        if (!wasLowMp && mpPct < 65) {
+          this.__diaMpDipCount = (this.__diaMpDipCount || 0) + 1;
+          this.__diaWasLowMp = true;
+        } else if (wasLowMp && mpPct >= 78) {
+          this.__diaWasLowMp = false;
+        }
+      }
+
+      // Nightmare (r=1) & Hell (r>=2) Elite Mana Burn & Elemental Surge Aura
+      // Gives wave combat authentic D2 HP/MP orb tension even against high-armor/ranged builds.
+      if (bossReinc >= 1 && Array.isArray(this.mobs) && this.mobs.length > 0) {
+        this.__diaEliteBurnCd = (this.__diaEliteBurnCd ?? 1.8) - dt;
+        if (this.__diaEliteBurnCd <= 0) {
+          const nearElite = this.mobs.find(
+            (m: any) =>
+              m &&
+              m.isElite &&
+              !m.isBoss &&
+              m.hp > 0 &&
+              Math.hypot((m.x || 0) - (this.playerX || 0), (m.y || 0) - (this.playerY || 0)) <= 360,
+          );
+          if (nearElite) {
+            this.__diaEliteBurnCd = bossReinc === 1 ? 2.5 : 2.2;
+            this.effects?.push({
+              x: nearElite.x,
+              y: nearElite.y,
+              radius: 155,
+              color: '#38bdf8',
+              life: 0.4,
+              maxLife: 0.4,
+              kind: 'ring',
+            });
+            if (bossReinc === 1) {
+              const eliteShock = Math.round(62 + ep * 2.4);
+              applyNightmarePiercingStrike(this, eliteShock, '정예 마나번·원소강타', 'ELITE', 0.16, 0.2, 0.13);
+            } else {
+              applyEnemyManaBurn(this, 0.12, '정예 마나번', bossReinc);
+            }
+            if (this.status !== 'running') return;
+          } else {
+            this.__diaEliteBurnCd = 0.45;
+          }
+        }
+      }
+
+      // Nightmare (Reincarnation 1) Boss Passive Gimmick: Nightmare Soul & Mana Pulse every 2.6s
+      // Creates exciting HP & MP orb oscillation (hp/mp potion & leech interplay) for geared Nightmare players.
+      if (boss && bossReinc === 1) {
+        boss.__nmAuraCd = (boss.__nmAuraCd ?? 2.2) - dt;
+        if (boss.__nmAuraCd <= 0) {
+          const aliveSec = Number(this.bossAliveSec) || 0;
+          const enrageBonus = Math.max(0, aliveSec - 26) * 0.035;
+          boss.__nmAuraCd = Math.max(1.8, 2.6 - Math.max(0, aliveSec - 26) * 0.015);
+          const pulseDmg = Math.round((75 + ep * 2.6) * (1 + enrageBonus));
+          this.effects?.push({
+            x: boss.x,
+            y: boss.y,
+            radius: 340,
+            color: '#a855f7',
+            life: 0.42,
+            maxLife: 0.42,
+            kind: 'ring',
+          });
+          applyNightmarePiercingStrike(this, pulseDmg, '악몽의 침식', 'BOSS', 0.22, 0.24, 0.19);
+          if (this.status !== 'running') return;
+        }
+      }
+
+      // Hell (Reincarnation 2+) Boss Passive Gimmick: Abyssal Corruption Aura Pulse every 2.2s
+      // Deals flat unmitigable pressure + ICD-gated Mana Burn escalating with bossAliveSec enrage.
       if (boss && bossReinc >= 2) {
         boss.__hellAuraCd = (boss.__hellAuraCd ?? 2.2) - dt;
         if (boss.__hellAuraCd <= 0) {
@@ -231,7 +420,7 @@ export function installDiaBossPatterns(): void {
             maxLife: 0.45,
             kind: 'ring',
           });
-          applyHellAbyssalSunder(this, pulseDmg, '심연 침식 오라', bossReinc);
+          applyHellAbyssalSunder(this, pulseDmg, '심연 침식 오라', bossReinc, 0.12);
           if (this.status !== 'running') return;
         }
       }
@@ -518,6 +707,24 @@ export function installDiaBossPatterns(): void {
                   (1 + Math.max(0, aliveSec - 24) * 0.06),
               )
             : 0;
+        const nightmareTelegraphFloor =
+          bossReinc === 1
+            ? Math.round((160 + ep * 5.0) * (1 + Math.max(0, aliveSec - 26) * 0.035))
+            : 0;
+        const applyTelegraphBonus = (labelKo: string, hpBefore: number, scale = 1.0) => {
+          if (hellSunderDmg > 0) {
+            applyHellAbyssalSunder(this, Math.round(hellSunderDmg * scale), labelKo, bossReinc, 0.12 * scale);
+          } else if (nightmareTelegraphFloor > 0) {
+            const maxHp = Math.max(1, Number(this.maxHp) || 1000);
+            const normalLoss = Math.max(0, hpBefore - (Number(this.hp) || 0));
+            const targetFloor = Math.max(
+              Math.round(nightmareTelegraphFloor * scale),
+              Math.round(maxHp * 0.28 * scale),
+            );
+            const extraPierce = Math.max(0, targetFloor - normalLoss);
+            applyNightmarePiercingStrike(this, extraPierce, labelKo, 'BOSS', 0.28, 0.22 * scale, 0);
+          }
+        };
         for (let i = list.length - 1; i >= 0; i--) {
           const t = list[i];
           if (!t.bossRef || t.bossRef.hp <= 0) {
@@ -551,8 +758,9 @@ export function installDiaBossPatterns(): void {
                     this.__diaIncomingDmgKind = 'lightning';
                     this.__diaIncomingAttackerMob = null;
                     this.__diaIncomingBossLabel = t.labelKo;
+                    const hpB = Number(this.hp) || 0;
                     this.applyDamageToPlayer(t.dmg, stats.armor);
-                    if (hellSunderDmg > 0) applyHellAbyssalSunder(this, Math.round(hellSunderDmg * 0.55), t.labelKo, bossReinc);
+                    applyTelegraphBonus(t.labelKo, hpB, 0.55);
                   }
                 }
               }
@@ -586,8 +794,9 @@ export function installDiaBossPatterns(): void {
                 this.__diaIncomingDmgKind = 'poison';
                 this.__diaIncomingAttackerMob = null;
                 this.__diaIncomingBossLabel = t.labelKo;
+                const hpB = Number(this.hp) || 0;
                 this.applyDamageToPlayer(t.dmg, stats.armor);
-                if (hellSunderDmg > 0) applyHellAbyssalSunder(this, hellSunderDmg, t.labelKo, bossReinc);
+                applyTelegraphBonus(t.labelKo, hpB, 1.0);
               }
             } else if (t.kind === 'firestorm_ring') {
               t.x = t.bossRef.x;
@@ -616,8 +825,9 @@ export function installDiaBossPatterns(): void {
                 this.__diaIncomingDmgKind = 'fire';
                 this.__diaIncomingAttackerMob = null;
                 this.__diaIncomingBossLabel = t.labelKo;
+                const hpB = Number(this.hp) || 0;
                 this.applyDamageToPlayer(t.dmg, stats.armor);
-                if (hellSunderDmg > 0) applyHellAbyssalSunder(this, hellSunderDmg, t.labelKo, bossReinc);
+                applyTelegraphBonus(t.labelKo, hpB, 1.0);
               }
             } else if (t.kind === 'bolt_barrage') {
               const count = t.bossRef.__actBossSpec?.act === 3 ? 7 : 5;
@@ -674,8 +884,9 @@ export function installDiaBossPatterns(): void {
                   this.__diaIncomingDmgKind = isFrost ? 'cold' : 'spell';
                   this.__diaIncomingAttackerMob = null;
                   this.__diaIncomingBossLabel = t.labelKo;
+                  const hpB = Number(this.hp) || 0;
                   this.applyDamageToPlayer(t.dmg, stats.armor);
-                  if (hellSunderDmg > 0) applyHellAbyssalSunder(this, hellSunderDmg, t.labelKo, bossReinc);
+                  applyTelegraphBonus(t.labelKo, hpB, 1.0);
                 }
               }
             } else if (t.kind === 'line_beam') {
@@ -693,8 +904,9 @@ export function installDiaBossPatterns(): void {
                   this.__diaIncomingDmgKind = 'spell';
                   this.__diaIncomingAttackerMob = null;
                   this.__diaIncomingBossLabel = t.labelKo;
+                  const hpB = Number(this.hp) || 0;
                   this.applyDamageToPlayer(t.dmg, stats.armor);
-                  if (hellSunderDmg > 0) applyHellAbyssalSunder(this, hellSunderDmg, t.labelKo, bossReinc);
+                  applyTelegraphBonus(t.labelKo, hpB, 1.0);
                 }
               }
             } else if (t.kind === 'cross_beam') {
@@ -718,8 +930,9 @@ export function installDiaBossPatterns(): void {
                 this.__diaIncomingDmgKind = 'spell';
                 this.__diaIncomingAttackerMob = null;
                 this.__diaIncomingBossLabel = t.labelKo;
+                const hpB = Number(this.hp) || 0;
                 this.applyDamageToPlayer(t.dmg, stats.armor);
-                if (hellSunderDmg > 0) applyHellAbyssalSunder(this, hellSunderDmg, t.labelKo, bossReinc);
+                applyTelegraphBonus(t.labelKo, hpB, 1.0);
               }
             }
           }

@@ -29,7 +29,7 @@ import {
 } from './diaRpgState';
 import { getDiaBuildPresetsForClass } from './diaBuildPresets';
 import { ELWIN_ALTAR_UPGRADES } from '../quest/rpgData';
-import type { DiaClassId } from './diaSkillsData';
+import { getActiveDiaMovementSkill, type DiaClassId } from './diaSkillsData';
 import {
   computeD2MonsterAttackRating,
   getD2DifficultyLeechMult,
@@ -949,6 +949,15 @@ function installChatAndBeltHotkeys(): void {
             bossAliveSec: Number((arena.bossAliveSec || 0).toFixed(2)),
             playerHp: Math.round(arena.hp || 0),
             playerMaxHp: Math.round(arena.maxHp || 0),
+            playerMp: Math.round(arena.mp || 0),
+            playerMaxMp: Math.round(arena.maxMp || 0),
+            minHpPct: arena.__diaMinHpPct !== undefined ? Number(arena.__diaMinHpPct.toFixed(1)) : 100,
+            minMpPct: arena.__diaMinMpPct !== undefined ? Number(arena.__diaMinMpPct.toFixed(1)) : 100,
+            hpDipCount: arena.__diaHpDipCount || 0,
+            mpDipCount: arena.__diaMpDipCount || 0,
+            manaBurns: arena.__diaManaBurnCount || 0,
+            hpPotionsLeft: arena.hpPotions ?? 0,
+            mpPotionsLeft: arena.mpPotions ?? 0,
             playerArmor: Math.round(arena.cachedStats?.armor || 0),
             playerAtk: Math.round(arena.cachedStats?.attackPower || 0),
             level: arena.level || 1,
@@ -1173,6 +1182,7 @@ export function installDiaRpgBridge(): void {
   const origApplyRaidDamageToPlayer = proto.applyRaidDamageToPlayer;
   const origSpawnRaidAiAllies = proto.spawnRaidAiAllies;
   const origGetFieldDashCooldownMs = proto.getFieldDashCooldownMs;
+  const origTriggerDash = proto.triggerDash;
   const origEmitHud = proto.emitHud;
   const origSendLiveChat = proto.sendLiveChat;
   const origUpdate = proto.update;
@@ -1540,13 +1550,108 @@ export function installDiaRpgBridge(): void {
     };
   }
 
-  // Enigma ('수수께끼') Teleport cooldown reduction on Field!
+  // Learned D2 Movement Skill / Enigma ('수수께끼') Teleport execution & cooldown on Field!
   if (typeof origGetFieldDashCooldownMs === 'function') {
     proto.getFieldDashCooldownMs = function patchedGetFieldDashCooldownMs() {
-      if (getDiaRpgState().derived.teleport) {
+      const { profile, derived } = getDiaRpgState();
+      const move = getActiveDiaMovementSkill(profile, derived);
+      if (move) {
+        return Math.round(move.cooldownSec * 1000);
+      }
+      if (derived.teleport) {
         return 650;
       }
       return origGetFieldDashCooldownMs.call(this);
+    };
+  }
+
+  if (typeof origTriggerDash === 'function') {
+    proto.triggerDash = function patchedFieldTriggerDash(this: any): boolean {
+      activeEngine = this;
+      const { profile, derived } = getDiaRpgState();
+      const move = getActiveDiaMovementSkill(profile, derived);
+      if (!move) {
+        return origTriggerDash.call(this);
+      }
+      if (!this.started || !this.player || this.player.isDead) return false;
+      const now = Date.now();
+      const cdMs = this.getFieldDashCooldownMs();
+      if (now - (this.lastDashAt || 0) < cdMs) return false;
+      this.lastDashAt = now;
+
+      const skId = move.skill.id;
+      const prevX = this.player.x;
+      const prevY = this.player.y;
+      const dirMap: Record<'up' | 'down' | 'left' | 'right', [number, number]> = {
+        up: [0, -1],
+        down: [0, 1],
+        left: [-1, 0],
+        right: [1, 0],
+      };
+      const [dx, dy] = dirMap[(this.player.orientation || 'down') as 'up' | 'down' | 'left' | 'right'] || [0, 1];
+      const maxSteps =
+        skId === 'sor_teleport' || skId === 'war_blade_warp' || skId === 'asn_dragon_flight'
+          ? 5
+          : 4;
+      for (let step = maxSteps; step >= 1; step--) {
+        const nx = this.player.gridX + dx * step;
+        const ny = this.player.gridY + dy * step;
+        if (typeof this.isWalkable === 'function' ? this.isWalkable(nx, ny) : true) {
+          this.player.gridX = nx;
+          this.player.gridY = ny;
+          this.player.x = nx * 16;
+          this.player.y = ny * 16;
+          break;
+        }
+      }
+      this.player.invincibleUntil = Math.max(this.player.invincibleUntil || 0, now + 520);
+
+      const vfxId =
+        skId === 'sor_teleport' || skId === 'asn_dragon_flight'
+          ? 'celia_gust'
+          : skId === 'war_blade_warp'
+            ? 'ignis_flame'
+            : 'kadan_slash';
+      this.pushPixelFx?.(vfxId, prevX + 8, prevY + 8, 360, 'dash-src', now);
+      this.pushPixelFx?.(vfxId, this.player.x + 8, this.player.y + 8, 420, 'dash-dst', now);
+
+      const soundName =
+        skId === 'sor_teleport' || skId === 'war_blade_warp' || skId === 'asn_dragon_flight'
+          ? 'teleport'
+          : 'slash';
+      this.audio?.play?.(soundName);
+
+      const isEn = this.lang === 'en';
+      const label = isEn ? `${move.skill.nameEn}!` : `${move.skill.nameKo}!`;
+      const color =
+        skId === 'sor_teleport'
+          ? '#7dd3fc'
+          : skId === 'war_blade_warp' || skId === 'asn_dragon_flight'
+            ? '#e9d5ff'
+            : '#fde047';
+      this.pushFloatingText?.(this.player.x + 8, this.player.y - 12, label, color, now);
+
+      // Offensive mobility skills also strike active World Raid Boss if landing nearby
+      const offensiveMove =
+        skId === 'war_blade_warp' ||
+        skId === 'asn_dragon_flight' ||
+        skId === 'pal_charge' ||
+        skId === 'bar_leap_attack';
+      if (offensiveMove && this.worldRaid && this.worldRaid.status === 'active') {
+        const dist = Math.hypot(
+          this.player.gridX - this.worldRaid.gridX,
+          this.player.gridY - this.worldRaid.gridY,
+        );
+        if (dist <= 5.0 && typeof this.damageWorldRaidBoss === 'function') {
+          const stats = this.getHeroTotalStats?.(now) || { attackPower: 40 };
+          const dmg = Math.max(180, Math.min(640, Math.round((stats.attackPower || 40) * (3.6 + move.effRank * 0.45))));
+          this.damageWorldRaidBoss(dmg, this.player.name, true, now);
+          this.coop?.broadcastRaidBossHit?.(this.worldRaid.raidId, dmg, this.worldRaid.hp, this.player.name);
+        }
+      }
+
+      this.emitHud?.();
+      return true;
     };
   }
 

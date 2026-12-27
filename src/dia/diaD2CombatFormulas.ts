@@ -306,13 +306,14 @@ export function rollD2MonsterResistances(
     };
   }
   // Hell / Inferno (r >= 2): Elites keep 1 iconic elemental/physical immunity (100%~115%).
-  // Act/Episode Bosses get D2-authentic high resistances (50%~75%) without random immunity soft-locks.
+  // Act/Episode Bosses get D2R-balanced high resistances (phys 45%, elem 40%~50%, magic 35%)
+  // without random immunity soft-locks or overly harsh elemental skew against caster classes.
   const res: Record<DiaCombatElement, number> = {
-    physical: isBoss ? 40 : 20,
-    fire: (isBoss ? 50 : 35) + ((s % 5) * 5),
-    cold: (isBoss ? 50 : 35) + (((s >> 2) % 5) * 5),
-    lightning: (isBoss ? 50 : 35) + (((s >> 4) % 5) * 5),
-    poison: (isBoss ? 50 : 35) + (((s >> 6) % 5) * 5),
+    physical: isBoss ? 45 : 20,
+    fire: isBoss ? 40 + ((s % 3) * 5) : 35 + ((s % 5) * 5),
+    cold: isBoss ? 40 + (((s >> 2) % 3) * 5) : 35 + (((s >> 2) % 5) * 5),
+    lightning: isBoss ? 40 + (((s >> 4) % 3) * 5) : 35 + (((s >> 4) % 5) * 5),
+    poison: isBoss ? 40 + (((s >> 6) % 3) * 5) : 35 + (((s >> 6) % 5) * 5),
     magic: isBoss ? 35 : 25,
   };
   if (isElite && !isBoss) {

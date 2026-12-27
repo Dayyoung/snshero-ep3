@@ -417,6 +417,15 @@ async function runSingleArenaBattle(page, ep, expectedReinc, timeoutWallSec = 30
     hitsTaken: arenaRes.hitsTaken || 0,
     playerHpEnd: arenaRes.playerHp ?? 0,
     playerMaxHp: arenaRes.playerMaxHp ?? 0,
+    playerMpEnd: arenaRes.playerMp ?? 0,
+    playerMaxMp: arenaRes.playerMaxMp ?? 0,
+    minHpPct: arenaRes.minHpPct ?? 100,
+    minMpPct: arenaRes.minMpPct ?? 100,
+    hpDipCount: arenaRes.hpDipCount ?? 0,
+    mpDipCount: arenaRes.mpDipCount ?? 0,
+    manaBurns: arenaRes.manaBurns ?? 0,
+    hpPotionsLeft: arenaRes.hpPotionsLeft ?? 0,
+    mpPotionsLeft: arenaRes.mpPotionsLeft ?? 0,
     playerAtk: arenaRes.playerAtk ?? 0,
     playerArmor: arenaRes.playerArmor ?? 0,
     lastHitInfo: arenaRes.lastHitInfo || null,
@@ -556,7 +565,7 @@ async function main() {
                 ? ` bossHp=${sample.bossHpLeft}/${sample.bossMaxHp}`
                 : '';
           console.log(
-            `  [${profile.id}] ${classId.padEnd(11)} EP${String(ep).padStart(2)} Lv${String(level).padStart(2)} R${sample.reincarnation} => ${sample.status.toUpperCase().padEnd(7)} ${String(sample.elapsedSec).padStart(6)}s hp=${sample.playerHpEnd}/${sample.playerMaxHp} atk=${sample.playerAtk} def=${sample.playerArmor} bMax=${sample.bossMaxHp} h=${sample.hitsTaken}${killer}`,
+            `  [${profile.id}] ${classId.padEnd(11)} EP${String(ep).padStart(2)} Lv${String(level).padStart(2)} R${sample.reincarnation} => ${sample.status.toUpperCase().padEnd(7)} ${String(sample.elapsedSec).padStart(6)}s hp=${sample.playerHpEnd}/${sample.playerMaxHp}(min${sample.minHpPct}%) mp=${sample.playerMpEnd}/${sample.playerMaxMp}(min${sample.minMpPct}%,mb=${sample.manaBurns}) pot=${sample.hpPotionsLeft}/${sample.mpPotionsLeft} bMax=${sample.bossMaxHp} h=${sample.hitsTaken}${killer}`,
           );
         }
 
