@@ -10626,7 +10626,7 @@ export class BrowserQuestEngine {
     this.pushFloatingText(
       drop.gridX * TILE_SIZE + 8,
       drop.gridY * TILE_SIZE - 14,
-      `${isMythic ? '★신화★ ' : isLegendary ? '◆전설◆ ' : ''}${this.lang === 'ko' ? drop.item.nameKo : drop.item.nameEn}`,
+      `${isMythic ? (this.lang === 'ko' ? '★신화★ ' : '★MYTHIC★ ') : isLegendary ? (this.lang === 'ko' ? '◆전설◆ ' : '◆LEGENDARY◆ ') : ''}${this.lang === 'ko' ? drop.item.nameKo : drop.item.nameEn}`,
       isMythic ? '#fb7185' : isLegendary ? '#fb923c' : '#fde047',
       now,
     );

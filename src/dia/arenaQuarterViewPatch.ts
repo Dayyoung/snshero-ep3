@@ -2101,6 +2101,8 @@ export function installArenaQuarterViewMode(): void {
     // 2i. Siege Arrows & Falling Parabolic Cannonballs
     if (this.config.mode === 'siege') {
       ctx.save();
+      const arrowSprite = getDiaUiVfxImage('vfx_proj_arrow');
+      const flameTipSprite = getDiaUiVfxImage('vfx_proj_flame');
       for (let i = 0; i < this.siegeArrows.length; i++) {
         const a = this.siegeArrows[i];
         const asx = worldToScreenX(a.x, a.y);
@@ -2114,41 +2116,53 @@ export function installArenaQuarterViewMode(): void {
         ctx.globalAlpha = Math.max(0, alpha);
         ctx.translate(asx, asy);
         ctx.rotate(sAng);
-        if (!a.stuck) {
-          ctx.strokeStyle = a.flaming ? 'rgba(251, 146, 60, 0.72)' : 'rgba(241, 245, 249, 0.55)';
-          ctx.lineWidth = (a.flaming ? 2.4 : 1.5) * zoomScale;
+        if (arrowSprite) {
+          ctx.imageSmoothingEnabled = true;
+          const aw = (a.stuck ? 26 : 36) * zoomScale;
+          const ah = (a.stuck ? 12 : 16) * zoomScale;
+          ctx.drawImage(arrowSprite, -aw * 0.55, -ah * 0.5, aw, ah);
+          if (a.flaming && flameTipSprite) {
+            ctx.globalCompositeOperation = 'lighter';
+            const fw = 18 * zoomScale;
+            ctx.drawImage(flameTipSprite, aw * 0.12, -fw * 0.5, fw, fw);
+          }
+        } else {
+          if (!a.stuck) {
+            ctx.strokeStyle = a.flaming ? 'rgba(251, 146, 60, 0.72)' : 'rgba(241, 245, 249, 0.55)';
+            ctx.lineWidth = (a.flaming ? 2.4 : 1.5) * zoomScale;
+            ctx.beginPath();
+            ctx.moveTo(-36 * zoomScale, 0);
+            ctx.lineTo(-10 * zoomScale, 0);
+            ctx.stroke();
+          }
+          ctx.strokeStyle = '#d6b384';
+          ctx.lineWidth = 2 * zoomScale;
           ctx.beginPath();
-          ctx.moveTo(-36 * zoomScale, 0);
-          ctx.lineTo(-10 * zoomScale, 0);
+          ctx.moveTo(-12 * zoomScale, 0);
+          ctx.lineTo(10 * zoomScale, 0);
           ctx.stroke();
-        }
-        ctx.strokeStyle = '#d6b384';
-        ctx.lineWidth = 2 * zoomScale;
-        ctx.beginPath();
-        ctx.moveTo(-12 * zoomScale, 0);
-        ctx.lineTo(10 * zoomScale, 0);
-        ctx.stroke();
-        ctx.strokeStyle = '#ef4444';
-        ctx.lineWidth = 1.6 * zoomScale;
-        ctx.beginPath();
-        ctx.moveTo(-12 * zoomScale, 0);
-        ctx.lineTo(-16 * zoomScale, -3.5 * zoomScale);
-        ctx.moveTo(-12 * zoomScale, 0);
-        ctx.lineTo(-16 * zoomScale, 3.5 * zoomScale);
-        ctx.stroke();
-        ctx.fillStyle = a.flaming ? '#fde047' : '#e2e8f0';
-        ctx.beginPath();
-        ctx.moveTo(13 * zoomScale, 0);
-        ctx.lineTo(7 * zoomScale, -3 * zoomScale);
-        ctx.lineTo(7 * zoomScale, 3 * zoomScale);
-        ctx.closePath();
-        ctx.fill();
-        if (a.flaming) {
-          ctx.fillStyle = 'rgba(249, 115, 22, 0.8)';
+          ctx.strokeStyle = '#ef4444';
+          ctx.lineWidth = 1.6 * zoomScale;
           ctx.beginPath();
-          const flamePulse = reduceMotion ? 0 : Math.sin(now * 0.04 + i) * 1.2;
-          ctx.arc(10 * zoomScale, 0, (4.2 + flamePulse) * zoomScale, 0, Math.PI * 2);
+          ctx.moveTo(-12 * zoomScale, 0);
+          ctx.lineTo(-16 * zoomScale, -3.5 * zoomScale);
+          ctx.moveTo(-12 * zoomScale, 0);
+          ctx.lineTo(-16 * zoomScale, 3.5 * zoomScale);
+          ctx.stroke();
+          ctx.fillStyle = a.flaming ? '#fde047' : '#e2e8f0';
+          ctx.beginPath();
+          ctx.moveTo(13 * zoomScale, 0);
+          ctx.lineTo(7 * zoomScale, -3 * zoomScale);
+          ctx.lineTo(7 * zoomScale, 3 * zoomScale);
+          ctx.closePath();
           ctx.fill();
+          if (a.flaming) {
+            ctx.fillStyle = 'rgba(249, 115, 22, 0.8)';
+            ctx.beginPath();
+            const flamePulse = reduceMotion ? 0 : Math.sin(now * 0.04 + i) * 1.2;
+            ctx.arc(10 * zoomScale, 0, (4.2 + flamePulse) * zoomScale, 0, Math.PI * 2);
+            ctx.fill();
+          }
         }
         ctx.restore();
       }

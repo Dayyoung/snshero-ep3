@@ -191,7 +191,7 @@ const TreeSlabColumn: React.FC<{
           </div>
         </div>
         <span className="dia-tabular shrink-0 rounded-sm border border-[#cfc3b5] bg-[#faf7f0] px-1.5 py-0.5 text-[11px] font-black text-[#704c24]">
-          {spentInTree} {lang === 'ko' ? 'PT' : 'PTS'}
+          {spentInTree} {lang === 'ko' ? 'PT' : spentInTree === 1 ? 'PT' : 'PTS'}
         </span>
       </div>
 
@@ -326,10 +326,10 @@ const TreeSlabColumn: React.FC<{
                         ? '!min-h-[44px] !min-w-[44px] h-[44px] w-[44px] sm:h-[48px] sm:w-[48px]'
                         : 'h-[54px] w-[54px] sm:h-[58px] sm:w-[58px]'
                     } ${isAssignTargetable ? 'ring-1 ring-emerald-400/70' : ''}`}
-                    title={`${skill.nameKo} (${skill.nameEn}) — Lv.${skill.reqLevel}${
+                    title={`${lang === 'ko' ? `${skill.nameKo} (${skill.nameEn})` : skill.nameEn} — Lv.${skill.reqLevel}${
                       isBoosted ? ` · ${hardRank} (+${allSkills})` : ''
                     }${registeredSlot !== undefined ? (lang === 'ko' ? ` · [스킬창 ${registeredSlot + 1}번 등록]` : ` · [Slot ${registeredSlot + 1}]`) : ''}${
-                      isAssignTargetable ? (lang === 'ko' ? ` · 클릭하여 ${assignSlotIndex + 1}번 스킬창에 등록` : ` · Click to assign to Slot ${assignSlotIndex + 1}`) : ''
+                      isAssignTargetable ? (lang === 'ko' ? ` · 탭하여 ${assignSlotIndex + 1}번 스킬창에 등록` : ` · Tap to assign to Slot ${assignSlotIndex + 1}`) : ''
                     }${isOffered ? (lang === 'ko' ? ' · [레벨업 선택 가능]' : ' · [Level-Up Pick]') : ''}`}
                     aria-label={`${lang === 'ko' ? skill.nameKo : skill.nameEn}, Lv.${skill.reqLevel}, ${
                       lang === 'ko' ? '랭크' : 'Rank'
@@ -402,7 +402,7 @@ const TreeSlabColumn: React.FC<{
                   </button>
                   <span
                     title={lang === 'ko' ? skill.nameKo : skill.nameEn}
-                    className={`relative z-10 mt-0.5 ${compact ? 'max-w-[70px] text-[9px]' : 'max-w-[84px] text-[9.5px] sm:text-[10px]'} line-clamp-2 break-words rounded-sm bg-[#faf7f0]/95 px-1 text-center font-bold leading-[1.18] ${
+                    className={`relative z-10 mt-0.5 ${compact ? 'max-w-[74px] text-[9px]' : 'w-full max-w-[104px] text-[9.5px] sm:text-[10px]'} line-clamp-2 break-words rounded-sm bg-[#faf7f0]/95 px-1 text-center font-bold leading-[1.18] ${
                       isOffered
                         ? 'text-[#a12f35]'
                         : isBoosted
@@ -568,8 +568,8 @@ export const DiaSkillTreePanel: React.FC<DiaSkillTreePanelProps> = ({
         >
           <div className="font-black">
             {lang === 'ko'
-              ? `하단 스킬창 ${assignSlotIndex + 1}번 슬롯 등록 모드 — 습득한 스킬을 클릭하면 즉시 등록됩니다.`
-              : `Skill Bar Slot ${assignSlotIndex + 1} Assignment — Click any learned skill to register it.`}
+              ? `하단 스킬창 ${assignSlotIndex + 1}번 슬롯 등록 모드 — 습득한 스킬을 탭하면 즉시 등록됩니다.`
+              : `Skill Bar Slot ${assignSlotIndex + 1} Assignment — Tap any learned skill to register it.`}
           </div>
           <div className="flex flex-wrap items-center gap-1.5">
             {([0, 1, 2, 3] as const).map((slotIdx) => (
@@ -655,7 +655,9 @@ export const DiaSkillTreePanel: React.FC<DiaSkillTreePanelProps> = ({
               <div className="line-clamp-2 text-[11px] font-black leading-[1.15]">
                 {lang === 'ko' ? tree.nameKo : tree.nameEn}
               </div>
-              <div className="text-[10px] font-bold opacity-85 dia-tabular">{buildSummary.treeTotals[idx]} PT</div>
+              <div className="text-[10px] font-bold opacity-85 dia-tabular">
+                {buildSummary.treeTotals[idx]} {lang === 'ko' ? 'PT' : buildSummary.treeTotals[idx] === 1 ? 'PT' : 'PTS'}
+              </div>
             </button>
           );
         })}
@@ -746,9 +748,9 @@ export const DiaSkillTreePanel: React.FC<DiaSkillTreePanelProps> = ({
                   <span className="text-sm font-black text-[#241c17]">
                     {lang === 'ko' ? activeSkill.nameKo : activeSkill.nameEn}
                   </span>
-                  <span className="text-xs text-[#6b6058]">
-                    ({lang === 'ko' ? activeSkill.nameEn : activeSkill.nameKo})
-                  </span>
+                  {lang === 'ko' && (
+                    <span className="text-xs text-[#6b6058]">({activeSkill.nameEn})</span>
+                  )}
                   <span className="rounded-sm border border-[#cfc3b5] bg-[#faf7f0] px-1.5 py-0.5 text-[10px] font-bold text-[#574b42] dia-tabular">
                     Lv.{activeSkill.reqLevel}
                   </span>
@@ -858,7 +860,7 @@ export const DiaSkillTreePanel: React.FC<DiaSkillTreePanelProps> = ({
                               key={pre.id}
                               type="button"
                               onClick={() => handleJumpToSkill(pre)}
-                              className={`inline-flex items-center gap-1 rounded-sm border px-1.5 py-0.5 font-bold transition hover:brightness-97 ${
+                              className={`inline-flex min-h-[44px] items-center gap-1 rounded-sm border px-2.5 py-1 text-[11px] font-bold transition hover:brightness-97 ${
                                 met
                                   ? 'border-[#365f4d]/45 bg-[#ecfdf3] text-[#365f4d]'
                                   : 'border-[#a12f35]/45 bg-[#fef2f2] text-[#a12f35]'
@@ -885,7 +887,7 @@ export const DiaSkillTreePanel: React.FC<DiaSkillTreePanelProps> = ({
                             key={nextSkill.id}
                             type="button"
                             onClick={() => handleJumpToSkill(nextSkill)}
-                            className="inline-flex items-center gap-1 rounded-sm border border-[#365f4d]/40 bg-[#ecfdf3] px-1.5 py-0.5 font-bold text-[#365f4d] transition hover:brightness-97"
+                            className="inline-flex min-h-[44px] items-center gap-1 rounded-sm border border-[#365f4d]/40 bg-[#ecfdf3] px-2.5 py-1 text-[11px] font-bold text-[#365f4d] transition hover:brightness-97"
                           >
                             <span>{lang === 'ko' ? nextSkill.nameKo : nextSkill.nameEn}</span>
                           </button>
@@ -910,7 +912,7 @@ export const DiaSkillTreePanel: React.FC<DiaSkillTreePanelProps> = ({
                           key={syn.sourceSkillId}
                           type="button"
                           onClick={() => synEntry && handleJumpToSkill(synEntry.skill)}
-                          className={`inline-flex items-center gap-1 rounded-sm border px-1.5 py-0.5 font-bold dia-tabular transition hover:brightness-97 ${
+                          className={`inline-flex min-h-[44px] items-center gap-1 rounded-sm border px-2.5 py-1 text-[11px] font-bold dia-tabular transition hover:brightness-97 ${
                             syn.hardRank > 0
                               ? 'border-[#60a5fa] bg-[#eff6ff] text-[#1d4ed8]'
                               : 'border-[#cfc3b5] bg-[#faf7f0] text-[#574b42]'
@@ -940,7 +942,7 @@ export const DiaSkillTreePanel: React.FC<DiaSkillTreePanelProps> = ({
                         key={tgt.id}
                         type="button"
                         onClick={() => handleJumpToSkill(tgt)}
-                        className="inline-flex items-center gap-1 rounded-sm border border-[#c4b5fd] bg-[#f5f3ff] px-1.5 py-0.5 font-bold text-[#6d28d9] dia-tabular transition hover:brightness-97"
+                        className="inline-flex min-h-[44px] items-center gap-1 rounded-sm border border-[#c4b5fd] bg-[#f5f3ff] px-2.5 py-1 text-[11px] font-bold text-[#6d28d9] dia-tabular transition hover:brightness-97"
                       >
                         <span>{lang === 'ko' ? tgt.nameKo : tgt.nameEn}</span>
                         <span className="text-[9px] opacity-85">+{pctPerRank}%/Lv</span>

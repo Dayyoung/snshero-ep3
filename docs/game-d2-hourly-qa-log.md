@@ -560,3 +560,18 @@
   4. `src/quest/components/QuestAdSenseShell.tsx`: 상단 배너 내 `AD제거` 버튼을 `absolute right-1.5` 우측 고정으로 재배치해 `430px`/`768px` 대칭 정렬 확보.
   5. `src/quest/components/WhirlwindTransitionOverlay.tsx`, `src/dia/DiaCharacterAndInventory.tsx`: `Field Tower Skirmish` → `Field Skirmish` 정리, 허리띠 `터치 · Q/E` 문구 및 골드 `+455G` 표기 통일.
 - **검증**: `npx tsc --noEmit` 0 errors, `npm run build` 성공, Playwright `390×844` (KO/EN)·`430×932`·`768×1024`·`1280×800` 전수 검증 통과 (`ovfX=false`, `smallCount=0`, `koLeak=[]`, `errors=0`, `404=0`).
+
+
+---
+
+### 회차 `GAME-MOB-R21` (2026-12-28 02:20 KST) — 소켓/성배 도감 저항 부호 정규화·모바일 44px 소켓/시너지 터치 타깃·강령술사 스킬트리 한/영 누수 및 잘림 수정·공성 화살 2K VFX 승격 (Round 21)
+- **실플레이 진단 항목 (`375×812` KO/EN · `1280×800` EN)**:
+  1. 모바일 아이템 상세 팝업 내 `룬·보석·주얼 장착` / `헬(#15) 제거` 버튼이 `min-h-[34px]`로 44px 터치 규격 미달.
+  2. 안다리엘의 두개골·파괴참 등 음수 저항 옵션이 `화염 저항 +-30%` / `Fire Res +-30%` 이중 부호로 표시됨.
+  3. `375px` 소형 모바일에서 `Necromancer Skill Tree` 헤더가 `Necromancer Skill T...`로, `Raise Skeletal Mage` 노드 라벨이 `Raise Skeletal...`로 잘리며, 영문 스킬 상세·테스트 카탈로그·레이드 드랍 토스트에 한글(`(해골 되살리기)`, `★신화★`)이 누수됨.
+  4. 공성전 비행 화살(`siegeArrows`)이 단색 2px 갈색 선분으로 렌더링됨.
+- **주요 수정 내역**:
+  1. `src/dia/DiaCharacterAndInventory.tsx`, `src/quest/components/QuestModals.tsx`: 음수 저항 부호 정규화(`Fire Res -30%`) 및 모바일 소켓 장착/제거 버튼 `min-h-[44px] px-3` 승격.
+  2. `src/dia/DiaRpgOverlay.tsx`, `src/dia/DiaSkillTreePanel.tsx`, `src/quest/engine.ts`: 스킬트리 헤더 무잘림 타이포(`text-[13px] leading-tight sm:text-base`), `1 PT` / `39 PTS` 단복수 일치, 스킬 라벨 폭 `max-w-[104px]` 확장으로 `Raise Skeletal Mage` 무잘림 표시, 선행/연계/시너지 점프 필 `min-h-[44px]` 보강, 영문 모드 한글 누수 3종(스킬 인스펙터 괄호 한글·테스트 카탈로그 보조명·월드 레이드 신화/전설 드랍 토스트) 완전 제거.
+  3. `src/dia/arenaQuarterViewPatch.ts`: 공성전 비행 화살을 2K `vfx_proj_arrow.webp` (+ 화염 화살 시 가산 `vfx_proj_flame.webp` 촉광)로 승격.
+- **검증**: `npx tsc --noEmit` 0 errors, `npm run build` 성공, Playwright `375×812`(KO/EN)·`1280×800`(EN) 전 화면 실검증 통과 (`ovfX=false`, `smallCount=0`, `koLeak=[]`, `errors=0`, `404=0`).

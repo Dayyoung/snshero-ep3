@@ -257,11 +257,12 @@ function formatD2StatLines(stats: DiaItemStats, lang: 'ko' | 'en', skipBaseAtk =
   if (stats.ene) lines.push(ko ? `마력 +${stats.ene}` : `+${stats.ene} to Energy`);
   if (stats.hp) lines.push(ko ? `생명력 +${stats.hp}` : `+${stats.hp} to Life`);
   if (stats.mp) lines.push(ko ? `마나 +${stats.mp}` : `+${stats.mp} to Mana`);
-  if (stats.allRes) lines.push(ko ? `모든 저항 +${stats.allRes}%` : `All Resistances +${stats.allRes}%`);
-  if (stats.fireRes) lines.push(ko ? `화염 저항 +${stats.fireRes}%` : `Fire Resist +${stats.fireRes}%`);
-  if (stats.coldRes) lines.push(ko ? `냉기 저항 +${stats.coldRes}%` : `Cold Resist +${stats.coldRes}%`);
-  if (stats.lightRes) lines.push(ko ? `번개 저항 +${stats.lightRes}%` : `Lightning Resist +${stats.lightRes}%`);
-  if (stats.poisonRes) lines.push(ko ? `독 저항 +${stats.poisonRes}%` : `Poison Resist +${stats.poisonRes}%`);
+  const signed = (v: number) => (v >= 0 ? `+${v}` : `${v}`);
+  if (stats.allRes) lines.push(ko ? `모든 저항 ${signed(stats.allRes)}%` : `All Resistances ${signed(stats.allRes)}%`);
+  if (stats.fireRes) lines.push(ko ? `화염 저항 ${signed(stats.fireRes)}%` : `Fire Resist ${signed(stats.fireRes)}%`);
+  if (stats.coldRes) lines.push(ko ? `냉기 저항 ${signed(stats.coldRes)}%` : `Cold Resist ${signed(stats.coldRes)}%`);
+  if (stats.lightRes) lines.push(ko ? `번개 저항 ${signed(stats.lightRes)}%` : `Lightning Resist ${signed(stats.lightRes)}%`);
+  if (stats.poisonRes) lines.push(ko ? `독 저항 ${signed(stats.poisonRes)}%` : `Poison Resist ${signed(stats.poisonRes)}%`);
   if (stats.enemyFireRes) lines.push(ko ? `적 화염 저항 -${stats.enemyFireRes}%` : `-${stats.enemyFireRes}% to Enemy Fire Resistance`);
   if (stats.enemyColdRes) lines.push(ko ? `적 냉기 저항 -${stats.enemyColdRes}%` : `-${stats.enemyColdRes}% to Enemy Cold Resistance`);
   if (stats.enemyLightRes) lines.push(ko ? `적 번개 저항 -${stats.enemyLightRes}%` : `-${stats.enemyLightRes}% to Enemy Lightning Resistance`);
@@ -1565,7 +1566,7 @@ export const DiaInventoryPanel: React.FC<DiaInventoryPanelProps> = ({
                         <button
                           type="button"
                           onClick={() => setSocketDrawerOpen((v) => !v)}
-                          className="dia-crimson-btn min-h-[34px] px-2.5 text-xs font-black"
+                          className="dia-crimson-btn min-h-[44px] px-3 text-xs font-black"
                         >
                           {ko ? '룬 · 보석 · 주얼 장착' : 'Insert Rune / Gem / Jewel'}
                         </button>
@@ -1574,7 +1575,7 @@ export const DiaInventoryPanel: React.FC<DiaInventoryPanelProps> = ({
                         <button
                           type="button"
                           onClick={() => showResult(unsocketDiaItemWithHel(selectedTarget))}
-                          className="dia-paper-btn min-h-[34px] px-2.5 text-xs font-black"
+                          className="dia-paper-btn min-h-[44px] px-3 text-xs font-black"
                         >
                           {ko
                             ? `헬 룬(#15) 소켓 초기화 (보유 ${profile.runes.r15 || 0})`

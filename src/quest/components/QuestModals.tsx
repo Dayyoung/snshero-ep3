@@ -438,11 +438,12 @@ function formatDiaStatLine(stats: DiaItemStats | undefined, isKo: boolean): stri
   if (stats.dsPct) parts.push(`${isKo ? '치타' : 'DS'} +${stats.dsPct}%`);
   if (stats.owPct) parts.push(`${isKo ? '상악' : 'OW'} +${stats.owPct}%`);
   if (stats.drPct) parts.push(`${isKo ? '피해감소' : 'DR'} +${stats.drPct}%`);
-  if (stats.allRes) parts.push(`${isKo ? '올레지' : 'All Res'} +${stats.allRes}%`);
-  if (stats.fireRes) parts.push(`${isKo ? '화염저항' : 'Fire Res'} +${stats.fireRes}%`);
-  if (stats.coldRes) parts.push(`${isKo ? '냉기저항' : 'Cold Res'} +${stats.coldRes}%`);
-  if (stats.lightRes) parts.push(`${isKo ? '번개저항' : 'Light Res'} +${stats.lightRes}%`);
-  if (stats.poisonRes) parts.push(`${isKo ? '독저항' : 'Poison Res'} +${stats.poisonRes}%`);
+  const signed = (v: number) => (v >= 0 ? `+${v}` : `${v}`);
+  if (stats.allRes) parts.push(`${isKo ? '올레지' : 'All Res'} ${signed(stats.allRes)}%`);
+  if (stats.fireRes) parts.push(`${isKo ? '화염저항' : 'Fire Res'} ${signed(stats.fireRes)}%`);
+  if (stats.coldRes) parts.push(`${isKo ? '냉기저항' : 'Cold Res'} ${signed(stats.coldRes)}%`);
+  if (stats.lightRes) parts.push(`${isKo ? '번개저항' : 'Light Res'} ${signed(stats.lightRes)}%`);
+  if (stats.poisonRes) parts.push(`${isKo ? '독저항' : 'Poison Res'} ${signed(stats.poisonRes)}%`);
   if (stats.enemyFireRes) parts.push(`${isKo ? '적 화염저항' : 'Enemy Fire Res'} -${stats.enemyFireRes}%`);
   if (stats.enemyColdRes) parts.push(`${isKo ? '적 냉기저항' : 'Enemy Cold Res'} -${stats.enemyColdRes}%`);
   if (stats.enemyLightRes) parts.push(`${isKo ? '적 번개저항' : 'Enemy Light Res'} -${stats.enemyLightRes}%`);

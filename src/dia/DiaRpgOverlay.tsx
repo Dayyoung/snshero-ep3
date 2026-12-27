@@ -1145,7 +1145,7 @@ export const DiaRpgOverlay: React.FC = () => {
                   <div className="hidden text-[10px] font-black uppercase tracking-[0.16em] text-[#704c24] sm:block">
                     SANCTUARY GRIMOIRE · SKILL TREE
                   </div>
-                  <h2 className="truncate text-sm font-black text-[#241c17] sm:text-base">
+                  <h2 className="text-[13px] font-black leading-tight text-[#241c17] sm:text-base">
                     {cls
                       ? lang === 'ko'
                         ? `${cls.nameKo} 스킬트리`
@@ -1770,7 +1770,7 @@ export const DiaRpgOverlay: React.FC = () => {
                         </span>
                       </div>
                       <div className="mt-0.5 truncate text-[11px] text-[#64574c]">
-                        {lang === 'ko' ? entry.nameEn : entry.nameKo} · ID: {entry.strId} · Req Lv.{entry.reqLevel}
+                        {lang === 'ko' ? `${entry.nameEn} · ` : ''}ID: {entry.strId} · Req Lv.{entry.reqLevel}
                       </div>
                     </div>
                     <button
