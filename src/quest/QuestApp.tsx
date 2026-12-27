@@ -655,6 +655,10 @@ export const QuestApp: React.FC = () => {
             engine.unlockElwinHubForTest();
             engine.enterTavernInterior();
           },
+          enterLibrary: () => {
+            engine.unlockElwinHubForTest();
+            engine.enterLibraryInterior();
+          },
           triggerArenaForCurrentStage: () => engine.triggerArenaForCurrentStage(),
           triggerFieldSkirmish: (mobKind?: MobKind) => engine.triggerFieldSkirmish(mobKind),
           mountVehicle: (kind: VehicleKind) => engine.mountVehicle(kind),

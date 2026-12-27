@@ -2510,11 +2510,51 @@ export class QuestArenaEngine {
           this.itemsEarned.push(dr.equip);
           this.audio.play('loot');
           this.spawnParticles(this.playerX, this.playerY, '#fbbf24', 12);
+          const d2Meta = (dr.equip as unknown as { __diaDrop?: { kind?: string; item?: { rarity?: string; itemCategory?: string } } }).__diaDrop;
+          const d2Kind = d2Meta?.kind;
+          const isCharm = d2Meta?.item?.itemCategory === 'charm';
+          const tagKo =
+            d2Kind === 'potion'
+              ? '[물약]'
+              : d2Kind === 'rune'
+                ? '[룬]'
+                : d2Kind === 'gem'
+                  ? '[보석]'
+                  : isCharm
+                    ? '[참]'
+                    : '[장비]';
+          const tagEn =
+            d2Kind === 'potion'
+              ? '[Potion]'
+              : d2Kind === 'rune'
+                ? '[Rune]'
+                : d2Kind === 'gem'
+                  ? '[Gem]'
+                  : isCharm
+                    ? '[Charm]'
+                    : '[Gear]';
+          const d2Rar = d2Meta?.item?.rarity;
+          const dropColor =
+            d2Kind === 'potion'
+              ? '#fda4af'
+              : d2Kind === 'rune'
+                ? '#fb923c'
+                : d2Kind === 'gem'
+                  ? '#c084fc'
+                  : d2Rar === 'unique' || d2Rar === 'runeword'
+                    ? '#d4a359'
+                    : d2Rar === 'set'
+                      ? '#4ade80'
+                      : d2Rar === 'rare'
+                        ? '#facc15'
+                        : d2Rar === 'magic'
+                          ? '#93c5fd'
+                          : '#fbbf24';
           this.pushFloatingNum({
             x: this.playerX,
             y: this.playerY - 28,
-            text: this.lang === 'ko' ? `[장비] ${dr.equip.nameKo}` : `[Gear] ${dr.equip.nameEn}`,
-            color: '#fbbf24',
+            text: this.lang === 'ko' ? `${tagKo} ${dr.equip.nameKo}` : `${tagEn} ${dr.equip.nameEn}`,
+            color: dropColor,
             life: 1.15,
           });
         }

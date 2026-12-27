@@ -8662,3 +8662,9 @@
 - **주요 수정 파일**: `src/dia/diaUiVfxAssets.ts`, `src/quest/components/ActSummaryTransitionModal.tsx`, `src/quest/components/WhirlwindTransitionOverlay.tsx`, `src/dia/arenaQuarterViewPatch.ts`, `src/quest/components/QuestArenaOverlay.tsx`, `src/quest/QuestApp.tsx`, `src/quest/elwinHubData.ts`, `src/quest/engine.ts`, `src/dia/quarterViewPatch.ts`, `public/sw.js`, `docs/game-d2-hourly-qa-log.md`.
 - **핵심 개선**: Act 배너 황금 필리그리 장식, 보스/무지개 동산 전환 천체 아스트롤라베 마법진, 카단 공전 성광 방패, 운석/공성 낙하 마법진, 그림리 지진 충격파 링, 레벨업 왕관 문장 2K 교체 및 선술집 5인 NPC+벽난로+트리 390px 풀프레임 완성.
 - **검증**: `npx tsc --noEmit` 0 errors, `npm run build` 성공, Playwright `390×844`(KO/EN)·`1280×800` 6종 에셋 전량 로드 및 실플레이 검증 통과 (`ovfX=false`, `errors=0`, `404=0`).
+
+
+## 2026-12-28 01:02 — /game 모바일 상용 완성도 집중 개선 Round 14 (8직업 서브 빌드 검수·D2 물약/룬/보석 드랍 태그·승리 모달 2줄 제목·대도서관 2사서 모바일 구도)
+- **주요 수정 파일**: `src/quest/arenaEngine.ts`, `src/dia/arenaQuarterViewPatch.ts`, `src/quest/components/QuestArenaOverlay.tsx`, `src/quest/elwinHubData.ts`, `src/quest/engine.ts`, `src/quest/QuestApp.tsx`, `docs/game-d2-hourly-qa-log.md`.
+- **핵심 개선**: 8직업 대체 빌드 전수 라이브 검수, 아레나 드랍 픽업 `[물약]/[룬]/[보석]/[참]/[장비]` 스마트 태그 및 D2 등급별 컬러 적용, 모바일 좌우 버튼 대역 드랍 라벨 안전 클램핑, 승리 모달 EP 제목 `line-clamp-2` 말줄임 해소, 대도서관 2사서 `390px` 모바일 중앙 구도 및 스프라이트 프리로드 보강.
+- **검증**: `npx tsc --noEmit` 0 errors, `npm run build` 성공, Playwright `390×844`(KO/EN) 실검증 통과 (`ovfX=false`, `errors=0`, `404=0`).

@@ -1166,7 +1166,7 @@ export const QuestArenaOverlay: React.FC<QuestArenaOverlayProps> = ({
                         : 'VICTORY · LOOT SUMMARY'}
                   </span>
                 </h2>
-                <p className="mt-1 truncate text-base font-bold">
+                <p className="mt-1 line-clamp-2 text-sm font-bold leading-snug sm:text-base">
                   {isKo ? config.titleKo.replace(/^\[[^\]]+\]\s*/i, '') : config.titleEn.replace(/^\[[^\]]+\]\s*/i, '')}
                 </p>
               </div>

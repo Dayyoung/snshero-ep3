@@ -435,3 +435,18 @@
      - 여관주 발리안·실리아·그림리·제빵사 브루노·음유시인 카제 및 벽난로·홀리 리스·대형 트리를 아이소메트릭 `390×844` 중앙 카펫 프레임 안에 조화롭게 재배치해 입장 즉시 전 요소 100% 가시화.
   4. **Service Worker 캐시 갱신 (`public/sw.js`)**: `v39-20261228-r13-cinematic-vfx` 반영.
 - **검증**: `npx tsc --noEmit` 0 errors, `npm run build` 성공, Playwright `390×844` (KO/EN) & `1280×800` 신규 6종 2K WebP 전량 로드 및 Act 배너·카단 방패·아스트롤라베 전환·선술집 5인 NPC 실검증 통과 (`ovfX=false`, `errors=0`, `404=0`).
+
+
+---
+
+### 회차 `GAME-MOB-R14` (2026-12-28 01:02 KST) — 전 8직업 서브 빌드 라이브 검수, D2 물약/룬/보석/참 스마트 드랍 태그, 아레나 드랍 라벨 측버튼 회피, 승리 모달 2줄 제목 & 대도서관 2사서 모바일 구도 (Round 14)
+- **점검 및 발견 결함 (`390×844` 8직업 대체 빌드 + Act 1~4 보스/승리 모달 + 대도서관 라이브 감사)**:
+  1. 8직업 대체 빌드(`체인 라이트닝`, `피스트딘`, `포이즌 노바`, `소용돌이`, `활아마존`, `화염 덫 암살자`, `늑대 드루이드`, `종말 악마술사`) 실전 전투 검수 중, 물약 획득 시 플로팅 문구가 `[장비] 치유 물약`으로 잘못 표기되고 아레나 드랍 라벨이 우측 `필살기` 버튼 영역과 겹칠 수 있음을 포착.
+  2. EP 40 보스전 승리 전리품 모달에서 긴 에피소드 제목(`EP 40 · 영웅이라 불리지 않는 자` / `One Who Is Not Called a Hero`)이 1줄 `truncate`로 말줄임 잘림.
+  3. 엘윈 대도서관(`LIBRARY_LIBRARIANS`) 오른쪽 사서 엘리아나(`x: 18, y: 7`)가 `390px` 아이소메트릭 화면 우측 바깥에 배치되고 입장 시 스프라이트 프리로드가 누락됨.
+- **주요 수정 내역**:
+  1. `src/quest/arenaEngine.ts`: 획득 드랍의 `__diaDrop` 메타를 판별해 `[물약]`/`[Potion]`, `[룬]`/`[Rune]`, `[보석]`/`[Gem]`, `[참]`/`[Charm]`, `[장비]`/`[Gear]` 구분 태그 및 D2 정통 등급별 색상 적용.
+  2. `src/dia/arenaQuarterViewPatch.ts`: 모바일(`w < 540`) 중앙 좌우 버튼(`AUTO`/`필살기`) 높이 대역에서 바닥 드랍 라벨을 좌우 `68px` 안전 여백 내부로 자동 클램핑.
+  3. `src/quest/components/QuestArenaOverlay.tsx`: 승리 전리품 모달 제목 `truncate` → `line-clamp-2 leading-snug`로 전환해 한·영 40화 전체 제목 무잘림 표시.
+  4. `src/quest/elwinHubData.ts`, `src/quest/engine.ts`, `src/quest/QuestApp.tsx`: 대도서관 2사서(아리아 `7,8`, 엘리아나 `11,7`)를 `390px` 모바일 중앙 프레임으로 재배치 및 입장 즉시 스프라이트 프리로드 추가.
+- **검증**: `npx tsc --noEmit` 0 errors, `npm run build` 성공, Playwright `390×844` 전 8직업 대체 빌드·EP 40 한/영 승리 모달(`victoryTitle` 무잘림)·엘윈 대도서관 실검증 통과 (`ovfX=false`, `errors=0`, `404=0`).

@@ -584,8 +584,8 @@ export const LIBRARY_LIBRARIANS: LibraryLibrarianDef[] = [
   {
     id: 'lib_novel',
     shelf: 'novel',
-    x: 6,
-    y: 7,
+    x: 7,
+    y: 8,
     spriteId: 'villagegirl',
     portraitUrl: PORTRAITS.titania,
     nameKo: '왼쪽 사서 · 아리아',
@@ -599,7 +599,7 @@ export const LIBRARY_LIBRARIANS: LibraryLibrarianDef[] = [
   {
     id: 'lib_webtoon',
     shelf: 'webtoon',
-    x: 18,
+    x: 11,
     y: 7,
     spriteId: 'villagegirl',
     portraitUrl: PORTRAITS.eliana,

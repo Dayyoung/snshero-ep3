@@ -1533,7 +1533,12 @@ export function installArenaQuarterViewMode(): void {
             ctx.textAlign = 'center';
             const tw = ctx.measureText(lbl).width + 12;
             const bh = 16 * zoomScale;
-            const clampedX = Math.max(8 + tw * 0.5, Math.min(w - 8 - tw * 0.5, sx));
+            const labelY = sy - 38 * zoomScale + bob;
+            const inMidSideControls = w < 540 && labelY > h * 0.34 && labelY < h * 0.66;
+            const sideMargin = inMidSideControls ? 68 : 8;
+            const minX = sideMargin + tw * 0.5;
+            const maxX = Math.max(minX, w - sideMargin - tw * 0.5);
+            const clampedX = Math.max(minX, Math.min(maxX, sx));
             ctx.fillStyle = 'rgba(8, 11, 20, 0.90)';
             ctx.fillRect(clampedX - tw / 2, sy - 38 * zoomScale + bob, tw, bh);
             ctx.strokeStyle = beamCol;

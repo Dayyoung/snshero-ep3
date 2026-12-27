@@ -6120,6 +6120,10 @@ export class BrowserQuestEngine {
       this.exitWorldMapOverview();
     }
     this.tutorialFocusTile = null;
+    void ensureQuestSpriteSheets(
+      this.assets,
+      LIBRARY_LIBRARIANS.map((l) => l.spriteId),
+    );
     this.worldMode = 'library_interior';
     this.width = LIBRARY_INTERIOR_SIZE.width;
     this.height = LIBRARY_INTERIOR_SIZE.height;
