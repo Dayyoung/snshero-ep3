@@ -186,6 +186,7 @@ import { WhirlwindTransitionOverlay } from './components/WhirlwindTransitionOver
 import type { LibraryLibrarianDef, TavernNpcDef } from './elwinHubData';
 import { QUEST_OST_TRACKS, TOWER_BOSS_OST_IDS, TOWER_WAVE_OST_IDS } from './ostCatalog';
 import { STORY_STAGES, getStageTitle } from './storyCampaign';
+import { NOVEL_MAP_LANDMARKS } from './novelWorldMapData';
 import { BrowserQuestEngine } from './engine';
 import { ITEM_LABELS } from './gameData';
 import { detectInitialQuestLang, getQuestStrings } from './i18n';
@@ -2780,13 +2781,14 @@ export const QuestApp: React.FC = () => {
             </>
           )}
 
-          {/* Clean Fullscreen 2D World Map Control Bar (Zoom + Close Only) */}
+          {/* Clean Fullscreen 2D World Map Control Bar (Zoom + Close) + Mobile Quick-Travel Atlas Dock */}
           {hud.worldMapOverview && !hud.isDead && (
+            <>
             <div
               data-testid="quest-world-map-overview-bar"
               className="pointer-events-none fixed inset-x-0 top-2 z-40 flex justify-center px-3 sm:top-3"
             >
-              <div className={`${overlaySurface} pointer-events-auto flex items-center gap-1.5 px-2.5 py-1.5 font-mono text-xs`}>
+              <div className={`${overlaySurface} pointer-events-auto flex items-center gap-1.5 px-2.5 py-1.5 font-mono text-xs shadow-lg`}>
                 <span className="hidden px-1 font-bold text-[#241c17] sm:inline">
                   {lang === 'ko' ? '전체 지도 · 드래그/확대 · 터치 이동' : 'World Map · Drag/Zoom · Tap to Travel'}
                 </span>
@@ -2832,6 +2834,54 @@ export const QuestApp: React.FC = () => {
                 </button>
               </div>
             </div>
+
+            {/* Mobile-First Bottom Quick-Travel Region Atlas Strip (1-Tap Instant Fast Travel) */}
+            <div
+              data-testid="quest-world-map-quick-travel"
+              className="pointer-events-none fixed inset-x-0 bottom-0 z-40 px-2 pt-1 pb-[max(10px,env(safe-area-inset-bottom))] font-mono sm:px-4 sm:pb-3"
+            >
+              <div className="pointer-events-auto mx-auto flex max-w-4xl flex-col gap-1 rounded-sm border border-[#cfc3b5] bg-[#faf7f0]/95 p-2 shadow-2xl">
+                <div className="flex items-center justify-between px-1 text-[10px] font-black text-[#704c24]">
+                  <span className="inline-flex items-center gap-1">
+                    <MapPin className="h-3 w-3 shrink-0 text-[#a12f35]" aria-hidden="true" />
+                    <span>{lang === 'ko' ? '빠른 지역 이동 (터치하여 즉시 이동)' : 'Quick Travel Regions (Tap to Teleport)'}</span>
+                  </span>
+                  <span className="text-[#574b42] tabular-nums">{NOVEL_MAP_LANDMARKS.length}</span>
+                </div>
+                <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5 touch-pan-x">
+                  {NOVEL_MAP_LANDMARKS.map((lm) => {
+                    const isHere = lm.worldRegionId === hud.currentRegionId;
+                    const shortName = (lang === 'ko' ? lm.nameKo : lm.nameEn)
+                      .replace(/\s*\([^)]*\)/g, '')
+                      .replace(/\s*·.*$/, '')
+                      .trim();
+                    return (
+                      <button
+                        key={lm.id}
+                        type="button"
+                        data-testid={`world-map-travel-${lm.id}`}
+                        onClick={() => engineRef.current?.travelToLandmark(lm.id)}
+                        className={`flex min-h-[44px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-sm border px-2.5 text-[11px] font-black transition ${
+                          isHere
+                            ? 'border-[#a12f35] bg-[#a12f35] text-[#faf7f0]'
+                            : 'border-[#cfc3b5] bg-[#f5eee3] text-[#241c17] hover:border-[#704c24] hover:bg-[#efe6d8]'
+                        }`}
+                      >
+                        <span
+                          className={`rounded-sm px-1 py-0.5 text-[9px] font-black tabular-nums ${
+                            isHere ? 'bg-black/25 text-[#fde68a]' : 'bg-[#e7decb] text-[#704c24]'
+                          }`}
+                        >
+                          {lm.epBadge}
+                        </span>
+                        <span>{shortName}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            </div>
+            </>
           )}
 
           {/* Compact Semi-Transparent Bottom-Corner Mini Control Bar (only in Base Village district inspection, NOT fullscreen map) */}
@@ -3682,7 +3732,7 @@ export const QuestApp: React.FC = () => {
                   }}
                   className={`${overlayPrimary} flex-1`}
                 >
-                  {lang === 'ko' ? '🎄 만찬 휴식 (생명·마나 100% 회복)' : '🎄 Holiday Feast (Full HP/MP)'}
+                  {lang === 'ko' ? '만찬 휴식 (생명·마나 100% 회복)' : 'Holiday Feast (Full HP/MP)'}
                 </button>
               )}
               {tavernNpcConfirm.action === 'concert' && (
@@ -3695,7 +3745,7 @@ export const QuestApp: React.FC = () => {
                   }}
                   className={`${overlayPrimary} flex-1`}
                 >
-                  {lang === 'ko' ? '🎵 음악연주장 (OST 전체 듣기)' : '🎵 Open Concert Hall (OST)'}
+                  {lang === 'ko' ? '음악연주장 (OST 전체 듣기)' : 'Open Concert Hall (OST)'}
                 </button>
               )}
               <button

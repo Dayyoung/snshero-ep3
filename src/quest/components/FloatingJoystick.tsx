@@ -194,13 +194,19 @@ export const FloatingJoystick: React.FC<FloatingJoystickProps> = React.memo(({
         <div
           aria-hidden="true"
           data-testid="floating-joystick"
-          className="pointer-events-none fixed z-20 -ml-12 -mt-12 h-24 w-24 rounded-full border-2 border-amber-400/70 bg-slate-950/45 shadow-[0_0_16px_rgba(0,0,0,0.65)]"
+          className="pointer-events-none fixed z-20 -ml-[52px] -mt-[52px] h-[104px] w-[104px] rounded-full border-2 border-amber-300/75 bg-[#120e0a]/55 shadow-[0_8px_24px_rgba(0,0,0,0.65),inset_0_0_14px_rgba(251,191,36,0.2)] backdrop-blur-[2px]"
           style={{ left: knob.ox, top: knob.oy }}
         >
+          {/* Inner compass ring + 4 cardinal direction pips */}
+          <div className="absolute inset-2.5 rounded-full border border-amber-200/30" />
+          <span className="absolute top-1.5 left-1/2 h-1.5 w-1.5 -translate-x-1/2 rotate-45 bg-amber-300/70" />
+          <span className="absolute bottom-1.5 left-1/2 h-1.5 w-1.5 -translate-x-1/2 rotate-45 bg-amber-300/70" />
+          <span className="absolute left-1.5 top-1/2 h-1.5 w-1.5 -translate-y-1/2 rotate-45 bg-amber-300/70" />
+          <span className="absolute right-1.5 top-1/2 h-1.5 w-1.5 -translate-y-1/2 rotate-45 bg-amber-300/70" />
           <div
             data-testid="floating-joystick-knob"
-            className="absolute -ml-5 -mt-5 h-10 w-10 rounded-full bg-amber-400/90 shadow-[0_0_12px_rgba(251,191,36,0.85)]"
-            style={{ left: 48 + knob.dx, top: 48 + knob.dy }}
+            className="absolute -ml-[21px] -mt-[21px] h-[42px] w-[42px] rounded-full border-2 border-[#fef3c7] bg-[radial-gradient(circle_at_35%_30%,#fef08a_0%,#d97706_65%,#78350f_100%)] shadow-[0_4px_14px_rgba(251,191,36,0.75)]"
+            style={{ left: 52 + knob.dx, top: 52 + knob.dy }}
           />
         </div>
       )}

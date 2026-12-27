@@ -3026,7 +3026,7 @@ function renderQuarterViewSnshero(engine: any, now: number): void {
             ctx,
             sx,
             sy - sz * 0.98,
-            engine.lang === 'ko' ? '🎅 산타 고블린' : '🎅 Santa Goblin',
+            engine.lang === 'ko' ? '산타 고블린' : 'Santa Goblin',
             '#fecaca',
             '#ef4444',
             zoom,

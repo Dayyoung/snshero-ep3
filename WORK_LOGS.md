@@ -8581,3 +8581,9 @@
 - **주요 수정 파일**: `src/dia/DiaClassSelectStage.tsx`, `src/dia/DiaRpgOverlay.tsx`, `src/dia/DiaCharacterAndInventory.tsx`, `src/dia/DiaSkillTreePanel.tsx`.
 - **핵심 개선**: 모닥불 8직업 4×2 터치 그리드 신설 및 라벨 겹침/발밑 실선 제거, 인벤토리 3탭/스킬트리 3탭/스킬명 말줄임 잘림 해소, 구 단축키 `(W)→(X)` 정정, 영문 모드 룬·보석·스킬트리 한글 누출 100% 제거, 전 모달 소형 터치 타깃(`32px`/`25px`) 전수 `44×44px+` 상향, 아이템 상세 팝업 프레임 통일.
 - **검증**: `npx tsc --noEmit` 0 errors, `npm run build` 성공, Playwright `390×844`(KO/EN)·`375×812`(KO)·`1280×800`(KO) 전 모달 검증 통과 (`smallCount=0`, `ovfX=false`, `errors=0`).
+
+
+## 2026-12-27 22:35 — /game 모바일 상용 완성도 집중 개선 Round 4 (세계 지도 아틀라스·원탭 빠른 이동·조이스틱·튜토리얼·초상화)
+- **주요 수정 파일**: `src/quest/engine.ts`, `src/quest/QuestApp.tsx`, `src/quest/components/FloatingJoystick.tsx`, `src/quest/components/ScarecrowTutorialOverlay.tsx`, `src/quest/quest.css`, `src/dia/quarterViewPatch.ts`, `src/quest/elwinHubData.ts`.
+- **핵심 개선**: 전체 세계 지도 심해 비네트/항해 격자 + Nano Banana 3 나침반 장식 + 2D 충돌 회피 카토그래퍼 필 라벨(한/영 겹침 0건), 하단 11개 지역 원탭 빠른 이동 아틀라스 도크(`44px+`), `travelToLandmark()` 연동, 중세 나침반 조이스틱 리디자인, 튜토리얼 스포트라이트 배지 자동 반전·클램핑, NPC/보스 앤티크 골드 메달리온 프레임, 산타/선술집/포탈 잔존 이모지 제거.
+- **검증**: `npx tsc --noEmit` 0 errors, `npm run build` 성공, Playwright `390×844`(KO/EN)·`375×812`(KO)·`1280×800`(KO) 검증 통과 (`smallButtons=[]`, `docOverflowX=false`, `404=0`).

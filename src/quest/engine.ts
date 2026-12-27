@@ -44,6 +44,7 @@ import {
   drawSkyHorizonBackdrop,
 } from '../dia/diaLivingWorldWildlife';
 import { getDiaTestSpeedMult, runEpisodeClearAutoOptimizeIfEnabled } from '../dia/diaRpgState';
+import { getDiaUiVfxImage } from '../dia/diaUiVfxAssets';
 import {
   ELWIN_HUB_DECOR_TREES,
   ELWIN_HUB_FACILITIES,
@@ -2851,6 +2852,36 @@ export class BrowserQuestEngine {
     this.zoom = Math.max(0.07, Math.min(6.0, Number(targetZoom.toFixed(3))));
     this.centerCameraImmediate();
     this.emitHud();
+  }
+
+  public travelToLandmark(landmarkId: string): boolean {
+    const lm = NOVEL_MAP_LANDMARKS.find((item) => item.id === landmarkId);
+    if (!lm) return false;
+    this.raidAutoHuntLocked = false;
+    if (this.activeVehicle === 'ship') {
+      this.activeVehicle = 'none';
+      this.player.vehicle = 'none';
+    }
+    const clampedX = Math.max(0, Math.min(this.width - 1, Math.round(lm.fieldX)));
+    const clampedY = Math.max(0, Math.min(this.height - 1, Math.round(lm.fieldY)));
+    const dest = this.isLandWalkable(clampedX, clampedY)
+      ? { x: clampedX, y: clampedY }
+      : this.findNearestLandTile(clampedX, clampedY, lm.worldRegionId);
+    this.worldMapOverview = false;
+    this.worldMapFacilityHitRects = [];
+    this.worldMapTownHouseHitRects = [];
+    this.selectedTownDistrictId = null;
+    this.zoom = Math.max(0.07, Math.min(6.0, Number(this.preOverviewZoom.toFixed(3))));
+    this.teleportTo(dest.x, dest.y);
+    this.audio.play('teleport');
+    const cleanName = (this.lang === 'ko' ? lm.nameKo : lm.nameEn)
+      .replace(/\s*\([^)]*\)/g, '')
+      .trim();
+    this.showToast(
+      this.lang === 'ko' ? `${cleanName}(으)로 이동했습니다.` : `Traveled to ${cleanName}.`,
+    );
+    this.emitHud();
+    return true;
   }
 
   public isWorldMapOverview(): boolean {
@@ -5966,8 +5997,8 @@ export class BrowserQuestEngine {
     this.centerCameraImmediate();
     this.showToast(
       this.lang === 'ko'
-        ? '🎄 엘윈 선술집(홈) 크리스마스 축제에 입장했습니다! 따뜻한 캐롤 OST가 연주됩니다.'
-        : '🎄 Welcome to Elwin Tavern (Home) Christmas Festival! Festive carols are now playing.',
+        ? '엘윈 선술집(홈) 크리스마스 축제에 입장했습니다! 따뜻한 캐롤 OST가 연주됩니다.'
+        : 'Welcome to Elwin Tavern (Home) Christmas Festival! Festive carols are now playing.',
     );
     this.emitHud();
   }
@@ -5977,8 +6008,8 @@ export class BrowserQuestEngine {
     this.audio.play('heal');
     this.showToast(
       this.lang === 'ko'
-        ? '🎄 선술집 난로가 만찬으로 체력이 100% 회복되었습니다!'
-        : '🎄 Holiday hearth feast restored your HP to 100%!',
+        ? '선술집 난로가 만찬으로 체력이 100% 회복되었습니다!'
+        : 'Holiday hearth feast restored your HP to 100%!',
       3200,
     );
     this.emitHud();
@@ -8893,7 +8924,7 @@ export class BrowserQuestEngine {
       orientation: 'right',
       fleeUntil: 0,
       hitFlashUntil: 0,
-      chatText: this.lang === 'ko' ? '🎅 호호호! 산타 선물자루 탐나지?!' : '🎅 Ho ho ho! Catch my Santa loot sack!',
+      chatText: this.lang === 'ko' ? '호호호! 산타 선물자루 탐나지?!' : 'Ho ho ho! Catch my Santa loot sack!',
       chatUntil: now + 4000,
       dirX: 1,
       dirY: 0,
@@ -8901,8 +8932,8 @@ export class BrowserQuestEngine {
     };
     this.showToast(
       this.lang === 'ko'
-        ? '🎅 필드 전장에 산타 고블린이 나타났습니다! 잡으면 무지개 동산 포탈 개방 + 아이템 드랍률 2배!'
-        : '🎅 A Santa Goblin appeared in the battlefield! Slay it for Whimsydale Portal + 2x Item Drop Rate!',
+        ? '필드 전장에 산타 고블린이 나타났습니다! 잡으면 무지개 동산 포탈 개방 + 아이템 드랍률 2배!'
+        : 'A Santa Goblin appeared in the battlefield! Slay it for Whimsydale Portal + 2x Item Drop Rate!',
       4500,
     );
     return true;
@@ -8913,8 +8944,8 @@ export class BrowserQuestEngine {
     if (!this.isInBattlefieldRegion(this.player.gridX, this.player.gridY)) {
       this.showToast(
         this.lang === 'ko'
-          ? '🎅 산타 고블린은 필드 전장에서만 출현합니다.'
-          : '🎅 Santa Goblins only appear in the battlefield.',
+          ? '산타 고블린은 필드 전장에서만 출현합니다.'
+          : 'Santa Goblins only appear in the battlefield.',
         2800,
       );
       return;
@@ -8949,7 +8980,7 @@ export class BrowserQuestEngine {
       orientation: 'right',
       fleeUntil: 0,
       hitFlashUntil: 0,
-      chatText: this.lang === 'ko' ? '🎅 호호호! 산타 선물자루 탐나지?!' : '🎅 Ho ho ho! Catch my Santa loot sack!',
+      chatText: this.lang === 'ko' ? '호호호! 산타 선물자루 탐나지?!' : 'Ho ho ho! Catch my Santa loot sack!',
       chatUntil: now + 4000,
       dirX: 1,
       dirY: 0,
@@ -8957,8 +8988,8 @@ export class BrowserQuestEngine {
     };
     this.showToast(
       this.lang === 'ko'
-        ? '🎅 필드에 산타 고블린이 나타났습니다! 잡으면 무지개 동산 포탈 개방 + 아이템 드랍률 2배!'
-        : '🎅 A Santa Goblin appeared! Slay it for Whimsydale Portal + 2x Item Drop Rate!',
+        ? '필드에 산타 고블린이 나타났습니다! 잡으면 무지개 동산 포탈 개방 + 아이템 드랍률 2배!'
+        : 'A Santa Goblin appeared! Slay it for Whimsydale Portal + 2x Item Drop Rate!',
       4500,
     );
   }
@@ -8975,8 +9006,8 @@ export class BrowserQuestEngine {
     };
     this.showToast(
       this.lang === 'ko'
-        ? '🌈 무지개 동산 포탈이 열렸습니다! 포탈을 클릭해 입장하세요!'
-        : '🌈 Whimsydale Rainbow Portal opened! Click the portal to enter!',
+        ? '무지개 동산 포탈이 열렸습니다! 포탈을 클릭해 입장하세요!'
+        : 'Whimsydale Rainbow Portal opened! Click the portal to enter!',
       4500,
     );
   }
@@ -9036,8 +9067,8 @@ export class BrowserQuestEngine {
       this.audio.play('teleport');
       this.showToast(
         this.lang === 'ko'
-          ? `🎅 산타 고블린 처치 (+${killGold.toLocaleString()}G)! 무지개 동산 포탈 개방 & 10분간 아이템 드랍률 2배!`
-          : `🎅 Santa Goblin slain (+${killGold.toLocaleString()}G)! Whimsydale Portal opened & 2x Drop Rate for 10m!`,
+          ? `산타 고블린 처치 (+${killGold.toLocaleString()}G)! 무지개 동산 포탈 개방 & 10분간 아이템 드랍률 2배!`
+          : `Santa Goblin slain (+${killGold.toLocaleString()}G)! Whimsydale Portal opened & 2x Drop Rate for 10m!`,
         5500,
       );
       this.emitHud();
@@ -9049,7 +9080,7 @@ export class BrowserQuestEngine {
     const len = Math.max(1, Math.hypot(dx, dy));
     g.dirX = dx / len;
     g.dirY = dy / len;
-    g.chatText = this.lang === 'ko' ? '🎅 앗! 내 크리스마스 선물!!' : '🎅 Hey! My Christmas presents!!';
+    g.chatText = this.lang === 'ko' ? '앗! 내 크리스마스 선물!!' : 'Hey! My Christmas presents!!';
     g.chatUntil = now + 2200;
   }
 
@@ -9158,8 +9189,8 @@ export class BrowserQuestEngine {
       const remain = Math.max(0, Math.ceil((pt.expiresAt - now) / 1000));
       const lbl =
         this.lang === 'ko'
-          ? `🌈 무지개 동산 입장 (${remain}s)`
-          : `🌈 Enter Whimsydale (${remain}s)`;
+          ? `무지개 동산 입장 (${remain}s)`
+          : `Enter Whimsydale (${remain}s)`;
       const fSize = Math.max(10, Math.round(5.0 * this.zoom));
       ctx.font = `900 ${fSize}px ui-monospace, monospace`;
       ctx.textAlign = 'center';
@@ -9218,7 +9249,7 @@ export class BrowserQuestEngine {
     }
 
     // Nameplate + HP pips
-    const lbl = this.lang === 'ko' ? '🎅 산타 고블린' : '🎅 Santa Goblin';
+    const lbl = this.lang === 'ko' ? '산타 고블린' : 'Santa Goblin';
     const fSize = Math.max(10, Math.round(4.8 * this.zoom));
     ctx.font = `900 ${fSize}px ui-monospace, monospace`;
     ctx.textAlign = 'center';
@@ -12734,6 +12765,38 @@ export class BrowserQuestEngine {
         ctx.drawImage(cachedMap, 0, 0);
         ctx.restore();
       }
+      // Subtle atmospheric sea vignette & antique nautical latitude/longitude grid for cartographic depth
+      ctx.save();
+      const mapVig = ctx.createRadialGradient(
+        this.viewportW * 0.5,
+        this.viewportH * 0.46,
+        Math.min(this.viewportW, this.viewportH) * 0.24,
+        this.viewportW * 0.5,
+        this.viewportH * 0.48,
+        Math.max(this.viewportW, this.viewportH) * 0.78,
+      );
+      mapVig.addColorStop(0, 'rgba(6, 12, 24, 0)');
+      mapVig.addColorStop(0.68, 'rgba(8, 15, 28, 0.24)');
+      mapVig.addColorStop(1, 'rgba(5, 10, 20, 0.62)');
+      ctx.fillStyle = mapVig;
+      ctx.fillRect(0, 0, this.viewportW, this.viewportH);
+
+      ctx.strokeStyle = 'rgba(226, 204, 166, 0.08)';
+      ctx.lineWidth = 1;
+      const gridStep = this.viewportW < 520 ? 72 : 96;
+      for (let gx = gridStep; gx < this.viewportW; gx += gridStep) {
+        ctx.beginPath();
+        ctx.moveTo(gx + 0.5, 0);
+        ctx.lineTo(gx + 0.5, this.viewportH);
+        ctx.stroke();
+      }
+      for (let gy = gridStep; gy < this.viewportH; gy += gridStep) {
+        ctx.beginPath();
+        ctx.moveTo(0, gy + 0.5);
+        ctx.lineTo(this.viewportW, gy + 0.5);
+        ctx.stroke();
+      }
+      ctx.restore();
     }
 
     ctx.save();
@@ -14473,39 +14536,48 @@ export class BrowserQuestEngine {
     drawRoute(['lm_black_sanctum', 'lm_siren_strait', 'lm_wind_isle', 'lm_castaway_isle'], '#7dd3fc', [6, 5]);
     drawRoute(['lm_wind_isle', 'lm_dragonhorn_cavern', 'lm_black_citadel'], '#fb7185', [7, 5]);
 
-    // 2. Clean Region Names Only (11 Canonical Novel Landmarks)
-    const fontSize = Math.max(10, Math.min(14, Math.round(this.viewportW / 85)));
+    // 2. Active Main Quest (!) & Live Player Location Dots (drawn before pills & registered as avoidance rects so pills never collide with markers)
+    const qObj = this.getStageObjective();
+    const qx = toScreenX(qObj.goalX);
+    const qy = toScreenY(qObj.goalY);
+    const px = (this.player.x / TILE_SIZE + 0.5) * tilePx - camPxX;
+    const py = (this.player.y / TILE_SIZE + 0.5) * tilePx - camPxY;
+
+    const isNarrow = this.viewportW < 520;
+    const fontSize = isNarrow ? 10 : Math.max(11, Math.min(13, Math.round(this.viewportW / 96)));
     ctx.font = `900 ${fontSize}px ui-monospace, monospace`;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
 
+    const minLabelY = 66;
+    const maxLabelY = this.viewportH - (isNarrow ? 118 : 108);
+    const placedRects: Array<{ x: number; y: number; w: number; h: number }> = [
+      { x: px - 14, y: py - 14, w: 28, h: 28 },
+      { x: qx - 13, y: qy - 13, w: 26, h: 26 },
+    ];
+    const overlapsAny = (x: number, y: number, w: number, h: number) =>
+      placedRects.some(
+        (r) =>
+          x < r.x + r.w + 4 &&
+          x + w + 4 > r.x &&
+          y < r.y + r.h + 3 &&
+          y + h + 3 > r.y,
+      );
+
+    // Draw waypoint dots, quest objective, and live player dot before pill labels
     for (const lm of NOVEL_MAP_LANDMARKS) {
       const sx = toScreenX(lm.fieldX);
       const sy = toScreenY(lm.fieldY);
       const isHere = lm.worldRegionId === this.currentRegionId;
-      const label = this.lang === 'ko' ? lm.nameKo : lm.nameEn;
-
-      // Subtle waypoint dot
       ctx.beginPath();
-      ctx.arc(sx, sy, isHere ? 4.5 : 3.2, 0, Math.PI * 2);
-      ctx.fillStyle = isHere ? '#fde047' : '#ffffff';
+      ctx.arc(sx, sy, isHere ? 5.2 : 3.6, 0, Math.PI * 2);
+      ctx.fillStyle = isHere ? '#fde047' : '#f8fafc';
       ctx.fill();
       ctx.strokeStyle = '#0f172a';
-      ctx.lineWidth = 1.6;
+      ctx.lineWidth = 1.8;
       ctx.stroke();
-
-      // Crisp outlined region name directly above waypoint
-      ctx.lineWidth = 3.5;
-      ctx.strokeStyle = 'rgba(15, 23, 42, 0.92)';
-      ctx.strokeText(label, sx, sy - fontSize - 2);
-      ctx.fillStyle = isHere ? '#fde047' : '#ffffff';
-      ctx.fillText(label, sx, sy - fontSize - 2);
     }
 
-    // 3. Active Main Quest (!) Objective Marker
-    const qObj = this.getStageObjective();
-    const qx = toScreenX(qObj.goalX);
-    const qy = toScreenY(qObj.goalY);
     ctx.beginPath();
     ctx.arc(qx, qy, 8 + pulse * 3, 0, Math.PI * 2);
     ctx.fillStyle = 'rgba(245, 158, 11, 0.25)';
@@ -14521,9 +14593,6 @@ export class BrowserQuestEngine {
     ctx.fillStyle = '#ffffff';
     ctx.fillText('!', qx, qy + 0.5);
 
-    // 4. Live Player Location Pulsing Dot
-    const px = (this.player.x / TILE_SIZE + 0.5) * tilePx - camPxX;
-    const py = (this.player.y / TILE_SIZE + 0.5) * tilePx - camPxY;
     ctx.beginPath();
     ctx.arc(px, py, 8 + pulse * 5, 0, Math.PI * 2);
     ctx.strokeStyle = `rgba(56, 189, 248, ${(0.88 - pulse * 0.45).toFixed(2)})`;
@@ -14537,6 +14606,105 @@ export class BrowserQuestEngine {
     ctx.strokeStyle = '#ffffff';
     ctx.lineWidth = 2;
     ctx.stroke();
+
+    // 3. Crisp Cartographer Region Pill Labels with 2D Collision Avoidance & Edge Clamping
+    ctx.font = `900 ${fontSize}px ui-monospace, monospace`;
+    for (const lm of NOVEL_MAP_LANDMARKS) {
+      const sx = toScreenX(lm.fieldX);
+      const sy = toScreenY(lm.fieldY);
+      const isHere = lm.worldRegionId === this.currentRegionId;
+      const rawLabel = this.lang === 'ko' ? lm.nameKo : lm.nameEn;
+      const label = isNarrow
+        ? rawLabel
+            .replace(/\s*\([^)]*\)/g, '')
+            .replace(/\s*·.*$/, '')
+            .replace(/\s*Mountains\s*&\s*Cavern/i, '')
+            .trim()
+        : rawLabel;
+
+      const textW = ctx.measureText(label).width;
+      const padX = isNarrow ? 6 : 8;
+      const boxW = Math.ceil(textW + padX * 2);
+      const boxH = fontSize + 7;
+
+      const candidates: Array<[number, number]> = [
+        [sx - boxW * 0.5, sy - boxH - 8],
+        [sx - boxW * 0.5, sy + 9],
+        [sx + 10, sy - boxH * 0.5],
+        [sx - boxW - 10, sy - boxH * 0.5],
+        [sx - boxW * 0.5, sy - boxH * 2 - 12],
+        [sx - boxW * 0.5, sy + boxH + 14],
+        [sx + 10, sy - boxH - 8],
+        [sx - boxW - 10, sy + 9],
+      ];
+
+      let bestX = Math.max(8, Math.min(this.viewportW - boxW - 8, candidates[0][0]));
+      let bestY = Math.max(minLabelY, Math.min(maxLabelY - boxH, candidates[0][1]));
+      for (const [cx, cy] of candidates) {
+        const clampedX = Math.max(8, Math.min(this.viewportW - boxW - 8, cx));
+        const clampedY = Math.max(minLabelY, Math.min(maxLabelY - boxH, cy));
+        if (!overlapsAny(clampedX, clampedY, boxW, boxH)) {
+          bestX = clampedX;
+          bestY = clampedY;
+          break;
+        }
+      }
+      placedRects.push({ x: bestX, y: bestY, w: boxW, h: boxH });
+
+      const pillCx = bestX + boxW * 0.5;
+      const pillCy = bestY + boxH * 0.5;
+      if (Math.hypot(pillCx - sx, pillCy - sy) > boxH + 10) {
+        ctx.save();
+        ctx.strokeStyle = isHere ? 'rgba(253, 224, 71, 0.72)' : 'rgba(226, 204, 166, 0.52)';
+        ctx.lineWidth = 1.2;
+        ctx.setLineDash([2, 2]);
+        ctx.beginPath();
+        ctx.moveTo(sx, sy);
+        ctx.lineTo(pillCx, pillCy);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      // Antique dark cartographer pill with subtle gold/crimson accent border
+      ctx.fillStyle = isHere ? 'rgba(38, 18, 20, 0.94)' : 'rgba(15, 20, 32, 0.88)';
+      ctx.strokeStyle = isHere ? '#facc15' : 'rgba(218, 198, 162, 0.55)';
+      ctx.lineWidth = isHere ? 1.5 : 1;
+      ctx.beginPath();
+      ctx.roundRect(bestX, bestY, boxW, boxH, 3);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = isHere ? '#fde047' : '#f8f5ef';
+      ctx.fillText(label, pillCx, pillCy + 0.5);
+    }
+
+    // 4. Antique Nano Banana 3 Cartographer Compass Emblem (bottom-right above Quick-Travel dock)
+    const compassImg = getDiaUiVfxImage('ui_atlas_compass');
+    if (compassImg) {
+      const cSize = isNarrow ? 56 : 82;
+      const cx = this.viewportW - cSize - (isNarrow ? 10 : 20);
+      const cy = this.viewportH - (isNarrow ? 114 : 106) - cSize;
+      ctx.save();
+      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = 'high';
+      const glow = ctx.createRadialGradient(
+        cx + cSize * 0.5,
+        cy + cSize * 0.5,
+        cSize * 0.1,
+        cx + cSize * 0.5,
+        cy + cSize * 0.5,
+        cSize * 0.62,
+      );
+      glow.addColorStop(0, 'rgba(12, 16, 28, 0.62)');
+      glow.addColorStop(1, 'rgba(12, 16, 28, 0)');
+      ctx.fillStyle = glow;
+      ctx.beginPath();
+      ctx.arc(cx + cSize * 0.5, cy + cSize * 0.5, cSize * 0.62, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.globalAlpha = 0.92;
+      ctx.drawImage(compassImg, cx, cy, cSize, cSize);
+      ctx.restore();
+    }
 
     ctx.restore();
   }

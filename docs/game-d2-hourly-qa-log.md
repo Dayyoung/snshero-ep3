@@ -233,3 +233,22 @@
   4. **스킬트리(`src/dia/DiaSkillTreePanel.tsx`)**:
      - 영문 모드(`?lang=en`) 트리 헤더에 한글 부제목(`방어 오라`)이 노출되던 결함 수정(`10 Skills · Lv.1–30`), 모바일 3트리 탭(`Defensive A...`) 2줄 표시 전환, 스킬 노드명(`Resist Lig...`) 2줄 줄바꿈 적용, 슬롯 배정 버튼 `44×44px` 확장.
 - **검증**: `npx tsc --noEmit` 0 errors, `npm run build` 성공, Playwright `390×844` (KO/EN) · `375×812` (KO) · `1280×800` (KO) 전 모달 8종 실측 통과 (`smallCount=0`, `ovfX=false`, `errors=0`).
+
+
+---
+
+### 회차 `GAME-MOB-R4` (2026-12-27 22:35 KST) — 전체 세계 지도 카토그래퍼 아틀라스·원탭 빠른 이동 도크·모바일 조이스틱/튜토리얼/초상화 프레임 완성 (Round 4)
+- **점검 및 개선 대상**: `390×844` · `375×812` 모바일(KO/EN) 및 `1280×800` 데스크톱 전체 세계 지도, 터치 조이스틱, 허수아비 튜토리얼, NPC 초상화 메달리온
+- **주요 수정 내역**:
+  1. **전체 세계 지도 카토그래퍼 아틀라스 (`src/quest/engine.ts`)**:
+     - 단색 바다 배경에 방사형 심해 비네트 및 고풍스러운 위도·경도 항해 격자 오버레이 추가.
+     - Nano Banana 3 2K 황동 나침반(`ui_atlas_compass.webp`)을 우하단 아틀라스 장식으로 배치.
+     - 11대 원작 거점 라벨을 2D 바운딩박스 충돌 회피·뷰포트 클램핑·플레이어/퀘스트 마커 회피 기능이 포함된 카토그래퍼 필(Pill)로 전면 교체하고 모바일 축약 규칙 적용(`Mist Cliff`, `Dragon's Horn` 등 겹침·잘림 0건).
+     - `travelToLandmark(landmarkId)` 빠른 이동 API 추가 및 `🎅`/`🎄`/`🌈` 필드·선술집·포탈 이모지 잔존분 일괄 제거.
+  2. **모바일 원탭 빠른 지역 이동 도크 (`src/quest/QuestApp.tsx`)**:
+     - 전체 지도 하단에 11개 원작 지역을 EP 배지와 함께 가로 스크롤로 1탭 즉시 텔레포트할 수 있는 `44px+` 높이·`env(safe-area-inset-bottom)` 대응 빠른 이동 아틀라스 바 신설.
+  3. **조이스틱·튜토리얼·초상화 메달리온 (`FloatingJoystick.tsx`, `ScarecrowTutorialOverlay.tsx`, `quest.css`, `quarterViewPatch.ts`, `elwinHubData.ts`)**:
+     - 터치 조이스틱을 다크 글래스 + 4방위 핍 + 방사형 골드 썸스틱으로 리디자인.
+     - 허수아비 튜토리얼 `여기를 확인!` 배지 좌우 클램핑 및 상단 카드 배치 시 하단(`▲`) 자동 반전 처리(카드·배지 겹침 0건).
+     - NPC/보스 대사창 초상화 프레임(`.bq-npc-bust-frame`)을 앤티크 골드 트림 다크 방사형 메달리온으로 업그레이드.
+- **검증**: `npx tsc --noEmit` 0 errors, `npm run build` 성공, Playwright `390×844` (KO/EN) · `375×812` (KO) · `1280×800` (KO) 전 구간 실측 통과 (`barVisible=true`, `dockVisible=true`, `regionBtnCount=11`, `smallButtons=[]`, `docOverflowX=false`, `404=0`, 원탭 `Mist Cliff` 이동 확인).

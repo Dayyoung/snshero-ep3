@@ -338,12 +338,18 @@ export const ScarecrowTutorialOverlay: React.FC<ScarecrowTutorialOverlayProps> =
   const cardPositionClass = placeCardTop
     ? 'top-[68px] sm:top-[76px]'
     : 'bottom-[96px] sm:bottom-[104px]';
-  const badgeAlignClass =
-    rect && rect.top <= 44
-      ? typeof window !== 'undefined' && rect.left > window.innerWidth * 0.5
-        ? 'right-1 -bottom-7'
-        : 'left-2 -bottom-7'
-      : 'left-1/2 -translate-x-1/2 -top-8';
+  const badgeHorizClass =
+    rect && typeof window !== 'undefined'
+      ? rect.left < 72
+        ? 'left-0'
+        : rect.left + rect.width > window.innerWidth - 72
+          ? 'right-0'
+          : 'left-1/2 -translate-x-1/2'
+      : 'left-1/2 -translate-x-1/2';
+  const showBadgeBelow = Boolean(rect) && (rect!.top <= 44 || placeCardTop);
+  const badgeAlignClass = showBadgeBelow
+    ? `${badgeHorizClass} -bottom-8`
+    : `${badgeHorizClass} -top-8`;
 
   return (
     <div
@@ -374,7 +380,7 @@ export const ScarecrowTutorialOverlay: React.FC<ScarecrowTutorialOverlayProps> =
           <div
             className={`absolute rounded-sm border border-amber-300 bg-[#1a1209] px-2 py-0.5 text-[10px] font-black text-amber-200 whitespace-nowrap shadow-lg ${badgeAlignClass}`}
           >
-            {rect.top > 44 ? '▼ ' : '▲ '}
+            {showBadgeBelow ? '▲ ' : '▼ '}
             {isKo ? '여기를 확인!' : 'LOOK HERE!'}
           </div>
         </div>
