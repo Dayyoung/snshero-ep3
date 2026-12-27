@@ -380,7 +380,7 @@ export const DiaCharacterPanel: React.FC<DiaCharacterPanelProps> = ({
             <button
               type="button"
               onClick={onOpenClassModal}
-              className="dia-crimson-btn min-h-[36px] px-3 text-xs font-black"
+              className="dia-crimson-btn min-h-[44px] px-3 text-xs font-black"
             >
               {ko ? '직업 선택하기' : 'Choose Class'}
             </button>

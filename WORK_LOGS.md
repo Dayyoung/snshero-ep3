@@ -8649,3 +8649,9 @@
 - **주요 수정 파일**: `src/dia/DiaRpgOverlay.tsx`, `src/quest/components/ScarecrowTutorialOverlay.tsx`, `src/dia/quarterViewPatch.ts`, `src/quest/components/SantaGoblinEventModal.tsx`, `src/quest/components/QuestAdSenseShell.tsx`, `src/quest/rpgData.ts`, `src/dia/diaBossPatternsPatch.ts`, `src/quest/arenaEngine.ts`, `src/quest/components/ColosseumModal.tsx`, `src/quest/engine.ts`, `docs/game-d2-hourly-qa-log.md`.
 - **핵심 개선**: 빌드 선택 모달 영문 한글 누출 7건→0건 및 닫기 버튼 `29×44→44×44` 교정, `375×812` 영문 튜토리얼 카드↔`AUTO` 겹침 해소, 선술집 실내 크리스마스 트리 재배치로 여관주 발리안 가림 제거, 산타 모달 페이지네이션 `44px+` 확장, 모바일 상단 광고·무지개 동산·보스 패턴·아레나·콜로세움·레이드 토스트 잔존 시스템 이모지 전량 제거.
 - **검증**: `npx tsc --noEmit` 0 errors, `npm run build` 성공, Playwright `375×812`·`390×844`(KO/EN) 전수 검증 통과 (`ovfX=false`, `smallCount=0`, `koLeak=[]`, `errors=0`, `404=0`).
+
+
+## 2026-12-28 00:46 — /game 모바일 상용 완성도 집중 개선 Round 12 (세계 지도→실내 줌 버그·Act 배너·오델로 4영웅 그리드·무지개 동산 헤더·전 코드베이스 <44px 버튼 0건)
+- **주요 수정 파일**: `src/quest/engine.ts`, `src/quest/QuestApp.tsx`, `src/quest/components/CharacterOthelloModal.tsx`, `src/quest/rpgData.ts`, `src/quest/components/QuestModals.tsx`, `src/dia/DiaCharacterAndInventory.tsx`, `docs/game-d2-hourly-qa-log.md`.
+- **핵심 개선**: 세계 지도에서 선술집/도서관/기지마을 진입 시 줌 고정 버그 해소, Act 배너 세계 지도 중첩 차단, 오델로 4영웅 선택부 `grid-cols-4` 전환(그림리 잘림 해소), 무지개 동산 한글 헤더 말줄임 제거, 전체 `/game` TSX `<44px` 버튼 4건→0건 완료.
+- **검증**: `npx tsc --noEmit` 0 errors, `npm run build` 성공, Playwright `390×844`(KO/EN) 전수 검증 통과 (`ovfX=false`, `koLeak=[]`, `errors=0`, `404=0`).

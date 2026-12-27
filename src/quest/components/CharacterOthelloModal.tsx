@@ -277,7 +277,7 @@ export const CharacterOthelloModal: React.FC<CharacterOthelloModalProps> = ({
       <QuestOverlayPanel
         labelledBy={titleId}
         onDismiss={onClose}
-        className="flex max-h-[92dvh] max-w-lg flex-col p-3.5 sm:p-4"
+        className="flex max-h-[92dvh] max-w-lg flex-col p-2.5 sm:p-4"
       >
         <QuestOverlayClose
           testId="othello-close-btn"
@@ -329,34 +329,36 @@ export const CharacterOthelloModal: React.FC<CharacterOthelloModalProps> = ({
           </div>
         </div>
 
-        {/* Hero Disc Selector */}
+        {/* Hero Disc Selector — 4-column grid keeps all 4 heroes visible on 375–390px phones */}
         <div
           role="group"
           aria-label={isKo ? '내 캐릭터 돌 선택' : 'Select hero piece'}
-          className="mt-2 flex items-center gap-1.5 overflow-x-auto pb-1"
+          className="mt-2 space-y-1"
         >
-          <span className="shrink-0 text-[11px] font-bold text-[#574b42]">
-            {isKo ? '내 캐릭터 돌:' : 'My Piece:'}
+          <span className="block text-[10px] font-bold uppercase tracking-wider text-[#574b42]">
+            {isKo ? '내 캐릭터 돌 선택' : 'Select Hero Piece'}
           </span>
-          {HERO_PIECES.map((h, idx) => (
-            <button
-              key={h.id}
-              type="button"
-              aria-pressed={heroIdx === idx}
-              onClick={() => setHeroIdx(idx)}
-              className={`${heroIdx === idx ? overlaySelected : overlaySecondary} flex shrink-0 items-center gap-1.5 px-2.5 text-[11px]`}
-            >
-              <img src={h.img} alt={isKo ? h.nameKo : h.nameEn} className="h-5 w-5 rounded-full object-cover" />
-              {isKo ? h.nameKo : h.nameEn}
-            </button>
-          ))}
+          <div className="grid grid-cols-4 gap-1">
+            {HERO_PIECES.map((h, idx) => (
+              <button
+                key={h.id}
+                type="button"
+                aria-pressed={heroIdx === idx}
+                onClick={() => setHeroIdx(idx)}
+                className={`${heroIdx === idx ? overlaySelected : overlaySecondary} flex min-h-[44px] flex-col items-center justify-center gap-0.5 px-1 py-1 text-[10px] leading-tight sm:flex-row sm:gap-1.5 sm:text-[11px]`}
+              >
+                <img src={h.img} alt={isKo ? h.nameKo : h.nameEn} className="h-5 w-5 shrink-0 rounded-full object-cover" />
+                <span className="truncate">{isKo ? h.nameKo : h.nameEn}</span>
+              </button>
+            ))}
+          </div>
         </div>
 
         {/* 8x8 Othello Board */}
         <div
           role="grid"
           aria-label={isKo ? '8×8 오델로 보드' : '8×8 Othello board'}
-          className="mx-auto mt-2 grid w-full max-w-[344px] shrink-0 aspect-square grid-cols-8 grid-rows-8 gap-0.5 rounded-sm border border-[#241c17] bg-[#1b4332] p-1"
+          className="mx-auto mt-2 grid w-full max-w-[368px] shrink-0 aspect-square grid-cols-8 grid-rows-8 gap-0.5 rounded-sm border border-[#241c17] bg-[#1b4332] p-0.5"
           data-testid="othello-board"
         >
           {board.map((row, r) =>

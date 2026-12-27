@@ -391,3 +391,21 @@
   4. `src/quest/components/SantaGoblinEventModal.tsx`: 슬라이드 인디케이터 `min-w-[28px] → min-w-[44px]` 확장 (`santaSmall: []`).
   5. **전 Active UI Zero-Emoji 마감 (`QuestAdSenseShell.tsx`, `rpgData.ts`, `diaBossPatternsPatch.ts`, `arenaEngine.ts`, `ColosseumModal.tsx`, `engine.ts`)**: 모바일 상단 광고 버튼·무지개 동산·보스 패턴·아레나 콜아웃·콜로세움·레이드 토스트 잔존 시스템 이모지 전량 제거.
 - **검증**: `npx tsc --noEmit` 0 errors, `npm run build` 성공, Playwright `375×812` & `390×844` (KO/EN) 튜토리얼·빌드 선택·산타 모달·선술집·월드 레이드·무지개 동산·낚시·오락실·NPC 대화 전수 검증 통과 (`ovfX=false`, `smallCount=0`, `koLeak=[]`, `hasRainbow=false`, `errors=0`, `404=0`).
+
+
+---
+
+### 회차 `GAME-MOB-R12` (2026-12-28 00:46 KST) — 세계 지도→실내(선술집/도서관/허브) 축소 고정 버그 수정, Act 배너 세계 지도 가림 차단, 오델로 4영웅 그리드·무지개 동산 헤더 & 전 코드베이스 `<44px` 버튼 0건 달성 (Round 12)
+- **점검 및 발견 결함 (`390×844` KO/EN 특수 모달 전수 감사)**:
+  1. 세계 지도(`worldMapOverview`)가 열린 상태에서 선술집·도서관·엘윈 기지마을로 진입 시 `worldMapOverview=true`와 `0.15x` 축소 줌이 해제되지 않아 실내 화면이 검은 배경 위 30px 점으로 축소되는 치명 UX 결함 발견.
+  2. `ActFloralTitleBanner`가 전체 세계 지도 아틀라스 화면 위에도 중첩 노출됨.
+  3. `CharacterOthelloModal`의 `내 캐릭터 돌` 가로 스크롤 줄에서 4번째 영웅(`그림리`/`Grimli`)이 우측 화면 밖으로 완전히 잘려 보이지 않음.
+  4. `비밀의 무지개 동산 (Whimsydale)` 한글 헤더가 `390px`에서 `(Whims...`으로 말줄임 잘림.
+  5. 전 `src/quest/components/*.tsx`·`src/dia/*.tsx` 버튼 전수 스캔 결과 잔여 `<44px` 버튼 4개(`QuestModals` 지도 줌 3종 `36×36`, `DiaCharacterAndInventory` 직업 선택 `36px`) 발견.
+- **주요 수정 내역**:
+  1. `src/quest/engine.ts`: `enterElwinHub()`, `enterTavernInterior()`, `enterLibraryInterior()` 진입 시 `worldMapOverview` 활성 상태이면 즉시 `exitWorldMapOverview()` 호출해 정상 줌 복원.
+  2. `src/quest/QuestApp.tsx`: `ActFloralTitleBanner` 노출 조건에 `!hud?.worldMapOverview` 추가.
+  3. `src/quest/components/CharacterOthelloModal.tsx`: 4영웅 선택부를 `grid-cols-4` 4열 그리드(`min-h-[44px]`)로 재구성해 `375~390px`에서 카단·실리아·이그니스·그림리 전원 무스크롤 노출 및 오델로 보드 여백 최적화.
+  4. `src/quest/rpgData.ts`: 무지개 동산 한국어 제목을 `'비밀의 무지개 동산'`으로 정돈해 `390px` 헤더 말줄임 완전 해소.
+  5. `src/quest/components/QuestModals.tsx` & `src/dia/DiaCharacterAndInventory.tsx`: 잔여 4개 버튼 `44px+` 확장 → **`src/quest/components/**` + `src/dia/**` 전체 `<44px` 버튼 0건 달성**.
+- **검증**: `npx tsc --noEmit` 0 errors, `npm run build` 성공, Playwright `390×844` (KO/EN) 슬롯머신·세계 지도·오델로·선술집·무지개 동산 재검증 통과 (`ovfX=false`, `koLeak=[]`, `errors=0`, `404=0`).

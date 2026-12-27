@@ -2140,7 +2140,7 @@ export function getWhimsydaleArenaConfig(playerLevel = 1, reincarnation = 0): Ar
     mode: 'whimsydale',
     episode: refEp,
     towerFloor: 0,
-    titleKo: '비밀의 무지개 동산 (Whimsydale)',
+    titleKo: '비밀의 무지개 동산',
     titleEn: 'Secret Whimsydale',
     durationSec: 26,
     mobHpBase: Math.round(Math.max(55, base.mobHpBase * 1.15)),

@@ -1255,7 +1255,7 @@ export const CampaignMapModal: React.FC<CampaignMapModalProps> = ({
                             aria-label={lang === 'ko' ? '지도 축소' : 'Zoom out'}
                             onClick={() => applyMapZoom(mapZoom - 0.5)}
                             disabled={mapZoom <= 1}
-                            className="grid h-9 w-9 place-items-center rounded-sm border border-[#6e6256] bg-[#362c25] text-sm font-black enabled:hover:bg-[#4b3e35] disabled:opacity-40"
+                            className="grid h-11 w-11 place-items-center rounded-sm border border-[#6e6256] bg-[#362c25] text-sm font-black enabled:hover:bg-[#4b3e35] disabled:opacity-40"
                           >
                             −
                           </button>
@@ -1271,7 +1271,7 @@ export const CampaignMapModal: React.FC<CampaignMapModalProps> = ({
                             aria-label={lang === 'ko' ? '지도 확대' : 'Zoom in'}
                             onClick={() => applyMapZoom(mapZoom + 0.5)}
                             disabled={mapZoom >= 3.5}
-                            className="grid h-9 w-9 place-items-center rounded-sm border border-[#6e6256] bg-[#362c25] text-sm font-black enabled:hover:bg-[#4b3e35] disabled:opacity-40"
+                            className="grid h-11 w-11 place-items-center rounded-sm border border-[#6e6256] bg-[#362c25] text-sm font-black enabled:hover:bg-[#4b3e35] disabled:opacity-40"
                           >
                             +
                           </button>
@@ -1280,7 +1280,7 @@ export const CampaignMapModal: React.FC<CampaignMapModalProps> = ({
                             data-testid="quest-world-map-zoom-reset"
                             aria-label={lang === 'ko' ? '배율 초기화' : 'Reset zoom'}
                             onClick={resetMapView}
-                            className="grid h-9 w-9 place-items-center rounded-sm border border-[#6e6256] bg-[#362c25] text-xs font-black hover:bg-[#4b3e35]"
+                            className="grid h-11 w-11 place-items-center rounded-sm border border-[#6e6256] bg-[#362c25] text-xs font-black hover:bg-[#4b3e35]"
                           >
                             <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
                           </button>

@@ -5602,6 +5602,9 @@ export class BrowserQuestEngine {
 
   public enterElwinHub(): void {
     this.started = true;
+    if (this.worldMapOverview) {
+      this.exitWorldMapOverview();
+    }
     const hydrateHubAssets = () => {
       void ensureLandmarkAssetsLoaded(this.assets).then(() =>
         ensureQuestSpriteSheets(this.assets, [
@@ -5976,6 +5979,9 @@ export class BrowserQuestEngine {
 
   public enterTavernInterior(): void {
     this.started = true;
+    if (this.worldMapOverview) {
+      this.exitWorldMapOverview();
+    }
     this.tutorialFocusTile = null;
     this.worldMode = 'tavern_interior';
     this.width = TAVERN_INTERIOR_SIZE.width;
@@ -6106,6 +6112,9 @@ export class BrowserQuestEngine {
 
   public enterLibraryInterior(): void {
     this.started = true;
+    if (this.worldMapOverview) {
+      this.exitWorldMapOverview();
+    }
     this.tutorialFocusTile = null;
     this.worldMode = 'library_interior';
     this.width = LIBRARY_INTERIOR_SIZE.width;
