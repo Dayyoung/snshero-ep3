@@ -8977,3 +8977,14 @@
 - **에셋 생성**: Google Flow `Nano Banana 3 (2K, 사고 수준 높음)` 1:1 매칭 쌍 제작 → `public/dia-assets/ui-vfx/btn_ai_auto_off.webp`(평상시 고대 석조 룬스톤, 정지) · `public/dia-assets/ui-vfx/btn_ai_auto_on.webp`(활성화 시 사파이어 푸른빛 발광 룬스톤, 동일 실루엣·문양 1:1 레퍼런스 일치, 부드러운 회전). `public/sw.js` `v60-20261228-ai-auto-runestone` 갱신.
 - **주요 수정 파일**: `src/dia/diaUiVfxAssets.ts`, `src/quest/components/QuestAiAutoButton.tsx`(신규 공용 컴포넌트 — `AI Auto` 중앙 텍스트 고정 비회전·양 이미지 프리로드·`64×64px`/`68×68px` 터치 타깃·잠금 배지 지원), `src/quest/QuestApp.tsx`(`quest-auto-toggle`), `src/quest/components/QuestArenaOverlay.tsx`(`arena-auto-btn`), `public/sw.js`, `docs/game-d2-hourly-qa-log.md`.
 - **검증**: `./node_modules/.bin/tsc --noEmit` 0 errors, `npm run build` 성공, Playwright `390×844`(KO/EN 필드·아레나 OFF/ON) + `1280×800`(데스크톱 OFF/ON) 실브라우저 스크린샷 및 DOM 상태 전수 통과(`imgLoaded=true`, OFF `animation: none` / ON `animation: spin`, 중앙 `AI Auto` 텍스트 `transform: none`·`animation: none`, `ovfX=false`, `errs=0`, `404=0`). 로컬 커밋 전용(`git push` 미실행).
+
+
+## 2026-12-28 08:10 — `/game` 밸런스 테스트 및 13시간 연속 안정 검증 (272전, 코드 변경 0건)
+- **대상**: `https://dayyoung-macbookpro.tail3717a4.ts.net/game` (`1ee41078`, `R1~R45` 11h 마라톤 마감 이후)
+- **결과**: 총 **272전** (유효 269전, `TO 3건`: `r2_partial amazon EP10·30·40`)
+  - `07:16` 추적 3건 전원 해소: ① `r0_afk` **`33/48 (68.8%), 0.94회/클래스`** 복귀(13회 누적 `341/576 = 59.2%, 1.22회/클래스`), ② `amazon r2_no_build` 순수 미투자 **`EP38 0/2`**(잔여 HP `98~99.8%`, `EP40` 단발 1승 판명, 누적 `1/54 = 1.9%`), ③ `paladin EP30`·`warlock EP38` 정상 완주 및 `barbarian EP40 bMax=35.0M` `[3환생 · 지옥]` 이월 이상치 규명.
+  - 나이트메어 `r1_base` **`0/40 (0.0%)`** / `r1_geared` **`40/40 (100.0%)`** (`hp 73.1% / mp 41.3%`)
+  - 지옥 `r2_partial` **`0/37 (0.0%)`** / `r2_noaltar_gear` **`16/24 (66.7%, 8회 중 7회 동일)`** / `r2_no_set` **`19/24 (79.2%)`**
+  - 지옥 `r2_full` 전 8직업 **`45/48 (93.8%)`** (7직업 100%, `warlock 3/6`, `0-MP` 0건; `4%/8.0s` 누적 `304/316 = 96.2%`)
+- **원칙 준수**: 캐릭터/스킬/아이템 로직 및 적대 요소 수정 **0건** (13시간 연속 `19:14~08:10` 안정).
+- **산출물**: `balance_reports/2026-12-28_0810.md`, `balance_reports/SUMMARY.md`.
