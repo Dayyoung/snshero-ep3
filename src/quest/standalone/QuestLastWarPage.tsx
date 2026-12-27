@@ -761,11 +761,11 @@ export const QuestLastWarPage: React.FC = () => {
       ctx.closePath();
       ctx.fill();
 
-      // Asphalt highway deck
+      // Medieval fortress slate-stone bridge deck (cohesive with Elwin Castle river backdrop)
       const roadGrad = ctx.createLinearGradient(0, pTopL.y, 0, pBotL.y);
-      roadGrad.addColorStop(0, '#1e293b');
-      roadGrad.addColorStop(0.5, '#2b3648');
-      roadGrad.addColorStop(1, '#1a2232');
+      roadGrad.addColorStop(0, '#2a2521');
+      roadGrad.addColorStop(0.5, '#3b342d');
+      roadGrad.addColorStop(1, '#231f1b');
       ctx.fillStyle = roadGrad;
       ctx.beginPath();
       ctx.moveTo(pTopL.x, pTopL.y);
@@ -775,8 +775,8 @@ export const QuestLastWarPage: React.FC = () => {
       ctx.closePath();
       ctx.fill();
 
-      // Golden glowing road edge lines
-      ctx.strokeStyle = 'rgba(251, 191, 36, 0.72)';
+      // Sculpted bronze-gold fortress bridge curbs
+      ctx.strokeStyle = 'rgba(217, 165, 68, 0.85)';
       ctx.lineWidth = 3;
       ctx.beginPath();
       ctx.moveTo(pTopL.x, pTopL.y);
@@ -785,27 +785,38 @@ export const QuestLastWarPage: React.FC = () => {
       ctx.lineTo(pBotR.x, pBotR.y);
       ctx.stroke();
 
-      // Scrolling perspective road stripes & stone bridge joints
+      // Scrolling perspective stone flagstone courses & center lane guide
       for (let i = 0; i < 10; i++) {
         const z0 = ((i / 10 + s.roadOffset * 0.25) % 1) * 0.96 + 0.03;
-        const z1 = Math.min(1.01, z0 + 0.045);
+        const z1 = Math.min(1.01, z0 + 0.05);
         const a = project(0, z0, W, H);
         const b = project(0, z1, W, H);
-        ctx.strokeStyle = 'rgba(248, 250, 252, 0.25)';
-        ctx.lineWidth = Math.max(1.5, 4 * a.scale);
+        ctx.strokeStyle = 'rgba(250, 240, 215, 0.22)';
+        ctx.lineWidth = Math.max(1.5, 3.2 * a.scale);
         ctx.beginPath();
         ctx.moveTo(a.x, a.y);
         ctx.lineTo(b.x, b.y);
         ctx.stroke();
 
-        // Cross bridge seam
+        // Cross stone bridge course seam + subtle highlight edge
         const seamL = project(-1, z0, W, H);
         const seamR = project(1, z0, W, H);
-        ctx.strokeStyle = 'rgba(15, 23, 42, 0.45)';
-        ctx.lineWidth = 1.5;
+        ctx.strokeStyle = 'rgba(14, 11, 8, 0.48)';
+        ctx.lineWidth = Math.max(1.2, 2 * a.scale);
         ctx.beginPath();
         ctx.moveTo(seamL.x, seamL.y);
         ctx.lineTo(seamR.x, seamR.y);
+        ctx.stroke();
+
+        // Staggered ashlar masonry vertical joints
+        const stagger = i % 2 === 0 ? -0.48 : 0.48;
+        const j0 = project(stagger, z0, W, H);
+        const j1 = project(stagger, Math.min(1.01, z0 + 0.095), W, H);
+        ctx.strokeStyle = 'rgba(14, 11, 8, 0.32)';
+        ctx.lineWidth = Math.max(1, 1.6 * a.scale);
+        ctx.beginPath();
+        ctx.moveTo(j0.x, j0.y);
+        ctx.lineTo(j1.x, j1.y);
         ctx.stroke();
       }
 
@@ -851,12 +862,17 @@ export const QuestLastWarPage: React.FC = () => {
             ctx.fillRect(gx - pw * 0.5, gy - 4, pw, gh + 6);
             ctx.fillRect(gx + gw - pw * 0.5, gy - 4, pw, gh + 6);
 
-            // Gate formula text
-            ctx.fillStyle = '#ffffff';
-            ctx.font = `900 ${Math.max(11, Math.round(28 * leftEdge.scale))}px ui-monospace, monospace`;
+            // Gate formula text (crisp dark outline keeps numbers razor-sharp even during yellow/white hit flash)
+            const fontPx = Math.max(12, Math.round(28 * leftEdge.scale));
+            ctx.font = `900 ${fontPx}px ui-monospace, monospace`;
             ctx.textAlign = 'center';
             ctx.textBaseline = 'middle';
+            ctx.lineJoin = 'round';
+            ctx.lineWidth = Math.max(3, Math.round(5 * leftEdge.scale));
+            ctx.strokeStyle = 'rgba(12, 10, 8, 0.92)';
             const label = g.op === 'mul' ? `×${g.val}` : `${g.val >= 0 ? '+' : ''}${g.val}`;
+            ctx.strokeText(label, gx + gw * 0.5, gy + gh * 0.52);
+            ctx.fillStyle = '#ffffff';
             ctx.fillText(label, gx + gw * 0.5, gy + gh * 0.52);
             ctx.restore();
           },
@@ -883,15 +899,18 @@ export const QuestLastWarPage: React.FC = () => {
               ctx.drawImage(img, p.x - sz * 0.5, p.y - sz * 0.88, sz, sz);
               ctx.restore();
             }
-            // HP badge on barrel/crate
-            ctx.fillStyle = br.kind === 'weapon' ? '#facc15' : '#fef08a';
-            ctx.font = `900 ${Math.max(9, Math.round(14 * p.scale))}px ui-monospace, monospace`;
+            // HP badge on barrel/crate (dark stroke for high contrast against bright sky/castle)
+            const hpLabel = br.kind === 'weapon' ? `WP ${Math.ceil(br.hp)}` : `${Math.ceil(br.hp)}`;
+            ctx.save();
+            ctx.font = `900 ${Math.max(10, Math.round(14 * p.scale))}px ui-monospace, monospace`;
             ctx.textAlign = 'center';
-            ctx.fillText(
-              br.kind === 'weapon' ? `WP ${Math.ceil(br.hp)}` : `${Math.ceil(br.hp)}`,
-              p.x,
-              p.y - sz * 0.94,
-            );
+            ctx.lineJoin = 'round';
+            ctx.lineWidth = Math.max(2.5, 3.5 * p.scale);
+            ctx.strokeStyle = 'rgba(12, 10, 8, 0.92)';
+            ctx.strokeText(hpLabel, p.x, p.y - sz * 0.94);
+            ctx.fillStyle = br.kind === 'weapon' ? '#facc15' : '#fef08a';
+            ctx.fillText(hpLabel, p.x, p.y - sz * 0.94);
+            ctx.restore();
           },
         });
       }

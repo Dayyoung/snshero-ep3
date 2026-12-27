@@ -782,3 +782,18 @@
   3. `src/quest/components/ElwinFacilityModals.tsx`: 물약 설명 `line-clamp-2` 제거(`break-keep` 전문 노출), `진열 새로고침` 버튼 모바일 전폭(`w-full sm:w-auto`) 정렬.
   4. `src/dia/DiaRpgOverlay.tsx`: `Escape` 키 전역 핸들러 추가(중첩 확인창/빌드 선택기 우선 닫기 → 활성 D2 모달 닫기).
 - **검증**: `npx tsc --noEmit` 0 errors, `npm run build` 성공, Playwright `375×812`(KO/EN) 인벤토리·`Escape` 닫기(`invLeft=0`)·대장간 상점·EP 2 해안 항구·EP 4 빙하 강변 전투 전수 시각 검증 통과 (`ovfX=false`, `smallCount=0`, `koLeak=[]`, `emojis=[]`, `errors=0`, `404=0`).
+
+
+---
+
+### 회차 `GAME-MOB-R33` (2026-12-28 05:08 KST) — Google Flow Nano Banana 3 2K 심리스 고원 초원 바닥(`pegasus_valley`)·3D 음악연주장 모바일 네이티브 `44px+` 음악 데크 & 전체화면 OST 선택 모달 개편·라스트워 중세 석조 다리 & 게이트/통 숫자 아웃라인 보강·가로모드 모바일(`844×390`) 검증 (Round 33)
+- **신규 Google Flow `Nano Banana 3 (2K, 사고 수준 높음)` 에셋 1종 (누적 74종)**:
+  - **Sheet #32 (`Highland_meadow_game_ground_texture_fe5c61e8.jpg`)** → `public/quest-assets/arena/ep_tiles/ep_tile_pegasus_valley.webp` (`768×768` 최소 오차 퀼팅 WebP `88 KB`, `lum=120.5` — 고대비 황색 자갈 미러 타일(`std=52.3`)을 차분한 고원 클로버 초원·풍화 석판 교차로로 전면 교체).
+- **실플레이 진단 항목 (`375×812` KO/EN · `390×844` · `844×390` 가로모드 실측 스크린샷 감사)**:
+  1. 3D 음악연주장(`QuestCinemaPage.tsx?mode=concert`)의 곡 변경·이전·재생·다음 버튼 및 트랙 선택창이 3D CSS 원근 축소 스크린 내부에 들어가 있어 `375px` 모바일에서 `14×14px`~`32×9px` 초소형 버튼으로 쪼그라들어 터치가 사실상 불가능했고 `♪` 이모지가 잔존함.
+  2. 라스트워 서바이벌(`QuestLastWarPage.tsx`) 실전투 화면에서 중세 성채·강 배경 한가운데에 현대식 남색 아스팔트 도로(`#1e293b`)가 떠 있고, 피격 플래시 중 게이트 숫자(`+2`, `+12`)와 무기 통 HP(`WP 105`)에 외곽선이 없어 배경과 겹쳐 가독성이 저하됨.
+- **주요 수정 내역**:
+  1. `public/quest-assets/arena/ep_tiles/ep_tile_pegasus_valley.webp`, `public/sw.js` (`v53`): 2K Nano Banana 3 퀼팅 고원 초원 타일 적용 및 SW 캐시 `v53` 갱신.
+  2. `src/quest/standalone/QuestCinemaPage.tsx`: 3D 스크린은 순수 무대 디스플레이(`KADAN SYMPHONY HALL`, `<Music />` 아이콘, 이퀄라이저)로 정돈하고, 하단 네이티브 오버레이에 `44×44px+` 음악 제어 데크(`concert-music-dock`: 이전·재생/일시정지·다음·곡 변경)와 전체화면 OST 트랙 선택 모달(`concert-song-picker`, `min-h-[44px]` 행·`44×44px` 닫기 버튼) 구현 → 4개 초소형 버튼 및 `♪` 이모지 100% 해소.
+  3. `src/quest/standalone/QuestLastWarPage.tsx`: 도로를 중세 성채 슬레이트 석판 다리(`#2a2521`→`#3b342d`→`#231f1b` + 교차 석재 이음매·브론즈 연석)로 교체하고 게이트 수식·통/상자 HP 숫자에 둥근 다크 아웃라인(`strokeText`) 적용.
+- **검증**: `npx tsc --noEmit` 0 errors, `npm run build` 성공, Playwright `375×812`(KO/EN) 3D 음악연주장 데크·트랙 모달·라스트워 석조 다리 실전투, `390×844` EP 8 고원 초원, `844×390` 가로모드 모바일 아레나 전수 시각 검증 통과 (`ovfX=false`, `smallCount=0`, `koLeak=[]`, `emojis=[]`, `errors=0`, `404=0`).

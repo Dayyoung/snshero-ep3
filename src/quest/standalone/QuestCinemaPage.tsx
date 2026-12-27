@@ -7,6 +7,7 @@ import {
   ArrowUp,
   Film,
   Glasses,
+  ListMusic,
   Minus,
   Music,
   Pause,
@@ -16,6 +17,7 @@ import {
   SkipBack,
   SkipForward,
   Volume2,
+  X,
 } from 'lucide-react';
 import { getOstTrackById, QUEST_OST_TRACKS, type OstTrackId } from '../ostCatalog';
 import type { QuestLang } from '../types';
@@ -1051,35 +1053,34 @@ export const QuestCinemaPage: React.FC = () => {
               {isConcertMode ? (
                 <div
                   data-testid="concert-stage-screen"
-                  className="pointer-events-auto relative flex h-full w-full flex-col items-center justify-between overflow-hidden border-4 border-amber-400/90 bg-[radial-gradient(ellipse_at_top,#2a183f_0%,#0e0a1a_68%,#06040b_100%)] p-4 text-center shadow-[0_0_70px_rgba(251,191,36,0.35)]"
+                  className="pointer-events-none relative flex h-full w-full flex-col items-center justify-between overflow-hidden border-4 border-amber-400/90 bg-[radial-gradient(ellipse_at_top,#2a183f_0%,#0e0a1a_68%,#06040b_100%)] p-6 text-center shadow-[0_0_70px_rgba(251,191,36,0.35)]"
                 >
-                  <div className="flex w-full items-center justify-between text-[10px] font-black text-amber-300">
-                    <span>♪ KADAN SYMPHONY HALL</span>
-                    <button
-                      type="button"
-                      data-testid="concert-change-song-btn"
-                      onClick={() => setConcertPickerOpen((p) => !p)}
-                      className="rounded-sm border border-amber-400/60 bg-amber-950/80 px-2.5 py-1 text-[10px] font-black text-amber-100 hover:bg-amber-900"
-                    >
-                      {isKo ? '곡 변경' : 'Change Song'}
-                    </button>
+                  <div className="flex w-full items-center justify-between text-xs font-black tracking-[0.14em] text-amber-300">
+                    <span className="inline-flex items-center gap-1.5">
+                      <Music className="h-3.5 w-3.5" aria-hidden="true" />
+                      <span>KADAN SYMPHONY HALL</span>
+                    </span>
+                    <span className="inline-flex items-center gap-1 text-amber-200/90">
+                      <Volume2 className="h-3.5 w-3.5" aria-hidden="true" />
+                      {`${Math.floor(activeConcertTrack.durationSec / 60)}:${String(activeConcertTrack.durationSec % 60).padStart(2, '0')}`}
+                    </span>
                   </div>
                   <div className="my-auto flex flex-col items-center">
-                    <div className="text-[11px] font-bold tracking-[0.18em] text-sky-300">
+                    <div className="text-xs font-bold tracking-[0.2em] text-sky-300">
                       {isKo ? activeConcertTrack.roleKo : activeConcertTrack.roleEn}
                     </div>
-                    <h2 className="mt-1 text-lg font-black text-amber-100 sm:text-2xl">
+                    <h2 className="mt-2 text-2xl font-black text-amber-100 sm:text-3xl">
                       {isKo ? activeConcertTrack.titleKo : activeConcertTrack.titleEn}
                     </h2>
-                    <p className="mt-1 max-w-md text-[11px] text-slate-300">
+                    <p className="mt-2 max-w-lg text-xs text-slate-300">
                       {isKo ? activeConcertTrack.cueKo : activeConcertTrack.cueEn}
                     </p>
                     {/* Animated Stage Equalizer Bars */}
-                    <div className="mt-4 flex h-12 items-end gap-1.5" aria-hidden="true">
+                    <div className="mt-6 flex h-16 items-end gap-2" aria-hidden="true">
                       {[0.45, 0.85, 0.6, 1.0, 0.72, 0.92, 0.55, 0.88, 0.65, 0.96, 0.5, 0.78].map((h, idx) => (
                         <span
                           key={idx}
-                          className={`w-2 rounded-t-sm bg-gradient-to-t from-amber-500 via-yellow-300 to-sky-300 transition-all ${
+                          className={`w-3 rounded-t-sm bg-gradient-to-t from-amber-500 via-yellow-300 to-sky-300 transition-all ${
                             concertPlaying ? 'animate-pulse' : 'opacity-35'
                           }`}
                           style={{
@@ -1090,38 +1091,14 @@ export const QuestCinemaPage: React.FC = () => {
                       ))}
                     </div>
                   </div>
-                  <div className="flex w-full items-center justify-center gap-2.5">
-                    <button
-                      type="button"
-                      data-testid="concert-prev-track"
-                      onClick={() => stepConcertTrack(-1)}
-                      aria-label={isKo ? '이전 곡' : 'Previous Track'}
-                      className="flex h-10 w-10 items-center justify-center rounded-sm border border-amber-400/50 bg-amber-950/80 text-amber-100 hover:bg-amber-900"
-                    >
-                      <SkipBack className="h-4 w-4" />
-                    </button>
-                    <button
-                      type="button"
-                      data-testid="concert-play-toggle"
-                      onClick={() => setConcertPlaying((p) => !p)}
-                      className="flex h-10 items-center gap-1.5 rounded-sm border border-amber-300 bg-amber-700 px-4 text-xs font-black text-white hover:bg-amber-600"
-                    >
-                      {concertPlaying ? <Pause className="h-4 w-4" /> : <Play className="h-4 w-4" />}
-                      <span>{concertPlaying ? (isKo ? '일시정지' : 'Pause') : isKo ? '연주 재생' : 'Play'}</span>
-                    </button>
-                    <button
-                      type="button"
-                      data-testid="concert-next-track"
-                      onClick={() => stepConcertTrack(1)}
-                      aria-label={isKo ? '다음 곡' : 'Next Track'}
-                      className="flex h-10 w-10 items-center justify-center rounded-sm border border-amber-400/50 bg-amber-950/80 text-amber-100 hover:bg-amber-900"
-                    >
-                      <SkipForward className="h-4 w-4" />
-                    </button>
-                    <span className="inline-flex items-center gap-1 text-[11px] text-amber-200/85">
-                      <Volume2 className="h-3.5 w-3.5" />
-                      {`${Math.floor(activeConcertTrack.durationSec / 60)}:${String(activeConcertTrack.durationSec % 60).padStart(2, '0')}`}
-                    </span>
+                  <div className="text-[11px] font-bold tracking-[0.18em] text-amber-200/80 uppercase">
+                    {concertPlaying
+                      ? isKo
+                        ? '연주 중 · 하단 데크에서 곡 제어'
+                        : 'NOW PERFORMING · USE CONTROLS BELOW'
+                      : isKo
+                        ? '일시정지됨'
+                        : 'PAUSED'}
                   </div>
                   <audio
                     ref={concertAudioRef}
@@ -1130,49 +1107,6 @@ export const QuestCinemaPage: React.FC = () => {
                     autoPlay
                     className="hidden"
                   />
-                  {concertPickerOpen && (
-                    <div
-                      data-testid="concert-song-picker"
-                      className="absolute inset-2 z-20 flex flex-col overflow-hidden border border-amber-400/70 bg-[#0d0917]/95 p-3 text-left"
-                    >
-                      <div className="mb-2 flex items-center justify-between">
-                        <span className="text-xs font-black text-amber-200">
-                          {isKo ? '연주할 카단 OST 선택' : 'Select Kadan OST Track'}
-                        </span>
-                        <button
-                          type="button"
-                          onClick={() => setConcertPickerOpen(false)}
-                          aria-label={isKo ? '곡 선택 닫기' : 'Close Song Picker'}
-                          className="flex h-9 w-9 items-center justify-center border border-white/20 text-xs text-slate-300 hover:border-amber-400/60 hover:text-amber-100"
-                        >
-                          ✕
-                        </button>
-                      </div>
-                      <div className="grid flex-1 grid-cols-1 gap-1.5 overflow-y-auto sm:grid-cols-2">
-                        {QUEST_OST_TRACKS.map((tr) => (
-                          <button
-                            key={tr.id}
-                            type="button"
-                            onClick={() => {
-                              setConcertTrackId(tr.id);
-                              setConcertPlaying(true);
-                              setConcertPickerOpen(false);
-                            }}
-                            className={`flex items-center justify-between border px-2.5 py-2 text-left text-[11px] font-bold ${
-                              tr.id === concertTrackId
-                                ? 'border-amber-300 bg-amber-900/60 text-amber-100'
-                                : 'border-white/15 bg-white/5 text-slate-200 hover:border-amber-400/50'
-                            }`}
-                          >
-                            <span className="truncate">{isKo ? tr.titleKo : tr.titleEn}</span>
-                            <span className="ml-2 shrink-0 text-[10px] text-amber-300">
-                              {`${Math.floor(tr.durationSec / 60)}:${String(tr.durationSec % 60).padStart(2, '0')}`}
-                            </span>
-                          </button>
-                        ))}
-                      </div>
-                    </div>
-                  )}
                 </div>
               ) : (
                 <div className="pointer-events-auto relative h-full w-full border-4 border-amber-500/85 bg-black shadow-[0_0_60px_rgba(56,189,248,0.34)]">
@@ -1188,8 +1122,52 @@ export const QuestCinemaPage: React.FC = () => {
               )}
             </div>
 
-          {/* Bottom Camera Look / Zoom Controls (44px+ touch targets, centered cleanly on mobile) */}
-          <div className="pointer-events-none absolute inset-x-0 bottom-2.5 z-20 flex flex-wrap items-center justify-center gap-2 px-3 sm:justify-between">
+          {/* Bottom Controls Dock (Native 44px+ Concert Music Controls + Camera Look / Zoom) */}
+          <div className="pointer-events-none absolute inset-x-0 bottom-2.5 z-20 flex flex-col items-center gap-2 px-3">
+            {isConcertMode && (
+              <div
+                data-testid="concert-music-dock"
+                className="pointer-events-auto flex flex-wrap items-center justify-center gap-1.5 border border-amber-400/45 bg-[#09080f]/95 p-1.5"
+              >
+                <button
+                  type="button"
+                  data-testid="concert-prev-track"
+                  onClick={() => stepConcertTrack(-1)}
+                  aria-label={isKo ? '이전 곡' : 'Previous Track'}
+                  className="flex h-11 w-11 items-center justify-center rounded-sm border border-amber-400/45 bg-amber-950/80 text-amber-100 hover:bg-amber-900"
+                >
+                  <SkipBack className="h-4 w-4" aria-hidden="true" />
+                </button>
+                <button
+                  type="button"
+                  data-testid="concert-play-toggle"
+                  onClick={() => setConcertPlaying((p) => !p)}
+                  className="flex h-11 items-center gap-1.5 rounded-sm border border-amber-300 bg-amber-700 px-4 text-xs font-black text-white hover:bg-amber-600"
+                >
+                  {concertPlaying ? <Pause className="h-4 w-4" aria-hidden="true" /> : <Play className="h-4 w-4" aria-hidden="true" />}
+                  <span>{concertPlaying ? (isKo ? '일시정지' : 'Pause') : isKo ? '재생' : 'Play'}</span>
+                </button>
+                <button
+                  type="button"
+                  data-testid="concert-next-track"
+                  onClick={() => stepConcertTrack(1)}
+                  aria-label={isKo ? '다음 곡' : 'Next Track'}
+                  className="flex h-11 w-11 items-center justify-center rounded-sm border border-amber-400/45 bg-amber-950/80 text-amber-100 hover:bg-amber-900"
+                >
+                  <SkipForward className="h-4 w-4" aria-hidden="true" />
+                </button>
+                <button
+                  type="button"
+                  data-testid="concert-change-song-btn"
+                  onClick={() => setConcertPickerOpen((p) => !p)}
+                  className="flex h-11 items-center gap-1.5 rounded-sm border border-amber-400/55 bg-[#191624] px-3 text-xs font-black text-amber-100 hover:bg-amber-950"
+                >
+                  <ListMusic className="h-4 w-4 text-amber-300" aria-hidden="true" />
+                  <span>{isKo ? '곡 변경' : 'Tracks'}</span>
+                </button>
+              </div>
+            )}
+            <div className="flex w-full flex-wrap items-center justify-center gap-2 sm:justify-between">
             <div className="pointer-events-auto flex items-center gap-1 border border-white/15 bg-[#09080f]/90 p-1">
               <button
                 type="button"
@@ -1259,7 +1237,64 @@ export const QuestCinemaPage: React.FC = () => {
                 <span>{isKo ? '정면' : 'Reset'}</span>
               </button>
             </div>
+            </div>
           </div>
+
+          {/* Native Full-Viewport Concert OST Track Picker Modal (44px+ touch targets) */}
+          {isConcertMode && concertPickerOpen && (
+            <div
+              role="dialog"
+              aria-modal="true"
+              data-testid="concert-song-picker"
+              className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-3"
+              onClick={() => setConcertPickerOpen(false)}
+            >
+              <div
+                className="flex max-h-[82dvh] w-full max-w-lg flex-col border border-amber-400/60 bg-[#0f0b18] p-3.5 text-left text-amber-50"
+                onClick={(e) => e.stopPropagation()}
+              >
+                <div className="mb-3 flex items-center justify-between gap-2 border-b border-white/15 pb-2.5">
+                  <div className="flex items-center gap-2">
+                    <Music className="h-4 w-4 text-amber-300" aria-hidden="true" />
+                    <span className="text-sm font-black text-amber-200">
+                      {isKo ? '연주할 카단 OST 선택' : 'Select Kadan OST Track'}
+                    </span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setConcertPickerOpen(false)}
+                    aria-label={isKo ? '닫기' : 'Close'}
+                    className="flex h-11 w-11 items-center justify-center rounded-sm border border-white/20 bg-white/5 text-amber-100 hover:border-amber-400"
+                  >
+                    <X className="h-4 w-4" aria-hidden="true" />
+                  </button>
+                </div>
+                <div className="grid flex-1 grid-cols-1 gap-1.5 overflow-y-auto overscroll-contain sm:grid-cols-2">
+                  {QUEST_OST_TRACKS.map((tr) => (
+                    <button
+                      key={tr.id}
+                      type="button"
+                      onClick={() => {
+                        setConcertTrackId(tr.id);
+                        setConcertPlaying(true);
+                        setConcertPickerOpen(false);
+                      }}
+                      className={`flex min-h-[44px] items-center justify-between rounded-sm border px-3 py-2 text-left text-xs font-bold ${
+                        tr.id === concertTrackId
+                          ? 'border-amber-300 bg-amber-900/60 text-amber-100'
+                          : 'border-white/15 bg-white/5 text-slate-200 hover:border-amber-400/50'
+                      }`}
+                    >
+                      <span className="truncate">{isKo ? tr.titleKo : tr.titleEn}</span>
+                      <span className="ml-2 shrink-0 font-mono text-[11px] text-amber-300 tabular-nums">
+                        {`${Math.floor(tr.durationSec / 60)}:${String(tr.durationSec % 60).padStart(2, '0')}`}
+                      </span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </div>
+          )}
         </div>
       )}
     </FacilityShell>

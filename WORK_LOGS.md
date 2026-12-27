@@ -2,6 +2,15 @@
 
 이 문서는 매시 정각 주기 스케줄러 및 수동 실행 시 스프레드시트 작업 동기화, 코드 수정 및 검증, 작업 내역을 기록하는 영구 로그입니다.
 
+## [2026-12-28 05:08 KST] [SNSHero(`/game`) 모바일 상용 완성도 집중 개선 Round 33 — Google Flow Nano Banana 3 2K 고원 초원 바닥(`pegasus_valley`)·3D 음악연주장 네이티브 `44px+` 음악 데크/트랙 모달·라스트워 중세 석조 다리 & 게이트 아웃라인]
+- **작업 내용**:
+  1. **Google Flow `Nano Banana 3 (2K, 사고 수준 높음)` 심리스 고원 초원 바닥 교체 (`public/quest-assets/arena/ep_tiles/ep_tile_pegasus_valley.webp`, `public/sw.js` `v53`)**: EP 8 고원 아레나의 과도한 황색 자갈 미러 타일을 차분한 클로버 초원·석판 교차로(`88 KB` WebP)로 전면 교체.
+  2. **3D 음악연주장 모바일 터치 UX 전면 개편 (`src/quest/standalone/QuestCinemaPage.tsx`)**: CSS 3D 원근으로 `14×14px`까지 축소되던 스크린 내부 버튼 4종과 `♪` 이모지를 제거하고, 하단 네이티브 `44×44px+` 음악 제어 데크(`concert-music-dock`) 및 전체화면 OST 선택 모달(`concert-song-picker`)로 이전.
+  3. **라스트워 서바이벌 중세 석조 다리 & 가독성 개선 (`src/quest/standalone/QuestLastWarPage.tsx`)**: 남색 아스팔트 도로를 성채 배경과 어우러지는 중세 슬레이트 석판 다리·교차 석재 이음매로 교체하고, 게이트 수식 및 통/무기상자 HP 텍스트에 다크 아웃라인(`strokeText`) 적용.
+- **검증 결과**:
+  - `npx tsc --noEmit` 0 errors, `npm run build` 성공.
+  - Playwright E2E (`375×812` KO/EN, `390×844` EN, `844×390` 가로모드 모바일): 3D 음악연주장(`small=0`, `em=[]`), 트랙 선택 모달, 라스트워 석조 다리 실전투, EP 8 고원 바닥, 가로모드 아레나 전수 시각 검증 통과 (`ovfX=false`, 콘솔/페이지/404 에러 0건).
+
 ## [2026-12-28 04:58 KST] [SNSHero(`/game`) 모바일 상용 완성도 집중 개선 Round 32 — Google Flow Nano Banana 3 2K 심리스 해안 항구·빙하 강변·바람섬 바닥 3종·D2 인벤토리 2×2 툴바/허리띠 물약 전체명·상점 설명 잘림 해소·D2 모달 `Escape` 닫기 지원]
 - **작업 내용**:
   1. **Google Flow `Nano Banana 3 (2K, 사고 수준 높음)` 무미러 심리스 바닥 타일 3종 교체 (`public/quest-assets/arena/ep_tiles/{ep_tile_harbor_dock,ep_tile_ice_riverbank,ep_tile_wind_isle}.webp`, `public/sw.js` `v52`)**: EP 2 해안 항구 석판(`115 KB`), EP 4~5 빙하 강변(`94 KB`), 바람섬 성소(`94 KB`) 타일을 눈부심과 미러 패턴 없는 차분한 전투용 2K 바닥으로 전면 교체.
