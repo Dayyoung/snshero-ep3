@@ -914,3 +914,97 @@ export function findSkillInClass(classId: DiaClassId, skillId: string): DiaSkill
   }
   return undefined;
 }
+
+export const DIA_MOVEMENT_SKILL_IDS = [
+  'sor_teleport',
+  'war_blade_warp',
+  'asn_dragon_flight',
+  'pal_charge',
+  'bar_leap_attack',
+  'bar_leap',
+] as const;
+
+export type DiaMovementSkillId = (typeof DIA_MOVEMENT_SKILL_IDS)[number];
+
+export interface DiaActiveMovementSkill {
+  skill: DiaSkillDef;
+  rank: number;
+  effRank: number;
+  cooldownSec: number;
+  fromEnigma: boolean;
+}
+
+/**
+ * Returns the cooldown in seconds for a learned D2 movement skill used via the Dash slot.
+ */
+export function computeDiaMovementSkillCooldownSec(
+  skillId: DiaMovementSkillId | string,
+  effRank: number,
+  hasEnigmaTeleport = false,
+): number {
+  const r = Math.max(1, effRank);
+  if (skillId === 'sor_teleport' && hasEnigmaTeleport) {
+    return 0.6;
+  }
+  switch (skillId) {
+    case 'sor_teleport':
+      return Number(Math.max(0.55, 1.35 - Math.min(0.7, r * 0.04)).toFixed(2));
+    case 'war_blade_warp':
+      return Number(Math.max(0.7, 1.5 - Math.min(0.65, r * 0.04)).toFixed(2));
+    case 'asn_dragon_flight':
+      return Number(Math.max(0.85, 1.8 - Math.min(0.75, r * 0.045)).toFixed(2));
+    case 'pal_charge':
+      return Number(Math.max(0.75, 1.6 - Math.min(0.65, r * 0.04)).toFixed(2));
+    case 'bar_leap_attack':
+      return Number(Math.max(0.95, 1.9 - Math.min(0.75, r * 0.045)).toFixed(2));
+    case 'bar_leap':
+      return Number(Math.max(0.85, 1.75 - Math.min(0.7, r * 0.04)).toFixed(2));
+    default:
+      return 1.6;
+  }
+}
+
+/**
+ * Resolves the highest-priority learned movement skill for the current Diablo II character
+ * (or Enigma Runeword +1 Teleport if no class movement skill is learned yet).
+ */
+export function getActiveDiaMovementSkill(
+  profile: { classId: DiaClassId | null; skills: Record<string, number> } | null | undefined,
+  derived?: { allSkills?: number; teleport?: boolean } | null,
+): DiaActiveMovementSkill | null {
+  if (!profile) return null;
+  const allSkills = derived?.allSkills || 0;
+  const hasEnigma = Boolean(derived?.teleport);
+  if (profile.classId) {
+    for (const skillId of DIA_MOVEMENT_SKILL_IDS) {
+      const rawRank = profile.skills?.[skillId] || 0;
+      if (rawRank > 0) {
+        const sk = findSkillInClass(profile.classId, skillId);
+        if (sk) {
+          const effRank = rawRank + allSkills;
+          return {
+            skill: sk,
+            rank: rawRank,
+            effRank,
+            cooldownSec: computeDiaMovementSkillCooldownSec(skillId, effRank, hasEnigma),
+            fromEnigma: false,
+          };
+        }
+      }
+    }
+  }
+  if (hasEnigma) {
+    const tpSkill = findSkillInClass('sorceress', 'sor_teleport');
+    if (tpSkill) {
+      const effRank = Math.max(1, 1 + allSkills);
+      return {
+        skill: tpSkill,
+        rank: 1,
+        effRank,
+        cooldownSec: 0.6,
+        fromEnigma: true,
+      };
+    }
+  }
+  return null;
+}

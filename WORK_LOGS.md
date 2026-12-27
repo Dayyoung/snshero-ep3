@@ -2,6 +2,23 @@
 
 이 문서는 매시 정각 주기 스케줄러 및 수동 실행 시 스프레드시트 작업 동기화, 코드 수정 및 검증, 작업 내역을 기록하는 영구 로그입니다.
 
+## [2026-12-27 10:36 KST] [SNSHero(`/game.html`) 이동기 스킬(`순간이동`·`칼날 이동` 등) 학습 시 대시 버튼 자동 교체 및 필드·타워 이동기 실행 연동]
+- **적용된 기능 내역**:
+  1. **이동기 스킬 우선순위 판별 헬퍼 추가 (`src/dia/diaSkillsData.ts`)**:
+     - `DIA_MOVEMENT_SKILL_IDS` (`sor_teleport`, `war_blade_warp`, `asn_dragon_flight`, `pal_charge`, `bar_leap_attack`, `bar_leap`) 및 `getActiveDiaMovementSkill(profile, derived)` 구현(수수께끼 룬워드 `+1 순간이동` 포함, 스킬별 등급/레벨 비례 쿨타임 산출 `computeDiaMovementSkillCooldownSec`).
+  2. **하단 HUD 대시 버튼(`hud-dash-btn`) 자동 교체 (`src/quest/components/QuestBottomHud.tsx`)**:
+     - 학습된 이동기 스킬이 존재하면 기본 `DASH` 텍스트 대신 해당 스킬의 1:1 석판 아이콘(`getDiaSkillIconUrl`), `SP` 단축키 배지, 유효 레벨 배지, 한/영 스킬명 라벨(`순간이동`/`Teleport`, `칼날 이동`/`Blade Warp` 등), 쿨타임 오버레이(`hud-dash-cd`)를 44px+ 모바일 터치 규격으로 자동 표시.
+  3. **타워/아레나(2D·3D 쿼터뷰) 이동기 실행 연동 (`src/dia/diaArenaSkillsBridge.ts`, `src/dia/arenaQuarterViewPatch.ts`)**:
+     - `executeDiaDashMovementSkill()` / `performDiaMovementSkillInArena()` 구현 및 `QuestArenaEngine.prototype.triggerDash`, `getDashCooldownDuration` 래핑으로 `sor_teleport`(번개 섬광 텔레포트), `war_blade_warp`(공간 베기 워프+환영 칼날 3발), `asn_dragon_flight`(적 뒤로 순간이동 일격), `pal_charge`(성스러운 돌진+넉백), `bar_leap`/`bar_leap_attack`(지면 충격파 도약) 발동. `arenaQuarterViewPatch.ts`에서 `__diaDashHandledBySkill` 가드로 이중 오프셋 방지.
+  4. **오픈월드 필드 이동기 실행 연동 (`src/dia/diaEngineBridge.ts`)**:
+     - `BrowserQuestEngine.prototype.getFieldDashCooldownMs`, `triggerDash` 패치로 이동기별 4~5타일 도약/순간이동, 출발/도착 픽셀 VFX, 사운드, 플로팅 텍스트 및 월드 레이드 보스 연계 피해 적용.
+- **검증 결과**:
+  - `npx tsc --noEmit`: 수정한 5개 파일에서 타입 에러 0건 확인(기존 `QuestModals.tsx`·`storyCampaign.ts` 사전 존재 에러만 출력).
+  - `npm run build` (`vite build && node scripts/post-build.js`): 에러 없이 통과.
+  - Playwright E2E (`verify_dash_movement_skill.mjs`):
+    - 모바일 `390×844` (`?lang=ko`, 원소술사 `sor_teleport`): 습득 전 `DASH` → 습득 후 `순간이동` 아이콘/라벨 전환(`47.2×44px`, 가로 스크롤 `0px`), 클릭 시 `순간이동!` 순간이동 및 쿨타임(`hud-dash-cd`) 동작, 콘솔/페이지 에러 0건 확인.
+    - 데스크톱 `1280×800` (`?lang=en`, 악마술사 `war_blade_warp` 타워 교전): `Blade Warp` 아이콘/영문 라벨 전환 및 클릭 발동(`hud-dash-cd`), 콘솔/페이지 에러 0건 확인.
+
 ## [2026-12-23 15:03 KST] [SNSHero(`/game.html`) 디아블로 2 방어구 랜덤·`(maxac+1)` EDef 절대 규칙 · 양손무기(2H) 규칙 · 가방/슬롯 `min–max`/`DEF` 표기 · Nano Banana 3 아이템 배치 #2 (4종)]
 - **적용된 디아블로 2 무기/방어구 규칙 및 UI 내역**:
   1. **원작 D2R 방어구 방어력 랜덤 & `(maxac + 1)` EDef 절대 규칙 구현 (`src/dia/diaDropEngine.ts`, `src/dia/diaD2UniquesSetsRunewords.ts`, `src/dia/diaItemsData.ts`)**:

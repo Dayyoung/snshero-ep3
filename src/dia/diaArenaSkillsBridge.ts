@@ -2,10 +2,12 @@ import { QuestArenaEngine } from '../quest/arenaEngine';
 import {
   DIA_CLASS_MAP,
   findSkillInClass,
+  getActiveDiaMovementSkill,
   type DiaClassId,
   type DiaSkillDef,
   type DiaSkillIconKind,
 } from './diaSkillsData';
+import { isDiaQuarterViewEnabled } from './diaViewMode';
 import {
   applyDiaResistanceToDamage,
   bankEarlyDiaSkillPoints,
@@ -2894,19 +2896,15 @@ function execDiaSkillInTower(
     return;
   }
 
-  if (skill.id === 'sor_teleport') {
-    pushArcEffect(engine, {
-      kind: 'lightning_nova',
-      x: px,
-      y: py,
-      angle: 0,
-      radius: 78,
-      life: 0.38,
-      maxLife: 0.38,
-      color: '#ffffff',
-      secondaryColor: '#38bdf8',
-      vfxKey: 'vfx_sor_lightning_nova',
-    });
+  if (
+    skill.id === 'sor_teleport' ||
+    skill.id === 'war_blade_warp' ||
+    skill.id === 'asn_dragon_flight' ||
+    skill.id === 'pal_charge' ||
+    skill.id === 'bar_leap' ||
+    skill.id === 'bar_leap_attack'
+  ) {
+    performDiaMovementSkillInArena(engine, skill.id, finalRank, now);
     return;
   }
 
@@ -3420,44 +3418,6 @@ function execDiaSkillInTower(
       0.85,
       true,
     );
-    return;
-  }
-
-  if (skill.id === 'bar_leap' || skill.id === 'bar_leap_attack') {
-    engine.__diaMeleeCombatStanceUntil = now + 1000;
-    const dx = tx - px;
-    const dy = ty - py;
-    const d = Math.hypot(dx, dy);
-    const hop = Math.min(180, Math.max(0, d - 34));
-    if (d > 10 && hop > 8) {
-      engine.playerX = Math.max(-480, Math.min(480, px + (dx / d) * hop));
-      engine.playerY = Math.max(-480, Math.min(480, py + (dy / d) * hop));
-    }
-    const lx = engine.playerX;
-    const ly = engine.playerY;
-    for (const m of queryMobsSafe(engine, lx, ly, 128)) {
-      if (skill.id === 'bar_leap_attack') {
-        damageMobWithCurseMod(engine, m, Math.round(baseDmg * 1.75), stats, now, false);
-        if (engine.status !== 'running') return;
-      } else if (!m.isBoss) {
-        const mdx = m.x - lx;
-        const mdy = m.y - ly;
-        const md = Math.hypot(mdx, mdy) || 1;
-        m.x = Math.max(-520, Math.min(520, m.x + (mdx / md) * 60));
-        m.y = Math.max(-520, Math.min(520, m.y + (mdy / md) * 60));
-      }
-    }
-    pushArcEffect(engine, {
-      kind: 'ring_nova',
-      x: lx,
-      y: ly,
-      angle: 0,
-      radius: 122,
-      life: 0.42,
-      maxLife: 0.42,
-      color: '#f59e0b',
-      secondaryColor: '#fde68a',
-    });
     return;
   }
 
@@ -4303,7 +4263,7 @@ function execDiaSkillInTower(
     return;
   }
 
-  if (skill.id === 'war_echoing_strike' || skill.id === 'war_mirrored_blades' || skill.id === 'war_blade_warp') {
+  if (skill.id === 'war_echoing_strike' || skill.id === 'war_mirrored_blades') {
     const count = skill.id === 'war_mirrored_blades' ? Math.min(7, 3 + Math.floor(rank / 3)) : 2;
     for (let i = 0; i < count; i++) {
       const a = ang + (i - (count - 1) * 0.5) * 0.16;
@@ -6852,6 +6812,354 @@ export function getActiveDiaArenaEngine(): any {
   return activeArenaEngine;
 }
 
+function spawnDiaDashAfterimages(
+  engine: any,
+  fromX: number,
+  fromY: number,
+  toX: number,
+  toY: number,
+): void {
+  const dx = toX - fromX;
+  const dir = Math.abs(dx) > 4 ? (dx < 0 ? -1 : 1) : engine.playerFacingLeft ? -1 : 1;
+  if (!engine.__diaDashGhosts) engine.__diaDashGhosts = [];
+  const ghostCount = 6;
+  for (let g = 0; g < ghostCount; g++) {
+    const t = g / ghostCount;
+    engine.__diaDashGhosts.push({
+      x: fromX + dx * t,
+      y: fromY + (toY - fromY) * t,
+      facingLeft: engine.playerFacingLeft,
+      dir,
+      stepFrac: t,
+      life: 0.24 + t * 0.2,
+      maxLife: 0.44,
+    });
+  }
+  if (engine.__diaDashGhosts.length > 14) {
+    engine.__diaDashGhosts.splice(0, engine.__diaDashGhosts.length - 14);
+  }
+  if (!engine.__diaDashSwooshes) engine.__diaDashSwooshes = [];
+  engine.__diaDashSwooshes.push({
+    x: (fromX + toX) * 0.5,
+    y: (fromY + toY) * 0.5,
+    fromX,
+    fromY,
+    toX,
+    toY,
+    dir,
+    life: 0.38,
+    maxLife: 0.38,
+  });
+  if (engine.__diaDashSwooshes.length > 4) {
+    engine.__diaDashSwooshes.splice(0, engine.__diaDashSwooshes.length - 4);
+  }
+}
+
+function resolveDiaDashDirection(engine: any): { ux: number; uy: number } {
+  const jx = Number(engine.joyX) || 0;
+  const jy = Number(engine.joyY) || 0;
+  if (Math.hypot(jx, jy) > 0.15) {
+    const len = Math.hypot(jx, jy) || 1;
+    return { ux: jx / len, uy: jy / len };
+  }
+  const keys: Set<string> | undefined = engine.keysDown;
+  let kx = 0;
+  let ky = 0;
+  if (keys) {
+    if (keys.has('ArrowLeft') || keys.has('KeyA')) kx -= 1;
+    if (keys.has('ArrowRight') || keys.has('KeyD')) kx += 1;
+    if (keys.has('ArrowUp') || keys.has('KeyW')) ky -= 1;
+    if (keys.has('ArrowDown') || keys.has('KeyS')) ky += 1;
+  }
+  const iso = isDiaQuarterViewEnabled();
+  if (kx !== 0 || ky !== 0) {
+    const wx = iso ? (kx + ky) * Math.SQRT1_2 : kx;
+    const wy = iso ? (ky - kx) * Math.SQRT1_2 : ky;
+    const len = Math.hypot(wx, wy) || 1;
+    return { ux: wx / len, uy: wy / len };
+  }
+  const dir = engine.playerFacingLeft ? -1 : 1;
+  if (iso) {
+    return { ux: dir * Math.SQRT1_2, uy: -dir * Math.SQRT1_2 };
+  }
+  return { ux: dir, uy: 0 };
+}
+
+function performDiaMovementSkillInArena(
+  engine: any,
+  skillId: string,
+  effRank: number,
+  now: number,
+): void {
+  const { profile, derived } = getDiaRpgState();
+  const classId: DiaClassId = profile.classId || 'sorceress';
+  const sk = findSkillInClass(classId, skillId) || findSkillInClass('sorceress', 'sor_teleport');
+  const stats = engine.cachedStats || {
+    attackPower: 24,
+    critChance: 10,
+    critDamage: 160,
+    lifesteal: 0,
+  };
+  const baseAtk = stats.attackPower || 24;
+  const synSummary = computeDiaSkillSynergyBonus(profile, skillId);
+  const synergyMult = Math.min(3.5, 1 + synSummary.totalPct / 100);
+  const reqLevel = sk?.reqLevel || 18;
+  const rankMult = 1 + Math.max(0, effRank - 1) * 0.24 + (reqLevel / 30) * 0.65;
+  const baseDmg = Math.max(14, Math.round(baseAtk * 1.16 * rankMult * synergyMult));
+
+  const fromX = Number(engine.playerX) || 0;
+  const fromY = Number(engine.playerY) || 0;
+  const { ux, uy } = resolveDiaDashDirection(engine);
+  const clampCoord = (v: number) => Math.max(-480, Math.min(480, v));
+  const isKo = engine.lang === 'ko';
+
+  if (skillId === 'sor_teleport') {
+    const dist = 190;
+    const toX = clampCoord(fromX + ux * dist);
+    const toY = clampCoord(fromY + uy * dist);
+    engine.playerX = toX;
+    engine.playerY = toY;
+    spawnDiaDashAfterimages(engine, fromX, fromY, toX, toY);
+    pushArcEffect(engine, {
+      kind: 'lightning_nova',
+      x: fromX,
+      y: fromY,
+      angle: 0,
+      radius: 68,
+      life: 0.34,
+      maxLife: 0.34,
+      color: '#ffffff',
+      secondaryColor: '#38bdf8',
+      vfxKey: 'vfx_sor_lightning_nova',
+    });
+    pushArcEffect(engine, {
+      kind: 'lightning_nova',
+      x: toX,
+      y: toY,
+      angle: 0,
+      radius: 86,
+      life: 0.4,
+      maxLife: 0.4,
+      color: '#ffffff',
+      secondaryColor: '#38bdf8',
+      vfxKey: 'vfx_sor_lightning_nova',
+    });
+    engine.spawnParticles?.(toX, toY, '#38bdf8', 14);
+    engine.audio?.play?.('teleport');
+    pushFloatingTextSafe(engine, toX, toY - 38, isKo ? '순간이동!' : 'Teleport!', '#7dd3fc', 0.85, false);
+    return;
+  }
+
+  if (skillId === 'war_blade_warp') {
+    const dist = 175;
+    const toX = clampCoord(fromX + ux * dist);
+    const toY = clampCoord(fromY + uy * dist);
+    engine.playerX = toX;
+    engine.playerY = toY;
+    spawnDiaDashAfterimages(engine, fromX, fromY, toX, toY);
+    pushArcEffect(engine, {
+      kind: 'curse_burst',
+      x: fromX,
+      y: fromY,
+      angle: 0,
+      radius: 64,
+      life: 0.34,
+      maxLife: 0.34,
+      color: '#e9d5ff',
+      secondaryColor: '#9333ea',
+    });
+    pushArcEffect(engine, {
+      kind: 'ring_nova',
+      x: toX,
+      y: toY,
+      angle: 0,
+      radius: 88,
+      life: 0.42,
+      maxLife: 0.42,
+      color: '#e9d5ff',
+      secondaryColor: '#a855f7',
+    });
+    const nearest = findNearestMobFrom(engine, toX, toY, 540);
+    const bladeAng = nearest ? Math.atan2(nearest.y - toY, nearest.x - toX) : Math.atan2(uy, ux);
+    const count = 3;
+    for (let i = 0; i < count; i++) {
+      const a = bladeAng + (i - (count - 1) * 0.5) * 0.18;
+      pushSpriteProjectile(engine, {
+        spriteKey: 'proj_eldritch_blade',
+        x: toX,
+        y: toY,
+        vx: Math.cos(a) * 560,
+        vy: Math.sin(a) * 560,
+        speed: 560,
+        size: 54,
+        hitRadius: 26,
+        dmg: Math.round(baseDmg * 1.18),
+        pierce: 5,
+        life: 1.1,
+        maxLife: 1.1,
+        rot: a,
+        spinSpeed: 0,
+        homing: false,
+        additive: true,
+        color: '#e9d5ff',
+      });
+    }
+    engine.spawnParticles?.(toX, toY, '#c084fc', 14);
+    engine.audio?.play?.('teleport');
+    pushFloatingTextSafe(engine, toX, toY - 38, isKo ? '칼날 이동!' : 'Blade Warp!', '#e9d5ff', 0.9, false);
+    return;
+  }
+
+  if (skillId === 'asn_dragon_flight') {
+    const nearest = findNearestMobFrom(engine, fromX, fromY, 360);
+    let toX = clampCoord(fromX + ux * 175);
+    let toY = clampCoord(fromY + uy * 175);
+    if (nearest) {
+      const dx = nearest.x - fromX;
+      const dy = nearest.y - fromY;
+      const d = Math.hypot(dx, dy) || 1;
+      toX = clampCoord(nearest.x - (dx / d) * 26);
+      toY = clampCoord(nearest.y - (dy / d) * 26);
+      if (Math.abs(dx) > 4) engine.playerFacingLeft = dx < 0;
+    }
+    engine.playerX = toX;
+    engine.playerY = toY;
+    engine.__diaMeleeCombatStanceUntil = now + 900;
+    spawnDiaDashAfterimages(engine, fromX, fromY, toX, toY);
+    for (const m of queryMobsSafe(engine, toX, toY, 98)) {
+      damageMobWithCurseMod(engine, m, Math.round(baseDmg * 1.9), stats, now, false);
+      if (engine.status !== 'running') return;
+    }
+    pushArcEffect(engine, {
+      kind: 'curse_burst',
+      x: toX,
+      y: toY,
+      angle: 0,
+      radius: 96,
+      life: 0.42,
+      maxLife: 0.42,
+      color: '#c084fc',
+      secondaryColor: '#312e81',
+      vfxKey: 'vfx_asn_shadow_veil',
+    });
+    engine.spawnParticles?.(toX, toY, '#a855f7', 14);
+    engine.audio?.play?.('teleport');
+    pushFloatingTextSafe(engine, toX, toY - 38, isKo ? '용의 비상!' : 'Dragon Flight!', '#d8b4fe', 0.9, false);
+    return;
+  }
+
+  if (skillId === 'pal_charge') {
+    const nearest = findNearestMobFrom(engine, fromX, fromY, 260);
+    let toX = clampCoord(fromX + ux * 170);
+    let toY = clampCoord(fromY + uy * 170);
+    if (nearest) {
+      const dx = nearest.x - fromX;
+      const dy = nearest.y - fromY;
+      const d = Math.hypot(dx, dy) || 1;
+      const step = Math.min(185, Math.max(48, d - 24));
+      toX = clampCoord(fromX + (dx / d) * step);
+      toY = clampCoord(fromY + (dy / d) * step);
+      if (Math.abs(dx) > 4) engine.playerFacingLeft = dx < 0;
+    }
+    engine.playerX = toX;
+    engine.playerY = toY;
+    engine.__diaMeleeCombatStanceUntil = now + 950;
+    spawnDiaDashAfterimages(engine, fromX, fromY, toX, toY);
+    for (const m of queryMobsSafe(engine, toX, toY, 96)) {
+      damageMobWithCurseMod(engine, m, Math.round(baseDmg * 1.85), stats, now, false);
+      if (engine.status !== 'running') return;
+      if (!m.isBoss) {
+        const ka = Math.atan2(m.y - fromY, m.x - fromX);
+        m.x = Math.max(-520, Math.min(520, m.x + Math.cos(ka) * 44));
+        m.y = Math.max(-520, Math.min(520, m.y + Math.sin(ka) * 44));
+      }
+    }
+    pushArcEffect(engine, {
+      kind: 'holy_wave',
+      x: toX,
+      y: toY,
+      angle: 0,
+      radius: 96,
+      life: 0.4,
+      maxLife: 0.4,
+      color: '#fef08a',
+      secondaryColor: '#f59e0b',
+      vfxKey: 'vfx_pal_sanctuary',
+    });
+    engine.spawnParticles?.(toX, toY, '#fde047', 14);
+    engine.audio?.play?.('slash');
+    pushFloatingTextSafe(engine, toX, toY - 38, isKo ? '돌진!' : 'Charge!', '#fde047', 0.9, false);
+    return;
+  }
+
+  // bar_leap / bar_leap_attack
+  const nearest = findNearestMobFrom(engine, fromX, fromY, 240);
+  let toX = clampCoord(fromX + ux * 170);
+  let toY = clampCoord(fromY + uy * 170);
+  if (nearest) {
+    const dx = nearest.x - fromX;
+    const dy = nearest.y - fromY;
+    const d = Math.hypot(dx, dy) || 1;
+    const hop = Math.min(185, Math.max(40, d - 28));
+    if (d > 10 && hop > 8) {
+      toX = clampCoord(fromX + (dx / d) * hop);
+      toY = clampCoord(fromY + (dy / d) * hop);
+    }
+  }
+  engine.playerX = toX;
+  engine.playerY = toY;
+  engine.__diaMeleeCombatStanceUntil = now + 1000;
+  spawnDiaDashAfterimages(engine, fromX, fromY, toX, toY);
+  for (const m of queryMobsSafe(engine, toX, toY, 128)) {
+    if (skillId === 'bar_leap_attack') {
+      damageMobWithCurseMod(engine, m, Math.round(baseDmg * 1.85), stats, now, false);
+      if (engine.status !== 'running') return;
+    } else if (!m.isBoss) {
+      const mdx = m.x - toX;
+      const mdy = m.y - toY;
+      const md = Math.hypot(mdx, mdy) || 1;
+      m.x = Math.max(-520, Math.min(520, m.x + (mdx / md) * 60));
+      m.y = Math.max(-520, Math.min(520, m.y + (mdy / md) * 60));
+    }
+  }
+  pushArcEffect(engine, {
+    kind: 'ring_nova',
+    x: toX,
+    y: toY,
+    angle: 0,
+    radius: 122,
+    life: 0.42,
+    maxLife: 0.42,
+    color: '#f59e0b',
+    secondaryColor: '#fde68a',
+  });
+  engine.spawnParticles?.(toX, toY, '#f59e0b', 14);
+  engine.audio?.play?.('slash');
+  pushFloatingTextSafe(
+    engine,
+    toX,
+    toY - 38,
+    skillId === 'bar_leap_attack' ? (isKo ? '도약 공격!' : 'Leap Attack!') : isKo ? '도약!' : 'Leap!',
+    '#fbbf24',
+    0.9,
+    false,
+  );
+  void derived;
+}
+
+export function executeDiaDashMovementSkill(engine: any): boolean {
+  if (!engine || engine.status !== 'running' || (engine.dashCooldown || 0) > 0) return false;
+  const { profile, derived } = getDiaRpgState();
+  const move = getActiveDiaMovementSkill(profile, derived);
+  if (!move) return false;
+  engine.dashCooldown = move.cooldownSec;
+  engine.invincibleTimer = Math.max(engine.invincibleTimer || 0, 0.52);
+  engine.__diaDashHandledBySkill = true;
+  performDiaMovementSkillInArena(engine, move.skill.id, move.effRank, Date.now());
+  engine.emitHud?.();
+  return true;
+}
+
 export function castDiaSkillBarSlot(slotIndex: 0 | 1 | 2 | 3): boolean {
   const { profile, derived } = getDiaRpgState();
   const classId: DiaClassId | null = profile.classId;
@@ -7086,6 +7394,7 @@ export function installDiaArenaSkillsBridge(): void {
   const origHandleMobKilled = proto.handleMobKilled;
   const origGainArenaXp = proto.gainArenaXp;
   const origGetDashCooldownDuration = proto.getDashCooldownDuration;
+  const origTriggerDash = proto.triggerDash;
   const origDetach = proto.detach;
   const origUpdate = proto.update;
   const origRender = proto.render;
@@ -7477,10 +7786,25 @@ export function installDiaArenaSkillsBridge(): void {
 
   if (typeof origGetDashCooldownDuration === 'function') {
     proto.getDashCooldownDuration = function (this: any) {
-      if (getDiaRpgState().derived.teleport) {
+      const { profile, derived } = getDiaRpgState();
+      const move = getActiveDiaMovementSkill(profile, derived);
+      if (move) {
+        return move.cooldownSec;
+      }
+      if (derived.teleport) {
         return 0.6;
       }
       return origGetDashCooldownDuration.call(this);
+    };
+  }
+
+  if (typeof origTriggerDash === 'function') {
+    proto.triggerDash = function patchedDiaArenaTriggerDash(this: any) {
+      activeArenaEngine = this;
+      if (executeDiaDashMovementSkill(this)) {
+        return;
+      }
+      return origTriggerDash.call(this);
     };
   }
 

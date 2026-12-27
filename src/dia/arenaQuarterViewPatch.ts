@@ -321,7 +321,12 @@ export function installArenaQuarterViewMode(): void {
     const beforeX = this.playerX;
     const beforeY = this.playerY;
     const dir = this.playerFacingLeft ? -1 : 1;
+    this.__diaDashHandledBySkill = false;
     origTriggerDash.call(this);
+    if (this.__diaDashHandledBySkill) {
+      this.__diaDashHandledBySkill = false;
+      return;
+    }
     // Replace pure world-X dash offset with isometric horizontal screen dash (wx = +dir*74, wy = -dir*74)
     if (this.playerX !== beforeX) {
       this.playerX = beforeX + dir * 74;

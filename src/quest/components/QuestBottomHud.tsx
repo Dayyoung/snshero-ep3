@@ -11,7 +11,7 @@ import {
   type DiaRuntimeUiState,
 } from '../../dia/diaRpgState';
 import { castDiaSkillBarSlot } from '../../dia/diaArenaSkillsBridge';
-import { findSkillInClass } from '../../dia/diaSkillsData';
+import { findSkillInClass, getActiveDiaMovementSkill } from '../../dia/diaSkillsData';
 import { getDiaSkillIconUrl } from '../../dia/diaSkillSpriteMap';
 import { isDiaRuntimeActive } from '../../dia/diaViewMode';
 
@@ -118,6 +118,10 @@ export const QuestBottomHud: React.FC<QuestBottomHudProps> = React.memo(({
   const now = Date.now();
 
   const learnedSkills = QUEST_ACTIVE_SKILLS.filter((sk) => (activeSkills[sk.id] || 0) > 0).slice(0, 4);
+  const dashMoveSkill =
+    isDiaMode && diaState
+      ? getActiveDiaMovementSkill(diaState.profile, diaState.derived)
+      : null;
 
   return (
     <div
@@ -398,24 +402,69 @@ export const QuestBottomHud: React.FC<QuestBottomHudProps> = React.memo(({
               );
             })}
 
-            {/* Slot 5: Dash (Space / Shift) */}
-            <button
-              type="button"
-              data-testid="hud-dash-btn"
-              onClick={onTriggerDash}
-              aria-disabled={dashCooldownPct > 0.05 || undefined}
-              title={isKo ? '회피 질주 (Space / Shift)' : 'Dash (Space / Shift)'}
-              aria-label={isKo ? '회피 질주 (Space / Shift)' : 'Dash (Space / Shift)'}
-              className="relative flex h-11 w-full min-w-[44px] flex-col items-center justify-center overflow-hidden border border-emerald-400/75 bg-emerald-950/90 px-1 text-[10px] font-black tracking-tight text-emerald-200 hover:bg-emerald-900/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-300 sm:h-12"
-            >
-              <span>DASH</span>
-              {dashCooldownPct > 0.05 && (
-                <div
-                  className="pointer-events-none absolute inset-x-0 bottom-0 bg-black/70"
-                  style={{ height: `${Math.round(dashCooldownPct * 100)}%` }}
+            {/* Slot 5: Dash or Learned D2 Movement Skill (Space / Shift) */}
+            {dashMoveSkill ? (
+              <button
+                type="button"
+                data-testid="hud-dash-btn"
+                data-dash-skill-id={dashMoveSkill.skill.id}
+                onClick={onTriggerDash}
+                aria-disabled={dashCooldownPct > 0.05 || undefined}
+                title={
+                  isKo
+                    ? `${dashMoveSkill.skill.nameKo} (Lv.${dashMoveSkill.effRank} · Space / Shift)`
+                    : `${dashMoveSkill.skill.nameEn} (Lv.${dashMoveSkill.effRank} · Space / Shift)`
+                }
+                aria-label={
+                  isKo
+                    ? `${dashMoveSkill.skill.nameKo} 레벨 ${dashMoveSkill.effRank} (Space / Shift)`
+                    : `${dashMoveSkill.skill.nameEn} Level ${dashMoveSkill.effRank} (Space / Shift)`
+                }
+                className="relative flex h-11 w-full min-w-[44px] select-none items-center justify-center overflow-hidden border border-cyan-400/85 bg-[#101820] hover:border-cyan-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-300 sm:h-12"
+              >
+                <img
+                  src={getDiaSkillIconUrl(dashMoveSkill.skill.id)}
+                  decoding="async"
+                  alt={isKo ? dashMoveSkill.skill.nameKo : dashMoveSkill.skill.nameEn}
+                  className={`h-full w-full object-cover transition-opacity motion-reduce:transition-none ${dashCooldownPct > 0.05 ? 'opacity-50 grayscale-[35%]' : ''}`}
                 />
-              )}
-            </button>
+                <span className="absolute top-0 left-0 bg-black/80 px-1 py-0.5 text-[8px] font-black leading-none text-cyan-200">
+                  SP
+                </span>
+                <span className="absolute top-0 right-0 bg-black/85 px-1 py-0.5 text-[9px] font-black leading-none text-amber-200 tabular-nums">
+                  {dashMoveSkill.effRank}
+                </span>
+                <span className="pointer-events-none absolute inset-x-0 bottom-0 truncate bg-black/85 px-0.5 py-0.5 text-center text-[8px] font-black leading-tight text-cyan-100">
+                  {isKo ? dashMoveSkill.skill.nameKo : dashMoveSkill.skill.nameEn}
+                </span>
+                {dashCooldownPct > 0.05 && (
+                  <div
+                    data-testid="hud-dash-cd"
+                    className="pointer-events-none absolute inset-x-0 bottom-0 bg-black/70"
+                    style={{ height: `${Math.round(dashCooldownPct * 100)}%` }}
+                  />
+                )}
+              </button>
+            ) : (
+              <button
+                type="button"
+                data-testid="hud-dash-btn"
+                onClick={onTriggerDash}
+                aria-disabled={dashCooldownPct > 0.05 || undefined}
+                title={isKo ? '회피 질주 (Space / Shift)' : 'Dash (Space / Shift)'}
+                aria-label={isKo ? '회피 질주 (Space / Shift)' : 'Dash (Space / Shift)'}
+                className="relative flex h-11 w-full min-w-[44px] flex-col items-center justify-center overflow-hidden border border-emerald-400/75 bg-emerald-950/90 px-1 text-[10px] font-black tracking-tight text-emerald-200 hover:bg-emerald-900/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-300 sm:h-12"
+              >
+                <span>DASH</span>
+                {dashCooldownPct > 0.05 && (
+                  <div
+                    data-testid="hud-dash-cd"
+                    className="pointer-events-none absolute inset-x-0 bottom-0 bg-black/70"
+                    style={{ height: `${Math.round(dashCooldownPct * 100)}%` }}
+                  />
+                )}
+              </button>
+            )}
           </div>
 
           {/* Diablo 2 / PoE 2 Style 10-Segment Ornate EXP Bar + Gold */}
