@@ -2007,13 +2007,13 @@ export const QuestApp: React.FC = () => {
                   }}
                   title={
                     lang === 'ko'
-                      ? '클릭 시 접속 중인 모험가 목록을 열고 함께 사냥(이동) 또는 PK(전투)를 신청할 수 있습니다'
-                      : 'Click to view online adventurers to hunt together or challenge to a PK duel'
+                      ? '터치 시 접속 중인 모험가 목록을 열고 함께 사냥(이동) 또는 PK(전투)를 신청할 수 있습니다'
+                      : 'Tap to view online adventurers to hunt together or challenge to a PK duel'
                   }
                   aria-label={
                     lang === 'ko'
-                      ? `현재 접속 ${hud.coopCount}명 · 클릭해 모험가 목록 열기`
-                      : `${hud.coopCount} online · click to open adventurers list`
+                      ? `현재 접속 ${hud.coopCount}명 · 터치해 모험가 목록 열기`
+                      : `${hud.coopCount} online · tap to open adventurers list`
                   }
                   className="bq-btn-stone pointer-events-auto flex min-h-[44px] items-center justify-center gap-1.5 whitespace-nowrap px-2.5 py-1 text-[11px] font-extrabold sm:order-2 sm:shrink-0 sm:px-3 sm:text-xs"
                 >

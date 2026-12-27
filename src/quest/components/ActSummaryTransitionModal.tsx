@@ -312,12 +312,10 @@ export const ActSummaryWebtoonModal: React.FC<ActSummaryWebtoonModalProps> = ({
         {/* 10-Slide Progress Bar */}
         <div className="flex w-full items-center gap-1 px-1" aria-hidden="true">
           {episodeCards.map((card, idx) => (
-            <button
+            <div
               key={card.ep}
-              type="button"
-              onClick={() => setSlideIdx(idx)}
               className={`h-1.5 flex-1 rounded-full transition-colors ${
-                idx <= slideIdx ? 'bg-amber-400' : 'bg-white/20 hover:bg-white/35'
+                idx <= slideIdx ? 'bg-amber-400' : 'bg-white/20'
               }`}
             />
           ))}

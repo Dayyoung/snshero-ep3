@@ -2044,6 +2044,8 @@ function renderQuarterViewSnshero(engine: any, now: number): void {
           let cobblePadHits = 0;
           let obeliskHits = 0;
           let cactusHits = 0;
+          let cryptArchHits = 0;
+          let marbleColHits = 0;
           let houseHits = 0;
           for (let i = 0; i < cl.tiles.length; i++) {
             const z = cl.tiles[i].tid - 1;
@@ -2054,7 +2056,7 @@ function renderQuarterViewSnshero(engine: any, now: number): void {
               oakTreeHits++;
             } else if (c >= 12 && c <= 15 && r >= 40 && r <= 44) {
               pineTreeHits++;
-            } else if (c >= 12 && c <= 19 && r >= 70 && r <= 79) {
+            } else if ((c >= 12 && c <= 19 && r >= 70 && r <= 79) || (c <= 4 && r >= 92 && r <= 96)) {
               palmTreeHits++;
             } else if (c >= 16 && c <= 19 && r >= 0 && r <= 4) {
               cliffRockHits++;
@@ -2062,9 +2064,13 @@ function renderQuarterViewSnshero(engine: any, now: number): void {
               obeliskHits++;
             } else if ((c === 11 || c === 12) && (r === 16 || r === 17)) {
               cactusHits++;
+            } else if (c >= 16 && c <= 19 && r >= 92 && r <= 96) {
+              cryptArchHits++;
+            } else if (c <= 4 && r >= 80 && r <= 84) {
+              marbleColHits++;
             } else if (c >= 14 && c <= 15 && r >= 20 && r <= 21) {
               cobblePadHits++;
-            } else if (c <= 11 && r >= 0 && r <= 19) {
+            } else if ((c <= 11 && r >= 0 && r <= 19) || (c >= 12 && r >= 78 && r <= 82)) {
               houseHits++;
             }
           }
@@ -2098,6 +2104,16 @@ function renderQuarterViewSnshero(engine: any, now: number): void {
             hdPropKind = 'tree';
             hdScaleW = 1.25;
             hdScaleH = 1.25;
+          } else if (cryptArchHits >= Math.max(2, totalT * 0.45)) {
+            hdPropImg = getDiaUiVfxImage('prop_crypt_archway');
+            hdPropKind = 'house';
+            hdScaleW = 1.32;
+            hdScaleH = 1.24;
+          } else if (marbleColHits >= Math.max(2, totalT * 0.45)) {
+            hdPropImg = getDiaUiVfxImage('prop_marble_column');
+            hdPropKind = 'rock';
+            hdScaleW = 1.55;
+            hdScaleH = 1.38;
           } else if (obeliskHits >= Math.max(1, totalT * 0.5)) {
             hdPropImg = getDiaUiVfxImage('prop_world_obelisk');
             hdPropKind = 'rock';
@@ -2561,10 +2577,46 @@ function renderQuarterViewSnshero(engine: any, now: number): void {
       }
     }
 
-    // 2g-ter. Map-Wide Christmas Festival Decorations (anchored dynamically to Elwin hubSpawn + Open World Waypoints)
+    // 2g-ter. Map-Wide Christmas Festival Decorations & Elwin Town-Square 2K Starlight Fountain
     {
       const hubX = world?.hubSpawn?.x ?? 62;
       const hubY = world?.hubSpawn?.y ?? 42;
+      // Seamless Open-World Elwin Base Village Centerpiece Starlight Fountain (clear of spawn, Tavern & Ranking Tower)
+      const fTx = hubX - 4.0;
+      const fTy = hubY - 1.8;
+      if (fTx >= minTx - 5 && fTx <= maxTx + 5 && fTy >= minTy - 5 && fTy <= maxTy + 5) {
+        const fPos = proj.worldToScreen(fTx + 0.5, fTy + 0.5);
+        drawQueue.push({
+          sortKey: fTx + fTy + 0.72,
+          draw: () => {
+            const fImg = getDiaUiVfxImage('prop_elwin_fountain');
+            if (!fImg) return;
+            const fw = 3.2 * tilePx;
+            const pulse = 0.86 + 0.14 * Math.sin(now * 0.004);
+            const waterGlow = ctx.createRadialGradient(
+              fPos.sx,
+              fPos.sy - fw * 0.24,
+              2,
+              fPos.sx,
+              fPos.sy - fw * 0.24,
+              fw * 0.54 * pulse,
+            );
+            waterGlow.addColorStop(0, 'rgba(56, 189, 248, 0.28)');
+            waterGlow.addColorStop(0.6, 'rgba(125, 211, 252, 0.10)');
+            waterGlow.addColorStop(1, 'rgba(56, 189, 248, 0)');
+            ctx.fillStyle = waterGlow;
+            ctx.beginPath();
+            ctx.ellipse(fPos.sx, fPos.sy - fw * 0.16, fw * 0.54 * pulse, fw * 0.26 * pulse, 0, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.fillStyle = 'rgba(15, 23, 42, 0.30)';
+            ctx.beginPath();
+            ctx.ellipse(fPos.sx, fPos.sy + tilePx * 0.06, fw * 0.42, fw * 0.17, 0, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.drawImage(fImg, fPos.sx - fw * 0.5, fPos.sy - fw * 0.86, fw, fw);
+          },
+        });
+      }
       const xmasSpots: Array<{ tx: number; ty: number; scale: number; withGifts?: boolean }> = [
         { tx: hubX + 4.2, ty: hubY + 9.8, scale: 0.96, withGifts: true },   // Between Tavern & Farm Altar
         { tx: hubX - 16.8, ty: hubY + 10.8, scale: 0.98, withGifts: true }, // West plaza (Supply/Colosseum)
@@ -3342,6 +3394,42 @@ function renderQuarterViewSnshero(engine: any, now: number): void {
       }
     }
 
+    // Bespoke Google Flow Nano Banana 3 (2K) Elwin Town-Square Starlight Fountain Centerpiece
+    {
+      const fPos = proj.worldToScreen(17.8, 12.2);
+      drawQueue.push({
+        sortKey: 17.8 + 12.2 + 0.65,
+        draw: () => {
+          const fImg = getDiaUiVfxImage('prop_elwin_fountain');
+          if (!fImg) return;
+          const fw = 3.15 * tilePx;
+          // Soft ambient azure water shimmer beneath the fountain basin
+          const pulse = 0.86 + 0.14 * Math.sin(now * 0.004);
+          const waterGlow = ctx.createRadialGradient(
+            fPos.sx,
+            fPos.sy - fw * 0.28,
+            2,
+            fPos.sx,
+            fPos.sy - fw * 0.28,
+            fw * 0.54 * pulse,
+          );
+          waterGlow.addColorStop(0, 'rgba(56, 189, 248, 0.26)');
+          waterGlow.addColorStop(0.6, 'rgba(125, 211, 252, 0.10)');
+          waterGlow.addColorStop(1, 'rgba(56, 189, 248, 0)');
+          ctx.fillStyle = waterGlow;
+          ctx.beginPath();
+          ctx.ellipse(fPos.sx, fPos.sy - fw * 0.18, fw * 0.54 * pulse, fw * 0.26 * pulse, 0, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.fillStyle = 'rgba(15, 23, 42, 0.32)';
+          ctx.beginPath();
+          ctx.ellipse(fPos.sx, fPos.sy + tilePx * 0.06, fw * 0.42, fw * 0.17, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.drawImage(fImg, fPos.sx - fw * 0.5, fPos.sy - fw * 0.86, fw, fw);
+        },
+      });
+    }
+
     // Elwin Hub Christmas Festival Trees & Gift Piles
     const hubXmasSpots: Array<{ tx: number; ty: number; scale: number }> = [
       { tx: 16.5, ty: 14.5, scale: 1.0 },
@@ -3954,23 +4042,53 @@ function renderQuarterViewSnshero(engine: any, now: number): void {
 
       const rawText = String(b.text || '').trim().slice(0, 56);
       if (!rawText) continue;
-      // Word/char-wrap into at most 2 clean lines that always fit inside mobile viewports
+      // Word-boundary wrap into at most 2 clean lines (falls back to char wrap only for extra-long single tokens)
       const lines: string[] = [];
       let cur = '';
-      for (const ch of rawText) {
-        const next = cur + ch;
-        if (ctx.measureText(next).width > maxTextW && cur.length > 0) {
+      let truncated = false;
+      const tokens = rawText.split(/(\s+)/).filter((t) => t.length > 0);
+      for (let ti = 0; ti < tokens.length; ti++) {
+        const tok = tokens[ti];
+        const candidate = cur + tok;
+        if (ctx.measureText(candidate).width <= maxTextW) {
+          cur = candidate;
+          continue;
+        }
+        if (cur.trim().length > 0) {
           lines.push(cur.trimEnd());
-          cur = ch.trimStart();
-          if (lines.length >= 2) break;
+          cur = '';
+          if (lines.length >= 2) {
+            truncated = true;
+            break;
+          }
+        }
+        const trimmedTok = tok.trimStart();
+        if (!trimmedTok) continue;
+        if (ctx.measureText(trimmedTok).width <= maxTextW) {
+          cur = trimmedTok;
         } else {
-          cur = next;
+          for (const ch of trimmedTok) {
+            if (ctx.measureText(cur + ch).width <= maxTextW) {
+              cur += ch;
+            } else {
+              if (cur.length > 0) {
+                lines.push(cur);
+                if (lines.length >= 2) {
+                  truncated = true;
+                  cur = '';
+                  break;
+                }
+              }
+              cur = ch;
+            }
+          }
+          if (truncated) break;
         }
       }
       if (lines.length < 2 && cur.trim()) {
         lines.push(cur.trim());
-      } else if (lines.length === 2 && cur.trim()) {
-        let last = lines[1];
+      } else if (truncated || (lines.length === 2 && cur.trim())) {
+        let last = lines[1] || '';
         while (last.length > 2 && ctx.measureText(`${last}…`).width > maxTextW) {
           last = last.slice(0, -1);
         }

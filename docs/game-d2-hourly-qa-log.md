@@ -630,3 +630,19 @@
   4. `src/dia/arenaQuarterViewPatch.ts`: `ef.kind === 'beam'` 단색 8각 폴리곤을 2K `vfx_fire_beam` / `vfx_lightning_beam` 텍스처로 전면 승격.
   5. `src/dia/diaUiVfxAssets.ts`, `src/dia/quarterViewPatch.ts`, `public/sw.js` (`v44`): 신규 2K 프롭 3종 등록, 오픈월드 `obeliskHits`(`tid 101/121`)→2K `prop_world_obelisk`·`cactusHits`(`tid 332..353`)→2K `prop_desert_cactus`·봉인문(`2c. Sealed Gates`)→2K `prop_sealed_gate_pillar` + 황금 수정 오라 전면 교체.
 - **검증**: `npx tsc --noEmit` 0 errors, `npm run build` 성공, Playwright `375×812`(KO/EN, 스킬 상세·소켓·드루이드·사막 선인장·검은 성전 오벨리스크 실플레이)·`1280×800`(EN) 전수 검증 통과 (`ovfX=false`, `smallCount=0`, `koLeak=[]`, `stillOpen=false`, `errors=0`, `404=0`).
+
+
+---
+
+### 회차 `GAME-MOB-R25` (2026-12-28 03:20 KST) — Google Flow Nano Banana 3 2K 아키텍처 프롭 3종(지하묘지 아치·대리석 신전 기둥·엘윈 광장 별빛 분수대) 제작·오픈월드 레거시 16×16 100% HD 교체 완료·말풍선 단어 단위 줄바꿈·모달 마감 + 밸런스 12/12 통과 (Round 25)
+- **신규 Google Flow `Nano Banana 3 (2K, 사고 수준 높음)` 에셋 3종 (누적 60종 달성!)**:
+  - **Sheet #18 (`Fantasy_RPG_architecture_prop_sheet_936fe213.jpg`)** → `prop_crypt_archway.webp`(횃불이 비치는 목조·석조 지하묘지 아치 입구), `prop_marble_column.webp`(황금 장식 대리석 신전 기둥), `prop_elwin_fountain.webp`(엘윈 베이스 마을 중앙 광장 2단 별빛 분수대).
+- **실플레이 진단 항목 (`390×844` KO/EN · `1280×800` EN)**:
+  1. 검은 성전(`tid 1857..1919`, `r=92..95, c=16..18`)·신전 기둥(`r=80..83, c=0..3`)·해변 야자수(`r=92..95, c=0..3`)·마을 오두막(`r=80..81, c=12..18`) 등 잔여 레거시 16×16 스탠딩 클러스터가 저해상도로 노출됨.
+  2. 3D 아이소메트릭 말풍선이 글자 단위로 잘려 `Halt, challen / ger!`처럼 영문 단어 중간이 끊김.
+  3. 엘윈 베이스 마을 중앙 석조 광장에 시선을 잡아끄는 상징 조형물이 부재하며, `ActSummaryWebtoonModal` 진행 바가 `aria-hidden="true"` 내부에 `6px` `<button>`을 포함하고 `OnlinePlayersModal`에 `font-mono`가 누락됨.
+- **주요 수정 내역**:
+  1. `src/dia/diaUiVfxAssets.ts`, `public/sw.js` (`v45`): 신규 2K 에셋 3종 등록 및 캐시 버전 갱신.
+  2. `src/dia/quarterViewPatch.ts`: 잔여 레거시 클러스터 4종(`cryptArchHits`→`prop_crypt_archway`, `marbleColHits`→`prop_marble_column`, 해변 야자수→`prop_desert_palm`, 잔여 오두막→HD 코티지) 100% HD 교체 완료, 심리스 오픈월드 엘윈 베이스 마을 광장(`hubSpawn - 4.0, -1.8`) 및 허브 내부에 2K 별빛 분수대 + 푸른 수면 광채 배치, 3D 말풍선 단어 경계(`split(/(\s+)/)`) 줄바꿈 전면 개선.
+  3. `src/quest/components/ActSummaryTransitionModal.tsx`, `OnlinePlayersModal.tsx`, `QuestApp.tsx`: 웹툰 요약 10슬라이드 진행 바를 비대화형 `<div>`로 전환(접근성·44px 위반 동시 해소), 온라인 모험가 모달 `font-mono` 통일 및 스탯 `flex-wrap`, `Tap`/`터치` 카피 통일.
+- **검증**: `npx tsc --noEmit` 0 errors, `npm run build` 성공, `node scripts/run_dia_balance_test.mjs --mode=smoke` **12/12 VICTORY**(밸런스 무결성 확인), Playwright `390×844`(KO/EN)·`1280×800`(EN) 엘윈 광장 분수대·검은 성전 지하묘지/오벨리스크/말풍선·온라인 모험가 모달 전수 검증 통과 (`ovfX=false`, `smallCount=0`, `koLeak=[]`, `errors=0`, `404=0`).

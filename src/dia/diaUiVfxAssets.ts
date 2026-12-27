@@ -56,7 +56,10 @@ export type DiaUiVfxKey =
   | 'vfx_slash_crimson'
   | 'prop_world_obelisk'
   | 'prop_desert_cactus'
-  | 'prop_sealed_gate_pillar';
+  | 'prop_sealed_gate_pillar'
+  | 'prop_crypt_archway'
+  | 'prop_marble_column'
+  | 'prop_elwin_fountain';
 
 const uiVfxCache = new Map<DiaUiVfxKey, HTMLImageElement>();
 

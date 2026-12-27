@@ -31,7 +31,7 @@ export const OnlinePlayersModal: React.FC<OnlinePlayersModalProps> = ({
   return (
     <div
       data-testid="quest-online-list-modal"
-      className="fixed inset-0 z-50 flex items-center justify-center bg-[#241c17]/55 p-3 sm:p-5"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-[#241c17]/55 p-3 font-mono sm:p-5"
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
@@ -80,7 +80,7 @@ export const OnlinePlayersModal: React.FC<OnlinePlayersModalProps> = ({
                     <div className="truncate text-xs font-black text-[#1f1912] sm:text-sm">
                       {peer.name}
                     </div>
-                    <div className="mt-0.5 flex items-center gap-2 text-[11px] font-bold text-[#5c5140] tabular-nums">
+                    <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] font-bold text-[#5c5140] tabular-nums">
                       <span>EP {peer.stageId}</span>
                       <span>·</span>
                       <span>

@@ -8760,3 +8760,10 @@
 - **주요 수정 파일**: `src/dia/DiaSkillTreePanel.tsx`, `src/dia/DiaCharacterAndInventory.tsx`, `src/dia/diaUiVfxAssets.ts`, `src/dia/quarterViewPatch.ts`, `src/dia/arenaQuarterViewPatch.ts`, `src/quest/QuestApp.tsx`, `public/sw.js` (`v44`), `docs/game-d2-hourly-qa-log.md`.
 - **핵심 개선**: `375px` 모바일 스킬 상세 팝업 1글자 세로 압착·`Assign Slot` 겹침 P0 결함 완전 복구, 모바일 팝업 `ESC` 닫기 및 소켓 보유 룬 버튼 `44px` 보강, 드루이드 트리 요약 무분리 정렬, 액트 개막 배너↔월드 레이드 배너 충돌 제거, 오픈월드 레거시 16×16 기둥/선인장/봉인문 및 아레나 빔 2K 전면 승격.
 - **검증**: `npx tsc --noEmit` 0 errors, `npm run build` 성공, Playwright `375×812`(KO/EN)·`1280×800`(EN) 실검증 통과 (`ovfX=false`, `smallCount=0`, `koLeak=[]`, `errors=0`, `404=0`).
+
+
+## 2026-12-28 03:20 — /game 모바일 상용 완성도 집중 개선 Round 25 (Nano Banana 3 2K 지하묘지 아치·대리석 기둥·엘윈 광장 분수대 3종·오픈월드 16×16 100% HD 완료·말풍선 단어 줄바꿈·밸런스 12/12 검증)
+- **에셋 생성**: Google Flow `Nano Banana 3 (2K, 사고 수준 높음)` Sheet #18 → `public/dia-assets/ui-vfx/prop_{crypt_archway,marble_column,elwin_fountain}.webp` 3종 추출 (누적 60종 달성!).
+- **주요 수정 파일**: `src/dia/diaUiVfxAssets.ts`, `src/dia/quarterViewPatch.ts`, `src/quest/components/ActSummaryTransitionModal.tsx`, `src/quest/components/OnlinePlayersModal.tsx`, `src/quest/QuestApp.tsx`, `public/sw.js` (`v45`), `docs/game-d2-hourly-qa-log.md`.
+- **핵심 개선**: 오픈월드 잔여 16×16 지하묘지/신전 기둥/야자수/오두막 100% HD 교체, 엘윈 베이스 마을 중앙 광장 2K 별빛 분수대 랜드마크 배치, 3D 말풍선 단어 경계 줄바꿈(`Halt, challenger!`), 액트 요약 진행 바 a11y/44px 수정 및 온라인 모험가 모달 `font-mono` 통일.
+- **검증**: `npx tsc --noEmit` 0 errors, `npm run build` 성공, `run_dia_balance_test.mjs --mode=smoke` **12/12 VICTORY**, Playwright `390×844`(KO/EN)·`1280×800`(EN) 실검증 통과 (`ovfX=false`, `smallCount=0`, `koLeak=[]`, `errors=0`, `404=0`).
