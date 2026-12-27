@@ -30,6 +30,7 @@ import {
   type DiaZeldaTileKey,
 } from './diaZeldaWorldAssets';
 import { drawKadanSkinOverlay } from '../quest/kadanSkinRenderer';
+import { WORLD_RAID_BOSS_DEFS } from '../quest/worldRaidBoss';
 import {
   UNIFIED_OCEAN_COLOR,
   UNIFIED_OCEAN_FOAM,
@@ -1985,6 +1986,29 @@ function renderQuarterViewSnshero(engine: any, now: number): void {
           });
           if (coveredByFac) continue;
         }
+        // Keep a clean battle clearing around all 3 World Raid Boss spawn arenas + live active raid boss so boulders/trees never poke through
+        {
+          const cxTile = (cl.bx0 + cl.bx1 + 1) * 0.5;
+          const cyTile = (cl.by0 + cl.by1 + 1) * 0.5;
+          const raidBossDefs = Object.values(WORLD_RAID_BOSS_DEFS);
+          let blocksRaidArena = false;
+          for (let ri = 0; ri < raidBossDefs.length; ri++) {
+            const rb = raidBossDefs[ri];
+            if (Math.hypot(cxTile - rb.spawnX, cyTile - rb.spawnY) < 6.4) {
+              blocksRaidArena = true;
+              break;
+            }
+          }
+          const liveRaid = engine.worldRaid;
+          if (!blocksRaidArena && liveRaid && liveRaid.status === 'active' && liveRaid.hp > 0) {
+            const rtx = Number.isFinite(liveRaid.x) ? liveRaid.x / TILE_SIZE : liveRaid.gridX;
+            const rty = Number.isFinite(liveRaid.y) ? liveRaid.y / TILE_SIZE : liveRaid.gridY;
+            if (Math.hypot(cxTile - rtx, cyTile - rty) < 6.4) {
+              blocksRaidArena = true;
+            }
+          }
+          if (blocksRaidArena) continue;
+        }
         const objScale = spanTilesW >= 5 ? tilePx * 1.08 : tilePx * 1.14;
         const cx = (cl.bx0 + cl.bx1 + 1) * 0.5;
         const footTy = cl.by1 + 0.85;
@@ -3040,12 +3064,15 @@ function renderQuarterViewSnshero(engine: any, now: number): void {
                 drawW,
               );
               if (isHitFlash) {
-                ctx.globalAlpha = 0.42;
-                ctx.strokeStyle = '#fef08a';
-                ctx.lineWidth = Math.max(2, zoom * 2.2);
-                ctx.beginPath();
-                ctx.arc(0, -drawW * 0.44, drawW * 0.42, 0, Math.PI * 2);
-                ctx.stroke();
+                const hitSparkImg = getDiaUiVfxImage('vfx_hit_spark');
+                if (hitSparkImg) {
+                  ctx.save();
+                  ctx.globalCompositeOperation = 'lighter';
+                  ctx.globalAlpha = 0.78;
+                  const spSz = drawW * 0.52;
+                  ctx.drawImage(hitSparkImg, -spSz * 0.5, -drawW * 0.48 - spSz * 0.5, spSz, spSz);
+                  ctx.restore();
+                }
               }
             } else if (bossImg && bossImg.complete && bossImg.naturalWidth > 0) {
               ctx.scale(raid.orientation === 'right' ? -scaleBoost : scaleBoost, scaleBoost);
@@ -3880,14 +3907,14 @@ function renderQuarterViewSnshero(engine: any, now: number): void {
     for (let layer = 0; layer < 3; layer++) {
       ctx.fillStyle =
         layer === 2
-          ? 'rgba(255, 255, 255, 0.94)'
+          ? 'rgba(255, 255, 255, 0.72)'
           : layer === 1
-            ? 'rgba(224, 242, 254, 0.8)'
-            : 'rgba(186, 230, 253, 0.58)';
+            ? 'rgba(224, 242, 254, 0.52)'
+            : 'rgba(186, 230, 253, 0.34)';
       ctx.beginPath();
-      const speedY = 48 + layer * 42;
-      const speedX = 16 + layer * 14;
-      const radiusBase = 1.8 + layer * 1.45;
+      const speedY = 44 + layer * 36;
+      const speedX = 14 + layer * 12;
+      const radiusBase = 1.15 + layer * 0.82;
       const parallax = 0.72 + layer * 0.14;
       const camAnchorX = worldOrigin.sx * parallax;
       const camAnchorY = worldOrigin.sy * parallax;
@@ -3897,7 +3924,7 @@ function renderQuarterViewSnshero(engine: any, now: number): void {
         const rawY = camAnchorY + i * 131.9 + tSec * speedY;
         const sx = (((rawX % spanX) + spanX) % spanX) - 20;
         const sy = (((rawY % spanY) + spanY) % spanY) - 20;
-        const r = radiusBase + (i % 2) * 0.85;
+        const r = radiusBase + (i % 2) * 0.5;
         ctx.moveTo(sx + r, sy);
         ctx.arc(sx, sy, r, 0, Math.PI * 2);
       }

@@ -528,3 +528,18 @@
      - 사망 모달의 잔존 `Watch H5 Ad` / `H5 광고` 개발자 문구를 `Watch Rewarded Ad` / `보상형 광고`로 정화.
      - `375px` 소형 스마트폰 장착 슬롯에서 `DEF 12 · 0/2os`가 말줄임 없이 표시되도록 패딩 및 줄바꿈 최적화, 공성전·인벤토리·룬/보석 소켓·AI 빌드 픽커의 데스크톱 `클릭`/`Click` 문구를 모바일 `터치`/`Tap`으로 통일.
 - **검증**: `npx tsc --noEmit` 0 errors, `npm run build` 성공, Playwright `375×812` (KO/EN) & `1280×800` (EN) 실검증 및 새로고침 골드 세이브 영속성(`7,497G === 7,497G`) 확인 통과 (`ovfX=false`, `smallCount=0`, `koLeak=[]`, `errors=0`, `404=0`).
+
+
+---
+
+### 회차 `GAME-MOB-R19` (2026-12-28 01:58 KST) — 월드 레이드 AI 10인 고유 클래스 스프라이트 1:1 분리·보스 전장 바위 제거·2K 피격 스파크·배너 지역명·눈보라 정교화 및 `setTimeOfDay` 가드 (Round 19)
+- **실플레이 진단 항목 (`390×844` Lv.28 월드 레이드 & 탈것/야간/설원 & Act 1 보스 실전)**:
+  1. 월드 레이드 합류 AI 4인(`Knight Vallen`, `Archmage Luna`, `Berserker Thor`, `Saintess Sera`)이 모두 동일한 카단 기본 스프라이트 클론으로 렌더링되며, `engine.ts` 업데이트 루프에서 인덱스 순번으로 이름을 덮어써 아군 ID와 스프라이트가 어긋남.
+  2. `강철 거대전투골렘` 스폰 지점 어깨 뒤를 대형 바위가 뚫고 나오고, 월드 레이드 보스 피격 시 원시 노란색 와이어프레임 원(`ctx.arc`)이 보스 위로 그려짐.
+  3. 하단 월드 레이드 배너에서 `Sun-Gate Volcanic Plain` 지역명이 `Sun-Gate Volcani...`로 잘리고, 레이드 출현 토스트에 `🔥` 이모지가 잔존.
+  4. `engine.setTimeOfDay('day')` 등 비표준 인자 전달 시 `worldClockHour`가 `undefined`가 되어 `getHudSnapshot`이 예외를 발생시키며, 야간 설원 눈송이가 큰 불투명 흰 원으로 과하게 시야를 가림.
+- **주요 수정 내역**:
+  1. `src/quest/worldRaidBoss.ts`, `src/quest/engine.ts`, `src/dia/diaEngineBridge.ts`: AI 레이드 아군 10인에게 고유 8×3 젤다 치비 스프라이트(`aleksandar`, `npc_sylphid`, `companion_grimli`, `companion_celia`, `kaze`, `mistassassin`, `gawain`, `companion_ignis`, `blood_knight`, `hercul_spar`)를 매핑하고 프리로드 추가, `ai.id` 기반 프로필 1:1 매칭 및 `picks = [0, 1, 2, 3]` 통일로 발렌(기사)·루나(마도사)·토르(광전사)·세라(성녀) 완벽 일치 달성.
+  2. `src/dia/quarterViewPatch.ts`: 3대 월드 레이드 보스 스폰 좌표 및 라이브 `worldRaid` 반경 `6.4`타일 내 바위/나무 클러스터 제거, 보스 피격 와이어프레임 노란 원을 2K `vfx_hit_spark` 가산 스파크로 교체, 설원 눈송이를 다층 반투명 미세 입자(`radiusBase 1.15 + layer*0.82`, `alpha 0.34~0.72`)로 정교화.
+  3. `src/quest/QuestApp.tsx`, `src/quest/engine.ts`: 월드 레이드 배너 메타 줄 `flex-wrap` 전환으로 지역명 무잘림 표시, 레이드 출현 토스트 `🔥` 이모지 제거 및 `setTimeOfDay` 기본값(`13.0`) 가드 추가.
+- **검증**: `npx tsc --noEmit` 0 errors, `npm run build` 성공, Playwright `390×844` (KO/EN, Act 1 보스전 실전 포함) & `1280×800` (EN) 전 화면 실검증 통과 (`ovfX=false`, `smallCount=0`, `koLeak=[]`, `errors=0`, `404=0`).

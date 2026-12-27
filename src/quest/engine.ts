@@ -6605,7 +6605,7 @@ export class BrowserQuestEngine {
       evening: 18.5,
       night: 23.0,
     };
-    this.worldClockHour = hourMap[phase];
+    this.worldClockHour = hourMap[phase] ?? 13.0;
     this.emitHud();
   }
 
@@ -10088,8 +10088,8 @@ export class BrowserQuestEngine {
     const regionName = this.lang === 'ko' ? def.regionNameKo : def.regionNameEn;
     const notice =
       this.lang === 'ko'
-        ? `🔥 [월드 레이드 출현!] ${regionName}에 거대 보스 [${bossName}] 등장! 하단 배너를 눌러 합류하세요!`
-        : `🔥 [WORLD RAID!] Giant Boss [${bossName}] appeared in ${regionName}! Tap the bottom banner to join!`;
+        ? `[월드 레이드 출현!] ${regionName}에 거대 보스 [${bossName}] 등장! 하단 배너를 터치해 합류하세요!`
+        : `[WORLD RAID!] Giant Boss [${bossName}] appeared in ${regionName}! Tap the bottom banner to join!`;
     const fieldTutDone =
       typeof window !== 'undefined' &&
       window.localStorage?.getItem('snshero_quest_tut_field_v1') === 'done';
@@ -10111,6 +10111,10 @@ export class BrowserQuestEngine {
   }
 
   private spawnRaidAiAllies(def: WorldRaidBossDef, bossX: number, bossY: number, now: number): void {
+    void ensureQuestSpriteSheets(
+      this.assets,
+      RAID_AI_ALLY_PROFILES.map((p) => p.spriteId),
+    );
     this.raidAiAllies = RAID_AI_ALLY_PROFILES.map((prof) => {
       const rx = Math.round(bossX + Math.cos(prof.angleOffset) * 5.2);
       const ry = Math.round(bossY + Math.sin(prof.angleOffset) * 5.2);
@@ -10119,7 +10123,7 @@ export class BrowserQuestEngine {
         id: prof.id,
         kind: 'peer',
         name: this.lang === 'ko' ? prof.nameKo : prof.nameEn,
-        spriteId: prof.armor,
+        spriteId: prof.spriteId,
         weaponId: prof.weapon,
         gridX: pt.x,
         gridY: pt.y,
@@ -10209,7 +10213,9 @@ export class BrowserQuestEngine {
     // 5. Update 10 AI Raid Allies (fight, die, rapid-respawn zombie rush!)
     for (let i = 0; i < this.raidAiAllies.length; i++) {
       const ai = this.raidAiAllies[i];
-      const prof = RAID_AI_ALLY_PROFILES[i % RAID_AI_ALLY_PROFILES.length];
+      const prof =
+        RAID_AI_ALLY_PROFILES.find((p) => p.id === ai.id) ||
+        RAID_AI_ALLY_PROFILES[i % RAID_AI_ALLY_PROFILES.length];
       ai.name = this.lang === 'ko' ? prof.nameKo : prof.nameEn;
       if (ai.isDead) {
         if (now >= ai.respawnAt) {

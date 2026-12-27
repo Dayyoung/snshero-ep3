@@ -1225,7 +1225,7 @@ export function installDiaRpgBridge(): void {
     proto.spawnRaidAiAllies = function patchedSpawnRaidAiAllies(def: any, bossX: number, bossY: number, now: number) {
       const res = origSpawnRaidAiAllies.call(this, def, bossX, bossY, now);
       if (Array.isArray(this.raidAiAllies) && this.raidAiAllies.length > 4) {
-        const picks = [0, 2, 5, 7].filter((idx) => idx < this.raidAiAllies.length);
+        const picks = [0, 1, 2, 3].filter((idx) => idx < this.raidAiAllies.length);
         this.raidAiAllies = picks.map((idx) => this.raidAiAllies[idx]);
       }
       return res;

@@ -8704,3 +8704,9 @@
 - **주요 수정 파일**: `src/dia/diaUiVfxAssets.ts`, `src/quest/components/QuestSupplyShopModal.tsx`, `src/quest/components/QuestChestOpeningStage.tsx`, `src/quest/QuestApp.tsx`, `src/dia/DiaCharacterAndInventory.tsx`, `src/dia/DiaRpgOverlay.tsx`, `public/sw.js` (`v42`), `docs/game-d2-hourly-qa-log.md`.
 - **핵심 개선**: 보급소 산타·알렉산더·판다 카단 스킨 1:1 전용 2K 초상화 및 VIP 황금 왕관 문장 적용, 보물상자 개봉 제단 SVG 삼각형을 2K 천체/성광 회전 링으로 승격, 사망 모달 `H5 Ad` 문구 정화, `375×812` 장착 슬롯 스탯 무잘림·모바일 터치 카피 통일 및 세이브 영속성 확인.
 - **검증**: `npx tsc --noEmit` 0 errors, `npm run build` 성공, Playwright `375×812`(KO/EN)·`1280×800`(EN) 실검증 통과 (`ovfX=false`, `smallCount=0`, `koLeak=[]`, `errors=0`, `404=0`).
+
+
+## 2026-12-28 01:58 — /game 모바일 상용 완성도 집중 개선 Round 19 (월드 레이드 10인 고유 클래스 스프라이트 1:1 매칭·보스 전장 바위 제거·2K 피격 스파크·배너 지역명·눈보라 정교화)
+- **주요 수정 파일**: `src/quest/worldRaidBoss.ts`, `src/quest/engine.ts`, `src/dia/diaEngineBridge.ts`, `src/dia/quarterViewPatch.ts`, `src/quest/QuestApp.tsx`, `docs/game-d2-hourly-qa-log.md`.
+- **핵심 개선**: 월드 레이드 AI 아군 4인 카단 클론을 발렌(기사)·루나(엘프 마도사)·토르(드워프 광전사)·세라(성녀) 고유 8×3 스프라이트 1:1 매칭으로 승격, 월드 레이드 보스 `6.4`타일 전장 바위 제거 및 피격 노란 원→2K `vfx_hit_spark` 교체, 레이드 배너 지역명 무잘림·토스트 이모지 제거·`setTimeOfDay` 가드·야간 눈보라 정교화.
+- **검증**: `npx tsc --noEmit` 0 errors, `npm run build` 성공, Playwright `390×844`(KO/EN·Act 1 보스전 포함)·`1280×800`(EN) 실검증 통과 (`ovfX=false`, `smallCount=0`, `koLeak=[]`, `errors=0`, `404=0`).

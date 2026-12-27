@@ -2646,10 +2646,10 @@ export const QuestApp: React.FC = () => {
                         {lang === 'ko' ? hud.worldRaid.nameKo : hud.worldRaid.nameEn}
                       </span>
                     </div>
-                    <div className="mt-0.5 flex items-center gap-2 text-[10px] text-[#574b42] tabular-nums">
-                      <span className="inline-flex min-w-0 items-center gap-0.5 truncate">
+                    <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[10px] text-[#574b42] tabular-nums">
+                      <span className="inline-flex items-center gap-0.5 leading-snug">
                         <MapPin className="h-3 w-3 shrink-0 text-[#a12f35]" aria-hidden="true" />
-                        <span className="truncate">{lang === 'ko' ? hud.worldRaid.regionNameKo : hud.worldRaid.regionNameEn}</span>
+                        <span>{lang === 'ko' ? hud.worldRaid.regionNameKo : hud.worldRaid.regionNameEn}</span>
                       </span>
                       <span className="inline-flex shrink-0 items-center gap-0.5 font-bold text-[#704c24]" data-testid="quest-world-raid-timer">
                         <Clock className="h-3 w-3 shrink-0" aria-hidden="true" />

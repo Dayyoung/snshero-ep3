@@ -192,6 +192,7 @@ export interface RaidAiAllyProfile {
   id: string;
   nameKo: string;
   nameEn: string;
+  spriteId: string;
   armor: ArmorKind;
   weapon: WeaponKind;
   maxHp: number;
@@ -202,16 +203,16 @@ export interface RaidAiAllyProfile {
 
 /** 10 persistent AI Raid Adventurers who always join the world raid, fight, die, and respawn */
 export const RAID_AI_ALLY_PROFILES: RaidAiAllyProfile[] = [
-  { id: 'raid_ai_01', nameKo: '기사단장 발렌', nameEn: 'Knight Vallen', armor: 'goldenarmor', weapon: 'goldensword', maxHp: 460, atkMin: 34, atkMax: 52, angleOffset: 0 },
-  { id: 'raid_ai_02', nameKo: '마도사 루나', nameEn: 'Archmage Luna', armor: 'firefox', weapon: 'bluesword', maxHp: 380, atkMin: 40, atkMax: 60, angleOffset: 0.62 },
-  { id: 'raid_ai_03', nameKo: '광전사 토르', nameEn: 'Berserker Thor', armor: 'redarmor', weapon: 'axe', maxHp: 500, atkMin: 38, atkMax: 58, angleOffset: 1.25 },
-  { id: 'raid_ai_04', nameKo: '성녀 세라', nameEn: 'Saintess Sera', armor: 'platearmor', weapon: 'morningstar', maxHp: 440, atkMin: 30, atkMax: 46, angleOffset: 1.88 },
-  { id: 'raid_ai_05', nameKo: '추적자 카일', nameEn: 'Ranger Kyle', armor: 'leatherarmor', weapon: 'redsword', maxHp: 390, atkMin: 36, atkMax: 54, angleOffset: 2.51 },
-  { id: 'raid_ai_06', nameKo: '암살자 제로', nameEn: 'Assassin Zero', armor: 'mailarmor', weapon: 'redsword', maxHp: 370, atkMin: 42, atkMax: 62, angleOffset: 3.14 },
-  { id: 'raid_ai_07', nameKo: '성기사 아서', nameEn: 'Paladin Arthur', armor: 'goldenarmor', weapon: 'goldensword', maxHp: 520, atkMin: 34, atkMax: 50, angleOffset: 3.77 },
-  { id: 'raid_ai_08', nameKo: '원소술사 엘라', nameEn: 'Elementalist Ella', armor: 'clotharmor', weapon: 'bluesword', maxHp: 360, atkMin: 40, atkMax: 58, angleOffset: 4.40 },
-  { id: 'raid_ai_09', nameKo: '용기사 드레이크', nameEn: 'Dragoon Drake', armor: 'redarmor', weapon: 'goldensword', maxHp: 490, atkMin: 38, atkMax: 56, angleOffset: 5.03 },
-  { id: 'raid_ai_10', nameKo: '방랑검객 레온', nameEn: 'Ronin Leon', armor: 'platearmor', weapon: 'sword2', maxHp: 430, atkMin: 35, atkMax: 54, angleOffset: 5.65 },
+  { id: 'raid_ai_01', nameKo: '기사단장 발렌', nameEn: 'Knight Vallen', spriteId: 'aleksandar', armor: 'goldenarmor', weapon: 'goldensword', maxHp: 460, atkMin: 34, atkMax: 52, angleOffset: 0 },
+  { id: 'raid_ai_02', nameKo: '마도사 루나', nameEn: 'Archmage Luna', spriteId: 'npc_sylphid', armor: 'firefox', weapon: 'bluesword', maxHp: 380, atkMin: 40, atkMax: 60, angleOffset: 0.62 },
+  { id: 'raid_ai_03', nameKo: '광전사 토르', nameEn: 'Berserker Thor', spriteId: 'companion_grimli', armor: 'redarmor', weapon: 'axe', maxHp: 500, atkMin: 38, atkMax: 58, angleOffset: 1.25 },
+  { id: 'raid_ai_04', nameKo: '성녀 세라', nameEn: 'Saintess Sera', spriteId: 'companion_celia', armor: 'platearmor', weapon: 'morningstar', maxHp: 440, atkMin: 30, atkMax: 46, angleOffset: 1.88 },
+  { id: 'raid_ai_05', nameKo: '추적자 카일', nameEn: 'Ranger Kyle', spriteId: 'kaze', armor: 'leatherarmor', weapon: 'redsword', maxHp: 390, atkMin: 36, atkMax: 54, angleOffset: 2.51 },
+  { id: 'raid_ai_06', nameKo: '암살자 제로', nameEn: 'Assassin Zero', spriteId: 'mistassassin', armor: 'mailarmor', weapon: 'redsword', maxHp: 370, atkMin: 42, atkMax: 62, angleOffset: 3.14 },
+  { id: 'raid_ai_07', nameKo: '성기사 아서', nameEn: 'Paladin Arthur', spriteId: 'gawain', armor: 'goldenarmor', weapon: 'goldensword', maxHp: 520, atkMin: 34, atkMax: 50, angleOffset: 3.77 },
+  { id: 'raid_ai_08', nameKo: '원소술사 엘라', nameEn: 'Elementalist Ella', spriteId: 'companion_ignis', armor: 'clotharmor', weapon: 'bluesword', maxHp: 360, atkMin: 40, atkMax: 58, angleOffset: 4.40 },
+  { id: 'raid_ai_09', nameKo: '용기사 드레이크', nameEn: 'Dragoon Drake', spriteId: 'blood_knight', armor: 'redarmor', weapon: 'goldensword', maxHp: 490, atkMin: 38, atkMax: 56, angleOffset: 5.03 },
+  { id: 'raid_ai_10', nameKo: '방랑검객 레온', nameEn: 'Ronin Leon', spriteId: 'hercul_spar', armor: 'platearmor', weapon: 'sword2', maxHp: 430, atkMin: 35, atkMax: 54, angleOffset: 5.65 },
 ];
 
 export interface WorldRaidLootBundle {
