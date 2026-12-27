@@ -886,3 +886,20 @@
   3. `src/quest/components/StoryCinematicOverlay.tsx`: `StoryNarrationBar` `sm:bottom-[110px]` 상향으로 하단 물약 배지 간격 확보.
   4. `src/quest/standalone/QuestSlimeRacePage.tsx`: 캔버스 `MY PICK` 배지 한국어 `내 선택` 분기 적용.
 - **검증**: `npx tsc --noEmit` 0 errors, `npm run build` 성공, Playwright `844×390`(KO/EN)·`768×1024`(EN)·`360×740`(KO)·`1280×800`(EN)·슬라임 그랑프리(KO) 실측 통과 (`chatOverlapsMp=false`, `stageW=213~329px`, `ovfX=false`, `smallCount=0`, `errs=0`).
+
+
+---
+
+### 회차 `GAME-MOB-R40` (2026-12-28 06:22 KST) — Google Flow `Nano Banana 3 (2K, 높음)` 심리스 아레나 바닥 2종 추가(Sheet #33 심연 성채·Sheet #34 용암 감옥 · 4개 파일 갱신, 누적 78종 · `sw.js v54`)·성배 연대기 261종 스탯 칩 개편·물약 상점/실시간 랭킹탑 모바일 줄바꿈 정비·D2 스킬트리/스탯/인벤토리/콜로세움 전수 검증 (Round 40)
+- **실플레이 진단 항목 (`375×812` KO/EN 모달 전수 + 잔존 아레나 바닥 2×2 타일링 시트 감사)**:
+  1. 잔여 구형 아레나 바닥 8종 중 후반 핵심 전장인 `ep_tile_abyss_citadel`(EP 36~38 심연 성채)과 `ep_tile_lava_prison`(EP 11/24/33 용암 감옥)에 좌우/상하 반전 거울 대칭 이음매와 과도한 오렌지 발광 패턴이 남아 있음.
+  2. `Diablo II · Holy Grail`(`RelicsModal`) 261개 아이템 카드에서 타이틀 위치가 들쭉날쭉하고, 스탯 문자열이 줄바꿈되며 `· MF +50%` / `패힛 +30% ·`처럼 고립 가운뎃점이 발생함.
+  3. `Forge & Supply Shop` 물약 소제목이 `(Akara` / `· Lysander)`로 줄바꿈되며 헤더 골드와 중복 표시됨; `Live Ranking Tower`에서 `Grimli (Lv.1)`·`이그니스 (Lv.1)` 및 `최고 / 점수` 헤더가 2줄로 깨짐.
+- **에셋 생성 (Google Flow `Nano Banana 3`, `2K`, 사고 수준 `높음`, `1:1`)**:
+  - **Sheet #33**: `ep_tile_abyss_citadel.webp` + `floor_abyss.webp` (`768×768`, `66.3 KB`, `raw_h=2.66`, `raw_v=5.20`, `lum=42.8` — 매트 흑요석 현무암 판석 + 은은한 심홍 균열)
+  - **Sheet #34**: `ep_tile_lava_prison.webp` + `floor_lava.webp` (`768×768` Efros-Freeman Quilted, `95.6 KB`, `quilt_h=5.95`, `quilt_v=6.11`, `lum=61.9` — 어두운 화산 현무암 바닥 + 틈새 은은한 호박빛 마그마 맥)
+- **주요 코드 수정 내역**:
+  1. `src/quest/components/QuestModals.tsx`: `RelicsModal` 261개 카드에 상단 배지 행 / 전용 타이틀 행 / 개별 테두리 스탯 칩(`flex-wrap gap-1`) 적용으로 고립 `·` 0건 및 가독성 대폭 향상.
+  2. `src/quest/components/ElwinFacilityModals.tsx`: 물약 상점 소제목 1줄화 및 중복 골드 제거, 랭킹탑 테이블 `whitespace-nowrap`·모바일 패딩 최적화 및 `ME` 배지 한국어 `나` 현지화.
+  3. `public/sw.js`: 미디어/에셋 캐시 버전 `v54` 승격.
+- **검증**: `npx tsc --noEmit` 0 errors, `npm run build` 성공, Playwright `375×812`(KO/EN) 성배 연대기·물약 상점·랭킹탑·실시간 채팅·설정·접속자·스킬트리·캐릭터 스탯·인벤토리·콜로세움 및 EP 38 심연 성채/EP 11 용암 감옥 실전투 시각 검증 전수 통과 (`ovfX=false`, `smallCount=0`, `koLeak=[]`, `emojis=[]`, `errs=0`, `404=0`).

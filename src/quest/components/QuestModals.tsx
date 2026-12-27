@@ -753,25 +753,34 @@ export const RelicsModal: React.FC<RelicsModalProps> = ({ lang, strings, hud, on
 
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-center gap-1.5">
-                    <span className="rounded bg-[#524c3e] px-1.5 py-0.5 text-[10px] font-extrabold text-[#f7f2e3]">
+                    <span className="rounded-sm bg-[#524c3e] px-1.5 py-0.5 text-[10px] font-extrabold text-[#f7f2e3]">
                       {entry.badge}
                     </span>
                     {entry.subBadge && (
-                      <span className="rounded border border-[#8f8468] bg-[#e8e0c4] px-1.5 py-0.5 text-[10px] font-bold text-[#231f1a]">
+                      <span className="rounded-sm border border-[#8f8468] bg-[#e8e0c4] px-1.5 py-0.5 text-[10px] font-bold text-[#231f1a]">
                         {entry.subBadge}
                       </span>
                     )}
-                    <span className={`text-sm font-extrabold ${entry.found ? (entry.accentClass || 'text-[#704c24]') : 'text-[#241c17]'}`}>
-                      {entry.title}
-                    </span>
                     {entry.found && (
-                      <span className="ml-auto inline-flex items-center gap-0.5 rounded bg-emerald-800/90 px-1.5 py-0.5 text-[10px] font-black text-emerald-100">
-                        <Check className="h-3 w-3" />
+                      <span className="ml-auto inline-flex items-center gap-0.5 rounded-sm bg-emerald-800/90 px-1.5 py-0.5 text-[10px] font-black text-emerald-100">
+                        <Check className="h-3 w-3" aria-hidden="true" />
                         {isKo ? '발견' : 'FOUND'}
                       </span>
                     )}
                   </div>
-                  <div className="mt-1 text-[11px] font-medium leading-snug text-[#2f2a22]">{entry.desc}</div>
+                  <div className={`mt-1 text-sm font-extrabold leading-tight ${entry.found ? (entry.accentClass || 'text-[#704c24]') : 'text-[#241c17]'}`}>
+                    {entry.title}
+                  </div>
+                  <div className="mt-1.5 flex flex-wrap gap-1">
+                    {entry.desc.split(' · ').filter(Boolean).map((stat, sIdx) => (
+                      <span
+                        key={sIdx}
+                        className="inline-block rounded-sm border border-[#cfc3b5]/80 bg-[#f4ede0] px-1.5 py-0.5 text-[10px] font-bold leading-tight text-[#2f2a22]"
+                      >
+                        {stat}
+                      </span>
+                    ))}
+                  </div>
                 </div>
               </div>
             ))

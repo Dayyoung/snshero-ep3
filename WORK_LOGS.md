@@ -8914,3 +8914,10 @@
 - **주요 수정 파일**: `src/quest/components/LiveChatPanel.tsx`, `src/quest/components/QuestTopLeftHudCard.tsx`, `src/quest/QuestApp.tsx`, `src/quest/components/StoryCinematicOverlay.tsx`, `src/quest/standalone/QuestSlimeRacePage.tsx`, `docs/game-d2-hourly-qa-log.md`.
 - **핵심 개선**: 모바일 가로(`844×390`) 및 태블릿(`768×1024`)에서 채팅 버튼이 MP 오브를 가리던 겹침 제거 및 취소선 아이콘→정상 말풍선 아이콘 개선, 줌·날씨·목록 브레이크포인트 최적화로 가로모드 에피소드 제목 폭 `223~238px` 확보, 스토리 자막 여유 간격 확보, 슬라임 경주 캔버스 `내 선택` 현지화.
 - **검증**: `npx tsc --noEmit` 0 errors, `npm run build` 성공, 34조합(`360×740`~`1280×800`, `/game` + 6대 독립 시설, KO/EN) 전수 통과 (`chatOverlapsMp=false`, `ovfX=false`, `smallCount=0`, `koLeak=[]`, `emojis=[]`, `404=0`). 로컬 커밋 전용(`git push` 미실행).
+
+
+## 2026-12-28 06:22 — `/game` 모바일 상용 완성도 개선 Round 40 (2K 나노바나나3 심연 성채/용암 감옥 심리스 바닥 4파일·성배 연대기 261종 스탯 칩·상점/랭킹탑 정비)
+- **에셋 생성**: Google Flow `Nano Banana 3 (2K, 사고 수준 높음)` Sheet #33·#34 → `ep_tile_abyss_citadel.webp` + `floor_abyss.webp`, `ep_tile_lava_prison.webp` + `floor_lava.webp` (누적 **78종**, `public/sw.js` `v54`).
+- **주요 수정 파일**: `src/quest/components/QuestModals.tsx`, `src/quest/components/ElwinFacilityModals.tsx`, `public/sw.js`, `public/quest-assets/arena/ep_tiles/ep_tile_{abyss_citadel,lava_prison}.webp`, `public/quest-assets/arena/floor_{abyss,lava}.webp`, `docs/game-d2-hourly-qa-log.md`.
+- **핵심 개선**: 거울 대칭 구형 바닥 2종(4파일)을 매트 2K 심리스 바닥으로 교체, 성배 연대기 261개 아이템 카드 스탯 칩화(고립 `·` 제거), 물약 상점 중복 골드/줄바꿈 및 랭킹탑 2줄 깨짐 해소.
+- **검증**: `npx tsc --noEmit` 0 errors, `npm run build` 성공, Playwright `375×812` KO/EN 전 모달 + EP 38/EP 11 실전투 검증 통과 (`ovfX=false`, `smallCount=0`, `errs=0`, `404=0`). 로컬 커밋 전용(`git push` 미실행).

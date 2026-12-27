@@ -693,10 +693,7 @@ export const ElwinFacilityModal: React.FC<ElwinFacilityModalProps> = ({
               <div>
                 <div className="mb-2 flex items-center justify-between gap-2">
                   <span className="text-xs font-extrabold text-[#241c17] sm:text-sm">
-                    {isKo ? '디아블로 II 연금 물약 상점 (아카라 · 라이산더)' : 'Diablo II Apothecary Potions (Akara · Lysander)'}
-                  </span>
-                  <span className="shrink-0 whitespace-nowrap font-mono text-[11px] font-bold tabular-nums text-[#704c24]">
-                    {(diaState.liveGold || hud.gold).toLocaleString()}G
+                    {isKo ? '디아블로 II 물약 상점 (아카라 · 라이산더)' : 'Diablo II Potions (Akara · Lysander)'}
                   </span>
                 </div>
                 <div className="grid max-h-60 grid-cols-1 gap-2 overflow-y-auto overscroll-contain sm:grid-cols-2">
@@ -978,10 +975,10 @@ export const ElwinFacilityModal: React.FC<ElwinFacilityModalProps> = ({
                 <table className="w-full text-left text-xs">
                   <thead className="border-b border-[#ded3c7] bg-[#f5eee3] text-[11px] font-bold text-[#574b42]">
                     <tr>
-                      <th scope="col" className="px-3 py-2">#</th>
-                      <th scope="col" className="px-3 py-2">{isKo ? '모험가' : 'Adventurer'}</th>
-                      <th scope="col" className="px-3 py-2">{isKo ? '영웅' : 'Hero'}</th>
-                      <th scope="col" className="px-3 py-2 text-right">{isKo ? '최고 점수' : 'Score'}</th>
+                      <th scope="col" className="whitespace-nowrap px-2 py-2 sm:px-3">#</th>
+                      <th scope="col" className="px-2 py-2 sm:px-3">{isKo ? '모험가' : 'Adventurer'}</th>
+                      <th scope="col" className="whitespace-nowrap px-2 py-2 sm:px-3">{isKo ? '영웅' : 'Hero'}</th>
+                      <th scope="col" className="whitespace-nowrap px-2 py-2 text-right sm:px-3">{isKo ? '최고점수' : 'Score'}</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -994,19 +991,19 @@ export const ElwinFacilityModal: React.FC<ElwinFacilityModalProps> = ({
                             entry.isSelf ? 'bg-[#f8ebe7] font-extrabold text-[#241c17]' : 'text-[#241c17]'
                           }`}
                         >
-                          <td className="px-3 py-2 font-extrabold text-[#704c24] tabular-nums">{idx + 1}</td>
-                          <td className="px-3 py-2">
+                          <td className="whitespace-nowrap px-2 py-2 font-extrabold text-[#704c24] tabular-nums sm:px-3">{idx + 1}</td>
+                          <td className="max-w-[130px] truncate px-2 py-2 sm:max-w-none sm:px-3">
                             {entry.playerName}
                             {entry.isSelf && (
                               <span className="ml-1.5 rounded-sm bg-[#a12f35] px-1.5 py-0.5 text-[9px] font-bold text-[#faf7f0]">
-                                ME
+                                {isKo ? '나' : 'ME'}
                               </span>
                             )}
                           </td>
-                          <td className="px-3 py-2 text-[11px] text-[#574b42]">
-                            {isKo ? hDef.nameKo : hDef.nameEn} (Lv.{entry.level})
+                          <td className="whitespace-nowrap px-2 py-2 text-[11px] text-[#574b42] sm:px-3">
+                            {isKo ? hDef.nameKo : hDef.nameEn} <span className="tabular-nums">Lv.{entry.level}</span>
                           </td>
-                          <td className="px-3 py-2 text-right font-extrabold text-[#286044] tabular-nums">
+                          <td className="whitespace-nowrap px-2 py-2 text-right font-extrabold text-[#286044] tabular-nums sm:px-3">
                             {entry.score.toLocaleString()}
                           </td>
                         </tr>
