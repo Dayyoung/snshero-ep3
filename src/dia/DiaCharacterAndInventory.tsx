@@ -371,7 +371,7 @@ export const DiaCharacterPanel: React.FC<DiaCharacterPanelProps> = ({
           <div className="flex items-center gap-1.5">
             <div className="flex items-center gap-1 rounded-sm border border-[#cfc3b5] bg-[#faf7f0] px-2.5 py-1 text-xs font-black text-[#704c24] dia-tabular">
               <Coins size={13} aria-hidden="true" />
-              <span>{liveGold.toLocaleString()} G</span>
+              <span>{liveGold.toLocaleString()}G</span>
             </div>
           </div>
         </div>
@@ -1060,7 +1060,7 @@ export const DiaInventoryPanel: React.FC<DiaInventoryPanelProps> = ({
           <button
             type="button"
             onClick={() => setFeedbackMsg('')}
-            className="text-[11px] underline shrink-0"
+            className="min-h-[44px] shrink-0 rounded-sm border border-[#704c24]/40 bg-[#faf7f0] px-3 text-[11px] font-black text-[#704c24]"
           >
             {ko ? '닫기' : 'Dismiss'}
           </button>
@@ -1475,7 +1475,7 @@ export const DiaInventoryPanel: React.FC<DiaInventoryPanelProps> = ({
                       >
                         <Trash2 size={13} />
                         <span>
-                          {ko ? '개별 처분' : 'Sell'} (+{estimateDiaItemSellGold(selectedItem).toLocaleString()} G)
+                          {ko ? '개별 처분' : 'Sell'} (+{estimateDiaItemSellGold(selectedItem).toLocaleString()}G)
                         </span>
                       </button>
                     </>
@@ -1988,8 +1988,8 @@ export const DiaInventoryPanel: React.FC<DiaInventoryPanelProps> = ({
                 </div>
                 <p className="text-xs font-bold leading-relaxed text-[#574b42] dia-tabular">
                   {ko
-                    ? `보관 체크하지 않은 가방 아이템 ${uncheckedItems.length}개를 모두 골드로 판매합니다 (+${uncheckedTotalGold.toLocaleString()} G). 룬·보석·물약 등 소모품은 판매되지 않습니다.`
-                    : `Sell ${uncheckedItems.length} unchecked bag item(s) for +${uncheckedTotalGold.toLocaleString()} G? Runes, gems, and potions will not be sold.`}
+                    ? `보관 체크하지 않은 가방 아이템 ${uncheckedItems.length}개를 모두 골드로 판매합니다 (+${uncheckedTotalGold.toLocaleString()}G). 룬·보석·물약 등 소모품은 판매되지 않습니다.`
+                    : `Sell ${uncheckedItems.length} unchecked bag item(s) for +${uncheckedTotalGold.toLocaleString()}G? Runes, gems, and potions will not be sold.`}
                 </p>
                 <div className="flex flex-wrap items-center justify-end gap-2 pt-1">
                   <button
@@ -2012,14 +2012,14 @@ export const DiaInventoryPanel: React.FC<DiaInventoryPanelProps> = ({
                       if (res.count > 0) {
                         setFeedbackMsg(
                           ko
-                            ? `미체크 아이템 ${res.count}개를 골드로 판매했습니다 (+${res.gold.toLocaleString()} G).`
-                            : `Sold ${res.count} unchecked items for +${res.gold.toLocaleString()} G.`,
+                            ? `미체크 아이템 ${res.count}개를 골드로 판매했습니다 (+${res.gold.toLocaleString()}G).`
+                            : `Sold ${res.count} unchecked items for +${res.gold.toLocaleString()}G.`,
                         );
                       }
                     }}
                     className="dia-crimson-btn min-h-[44px] px-4 text-xs font-black"
                   >
-                    {ko ? `확인 (+${uncheckedTotalGold.toLocaleString()} G)` : `Sell (+${uncheckedTotalGold.toLocaleString()} G)`}
+                    {ko ? `확인 (+${uncheckedTotalGold.toLocaleString()}G)` : `Sell (+${uncheckedTotalGold.toLocaleString()}G)`}
                   </button>
                 </div>
               </div>
@@ -2269,7 +2269,7 @@ export const DiaInventoryPanel: React.FC<DiaInventoryPanelProps> = ({
               </span>
               <span className="flex items-center gap-1 text-xs font-black text-[#704c24] dia-tabular">
                 <Coins size={13} />
-                <span>{liveGold.toLocaleString()} G</span>
+                <span>{liveGold.toLocaleString()}G</span>
               </span>
             </div>
 

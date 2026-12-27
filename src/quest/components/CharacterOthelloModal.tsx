@@ -268,7 +268,7 @@ export const CharacterOthelloModal: React.FC<CharacterOthelloModalProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-[75] flex items-center justify-center bg-[#241c17]/55 p-2.5 font-mono sm:p-4"
+      className="fixed inset-0 z-[75] flex items-center justify-center bg-[#241c17]/55 p-0 font-mono sm:p-4"
       data-testid="character-othello-modal"
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
@@ -277,7 +277,7 @@ export const CharacterOthelloModal: React.FC<CharacterOthelloModalProps> = ({
       <QuestOverlayPanel
         labelledBy={titleId}
         onDismiss={onClose}
-        className="flex max-h-[92dvh] max-w-lg flex-col p-2.5 sm:p-4"
+        className="flex max-h-[94dvh] max-w-lg flex-col border-x-0 px-1 py-2.5 sm:border-x sm:p-4"
       >
         <QuestOverlayClose
           testId="othello-close-btn"
@@ -354,11 +354,11 @@ export const CharacterOthelloModal: React.FC<CharacterOthelloModalProps> = ({
           </div>
         </div>
 
-        {/* 8x8 Othello Board */}
+        {/* 8x8 Othello Board — full-width 367px max on mobile ensures >= 44x44px touch targets on 375px screens */}
         <div
           role="grid"
           aria-label={isKo ? '8×8 오델로 보드' : '8×8 Othello board'}
-          className="mx-auto mt-2 grid w-full max-w-[368px] shrink-0 aspect-square grid-cols-8 grid-rows-8 gap-0.5 rounded-sm border border-[#241c17] bg-[#1b4332] p-0.5"
+          className="mx-auto mt-2 grid w-full max-w-[368px] shrink-0 aspect-square grid-cols-8 grid-rows-8 gap-px rounded-sm border border-[#241c17] bg-[#1b4332] p-[2px]"
           data-testid="othello-board"
         >
           {board.map((row, r) =>

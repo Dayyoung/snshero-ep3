@@ -180,7 +180,7 @@ export const OstAlbumModal: React.FC<OstAlbumModalProps> = ({
               </h2>
               <p className="text-[11px] text-[#574b42]">
                 {isKo
-                  ? '게임 BGM + 메인/엔딩 MR + 캐롤 2곡 + 타워 전투 OST 4곡 · 로컬 앨범'
+                  ? '게임 BGM + 메인/엔딩 MR + 캐롤 2곡 + 타워 전투 OST 4곡'
                   : 'Game BGM + Main/Ending MRs + 2 Carols + 4 Tower Battle OSTs'}
               </p>
             </div>
@@ -193,8 +193,8 @@ export const OstAlbumModal: React.FC<OstAlbumModalProps> = ({
             <ShieldCheck className="h-4 w-4 shrink-0" aria-hidden="true" />
             <span>
               {isKo
-                ? '전 곡 게임 내 BGM 전면 적용 완료 (로컬 감상 전용)'
-                : 'Applied across all zones & bosses (Local preview)'}
+                ? '전 지역·보스전 인게임 사운드트랙 적용 완료'
+                : 'Applied across all zones & bosses in-game'}
             </span>
           </span>
           <label className="flex min-h-[44px] items-center gap-2 text-[#574b42]">
@@ -255,21 +255,22 @@ export const OstAlbumModal: React.FC<OstAlbumModalProps> = ({
                       >
                         {t.source === 'flow_music_vocal'
                           ? isKo
-                            ? 'FLOW MUSIC (캐롤 보컬)'
-                            : 'FLOW MUSIC (Vocal Carol)'
+                            ? '캐롤 보컬'
+                            : 'VOCAL CAROL'
                           : t.source === 'vocal_removed_mr'
                             ? isKo
-                              ? '보컬 제거 MR'
-                              : 'Vocal Removed MR'
-                            : 'FLOW MUSIC (Inst.)'}
+                              ? '인스트루멘탈 MR'
+                              : 'INSTRUMENTAL MR'
+                            : isKo
+                              ? '오리지널 BGM'
+                              : 'ORIGINAL BGM'}
                       </span>
                     </div>
-                    <div className="mt-0.5 flex flex-wrap items-center gap-1.5 text-[10px] text-[#574b42]">
-                      <span className="font-bold text-[#241c17]">
+                    <div className="mt-1 space-y-0.5 text-[10px] leading-snug text-[#574b42]">
+                      <div className="font-bold text-[#241c17]">
                         {isKo ? `${t.characterKo} (${t.roleKo})` : `${t.characterEn} (${t.roleEn})`}
-                      </span>
-                      <span>·</span>
-                      <span>{isKo ? t.cueKo : t.cueEn}</span>
+                      </div>
+                      <div className="text-[#66574a]">{isKo ? t.cueKo : t.cueEn}</div>
                     </div>
                     {(t.lyricsKo || t.lyricsEn) && isPlaying && (
                       <div className="mt-2 whitespace-pre-line rounded-sm border border-[#ded3c7] bg-[#fdfaf2] p-2 text-[10px] leading-relaxed text-[#3a3128]">

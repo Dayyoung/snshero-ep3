@@ -3139,8 +3139,8 @@ export class BrowserQuestEngine {
           'system_raid',
           isKo ? '월드 레이드' : 'WORLD RAID',
           isKo
-            ? `🔥 현재 [${raidSched.bossDef.nameKo}] 레이드 보스가 ${raidSched.bossDef.regionNameKo}에 출현 중입니다!`
-            : `🔥 World Raid Boss [${raidSched.bossDef.nameEn}] is active in ${raidSched.bossDef.regionNameEn}!`,
+            ? `현재 [${raidSched.bossDef.nameKo}] 레이드 보스가 ${raidSched.bossDef.regionNameKo}에 출현 중입니다!`
+            : `World Raid Boss [${raidSched.bossDef.nameEn}] is active in ${raidSched.bossDef.regionNameEn}!`,
           'raid',
           now - 1000,
         );
@@ -3149,8 +3149,8 @@ export class BrowserQuestEngine {
           'system_siege',
           isKo ? '공성전' : 'WORLD SIEGE',
           isKo
-            ? '🏰 지금 제국 성채 공성전이 진행 중입니다! 승리 시 20분 전투 버프 획득!'
-            : '🏰 World Siege Battle is underway! Capture the castle for a 20m combat buff!',
+            ? '지금 제국 성채 공성전이 진행 중입니다! 승리 시 20분 전투 버프 획득!'
+            : 'World Siege Battle is underway! Capture the castle for a 20m combat buff!',
           'siege',
           now - 1000,
         );
@@ -3172,8 +3172,8 @@ export class BrowserQuestEngine {
           'system_raid',
           this.lang === 'ko' ? '월드 레이드' : 'WORLD RAID',
           this.lang === 'ko'
-            ? `⚡ [${bName}] 체력이 50% 아래로 떨어졌습니다! 막타 보상을 노리세요!`
-            : `⚡ [${bName}] dropped below 50% HP! Join now for Raid drops!`,
+            ? `[${bName}] 체력이 50% 아래로 떨어졌습니다! 막타 보상을 노리세요!`
+            : `[${bName}] dropped below 50% HP! Join now for Raid drops!`,
           'raid',
           now,
         );
@@ -3190,8 +3190,8 @@ export class BrowserQuestEngine {
         'system_siege',
         this.lang === 'ko' ? '공성전' : 'WORLD SIEGE',
         this.lang === 'ko'
-          ? '🏰 [공성전 개시!] 붉은 성채 공성전이 시작되었습니다! 성문을 돌파해 파란 깃발을 꽂으세요!'
-          : '🏰 [SIEGE BEGUN!] Storm the Red Castle gate and raise the Blue Flag!',
+          ? '붉은 성채 공성전이 시작되었습니다! 성문을 돌파해 파란 깃발을 꽂으세요!'
+          : 'Storm the Red Castle gate and raise the Blue Flag!',
         'siege',
         now,
       );
@@ -10086,10 +10086,14 @@ export class BrowserQuestEngine {
     this.audio.play('achievement');
     const bossName = this.lang === 'ko' ? def.nameKo : def.nameEn;
     const regionName = this.lang === 'ko' ? def.regionNameKo : def.regionNameEn;
+    const chatNotice =
+      this.lang === 'ko'
+        ? `${regionName}에 거대 보스 [${bossName}] 등장! 하단 배너를 터치해 합류하세요!`
+        : `Giant Boss [${bossName}] appeared in ${regionName}! Tap the bottom banner to join!`;
     const notice =
       this.lang === 'ko'
-        ? `[월드 레이드 출현!] ${regionName}에 거대 보스 [${bossName}] 등장! 하단 배너를 터치해 합류하세요!`
-        : `[WORLD RAID!] Giant Boss [${bossName}] appeared in ${regionName}! Tap the bottom banner to join!`;
+        ? `[월드 레이드] ${chatNotice}`
+        : `[WORLD RAID] ${chatNotice}`;
     const fieldTutDone =
       typeof window !== 'undefined' &&
       window.localStorage?.getItem('snshero_quest_tut_field_v1') === 'done';
@@ -10102,7 +10106,7 @@ export class BrowserQuestEngine {
         id: this.nextId('raid-chat'),
         senderId: 'system_raid',
         senderName: this.lang === 'ko' ? '월드 레이드' : 'WORLD RAID',
-        text: notice,
+        text: chatNotice,
         timestamp: now,
         kind: 'raid',
       },
@@ -13274,9 +13278,9 @@ export class BrowserQuestEngine {
               ctx.textAlign = 'center';
               ctx.lineWidth = 3;
               ctx.strokeStyle = 'rgba(0, 0, 0, 0.92)';
-              ctx.strokeText(`👑 ${bossName}`, cx, barY - 6);
+              ctx.strokeText(`★ ${bossName}`, cx, barY - 6);
               ctx.fillStyle = '#fde047';
-              ctx.fillText(`👑 ${bossName}`, cx, barY - 6);
+              ctx.fillText(`★ ${bossName}`, cx, barY - 6);
             }
             ctx.restore();
           },
@@ -14281,8 +14285,8 @@ export class BrowserQuestEngine {
       );
     }
 
-    // Floating Damage / Heal Texts (single state save/restore for batch)
-    if (this.floatingTexts.length > 0) {
+    // Floating Damage / Heal Texts (hidden while zoomed-out World Map Overview is open)
+    if (!this.worldMapOverview && this.floatingTexts.length > 0) {
       ctx.save();
       const fontSize = Math.max(12, Math.round(7.5 * this.zoom));
       ctx.font = `800 ${fontSize}px ui-monospace, monospace`;

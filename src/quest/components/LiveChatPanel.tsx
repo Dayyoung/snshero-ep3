@@ -48,6 +48,18 @@ export const LiveChatPanel: React.FC<LiveChatPanelProps> = React.memo(({
     listRef.current.scrollTop = listRef.current.scrollHeight;
   }, [lastMessageId, messages.length, open, dialogueActive, channel]);
 
+  useEffect(() => {
+    if (!open || dialogueActive) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        onToggleOpen();
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [open, dialogueActive, onToggleOpen]);
+
   const filteredMessages = useMemo(() => {
     const recent = messages.slice(-100);
     if (channel === 'all') return recent;
@@ -258,7 +270,7 @@ export const LiveChatPanel: React.FC<LiveChatPanelProps> = React.memo(({
                 }
                 e.stopPropagation();
               }}
-              placeholder={isKo ? '전체 모험가에게 메시지 입력...' : 'Send message to all adventurers...'}
+              placeholder={isKo ? '모험가에게 메시지 입력...' : 'Message all adventurers...'}
               aria-label={isKo ? '채팅 입력...' : 'Type chat...'}
               className="min-h-[46px] min-w-0 flex-1 rounded-sm border border-[#241c17]/25 bg-[#faf7f0] px-3 text-base text-[#241c17] placeholder:text-[#66574a] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[#9a7849] sm:text-sm"
             />

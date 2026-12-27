@@ -273,13 +273,13 @@ export const ElwinFacilityModal: React.FC<ElwinFacilityModalProps> = ({
                 <div className={`${overlaySection} p-3`}>
                   <div className="text-[11px] font-bold text-[#574b42]">{isKo ? '소지 골드 (위험)' : 'Pocket Gold (At Risk)'}</div>
                   <div data-testid="bank-pocket-gold" className="mt-1 text-lg font-extrabold text-[#704c24] tabular-nums">
-                    {hud.gold.toLocaleString()} G
+                    {hud.gold.toLocaleString()}G
                   </div>
                 </div>
                 <div className="border border-[#365f4d] bg-[#eaf3ee] p-3">
                   <div className="text-[11px] font-bold text-[#286044]">{isKo ? '금고 예치금 (안전)' : 'Banked Gold (Safe)'}</div>
                   <div data-testid="bank-vault-gold" className="mt-1 text-lg font-extrabold text-[#286044] tabular-nums">
-                    {hud.bankGold.toLocaleString()} G
+                    {hud.bankGold.toLocaleString()}G
                   </div>
                 </div>
               </div>
@@ -288,7 +288,7 @@ export const ElwinFacilityModal: React.FC<ElwinFacilityModalProps> = ({
                 <label htmlFor="elwin-bank-custom-amount" className="block text-xs font-extrabold text-[#241c17]">
                   {isKo ? '금액 직접 입력' : 'Custom Amount'}
                 </label>
-                <div className="flex flex-wrap gap-2">
+                <div className="flex flex-col gap-2 sm:flex-row">
                   <input
                     id="elwin-bank-custom-amount"
                     type="number"
@@ -301,24 +301,26 @@ export const ElwinFacilityModal: React.FC<ElwinFacilityModalProps> = ({
                     }}
                     className={`min-h-11 min-w-[110px] flex-1 rounded-sm border border-[#95877a] bg-[#faf7f0] px-3 text-base font-bold text-[#241c17] sm:text-sm ${overlayFocus}`}
                   />
-                  <button
-                    type="button"
-                    data-testid="bank-deposit-custom"
-                    disabled={parsedBankAmount <= 0 || hud.gold <= 0}
-                    onClick={() => onDepositGold(Math.min(hud.gold, parsedBankAmount))}
-                    className={`${SAGE_CTA} px-4`}
-                  >
-                    {isKo ? '예치' : 'Deposit'}
-                  </button>
-                  <button
-                    type="button"
-                    data-testid="bank-withdraw-custom"
-                    disabled={parsedBankAmount <= 0 || hud.bankGold <= 0}
-                    onClick={() => onWithdrawGold(Math.min(hud.bankGold, parsedBankAmount))}
-                    className={`${overlayPrimary} px-4`}
-                  >
-                    {isKo ? '출금' : 'Withdraw'}
-                  </button>
+                  <div className="grid grid-cols-2 gap-2 sm:flex sm:shrink-0">
+                    <button
+                      type="button"
+                      data-testid="bank-deposit-custom"
+                      disabled={parsedBankAmount <= 0 || hud.gold <= 0}
+                      onClick={() => onDepositGold(Math.min(hud.gold, parsedBankAmount))}
+                      className={`${SAGE_CTA} px-4`}
+                    >
+                      {isKo ? '예치' : 'Deposit'}
+                    </button>
+                    <button
+                      type="button"
+                      data-testid="bank-withdraw-custom"
+                      disabled={parsedBankAmount <= 0 || hud.bankGold <= 0}
+                      onClick={() => onWithdrawGold(Math.min(hud.bankGold, parsedBankAmount))}
+                      className={`${overlayPrimary} px-4`}
+                    >
+                      {isKo ? '출금' : 'Withdraw'}
+                    </button>
+                  </div>
                 </div>
                 <div className="grid grid-cols-2 gap-2 pt-1 sm:grid-cols-4">
                   <button

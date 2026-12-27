@@ -1061,14 +1061,18 @@ export const DiaRpgOverlay: React.FC = () => {
                           </div>
 
                           <div className="mt-2.5 border-t border-[#ded3c7] pt-2">
-                            <div className="text-[11px] font-black text-[#a12f35]">
+                            <div className={`text-[11px] font-black ${isCurrent && unspentSkills <= 0 ? 'text-[#286044]' : 'text-[#a12f35]'}`}>
                               {unspentSkills > 0
                                 ? lang === 'ko'
                                   ? `터치 시 AI 자동 투자 (+${unspentSkills}P)`
                                   : `Tap to AI Auto-Invest (+${unspentSkills}P)`
-                                : lang === 'ko'
-                                  ? '터치 시 이 빌드로 AI 방향 설정'
-                                  : 'Tap to Set as Active AI Build'}
+                                : isCurrent
+                                  ? lang === 'ko'
+                                    ? '✓ 현재 활성 빌드 · 레벨업 시 AI 자동 투자'
+                                    : '✓ Active Build · AI Auto-Investing'
+                                  : lang === 'ko'
+                                    ? '터치 시 이 빌드로 AI 방향 설정'
+                                    : 'Tap to Set as Active AI Build'}
                             </div>
                           </div>
                         </button>

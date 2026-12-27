@@ -8731,3 +8731,9 @@
 - **주요 수정 파일**: `src/dia/DiaCharacterAndInventory.tsx`, `src/dia/DiaRpgOverlay.tsx`, `src/dia/DiaSkillTreePanel.tsx`, `src/dia/arenaQuarterViewPatch.ts`, `src/quest/components/QuestModals.tsx`, `src/quest/engine.ts`, `docs/game-d2-hourly-qa-log.md`.
 - **핵심 개선**: 모바일 소켓 장착/제거 및 스킬 시너지 점프 버튼 `min-h-[44px]` 보강, `Fire Res +-30%` → `-30%` 정규화, `375px` `Necromancer Skill Tree` 및 `Raise Skeletal Mage` 무잘림 표시, `1 PT`/`39 PTS` 단복수 통일, 영문 모드 한글 누수 3종(`DiaSkillTreePanel`/`DiaRpgOverlay`/`engine.ts` 레이드 드랍) 완전 제거, 공성 화살 2K `vfx_proj_arrow` + 화염촉 VFX 승격.
 - **검증**: `npx tsc --noEmit` 0 errors, `npm run build` 성공, Playwright `375×812`(KO/EN)·`1280×800`(EN) 실검증 통과 (`ovfX=false`, `smallCount=0`, `koLeak=[]`, `errors=0`, `404=0`).
+
+
+## 2026-12-28 02:30 — /game 모바일 상용 완성도 집중 개선 Round 22 (월드맵 전투 텍스트 침범 차단·오델로 375px 64칸 44px 달성·채팅/OST/은행/우편함/파밍제단/빌드/인벤토리 상용 마감)
+- **주요 수정 파일**: `src/quest/engine.ts`, `src/quest/components/CharacterOthelloModal.tsx`, `src/quest/components/LiveChatPanel.tsx`, `src/quest/components/OstAlbumModal.tsx`, `src/quest/components/ElwinFacilityModals.tsx`, `src/quest/components/ElwinMailboxModal.tsx`, `src/quest/components/FarmAltarModal.tsx`, `src/dia/DiaRpgOverlay.tsx`, `src/dia/DiaCharacterAndInventory.tsx`, `docs/game-d2-hourly-qa-log.md`.
+- **핵심 개선**: 월드맵 개관 시 레이드 전투 플로팅 텍스트 숨김, 오델로 `375×812` 64칸 전수 `>=44px` 달성, 채팅 이모지/이중접두사 제거·`ESC` 닫기·안내문 정돈, OST `FLOW MUSIC`/`Local preview`/단독 `·` 제거, 은행 모바일 2열 대칭 버튼·우편함 `Browser Push Alerts`·파밍 제단 `100% Boss Drop`·빌드 활성 문구·피드백 닫기 44px·골드 표기 통일.
+- **검증**: `npx tsc --noEmit` 0 errors, `npm run build` 성공, Playwright `375×812`(KO/EN)·`1280×800`(EN) 실검증 통과 (`ovfX=false`, `smallCount=0`, `koLeak=[]`, `errors=0`, `404=0`).

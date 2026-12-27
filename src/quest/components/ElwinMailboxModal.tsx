@@ -236,8 +236,8 @@ export const ElwinMailboxModal: React.FC<ElwinMailboxModalProps> = ({
         <div className="flex-1 overflow-y-auto overscroll-contain p-3 sm:p-4">
           {tab === 'inbox' ? (
             <div className="flex flex-col gap-2.5">
-              <div className={`${overlaySection} flex flex-wrap items-center justify-between gap-2 px-3 py-2`}>
-                <span className="text-[11px] font-bold text-[#574b42]">
+              <div className={`${overlaySection} flex items-center justify-between gap-2.5 px-3 py-2`}>
+                <span className="min-w-0 flex-1 text-[11px] font-bold leading-snug text-[#574b42]">
                   {isKo ? '엘윈 길드 공지 및 모험가 보상' : 'Elwin Guild Notices & Adventurer Rewards'}
                 </span>
                 <button
@@ -245,7 +245,7 @@ export const ElwinMailboxModal: React.FC<ElwinMailboxModalProps> = ({
                   data-testid="mailbox-claim-all-btn"
                   disabled={unclaimedCount === 0}
                   onClick={handleClaimAll}
-                  className={overlayPrimary}
+                  className={`${overlayPrimary} shrink-0 whitespace-nowrap`}
                 >
                   {isKo ? '모두 수령' : 'Claim All'}
                 </button>
@@ -284,7 +284,7 @@ export const ElwinMailboxModal: React.FC<ElwinMailboxModalProps> = ({
                         {isKo ? m.bodyKo : m.bodyEn}
                       </p>
                       <div className="mt-2 flex flex-wrap gap-2 text-[11px] font-bold text-[#704c24] tabular-nums">
-                        {m.gold > 0 && <span>+{m.gold.toLocaleString()} G</span>}
+                        {m.gold > 0 && <span>+{m.gold.toLocaleString()}G</span>}
                         {m.hpPotions > 0 && <span>+{m.hpPotions} HP {isKo ? '물약' : 'Pot'}</span>}
                         {m.mpPotions > 0 && <span>+{m.mpPotions} MP {isKo ? '물약' : 'Pot'}</span>}
                       </div>
@@ -378,7 +378,7 @@ export const ElwinMailboxModal: React.FC<ElwinMailboxModalProps> = ({
                 <div className="flex flex-col justify-between gap-2 sm:flex-row sm:items-center">
                   <div>
                     <div className="text-xs font-extrabold text-[#241c17]">
-                      {isKo ? '브라우저 푸시 알림 허용 & 토큰 등록' : 'Browser Push Token Opt-In'}
+                      {isKo ? '브라우저 푸시 알림' : 'Browser Push Alerts'}
                     </div>
                     <div className="mt-0.5 text-[11px] text-[#574b42]">
                       {isKo

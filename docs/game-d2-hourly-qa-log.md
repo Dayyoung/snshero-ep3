@@ -575,3 +575,21 @@
   2. `src/dia/DiaRpgOverlay.tsx`, `src/dia/DiaSkillTreePanel.tsx`, `src/quest/engine.ts`: 스킬트리 헤더 무잘림 타이포(`text-[13px] leading-tight sm:text-base`), `1 PT` / `39 PTS` 단복수 일치, 스킬 라벨 폭 `max-w-[104px]` 확장으로 `Raise Skeletal Mage` 무잘림 표시, 선행/연계/시너지 점프 필 `min-h-[44px]` 보강, 영문 모드 한글 누수 3종(스킬 인스펙터 괄호 한글·테스트 카탈로그 보조명·월드 레이드 신화/전설 드랍 토스트) 완전 제거.
   3. `src/dia/arenaQuarterViewPatch.ts`: 공성전 비행 화살을 2K `vfx_proj_arrow.webp` (+ 화염 화살 시 가산 `vfx_proj_flame.webp` 촉광)로 승격.
 - **검증**: `npx tsc --noEmit` 0 errors, `npm run build` 성공, Playwright `375×812`(KO/EN)·`1280×800`(EN) 전 화면 실검증 통과 (`ovfX=false`, `smallCount=0`, `koLeak=[]`, `errors=0`, `404=0`).
+
+
+---
+
+### 회차 `GAME-MOB-R22` (2026-12-28 02:30 KST) — 월드맵 전투 텍스트 침범 차단·오델로 375px 64칸 44px 규격 달성·실시간 채팅/OST/은행/우편함/빌드/파밍 제단 상용 UX 완성 (Round 22)
+- **실플레이 진단 항목 (`375×812` KO/EN · `1280×800` EN 14개 모달 전수 감사)**:
+  1. 월드 레이드 활성 상태에서 전체 월드맵을 열면 AI 전투 플로팅 텍스트(`BLIZZARD` 등)가 `Mist Lake`/`Flame Court` 위로 겹쳐 그려짐.
+  2. 캐릭터 AI 오델로 8×8 보드 64칸이 `375×812` 소형 모바일에서 `39×39px`로 44px 터치 규격 미달 (`smallCount=64`).
+  3. 실시간 채팅에 `🔥`/`🏰`/`⚡` 이모지 및 `[WORLD RAID] [WORLD RAID!]` 이중 접두사가 노출되고, `375px` 입력창 안내문이 잘리며 `ESC` 키로 닫히지 않음.
+  4. OST 앨범에 내부 제작 태그(`FLOW MUSIC (Inst.)`, `(Local preview)`) 및 단독 줄바꿈 `·` 점이 노출됨.
+  5. 엘윈 은행 직접 입력 행의 `Withdraw` 버튼이 모바일에서 홀로 줄바꿈되며, 우편함 `Browser Push Token Opt-In` 개발자 용어·`Claim All` 행 여백 불균형·파밍 제단 `NoDrop 0%`·빌드 선택기 활성 카드 CTA·인벤토리 피드백 닫기 링크(`<44px`)·골드 표기 공백(`50,150 G` vs `50,150G`) 불일치 발견.
+- **주요 수정 내역**:
+  1. `src/quest/engine.ts`: `this.floatingTexts` 렌더에 `!this.worldMapOverview` 가드 추가, 2D 레이드 보스 폴백 명판 `👑` → `★`, 실시간 채팅 이벤트 알림 이모지(`🔥`/`🏰`/`⚡`) 및 중복 `[WORLD RAID!]`/`[SIEGE BEGUN!]` 접두사 제거.
+  2. `src/quest/components/CharacterOthelloModal.tsx`: 모바일 외곽·보드 여백 최적화(`p-0 sm:p-4`, `px-1 py-2.5 sm:p-4`, `gap-px p-[2px]`)로 `375×812` 8×8 64칸 전수 `>= 44×44px` (`smallCount=0`, `ovfX=false`) 달성.
+  3. `src/quest/components/LiveChatPanel.tsx`: 전역 `Escape` 닫기 리스너 추가 및 `375px` 무잘림 입력 안내문(`Message all adventurers...` / `모험가에게 메시지 입력...`) 적용.
+  4. `src/quest/components/OstAlbumModal.tsx`: 상용 라벨(`ORIGINAL BGM` / `VOCAL CAROL` / `INSTRUMENTAL MR`), `(Local preview)` 제거, 단독 `·` 점 제거 후 2단 메타 정렬.
+  5. `src/quest/components/ElwinFacilityModals.tsx`, `ElwinMailboxModal.tsx`, `FarmAltarModal.tsx`, `src/dia/DiaRpgOverlay.tsx`, `DiaCharacterAndInventory.tsx`: 은행 모바일 2열 대칭 `[예치/출금]`, 우편함 `Browser Push Alerts` 및 1행 균형 `Claim All`, 파밍 제단 `100% Boss Drop`, 빌드 선택기 활성 빌드 녹색 확인 문구, 인벤토리 피드백 닫기 버튼 `min-h-[44px]` 및 골드 표기(`50,150G`) 전수 통일.
+- **검증**: `npx tsc --noEmit` 0 errors, `npm run build` 성공, Playwright `375×812`(KO/EN)·`1280×800`(EN) 전 화면 실검증 통과 (`ovfX=false`, `smallCount=0`, `koLeak=[]`, `errors=0`, `404=0`).
