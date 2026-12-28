@@ -4014,17 +4014,16 @@ export class BrowserQuestEngine {
     // Perform a 2nd paid Star Altar upgrade if the player still has plenty of gold!
     const altarRes2 = this.upgradeAltarOnceForAutoRecovery(false);
     if (altarRes2.upgraded) altarUpgrades += 1;
-    // Also purchase Class Set Imprint piece(s) at the Star Altar if gold permits
+    // Purchase all affordable Class Set Imprint pieces at the Star Altar (up to full set)
     let altarSetPiecesBought = 0;
     let lastSetRes = this.buyAltarSetPieceOnceForAutoRecovery();
     if (lastSetRes.purchased) {
       altarSetPiecesBought += 1;
-      if (altarUpgrades === 0) {
-        const secondSetRes = this.buyAltarSetPieceOnceForAutoRecovery();
-        if (secondSetRes.purchased) {
-          altarSetPiecesBought += 1;
-          lastSetRes = secondSetRes;
-        }
+      for (let step = 1; step < 6; step++) {
+        const nextSetRes = this.buyAltarSetPieceOnceForAutoRecovery();
+        if (!nextSetRes.purchased) break;
+        altarSetPiecesBought += 1;
+        lastSetRes = nextSetRes;
       }
     }
 
@@ -4169,8 +4168,9 @@ export class BrowserQuestEngine {
         if (!altRes.upgraded) break;
         altarUpgrades += 1;
       }
-      const setRes = this.buyAltarSetPieceOnceForAutoRecovery();
-      if (setRes.purchased) {
+      for (let step = 0; step < 6; step++) {
+        const setRes = this.buyAltarSetPieceOnceForAutoRecovery();
+        if (!setRes.purchased) break;
         altarUpgrades += 1;
       }
 
