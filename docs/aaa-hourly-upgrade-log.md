@@ -1,6 +1,6 @@
 # SNSHero Triple-AAA Hourly Upgrade Log
 
-매시간 진행되는 SNSHero 트리플AAA 고도화 사이클의 누적 작업 기록입니다. 모든 작업은 기능 브랜치(`feat/aaa-*`)에 로컬 커밋되며, 사용자의 명시적 배포 승인 전까지 `main`에 병합하거나 원격 푸시하지 않습니다.
+매시간 진행되는 SNSHero 트리플AAA 고도화 사이클의 누적 작업 기록입니다. 모든 작업은 단일 영구 개발 브랜치(`dev`)에 로컬 커밋되며, 사용자의 명시적 배포 승인(`@deploy-snshero`) 시 `main`으로 일괄 병합·배포합니다.
 
 ## AAA-001 — Combat Kinesthetics, Audio Foley & Visual Juice Overhaul
 - **날짜**: 2026-12-28
@@ -29,9 +29,43 @@
 - `npx tsc --noEmit`: 통과 (에러 0)
 - `npm run build`: 통과 (`vite build` + `scripts/post-build.js` 정상 완료)
 
+## AAA-002 — Living World Atmosphere, Volumetric Lighting & Zero-Emoji Visual Polish
+- **일시 (KST)**: 2026-12-28 16:21
+- **브랜치**: `feat/aaa-002-world-atmosphere-polish` (→ `dev` 통합)
+- **분야**: Design & Polish — 비주얼·대기 연출·라이팅·Zero-Emoji 아이콘 통일 (`/game`)
+- **안티-클러터 검토**: 신규 버튼·모달·배지·설명 문구 **0건**. 기존 51개 `/game` TSX 파일에 남아 있던 비일관 유니코드 기호/이모지(`★`, `✓`, `○`, `⚜`, `✦`, `☽`, `⚡`) 10건을 전부 `lucide-react` 벡터 아이콘으로 대체해 Zero-Emoji 100% 달성.
+- **접근성·성능 준수**: `prefers-reduced-motion` 시 애니메이션 부유 입자·햇살·구름 그림자 자동 억제, Zero-GC 결정론적 수학 렌더링 및 아레나 `perfTier === 'low'` 자동 제외.
+
+### 주요 개선 내역
+1. **오픈월드 대기·볼류메트릭 라이팅 연출 (`src/quest/engine.ts`)**
+   - 낮 시간대(`06:30~18:12`, 맑음/바람) 지형 위로 천천히 흐르는 부드러운 구름 그림자 4레이어 추가.
+   - 여명(`05:36~08:36`) 및 골든아워(`16:00~19:12`)에 대각선으로 스며드는 볼류메트릭 햇살(God Rays) 3줄기 추가.
+   - 낮 맑음/바람 시간대 황금빛 꽃가루 입자(18개) 및 야간(`18:48~05:30`) 에메랄드-골드 발광 반딧불이(22개, 사인파 호흡 광원) 추가.
+   - 오픈월드 화면 가장자리에 시선을 영웅과 웜 파치먼트 HUD로 자연스럽게 모으는 초미세 시네마틱 깊이 비네트 추가.
+2. **아레나·타워 전장 대기 깊이 강화 (`src/quest/arenaEngine.ts`)**
+   - 아레나 화면 가장자리 시네마틱 깊이 프레이밍 비네트 추가.
+   - `perfTier`에 따라 자동 조절되는 전장 부유 불씨/아케인 입자(High 18개, Balanced 11개, Low 자동 비활성화; 공성/무한타워/콜로세움은 따뜻한 주황·황금 불씨, 일반 전장은 파치먼트 골드 입자) 추가.
+3. **Zero-Emoji 100% 완결 (`ElwinFacilityModals.tsx`, `QuestItemArt.tsx`, `QuestLibraryPage.tsx`)**
+   - 세트 보너스 UI의 `★`/`✓`/`○`를 `Crown`/`Check`/`Circle` 아이콘으로 교체.
+   - 신화 장비 문양(`MYTHIC_ICON_SYMBOL`: `⚜`/`✦`/`☽`/`⚡`)을 `Shield`/`Sparkles`/`Moon`/`Zap` 벡터 아이콘으로 교체.
+   - 도서관 회차 완결 장식(`✦`)을 `Sparkles` 아이콘으로 교체해 전체 51개 `/game` TSX 파일 잔존 이모지·기호 0건 달성.
+
+### 수정 파일
+- `src/quest/engine.ts`
+- `src/quest/arenaEngine.ts`
+- `src/quest/components/ElwinFacilityModals.tsx`
+- `src/quest/components/QuestItemArt.tsx`
+- `src/quest/standalone/QuestLibraryPage.tsx`
+- `docs/aaa-hourly-upgrade-log.md`
+
+### 검증 결과
+- `npx tsc --noEmit`: 통과 (에러 0)
+- `npm run build`: 통과 (`vite build` + `scripts/post-build.js` 정상 완료)
+- Zero-Emoji 전수 감사(51개 TSX): 0건 통과
+
 ## AAA-003 — Elemental Skill Synergies & Build Resonance System
 - **일시 (KST)**: 2026-12-28 17:24
-- **브랜치**: `feat/aaa-003-skill-synergy-progression` (참고: `AAA-002`는 미병합 브랜치 `feat/aaa-002-world-atmosphere-polish`에 커밋 `211c6a81`로 보존)
+- **브랜치**: `feat/aaa-003-skill-synergy-progression`
 - **분야**: Systems & Progression — 원소·스킬 공명 시너지 및 스마트 레벨업 빌드크래프트 (`/game`)
 - **안티-클러터 검토**: 신규 모달·탭·버튼·HUD 위젯 **0건**. 기존 3카드 레벨업 선택지에 시너지 해금 가중치·배지·요약을 통합하고, 여러 카드에 동시에 `recommended`가 뜨던 중복 추천 버그를 단일 추천으로 정리. 인벤토리 스탯 카드 하단에는 공명이 활성화된 경우에만 한 줄 요약 표시.
 - **데이터 호환성**: 기존 `localStorage` 세이브(`activeSkills`, `passiveSkills`)에서 실시간 파생 계산 — 마이그레이션 불필요, 100% 하위 호환.
@@ -63,4 +97,3 @@
 ### 검증 결과
 - `npx tsc --noEmit`: 통과 (에러 0)
 - `npm run build`: 통과 (`vite build` + `scripts/post-build.js` 정상 완료)
-
