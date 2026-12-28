@@ -61,6 +61,8 @@ interface ArenaMob {
   radius: number;
   isBoss: boolean;
   isElite?: boolean;
+  eliteAffix?: 'molten' | 'frost' | 'haste' | 'vampiric';
+  eliteAffixTimer?: number;
   isRanged?: boolean;
   rangedTimer?: number;
   hitFlashUntil: number;
@@ -380,6 +382,7 @@ export class QuestArenaEngine {
   private skillTimers: Record<string, number> = {};
   private skillCooldowns: Record<string, number> = {};
   private primaryAtkTimer = 0;
+  private primaryComboStep = 0;
   private dashCooldown = 0;
   private invincibleTimer = 0;
   private perfectDodgeWindow = 0;
@@ -2384,12 +2387,12 @@ export class QuestArenaEngine {
       }
     }
 
-    // Primary Attack Auto-Fire
+    // Primary Attack Auto-Fire (AAA-009: 3-Hit Combo Cadence & Finisher)
     this.primaryAtkTimer -= dt;
     if (this.primaryAtkTimer <= 0) {
       const target = this.findNearestMob();
       if (target) {
-        this.primaryAtkTimer = Math.max(0.22, heroDef.primaryAttack.cooldown / Math.max(0.5, stats.attackSpeed));
+        const baseCd = Math.max(0.22, heroDef.primaryAttack.cooldown / Math.max(0.5, stats.attackSpeed));
         const dx = target.x - this.playerX;
         const dy = target.y - this.playerY;
         const d = Math.max(1, Math.hypot(dx, dy));
@@ -2397,38 +2400,114 @@ export class QuestArenaEngine {
         const atkAng = Math.atan2(dy, dx);
 
         if (heroDef.primaryAttack.projectile) {
-          this.triggerPlayerAtkAnim(now, 220);
-          this.projectiles.push({
-            x: this.playerX,
-            y: this.playerY,
-            vx: (dx / d) * 450,
-            vy: (dy / d) * 450,
-            dmg: stats.attackPower,
-            radius: 8,
-            color: heroDef.primaryAttack.color,
-            life: 1.2,
-            pierce: 1,
-            shape:
-              heroDef.id === 'celia'
-                ? 'arrow'
-                : heroDef.id === 'ignis'
-                  ? 'flame'
-                  : 'lance',
-          });
+          this.primaryComboStep = (this.primaryComboStep % 3) + 1;
+          const isFinisher = this.primaryComboStep === 3;
+          const comboDmgMult = isFinisher ? 1.55 : this.primaryComboStep === 2 ? 1.08 : 1.0;
+          const comboPitch = isFinisher ? 1.2 : this.primaryComboStep === 2 ? 1.08 : 1.0;
+          this.primaryAtkTimer = baseCd * (isFinisher ? 1.08 : this.primaryComboStep === 2 ? 0.94 : 1.0);
+          this.triggerPlayerAtkAnim(now, isFinisher ? 260 : 220);
+
+          const baseShape =
+            heroDef.id === 'celia'
+              ? 'arrow'
+              : heroDef.id === 'ignis'
+                ? 'flame'
+                : 'lance';
+
+          if (isFinisher) {
+            this.audio?.playCombatFoley('slash', comboPitch);
+            this.triggerCamKick(dx, dy, 2.4);
+            this.effects.push({
+              x: this.playerX,
+              y: this.playerY,
+              radius: 42,
+              color: '#fde047',
+              life: 0.22,
+              maxLife: 0.22,
+              kind: 'ring',
+            });
+            // Center empowered piercing bolt
+            this.projectiles.push({
+              x: this.playerX,
+              y: this.playerY,
+              vx: Math.cos(atkAng) * 540,
+              vy: Math.sin(atkAng) * 540,
+              dmg: Math.max(1, Math.round(stats.attackPower * comboDmgMult)),
+              radius: 11,
+              color: '#fde047',
+              life: 1.35,
+              pierce: 3,
+              shape: 'blade',
+            });
+            // 2 flanking mini-bolts
+            const sideDmg = Math.max(1, Math.round(stats.attackPower * 0.55));
+            for (const spread of [-0.16, 0.16]) {
+              const a = atkAng + spread;
+              this.projectiles.push({
+                x: this.playerX,
+                y: this.playerY,
+                vx: Math.cos(a) * 480,
+                vy: Math.sin(a) * 480,
+                dmg: sideDmg,
+                radius: 7,
+                color: heroDef.primaryAttack.color,
+                life: 1.1,
+                pierce: 1,
+                shape: baseShape,
+              });
+            }
+          } else {
+            this.projectiles.push({
+              x: this.playerX,
+              y: this.playerY,
+              vx: (dx / d) * 450,
+              vy: (dy / d) * 450,
+              dmg: Math.max(1, Math.round(stats.attackPower * comboDmgMult)),
+              radius: 8,
+              color: heroDef.primaryAttack.color,
+              life: 1.2,
+              pierce: 1,
+              shape: baseShape,
+            });
+          }
         } else if (d <= heroDef.primaryAttack.range + 48) {
-          this.triggerPlayerAtkAnim(now, 240);
-          this.audio?.playCombatFoley('slash');
+          this.primaryComboStep = (this.primaryComboStep % 3) + 1;
+          const isFinisher = this.primaryComboStep === 3;
+          const comboDmgMult = isFinisher ? 1.55 : this.primaryComboStep === 2 ? 1.08 : 1.0;
+          const comboPitch = isFinisher ? 1.2 : this.primaryComboStep === 2 ? 1.08 : 1.0;
+          this.primaryAtkTimer = baseCd * (isFinisher ? 1.08 : this.primaryComboStep === 2 ? 0.94 : 1.0);
+
+          this.triggerPlayerAtkAnim(now, isFinisher ? 280 : 240);
+          this.audio?.playCombatFoley('slash', comboPitch);
+
+          const slashRange = isFinisher ? heroDef.primaryAttack.range * 1.22 : heroDef.primaryAttack.range;
           this.effects.push({
             x: this.playerX,
             y: this.playerY,
-            radius: heroDef.primaryAttack.range * 0.85,
-            color: heroDef.primaryAttack.color,
-            life: 0.22,
-            maxLife: 0.22,
+            radius: slashRange * 0.88,
+            color: isFinisher ? '#fde047' : heroDef.primaryAttack.color,
+            life: isFinisher ? 0.28 : 0.22,
+            maxLife: isFinisher ? 0.28 : 0.22,
             kind: 'slash',
             angle: atkAng,
           });
-          const slashRange = heroDef.primaryAttack.range;
+          if (isFinisher) {
+            this.effects.push({
+              x: this.playerX,
+              y: this.playerY,
+              radius: slashRange * 0.72,
+              color: heroDef.primaryAttack.color,
+              life: 0.24,
+              maxLife: 0.24,
+              kind: 'slash',
+              angle: atkAng + 0.14,
+            });
+            this.triggerCamKick(dx, dy, 3.6);
+            this.triggerHitstop(0.018, 220);
+            this.pulseMobileHaptic(10);
+          }
+
+          const hitDmg = Math.max(1, Math.round(stats.attackPower * comboDmgMult));
           const nearby = this.queryMobsInRadius(this.playerX, this.playerY, slashRange + 42, this.queryBuf);
           for (let i = 0; i < nearby.length; i++) {
             const m = nearby[i];
@@ -2437,10 +2516,25 @@ export class QuestArenaEngine {
             const mdy = m.y - this.playerY;
             const lim = slashRange + m.radius;
             if (mdx * mdx + mdy * mdy <= lim * lim) {
-              this.damageMob(m, stats.attackPower, stats, now);
+              this.damageMob(m, hitDmg, stats, now);
               if (this.status !== 'running') return;
+              if (isFinisher && !m.isBoss && m.hp > 0) {
+                const md = Math.max(1, Math.hypot(mdx, mdy));
+                m.x += (mdx / md) * 18;
+                m.y += (mdy / md) * 18;
+                if (this.config.mode === 'colosseum') {
+                  const cd = Math.hypot(m.x, m.y);
+                  if (cd > COLOSSEUM_ARENA_RADIUS - 24) {
+                    const clampScale = (COLOSSEUM_ARENA_RADIUS - 24) / cd;
+                    m.x *= clampScale;
+                    m.y *= clampScale;
+                  }
+                }
+              }
             }
           }
+        } else {
+          this.primaryAtkTimer = 0.08;
         }
       }
     }
@@ -2773,6 +2867,31 @@ export class QuestArenaEngine {
         }
       }
 
+      if (!mob.isBoss && mob.isElite && mob.eliteAffix === 'frost') {
+        mob.eliteAffixTimer = (mob.eliteAffixTimer ?? 2.8) - dt * (isSlowed ? 0.55 : 1);
+        if (mob.eliteAffixTimer <= 0 && dist < 240) {
+          mob.eliteAffixTimer = 3.6;
+          this.effects.push({
+            x: mob.x,
+            y: mob.y,
+            radius: 82,
+            color: '#38bdf8',
+            life: 0.36,
+            maxLife: 0.36,
+            kind: 'ring',
+          });
+          this.spawnParticles(mob.x, mob.y, '#7dd3fc', 10);
+          if (dist <= 82) {
+            if (this.perfectDodgeWindow > 0 && this.perfectDodgeCd <= 0) {
+              this.triggerPerfectDodge(mob.x, mob.y, now);
+            } else if (this.invincibleTimer <= 0) {
+              (this as any).__diaIncomingDmgKind = 'frost';
+              (this as any).__diaIncomingAttackerMob = mob;
+              this.applyDamageToPlayer(Math.max(1, Math.round(mob.dmg * 0.55)), stats.armor);
+            }
+          }
+        }
+      }
       if (dist <= mob.radius + 26 && this.perfectDodgeWindow > 0 && this.perfectDodgeCd <= 0) {
         this.triggerPerfectDodge(mob.x, mob.y, now);
       }
@@ -2781,6 +2900,10 @@ export class QuestArenaEngine {
         (this as any).__diaIncomingDmgKind = 'melee';
         (this as any).__diaIncomingAttackerMob = mob;
         this.applyDamageToPlayer(mob.dmg, stats.armor);
+        if (!mob.isBoss && mob.isElite && mob.eliteAffix === 'vampiric' && mob.hp > 0) {
+          mob.hp = Math.min(mob.maxHp, mob.hp + Math.max(1, Math.round(mob.maxHp * 0.08)));
+          this.spawnParticles(mob.x, mob.y, '#e879f9', 6);
+        }
       }
     }
 
@@ -3349,6 +3472,46 @@ export class QuestArenaEngine {
     }
     const stats = this.cachedStats;
     this.spawnParticles(mob.x, mob.y, '#fb7185', mob.isBoss ? 28 : 8);
+    if (!mob.isBoss && mob.isElite && mob.eliteAffix) {
+      if (mob.eliteAffix === 'molten') {
+        this.zones.push({
+          x: mob.x,
+          y: mob.y,
+          radius: 76,
+          kind: 'boss_telegraph',
+          life: 0.68,
+          maxLife: 0.68,
+          dmg: Math.max(1, Math.round(mob.dmg * 1.15)),
+        });
+        this.spawnParticles(mob.x, mob.y, '#fb923c', 12);
+      } else if (mob.eliteAffix === 'frost') {
+        this.effects.push({
+          x: mob.x,
+          y: mob.y,
+          radius: 86,
+          color: '#38bdf8',
+          life: 0.36,
+          maxLife: 0.36,
+          kind: 'ring',
+        });
+        this.pushGroundDecal(mob.x, mob.y, 44, 'frost', 4800);
+        this.spawnParticles(mob.x, mob.y, '#7dd3fc', 10);
+      } else if (mob.eliteAffix === 'vampiric') {
+        this.spawnParticles(mob.x, mob.y, '#e879f9', 12);
+        this.pushGroundDecal(mob.x, mob.y, 38, 'blood_rune', 5200);
+      } else if (mob.eliteAffix === 'haste') {
+        this.effects.push({
+          x: mob.x,
+          y: mob.y,
+          radius: 68,
+          color: '#34d399',
+          life: 0.32,
+          maxLife: 0.32,
+          kind: 'ring',
+        });
+        this.spawnParticles(mob.x, mob.y, '#6ee7b7', 10);
+      }
+    }
 
     if (mob.isBoss) {
       this.triggerShake(7.5, 0.3, true);
@@ -3490,7 +3653,7 @@ export class QuestArenaEngine {
           x: mob.x + 14,
           y: mob.y,
           kind: 'gold',
-          value: Math.round(10 * this.config.goldMult * (mob.isElite ? 2.4 : 1)),
+          value: Math.round(10 * this.config.goldMult * (mob.isElite ? 2.4 : 1) * (mob.eliteAffix ? 1.25 : 1)),
           spawnAt: this.simNow,
           arcHeight: 24,
         });
@@ -3522,7 +3685,7 @@ export class QuestArenaEngine {
         x: mob.x + 14,
         y: mob.y,
         kind: 'gold',
-        value: Math.round((isWhimsy ? 22 : 10) * this.config.goldMult * (mob.isElite ? 3.0 : 1)),
+        value: Math.round((isWhimsy ? 22 : 10) * this.config.goldMult * (mob.isElite ? 3.0 : 1) * (mob.eliteAffix ? 1.25 : 1)),
         spawnAt: this.simNow,
         arcHeight: 24,
       });
@@ -4029,6 +4192,10 @@ export class QuestArenaEngine {
     const eliteDmgMult = reinc === 0 ? 1.15 : reinc === 1 ? 1.35 : 1.7 + Math.min(3, reinc - 2) * 0.15;
     const hp = Math.round(this.config.mobHpBase * elapsedHpScale * siegePhaseMult * (isElite ? eliteHpMult : 1));
     const dmg = Math.round(this.config.mobDmgBase * elapsedDmgScale * siegePhaseMult * (isElite ? eliteDmgMult : 1));
+    const eliteAffix = isElite
+      ? (['molten', 'frost', 'haste', 'vampiric'] as const)[Math.floor(Math.random() * 4)]
+      : undefined;
+    const baseSpeed = this.config.mobSpeedBase * (isElite ? 0.96 : isRanged ? 0.88 : 1);
     this.mobs.push({
       id: `am_${this.idCounter++}`,
       spriteId,
@@ -4039,10 +4206,12 @@ export class QuestArenaEngine {
       hp,
       maxHp: hp,
       dmg,
-      speed: this.config.mobSpeedBase * (isElite ? 0.96 : isRanged ? 0.88 : 1),
+      speed: eliteAffix === 'haste' ? baseSpeed * 1.26 : baseSpeed,
       radius: isElite ? 26 : 20,
       isBoss: false,
       isElite,
+      eliteAffix,
+      eliteAffixTimer: isElite ? 2.4 + Math.random() * 1.2 : undefined,
       isRanged,
       rangedTimer: 1.5 + Math.random() * 1.4,
       hitFlashUntil: 0,
@@ -4967,6 +5136,43 @@ export class QuestArenaEngine {
           }
           ctx.restore();
         }
+        if (!mob.isBoss && mob.isElite && mob.eliteAffix && this.perfTier !== 'low') {
+          const pulse = this.isReducedMotion() ? 1 : 0.92 + Math.sin(now * 0.006 + mob.x * 0.05) * 0.08;
+          const ar = 27 * pulse;
+          const affixFill =
+            mob.eliteAffix === 'molten'
+              ? 'rgba(251, 146, 60, 0.42)'
+              : mob.eliteAffix === 'frost'
+                ? 'rgba(56, 189, 248, 0.42)'
+                : mob.eliteAffix === 'haste'
+                  ? 'rgba(52, 211, 153, 0.42)'
+                  : 'rgba(232, 121, 249, 0.42)';
+          const affixStroke =
+            mob.eliteAffix === 'molten'
+              ? '#f97316'
+              : mob.eliteAffix === 'frost'
+                ? '#38bdf8'
+                : mob.eliteAffix === 'haste'
+                  ? '#34d399'
+                  : '#e879f9';
+          ctx.save();
+          ctx.translate(mob.x, mob.y + 15);
+          ctx.scale(1, 0.46);
+          const ag = ctx.createRadialGradient(0, 0, ar * 0.15, 0, 0, ar);
+          ag.addColorStop(0, affixFill);
+          ag.addColorStop(1, 'rgba(0, 0, 0, 0)');
+          ctx.fillStyle = ag;
+          ctx.beginPath();
+          ctx.arc(0, 0, ar, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.strokeStyle = affixStroke;
+          ctx.lineWidth = 2;
+          ctx.globalAlpha = 0.78;
+          ctx.beginPath();
+          ctx.arc(0, 0, ar * 0.92, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.restore();
+        }
         const bossDrawSize = mob.isBoss ? Math.round(86 * (actBossSpec?.scaleMult || 1)) : 48;
         this.drawArenaSprite(
           ctx,
@@ -5014,6 +5220,34 @@ export class QuestArenaEngine {
           ctx.fillRect(mob.x - 20, mob.y - 34, 40, 5);
           ctx.fillStyle = mob.chillUntil > now || (mob.slowTimer || 0) > 0 ? '#38bdf8' : '#ef4444';
           ctx.fillRect(mob.x - 20, mob.y - 34, 40 * Math.max(0, mob.hp / mob.maxHp), 5);
+        }
+        if (this.config.mode !== 'siege' && !mob.isBoss && mob.isElite && mob.eliteAffix) {
+          const affixText =
+            mob.eliteAffix === 'molten'
+              ? (this.lang === 'ko' ? '화염' : 'MOLTEN')
+              : mob.eliteAffix === 'frost'
+                ? (this.lang === 'ko' ? '서리' : 'FROST')
+                : mob.eliteAffix === 'haste'
+                  ? (this.lang === 'ko' ? '질풍' : 'SWIFT')
+                  : (this.lang === 'ko' ? '흡혈' : 'VAMPIRIC');
+          const affixColor =
+            mob.eliteAffix === 'molten'
+              ? '#fb923c'
+              : mob.eliteAffix === 'frost'
+                ? '#38bdf8'
+                : mob.eliteAffix === 'haste'
+                  ? '#34d399'
+                  : '#e879f9';
+          ctx.save();
+          ctx.font = '800 9px ui-monospace, monospace';
+          ctx.textAlign = 'center';
+          ctx.lineWidth = 2.6;
+          ctx.strokeStyle = 'rgba(6, 10, 18, 0.92)';
+          const tagY = mob.hp < mob.maxHp ? mob.y - 38 : mob.y - 31;
+          ctx.strokeText(affixText, mob.x, tagY);
+          ctx.fillStyle = affixColor;
+          ctx.fillText(affixText, mob.x, tagY);
+          ctx.restore();
         }
       } else if (ent.kind === 1 && ent.comp) {
         const comp = ent.comp;
