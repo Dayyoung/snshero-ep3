@@ -204,12 +204,12 @@ export const QuestEndingCreditsOverlay: React.FC<QuestEndingCreditsOverlayProps>
       data-testid={
         phase === 'CREDITS' ? 'quest-ending-credits-overlay' : 'quest-reincarnation-modal'
       }
-      className="fixed inset-0 z-50 flex flex-col items-center justify-center bg-[#060812]/95 p-4 text-center backdrop-blur-md"
+      className="fixed inset-0 z-50 flex flex-col items-center justify-center bg-[#1a1410]/92 p-4 text-center backdrop-blur-md"
     >
       {phase === 'CREDITS' ? (
         <div className="relative flex w-full max-w-2xl flex-col items-center gap-3 font-mono">
-          <div className="w-full overflow-hidden rounded-sm border-2 border-[#9c7432] bg-[#faf7f0] shadow-[0_18px_40px_rgba(36,28,23,0.32)]">
-            <div className="relative aspect-[16/9] w-full overflow-hidden bg-black">
+          <div className="w-full overflow-hidden rounded-sm border-2 border-[#9c7432] bg-[#faf7f0] shadow-[0_18px_40px_rgba(36,28,23,0.38),inset_0_0_0_1px_#cfc3b5]">
+            <div className="relative aspect-[16/9] w-full overflow-hidden bg-[#1a1410]">
               {cutscenes.map((src, idx) =>
                 idx <= slideIdx + 1 ? (
                   <img
@@ -224,9 +224,9 @@ export const QuestEndingCreditsOverlay: React.FC<QuestEndingCreditsOverlayProps>
                   />
                 ) : null,
               )}
-              <div className="pointer-events-none absolute inset-x-0 top-0 h-16 bg-gradient-to-b from-black/55 to-transparent" />
+              <div className="pointer-events-none absolute inset-x-0 top-0 h-16 bg-gradient-to-b from-[#1a1410]/55 to-transparent" />
               <div className="absolute right-2.5 top-2.5 flex items-center gap-2">
-                <span className="rounded-sm border border-amber-400/40 bg-black/80 px-2.5 py-1 text-[11px] font-bold tabular-nums text-amber-300">
+                <span className="rounded-sm border border-[#9c7432]/70 bg-[#faf7f0]/92 px-2.5 py-1 text-[11px] font-bold tabular-nums text-[#704c24] shadow-sm">
                   {slideIdx + 1} / {cutscenes.length}
                 </span>
                 <button
@@ -234,28 +234,28 @@ export const QuestEndingCreditsOverlay: React.FC<QuestEndingCreditsOverlayProps>
                   data-testid="quest-ending-skip-btn"
                   onClick={handleSkipCredits}
                   aria-label={isKo ? '엔딩 크레딧 건너뛰기' : 'Skip ending credits'}
-                  className="inline-flex min-h-[44px] items-center gap-1 rounded-sm border border-amber-300/70 bg-black/82 px-3.5 py-1.5 text-xs font-black text-amber-200 hover:bg-amber-500/25"
+                  className="inline-flex min-h-[44px] cursor-pointer items-center gap-1 rounded-sm border border-[#9c7432] bg-[#faf7f0]/95 px-3.5 py-1.5 text-xs font-black text-[#241c17] shadow-sm transition-colors hover:bg-[#efe5d8]"
                 >
-                  <FastForward className="h-3.5 w-3.5" aria-hidden="true" />
+                  <FastForward className="h-3.5 w-3.5 text-[#704c24]" aria-hidden="true" />
                   <span>{isKo ? '건너뛰기' : 'Skip'}</span>
                 </button>
               </div>
             </div>
-            {/* Dedicated dark cinema caption letterbox below the 16:9 cutscene so artwork stays 100% unobstructed */}
+            {/* Warm parchment caption letterbox below the 16:9 cutscene with AAA ink contrast */}
             <div aria-live="polite" className="border-t border-[#ded3c7] bg-[#f5eee3] px-4 py-3.5 text-left text-[#241c17] sm:px-5 sm:py-4">
-              <div className="text-[10px] font-black tracking-widest text-amber-400 uppercase sm:text-[11px]">
+              <div className="text-[10px] font-black tracking-widest text-[#9c7432] uppercase sm:text-[11px]">
                 {isKo ? activeCredit.labelKo : activeCredit.labelEn}
               </div>
-              <h2 id={titleId} className="mt-1 text-base font-black text-white sm:text-xl">
+              <h2 id={titleId} className="mt-1 text-base font-black text-[#241c17] sm:text-xl">
                 {isKo ? activeCredit.titleKo : activeCredit.titleEn}
               </h2>
-              <div className="mt-1 text-xs font-medium leading-relaxed text-slate-300 sm:text-sm">
+              <div className="mt-1 text-xs font-medium leading-relaxed text-[#574b42] sm:text-sm">
                 {isKo ? activeCredit.subKo : activeCredit.subEn}
               </div>
             </div>
           </div>
 
-          <div className="text-xs font-semibold text-amber-200/80">
+          <div className="text-xs font-semibold text-[#e7dbc8]">
             {isKo
               ? '엔딩 영상 종료 후 환생 안내 화면으로 자동 이동합니다.'
               : 'Reincarnation rewards & next cycle prompt will open after credits.'}

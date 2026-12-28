@@ -2106,14 +2106,32 @@ export const QuestApp: React.FC = () => {
               className="mx-auto mb-4 h-3 w-44 max-w-[82%] object-contain opacity-85"
             />
             <div className="flex items-center justify-between gap-2 text-xs font-bold text-[#241c17]">
-              <label htmlFor="quest-load-progress">{strings.loadingAssets}</label>
+              <label htmlFor="quest-load-progress">
+                {loadPct < 35
+                  ? lang === 'ko'
+                    ? '엘윈 대륙 지형 구성 중…'
+                    : 'Shaping Elwin Continent…'
+                  : loadPct < 70
+                    ? lang === 'ko'
+                      ? '영웅·몬스터 아트 불러오는 중…'
+                      : 'Loading hero & monster art…'
+                    : loadPct < 95
+                      ? lang === 'ko'
+                        ? '사운드·대기 효과 준비 중…'
+                        : 'Preparing audio & atmosphere…'
+                      : lang === 'ko'
+                        ? '모험 시작 준비 완료'
+                        : 'Ready to enter world'}
+              </label>
               <span data-testid="quest-loading-pct" className="min-w-[3.4ch] text-right tabular-nums text-[#704c24]">{loadPct}%</span>
             </div>
             <div className="relative mt-2.5 h-2.5 w-full overflow-hidden rounded-[2px] border border-[#cfc3b5] bg-[#e6dac4]">
               <div
-                className="h-full bg-gradient-to-r from-[#365f4d] via-[#059669] to-[#d49d20] transition-[width] duration-150 motion-reduce:transition-none"
+                className="relative h-full bg-gradient-to-r from-[#365f4d] via-[#4a7c66] to-[#c79333] transition-[width] duration-150 motion-reduce:transition-none"
                 style={{ width: `${Math.max(2, Math.min(100, loadPct))}%` }}
-              />
+              >
+                <div className="pointer-events-none absolute inset-x-0 top-0 h-[1px] bg-white/45" />
+              </div>
               <progress id="quest-load-progress" max={100} value={loadPct} className="sr-only" />
             </div>
             {loadSlow && (
@@ -2134,7 +2152,7 @@ export const QuestApp: React.FC = () => {
                 </button>
                 <button
                   type="button"
-                  className="min-h-10 border border-[#9b886d] bg-[#efe6d4] px-3 text-xs font-bold text-[#241c17] hover:bg-[#e5d9c2]"
+                  className="min-h-11 cursor-pointer rounded-sm border border-[#9b886d] bg-[#efe6d4] px-3.5 text-xs font-bold text-[#241c17] transition-colors hover:bg-[#e5d9c2]"
                   onClick={() => window.location.reload()}
                 >
                   {lang === 'ko' ? '새로고침' : 'Reload'}
