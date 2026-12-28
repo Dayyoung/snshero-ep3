@@ -9090,3 +9090,10 @@
   2. `GEMINI.md`: `1. 브랜치 우선 작업 · 커밋 및 푸시 정책 (모든 세션 의무)`으로 개편해 작업 시작 전 새 작업 브랜치 생성(`git checkout -b ...`)과 `main` 직접 커밋 금지, `/git-push` 시 `main` 병합 후 푸시 원칙을 명문화해 모든 채팅 세션 규칙에 동시 노출되도록 통일.
   3. `AGENTS.md`: `Mandatory Branch-First Workflow — 모든 채팅 세션 필수` 항목에 작업 착수 직후 실행 명령(`git pull --rebase --autostash origin main && git checkout -b ...`), `launchd` 자동 푸시 회피 이유, `/git-push` 요약 설명을 보강.
 - **검증**: `git diff --check` 및 브랜치 상태(`docs/branch-workflow-git-push`) 확인 완료. 로컬 브랜치 커밋 전용(`git push` 미실행, `/git-push` 호출 시 `0ba285df` 및 본 브랜치가 `main`에 병합·푸시됨).
+
+## 2026-12-28 16:40 (KST) — 클래스 선택 팝업 내 중복 빌드 선택 UI 제거 (fix/remove-class-popup-build-select)
+- **작업 내용**:
+  - `src/dia/DiaRpgOverlay.tsx`: 클래스 선택 모달(`dia-campfire-select-modal`) 내부의 중복 빌드 선택 블록(`dia-campfire-build-selector`) 및 불필요한 `ep4BuildId` 상태/동기화 훅 제거 (클래스 확정 직후 후속 빌드 선택 모달 `dia-build-quick-picker-modal`이 자동 표시되므로 중복 단계 제거)
+- **검증**:
+  - `npx tsc --noEmit && npm run build` 성공
+  - Playwright 실측 검증 (`ko`/`en`, 모바일 `390×844` · 데스크톱 `1280×800`): `dia-campfire-build-selector` 0건, 오버플로우 없음, 시작 버튼 클릭 시 후속 빌드 선택 모달(`빌드 선택` / `Select Build`) 정상 전환 및 콘솔 오류 0건

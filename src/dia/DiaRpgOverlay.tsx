@@ -112,16 +112,11 @@ export const DiaRpgOverlay: React.FC = () => {
     }
   };
 
-  // Diablo II Campfire Character Select (Nickname + 8-Class Lineup + 3-Build Preset)
+  // Diablo II Campfire Character Select (Nickname + 8-Class Lineup)
   const [ep4Nickname, setEp4Nickname] = useState<string>(
     state.profile.nickname || (state.lang === 'ko' ? '카단' : 'Kadan'),
   );
   const [ep4ClassId, setEp4ClassId] = useState<DiaClassId>(state.profile.classId || 'paladin');
-  const [ep4BuildId, setEp4BuildId] = useState<string>(
-    () =>
-      getDiaBuildPresetById(state.profile.classId || 'paladin', state.profile.activeBuildId)?.id ||
-      'pal_hammerdin',
-  );
 
   const [lastPickedSkillMsg, setLastPickedSkillMsg] = useState<string>('');
 
@@ -135,13 +130,6 @@ export const DiaRpgOverlay: React.FC = () => {
       'pal_hammerdin',
   );
   const [sanctuaryConfirm, setSanctuaryConfirm] = useState<SanctuaryConfirm>(null);
-
-  useEffect(() => {
-    const presets = getDiaBuildPresetsForClass(ep4ClassId);
-    if (presets[0] && !presets.some((b) => b.id === ep4BuildId)) {
-      setEp4BuildId(presets[0].id);
-    }
-  }, [ep4ClassId, ep4BuildId]);
 
   useEffect(() => {
     const presets = getDiaBuildPresetsForClass(sanctuaryTargetClass);
@@ -723,84 +711,20 @@ export const DiaRpgOverlay: React.FC = () => {
                   )}
                 </div>
 
-                {/* Middle Live Campfire Stage + 8-Class 3-Head Chibi Selector + 3-Build AI Preset */}
-                <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain bg-[#faf7f0] p-2.5 sm:p-4 space-y-3">
+                {/* Middle Live Campfire Stage + 8-Class 3-Head Chibi Selector */}
+                <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain bg-[#faf7f0] p-2.5 sm:p-4">
                   <DiaClassSelectStage
                     lang={lang}
                     selectedClassId={ep4ClassId}
                     onSelectClass={setEp4ClassId}
                   />
-
-                  {/* All Iconic Builds Selector (AI Auto-Skill Allocation) */}
-                  {(() => {
-                    const ep4Presets = getDiaBuildPresetsForClass(ep4ClassId);
-                    return (
-                      <div
-                        data-testid="dia-campfire-build-selector"
-                        className="rounded-sm border border-[#cfc3b5] bg-[#f5eee3] p-2.5 sm:p-3 space-y-2"
-                      >
-                        <div className="flex flex-wrap items-center justify-between gap-1">
-                          <span className="text-xs font-black text-[#241c17]">
-                            {lang === 'ko'
-                              ? `${selectedCls.nameKo} 전체 빌드 선택 (${ep4Presets.length}종 · AI 자동 스킬 육성)`
-                              : `${selectedCls.nameEn} All Builds (${ep4Presets.length} Builds · AI Auto-Skills)`}
-                          </span>
-                          <span className="text-[10px] font-bold text-[#704c24]">
-                            {lang === 'ko'
-                              ? '세부 조정은 햄버거 메뉴 → 스킬트리에서 가능'
-                              : 'Fine-tune anytime in Menu → Skill Tree'}
-                          </span>
-                        </div>
-                        <div className="sm:max-h-[40dvh] sm:overflow-y-auto sm:overscroll-contain pr-0.5">
-                          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
-                            {ep4Presets.map((preset) => {
-                              const active = ep4BuildId === preset.id;
-                              return (
-                                <button
-                                  key={preset.id}
-                                  type="button"
-                                  data-testid={`dia-campfire-build-${preset.id}`}
-                                  onClick={() => setEp4BuildId(preset.id)}
-                                  className={`flex flex-col gap-1.5 rounded-sm border p-2.5 text-left transition min-h-[44px] ${
-                                    active
-                                      ? 'border-[#a12f35] bg-[#f8ebe7] ring-1 ring-[#a12f35]/35'
-                                      : 'border-[#cfc3b5] bg-[#faf7f0] hover:border-[#241c17]'
-                                  }`}
-                                >
-                                  <div className="flex items-center gap-2">
-                                    <img
-                                      src={getDiaSkillIconUrl(preset.iconSkillId)}
-                                      alt=""
-                                      decoding="async"
-                                      className="h-8 w-8 shrink-0 rounded-sm border border-[#cfc3b5] bg-[#f5eee3] object-cover"
-                                    />
-                                    <div className="min-w-0 flex-1">
-                                      <div className="truncate text-xs font-black text-[#241c17]">
-                                        {lang === 'ko' ? preset.nameKo : preset.nameEn}
-                                      </div>
-                                      <div className="truncate text-[10px] font-bold text-[#704c24]">
-                                        {lang === 'ko' ? preset.tagKo : preset.tagEn}
-                                      </div>
-                                    </div>
-                                  </div>
-                                  <p className="text-[11px] leading-snug text-[#574b42]">
-                                    {lang === 'ko' ? preset.descKo : preset.descEn}
-                                  </p>
-                                </button>
-                              );
-                            })}
-                          </div>
-                        </div>
-                      </div>
-                    );
-                  })()}
                 </div>
 
                 {/* Bottom SNSHero Control Deck: Selected Kadan Details + Nickname + Start CTA */}
                 <form
                   onSubmit={(e) => {
                     e.preventDefault();
-                    completeEp4Setup(ep4Nickname, ep4ClassId, ep4BuildId);
+                    completeEp4Setup(ep4Nickname, ep4ClassId);
                     const fresh = getDiaRpgState();
                     prevUnspentSkillsRef.current = fresh.profile.unspentSkillPoints;
                     prevUnspentStatsRef.current = fresh.profile.unspentStatPoints;
