@@ -9529,28 +9529,28 @@ export class BrowserQuestEngine {
 
     const weatherAlpha =
       this.weather === 'wind'
-        ? 0.52
+        ? 0.42
         : this.weather === 'clear'
-          ? 0.46
-          : 0.36;
-    const baseAlpha = weatherAlpha * dayWeight * (isOverview ? 0.82 : 1.0);
+          ? 0.36
+          : 0.28;
+    const baseAlpha = weatherAlpha * dayWeight * (isOverview ? 0.8 : 1.0);
     if (baseAlpha < 0.04) return;
 
     const windSpeed =
       this.weather === 'wind'
-        ? 0.062
+        ? 0.056
         : this.weather === 'rain' || this.weather === 'snow'
-          ? 0.042
-          : 0.032;
+          ? 0.038
+          : 0.028;
     const speedScale = isOverview ? 0.75 : Math.max(0.75, Math.min(1.35, tilePx / 32));
     const driftX = sceneTime * windSpeed * speedScale;
     const driftY = sceneTime * windSpeed * 0.34 * speedScale;
 
-    // Calibrated world-space grid so 2-4 distinct cloud silhouettes & sunlit gaps remain visible on mobile & desktop
-    const cellW = isOverview ? 230 : Math.max(190, Math.min(340, tilePx * 7.2));
-    const cellH = isOverview ? 165 : Math.max(145, Math.min(240, tilePx * 5.2));
-    const padX = cellW * 0.85;
-    const padY = cellH * 0.85;
+    // Sparse world-space grid so occasional passing cloud shadows drift across wide sunlit terrain
+    const cellW = isOverview ? 380 : Math.max(340, Math.min(540, tilePx * 11.5));
+    const cellH = isOverview ? 280 : Math.max(260, Math.min(400, tilePx * 8.5));
+    const padX = cellW * 0.7;
+    const padY = cellH * 0.7;
 
     const viewMinX = camPxX - padX;
     const viewMaxX = camPxX + this.viewportW + padX;
@@ -9572,8 +9572,8 @@ export class BrowserQuestEngine {
         // Deterministic hash per world cloud cell (0..1)
         const h1 = Math.sin(col * 127.1 + row * 311.7) * 43758.5453;
         const r1 = h1 - Math.floor(h1);
-        // Keep natural sunlit gaps between cloud formations (~72% occupancy)
-        if (r1 > 0.72) continue;
+        // Sparse natural frequency (~22% occupancy) so clouds pass occasionally without crowding the view
+        if (r1 > 0.22) continue;
 
         const h2 = Math.sin(col * 269.5 + row * 183.3) * 43758.5453;
         const r2 = h2 - Math.floor(h2);
@@ -9583,10 +9583,10 @@ export class BrowserQuestEngine {
         const img = imgs[r2 > 0.48 ? 0 : 1];
         if (!img.complete || img.naturalWidth === 0) continue;
 
-        const cx = (col + 0.16 + r2 * 0.68) * cellW + driftX;
-        const cy = (row + 0.16 + r3 * 0.68) * cellH + driftY;
-        const scale = 0.76 + r1 * 0.52;
-        const drawW = cellW * 0.96 * scale;
+        const cx = (col + 0.18 + r2 * 0.64) * cellW + driftX;
+        const cy = (row + 0.18 + r3 * 0.64) * cellH + driftY;
+        const scale = 0.68 + (r1 / 0.22) * 0.36;
+        const drawW = Math.min(isOverview ? 260 : 340, cellW * 0.68 * scale);
         const drawH = drawW * (img.naturalHeight / img.naturalWidth);
 
         // Cull against viewport bounds
@@ -9599,8 +9599,8 @@ export class BrowserQuestEngine {
           continue;
         }
 
-        const alphaVar = 0.82 + r3 * 0.34;
-        ctx.globalAlpha = Math.min(0.62, baseAlpha * alphaVar);
+        const alphaVar = 0.82 + r3 * 0.3;
+        ctx.globalAlpha = Math.min(0.46, baseAlpha * alphaVar);
         const flipX = r2 > 0.5 ? -1 : 1;
         const angle = (r3 - 0.5) * 0.22;
 
