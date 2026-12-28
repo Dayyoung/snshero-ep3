@@ -383,10 +383,12 @@ export const QuestApp: React.FC = () => {
   ]);
 
   useEffect(() => {
-    if (hud?.activeVehicle !== 'ship' || activeArenaReq || siegeOpen) {
+    const canShoreFish = Boolean(engineRef.current?.isShoreFishingActive?.());
+    if ((hud?.activeVehicle !== 'ship' && !canShoreFish) || hud?.worldMode !== 'field' || activeArenaReq || siegeOpen) {
+      engineRef.current?.setShoreFishingActive?.(false);
       setFishingGameOpen(false);
     }
-  }, [hud?.activeVehicle, activeArenaReq, siegeOpen]);
+  }, [hud?.activeVehicle, hud?.worldMode, activeArenaReq, siegeOpen]);
   const [ownedChestCount, setOwnedChestCount] = useState<number>(() => ensureStarterQuestChests().length);
   const fieldShakeTimerRef = useRef<number | null>(null);
   const fieldUltSeqRef = useRef<number>(0);
@@ -815,8 +817,12 @@ export const QuestApp: React.FC = () => {
       }
       setSelectedTownDistrictId((prev) => (prev === districtId ? null : districtId));
     });
+    eng.setOnOpenFishingModal(() => {
+      setFishingGameOpen(true);
+    });
     return () => {
       eng.setOnTownDistrictClick(null);
+      eng.setOnOpenFishingModal(null);
     };
   }, [hud?.ready, hud?.worldMapOverview, townState, selectedTownDistrictId, hud?.level, lang]);
 
@@ -2860,7 +2866,6 @@ export const QuestApp: React.FC = () => {
           )}
 
           {hud.worldMode === 'field' &&
-            hud.activeVehicle === 'ship' &&
             !hud.worldMapOverview &&
             !activeModal &&
             !hud.pendingFacilityModal &&
@@ -2878,7 +2883,10 @@ export const QuestApp: React.FC = () => {
                     labelEn: 'Missed',
                   }
                 }
-                onClose={() => setFishingGameOpen(false)}
+                onClose={() => {
+                  engineRef.current?.setShoreFishingActive?.(false);
+                  setFishingGameOpen(false);
+                }}
               />
             </Suspense>
           )}

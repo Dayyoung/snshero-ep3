@@ -505,6 +505,8 @@ export class BrowserQuestEngine {
   private townOverlayState: TownManagementState | null = null;
   private selectedTownDistrictId: TownDistrictId | null = null;
   private onTownDistrictClickCb: ((id: TownDistrictId | null) => void) | null = null;
+  private onOpenFishingModalCb: (() => void) | null = null;
+  private shoreFishingActive = false;
   private worldMapTownHouseHitRects: Array<{
     id: TownDistrictId;
     labelKo: string;
@@ -2973,6 +2975,27 @@ export class BrowserQuestEngine {
     this.onTownDistrictClickCb = cb;
   }
 
+  public setOnOpenFishingModal(cb: (() => void) | null): void {
+    this.onOpenFishingModalCb = cb;
+  }
+
+  public setShoreFishingActive(active: boolean): void {
+    this.shoreFishingActive = active;
+  }
+
+  public isShoreFishingActive(): boolean {
+    return this.shoreFishingActive;
+  }
+
+  public triggerLakeFishing(fishTx: number, fishTy: number): void {
+    if (this.worldMode !== 'field' || this.worldMapOverview) return;
+    this.audio.unlock();
+    this.player.targetId = null;
+    this.tapMarker = { x: Math.floor(fishTx), y: Math.floor(fishTy), expiresAt: Date.now() + 900 };
+    this.shoreFishingActive = true;
+    this.onOpenFishingModalCb?.();
+  }
+
   public spawnWorldMapTownFloatingText(
     id: TownDistrictId,
     text: string,
@@ -4763,6 +4786,19 @@ export class BrowserQuestEngine {
       }
     }
 
+    // 0a-2. Clickable lake/sea fish schools -> open boat-style fishing minigame
+    const fishRects = (this as any).__diaFishHitRects as Array<{ x: number; y: number; w: number; h: number; tx: number; ty: number }> | undefined;
+    if (this.worldMode === 'field' && Array.isArray(fishRects)) {
+      const fishPad = 16;
+      const hitFish = fishRects.find(
+        (r) => px >= r.x - fishPad && px <= r.x + r.w + fishPad && py >= r.y - fishPad && py <= r.y + r.h + fishPad,
+      );
+      if (hitFish) {
+        this.triggerLakeFishing(hitFish.tx, hitFish.ty);
+        return;
+      }
+    }
+
     // 0b. Real online peers & stage AI players (clicking any player joins them in AUTO play!)
     const clickableAllies = [...Array.from(this.peers.values()), ...this.aiPlayers];
     const clickedAlly =
@@ -5801,9 +5837,9 @@ export class BrowserQuestEngine {
     labelEn: string;
   } {
     const now = Date.now();
-    if (this.activeVehicle !== 'ship') {
-      const labelKo = '부둣가에서 배를 타야 낚시를 할 수 있습니다!';
-      const labelEn = 'Board a ship at a coastal dock to fish!';
+    if (this.activeVehicle !== 'ship' && !this.shoreFishingActive) {
+      const labelKo = '부둣가에서 배를 타거나 호수 물고기를 클릭해 낚시할 수 있습니다!';
+      const labelEn = 'Board a ship or click a lake fish to fish!';
       this.showToast(this.lang === 'ko' ? labelKo : labelEn);
       this.emitHud();
       return { quality: 'miss', labelKo, labelEn };

@@ -2163,6 +2163,16 @@ function renderQuarterViewSnshero(engine: any, now: number): void {
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   ctx.imageSmoothingEnabled = true;
 
+  // Drifting Ground-Projected Cloud Shadows (anchored to isometric ground plane, below buildings/trees/actors)
+  if (engine.worldMode === 'field' || engine.worldMode === 'elwin_hub') {
+    const cloudCamX = Math.floor((proj.camTx - proj.camTy) * halfW);
+    const cloudCamY = Math.floor((proj.camTx + proj.camTy) * halfH);
+    ctx.save();
+    ctx.translate(-cloudCamX, -cloudCamY);
+    engine.renderGroundCloudShadows?.(ctx, tilePx, cloudCamX, cloudCamY, sceneTime, false);
+    ctx.restore();
+  }
+
   // Tap Marker (Isometric Gold Diamond)
   if (engine.tapMarker && engine.tapMarker.expiresAt > now) {
     const { sx, sy } = proj.worldToScreen(engine.tapMarker.x + 0.5, engine.tapMarker.y + 0.5);
@@ -4916,6 +4926,17 @@ export function installQuarterViewMode(): void {
             this.player.path = this.findLongPath(dest.x, dest.y);
           }
         }
+        return;
+      }
+    }
+    if (this.worldMode === 'field' && Array.isArray(this.__diaFishHitRects)) {
+      const fishPad = 16;
+      const hitFish = this.__diaFishHitRects.find(
+        (r: any) =>
+          px >= r.x - fishPad && px <= r.x + r.w + fishPad && py >= r.y - fishPad && py <= r.y + r.h + fishPad,
+      );
+      if (hitFish) {
+        this.triggerLakeFishing?.(hitFish.tx, hitFish.ty);
         return;
       }
     }
