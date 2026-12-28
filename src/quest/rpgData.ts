@@ -629,7 +629,66 @@ export const QUEST_RUNEWORDS: QuestRunewordDef[] = [
     descEn: 'Max HP +60, Armor +20',
     bonuses: { maxHp: 60, armor: 20 },
   },
+  {
+    id: 'rw_crimson_vow',
+    runes: ['ember', 'blood'],
+    nameKo: '혈염 서약',
+    nameEn: 'Crimson Vow',
+    descKo: '공격력 +18, 생명력 흡수 +3%, 치명타 피해 +25%',
+    descEn: 'Attack +18, Life Steal +3%, Crit Damage +25%',
+    bonuses: { attackPower: 18, lifesteal: 3, critDamage: 25 },
+  },
+  {
+    id: 'rw_astral_zephyr',
+    runes: ['star', 'gale'],
+    nameKo: '성진 질풍',
+    nameEn: 'Astral Zephyr',
+    descKo: '공격 속도 +0.25, 치명타 확률 +7%, 치명타 피해 +30%',
+    descEn: 'Attack Speed +0.25, Crit +7%, Crit Damage +30%',
+    bonuses: { attackSpeed: 0.25, critChance: 7, critDamage: 30 },
+  },
+  {
+    id: 'rw_paladin_star',
+    runes: ['aegis', 'star'],
+    nameKo: '성광의 방패',
+    nameEn: 'Astral Aegis',
+    descKo: '방어력 +18, 최대 HP +55, 재사용 대기시간 -8%',
+    descEn: 'Armor +18, Max HP +55, Cooldown -8%',
+    bonuses: { armor: 18, maxHp: 55, cooldownReduction: 8 },
+  },
+  {
+    id: 'rw_infernal_abyss',
+    runes: ['ember', 'abyss'],
+    nameKo: '심연의 불꽃',
+    nameEn: 'Abyssal Flame',
+    descKo: '공격력 +26, 치명타 확률 +5%, 매직 발견 +25%',
+    descEn: 'Attack +26, Crit +5%, Magic Find +25%',
+    bonuses: { attackPower: 26, critChance: 5, magicFind: 25 },
+  },
 ];
+
+export function getItemActiveRunewords(item: Pick<QuestEquipItem, 'socketedRunes'> | null | undefined): QuestRunewordDef[] {
+  const runes = item?.socketedRunes;
+  if (!runes || runes.length < 2) return [];
+  return QUEST_RUNEWORDS.filter((rw) => runes.includes(rw.runes[0]) && runes.includes(rw.runes[1]));
+}
+
+export function getCompletableRunewords(
+  item: Pick<QuestEquipItem, 'sockets' | 'socketedRunes'> | null | undefined,
+): Array<{ runeword: QuestRunewordDef; missingRune: QuestRuneId }> {
+  if (!item) return [];
+  const runes = item.socketedRunes ?? [];
+  const openSockets = Math.max(0, (item.sockets || 0) - runes.length);
+  if (runes.length === 0 || openSockets <= 0) return [];
+  const out: Array<{ runeword: QuestRunewordDef; missingRune: QuestRuneId }> = [];
+  for (const rw of QUEST_RUNEWORDS) {
+    const hasFirst = runes.includes(rw.runes[0]);
+    const hasSecond = runes.includes(rw.runes[1]);
+    if (hasFirst && !hasSecond) out.push({ runeword: rw, missingRune: rw.runes[1] });
+    else if (!hasFirst && hasSecond) out.push({ runeword: rw, missingRune: rw.runes[0] });
+  }
+  return out;
+}
 
 // =============================================================================
 // SNSHero Equipment Generator, Sorting & Bulk Dismantle
@@ -1089,7 +1148,7 @@ export function rollRuneDrop(isBoss = false): QuestRuneId | null {
 }
 
 export function computeEquipmentPower(item: QuestEquipItem): number {
-  const enhMult = 1 + (item.enhanceLevel || 0) * 0.12;
+  const enhMult = 1 + (item.enhanceLevel || 0) * 0.25;
   const rarityScore = (RARITY_ORDER[item.rarity] ?? 1) * 18 + (item.rarity === 'mythic' ? 220 : 0);
   const statWeight = (s: QuestStatKey, v: number): number => {
     switch (s) {
@@ -1120,6 +1179,11 @@ export function computeEquipmentPower(item: QuestEquipItem): number {
   for (const rId of item.socketedRunes ?? []) {
     const rDef = getQuestRuneDef(rId);
     score += statWeight(rDef.stat, rDef.value);
+  }
+  for (const rw of getItemActiveRunewords(item)) {
+    for (const [k, v] of Object.entries(rw.bonuses)) {
+      if (typeof v === 'number') score += statWeight(k as QuestStatKey, v);
+    }
   }
   return Math.round(score);
 }
@@ -1881,14 +1945,10 @@ export function computeHeroTotalStats(save: QuestSaveData): ComputedHeroStats {
       const rDef = getQuestRuneDef(rId);
       applyStat(rDef.stat, rDef.value);
     }
-    if (item.socketedRunes.length >= 2) {
-      for (const rw of QUEST_RUNEWORDS) {
-        if (item.socketedRunes.includes(rw.runes[0]) && item.socketedRunes.includes(rw.runes[1])) {
-          stats.activeRunewords.push(rw);
-          for (const [k, v] of Object.entries(rw.bonuses)) {
-            if (typeof v === 'number') applyStat(k as QuestStatKey, v);
-          }
-        }
+    for (const rw of getItemActiveRunewords(item)) {
+      stats.activeRunewords.push(rw);
+      for (const [k, v] of Object.entries(rw.bonuses)) {
+        if (typeof v === 'number') applyStat(k as QuestStatKey, v);
       }
     }
   }

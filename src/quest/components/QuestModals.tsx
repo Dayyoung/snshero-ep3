@@ -1,5 +1,6 @@
 import React, { useEffect, useId, useMemo, useRef, useState } from 'react';
-import { Award, Bell, BookOpen, Bot, Check, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, Compass, ExternalLink, Globe, Info, Lock, Map as MapIcon, Music, Pencil, Play, RotateCcw, Settings, Sparkles, Trash2, Trophy, Volume2, VolumeX, X } from 'lucide-react';
+import { Award, Bell, BookOpen, Bot, Check, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, Compass, ExternalLink, Globe, Info, Lock, Map as MapIcon, Music, Pencil, Play, RotateCcw, Settings, Share2, Sparkles, Trash2, Trophy, Volume2, VolumeX, X } from 'lucide-react';
+import { shareQuestVictory } from '../shareBridge';
 import { getStoryEpisodeEncounter } from '../../hearthstone/storyEncounterData';
 import { getDiaTestSpeedMult } from '../../dia/diaRpgState';
 import type { QuestUIStrings } from '../i18n';
@@ -1792,6 +1793,8 @@ interface StageClearModalProps {
   strings: QuestUIStrings;
   banner: StageClearBanner;
   autoPlay: boolean;
+  playerName?: string;
+  reincarnation?: number;
   onNextStage: (ep: number) => void;
   onReplay: (ep: number) => void;
   onOpenChapters: () => void;
@@ -1802,19 +1805,47 @@ export const StageClearModal: React.FC<StageClearModalProps> = ({
   strings,
   banner,
   autoPlay,
+  playerName,
+  reincarnation = 0,
   onNextStage,
   onReplay,
   onOpenChapters,
 }) => {
   const titleId = useId();
   const [remainMs, setRemainMs] = useState<number>(AUTO_STAGE_CLEAR_MS);
-  const autoNext = autoPlay && banner.nextStage !== null;
+  const [sharePausedAuto, setSharePausedAuto] = useState(false);
+  const [shareState, setShareState] = useState<'idle' | 'copied' | 'shared'>('idle');
+  const shareTimerRef = useRef<number | null>(null);
+  const autoNext = autoPlay && !sharePausedAuto && banner.nextStage !== null;
   const onNextStageRef = useRef(onNextStage);
   const onOpenChaptersRef = useRef(onOpenChapters);
   const triggeredRef = useRef(false);
 
   onNextStageRef.current = onNextStage;
   onOpenChaptersRef.current = onOpenChapters;
+
+  useEffect(() => {
+    return () => {
+      if (shareTimerRef.current) window.clearTimeout(shareTimerRef.current);
+    };
+  }, []);
+
+  const handleShareClear = async () => {
+    setSharePausedAuto(true);
+    const status = await shareQuestVictory({
+      lang,
+      mode: 'stage_clear',
+      episode: banner.episode,
+      stageTitle: lang === 'ko' ? banner.titleKo : banner.titleEn,
+      heroName: playerName || (lang === 'ko' ? '카단' : 'Kadan'),
+      reincarnation,
+    });
+    if (status === 'copied' || status === 'shared') {
+      setShareState(status);
+      if (shareTimerRef.current) window.clearTimeout(shareTimerRef.current);
+      shareTimerRef.current = window.setTimeout(() => setShareState('idle'), 2400);
+    }
+  };
 
   const handleDismiss = () => {
     if (banner.nextStage !== null) {
@@ -2022,23 +2053,50 @@ export const StageClearModal: React.FC<StageClearModalProps> = ({
             </div>
           )}
 
-          <div className="grid grid-cols-2 gap-2">
+          <div className="grid grid-cols-3 gap-1.5">
             <button
               type="button"
               data-testid="quest-replay-stage-btn"
               onClick={() => onReplay(banner.episode)}
-              className="bq-btn-stone flex min-h-[44px] items-center justify-center gap-1 px-3 text-xs font-extrabold"
+              className="bq-btn-stone flex min-h-[44px] items-center justify-center gap-1 px-2 text-xs font-extrabold"
             >
-              <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>{strings.replayStageBtn}</span>
+              <RotateCcw className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+              <span className="truncate">{strings.replayStageBtn}</span>
             </button>
             <button
               type="button"
               data-testid="quest-clear-chapters-btn"
               onClick={onOpenChapters}
-              className="bq-btn-stone flex min-h-[44px] items-center justify-center gap-1 px-3 text-xs font-extrabold"
+              className="bq-btn-stone flex min-h-[44px] items-center justify-center gap-1 px-2 text-xs font-extrabold"
             >
-              <span>{strings.openMapBtn}</span>
+              <span className="truncate">{strings.openMapBtn}</span>
+            </button>
+            <button
+              type="button"
+              data-testid="quest-victory-share-btn"
+              onClick={() => {
+                void handleShareClear();
+              }}
+              className="bq-btn-stone flex min-h-[44px] items-center justify-center gap-1 px-2 text-xs font-extrabold"
+            >
+              {shareState !== 'idle' ? (
+                <Check className="h-3.5 w-3.5 shrink-0 text-[#365f4d]" aria-hidden="true" />
+              ) : (
+                <Share2 className="h-3.5 w-3.5 shrink-0 text-[#704c24]" aria-hidden="true" />
+              )}
+              <span className="truncate">
+                {shareState === 'copied'
+                  ? lang === 'ko'
+                    ? '복사됨'
+                    : 'Copied'
+                  : shareState === 'shared'
+                    ? lang === 'ko'
+                      ? '공유됨'
+                      : 'Shared'
+                    : lang === 'ko'
+                      ? '공유'
+                      : 'Share'}
+              </span>
             </button>
           </div>
         </div>

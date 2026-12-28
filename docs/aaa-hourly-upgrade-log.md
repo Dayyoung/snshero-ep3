@@ -97,3 +97,127 @@
 ### 검증 결과
 - `npx tsc --noEmit`: 통과 (에러 0)
 - `npm run build`: 통과 (`vite build` + `scripts/post-build.js` 정상 완료)
+
+## AAA-004 — Viral Victory Challenge Loop, Webtoon/Webnovel Deep-Link Bridge & Multilingual SEO Overhaul
+- **일시 (KST)**: 2026-12-28 18:22
+- **브랜치**: `dev`
+- **분야**: Growth & Marketing — 바이럴 도전장 공유 루프, 웹소설·웹툰 딥링크 브릿지 및 다국어 SEO/OG 메타 고도화 (`/game`)
+- **안티-클러터 검토**: 상시 HUD 버튼·플로팅 위젯·별도 공유 모달 **0건**. 승리 후 자연스러운 성취 피크 순간(아레나 전리품 요약 모달·에피소드 클리어 모달의 기존 보조 액션 행)에만 웜 파치먼트 `44×44px+` Zero-Emoji(`lucide-react` `Share2`/`Check`) 공유 버튼을 자연스럽게 녹여냈으며, 반복 사냥(앵벌 제단) 중에는 자동 숨김 처리.
+- **데이터 호환성**: 기존 `localStorage` 세이브 구조 변경 없음, 100% 하위 호환.
+
+### 주요 개선 내역
+1. **바이럴 도전장 공유 & 딥링크 유입 브릿지 (`src/quest/shareBridge.ts`, `src/quest/engine.ts`, `src/quest/QuestApp.tsx`)**
+   - `parseQuestDeepLink`, `stripQuestDeepLinkParams`, `buildDeepLinkEntryToast` 구현: `?ep=N&challenge=1&from_hero=...&kills=...&tower=...&utm_source=...` 파라미터를 파싱해 웹툰·웹소설·도전장 링크로 유입된 플레이어를 해당 에피소드 무대로 즉시 진입(`unlockAndPlayEpisodeFromDeepLink`)시키고, 맥락 맞춤형 한·영 환영/도전장 토스트 및 GA4 `quest_deep_link_entry` 이벤트 전송 후 일회성 쿼리 파라미터 정리.
+   - `buildVictorySharePayload`, `shareQuestVictory`, `trackQuestGrowthEvent` 구현: 에피소드 클리어·무한의 탑·공성전 기록과 환생 회차(`[환생 N회차]`/`[NG+N]`)가 담긴 한·영 도전장 링크 생성, 모바일 네이티브 Web Share API → Clipboard API → 레거시 복사 폴백 및 GA4 `quest_victory_share` 트래킹 완비.
+2. **승리 피크 타임 자연 공유 UX 통합 (`src/quest/components/QuestArenaOverlay.tsx`, `src/quest/components/QuestModals.tsx`)**
+   - 아레나 전리품 요약 모달(`arena-loot-summary-modal`)에 `min-h-12` `[도전장 공유 / Share Run]` 버튼 추가(반복 파밍 중 자동 숨김), 탭 시 자동 귀환 카운트다운 일시정지 및 2.4초 완료 피드백 표시.
+   - 스테이지 클리어 모달(`StageClearModal`) 기존 하단 보조 액션 행을 `grid-cols-3`(다시 하기 · 에피소드 · 공유)으로 정돈해 추가 레이어 없이 원탭 공유 지원.
+3. **`/game` 다국어 SEO · Open Graph · JSON-LD 정합성 정비 (`game.html`)**
+   - 구버전 `10곡 OST` 문구를 최신 스펙(`16곡 오리지널 OST` · `원소 스킬 시너지`)으로 동기화.
+   - `hreflang`(`ko`, `en` → `https://snshero.com/en/game/`, `x-default`), `og:locale:alternate`(`en_US`), `og:image:width`/`height`/`alt`(`1280×720`), `twitter:image:alt`, `VideoGame` JSON-LD `image`·`playMode` 보강.
+
+### 수정/생성 파일
+- `src/quest/shareBridge.ts` (신규)
+- `src/quest/engine.ts`
+- `src/quest/QuestApp.tsx`
+- `src/quest/components/QuestArenaOverlay.tsx`
+- `src/quest/components/QuestModals.tsx`
+- `game.html`
+- `docs/aaa-hourly-upgrade-log.md`
+
+### 검증 결과
+- `npx tsc --noEmit`: 통과 (에러 0)
+- `npm run build`: 통과 (`vite build` + `scripts/post-build.js` 정상 완료)
+
+## AAA-005 — Boss Multi-Phase Choreography, 8-Way Afterimage Dash & Perfect-Dodge Counter
+- **일시 (KST)**: 2026-12-28 19:08
+- **브랜치**: `dev`
+- **분야**: Gameplay & Juice — 보스 3단계 페이즈 전환 연출, 8방향 잔상 대시 및 저스트 회피 반격 시스템 (`/game`)
+- **안티-클러터 검토**: 신규 HUD 버튼·모달·배지·긴 안내 텍스트 **0건**. 모든 페이즈 전환 경고, 잔상 궤적, 임박한 장판 플래시, 저스트 회피 반격 오라·별빛 카운터 탄환을 기존 아레나 캔버스와 사운드·햅틱에 다이애제틱(Diegetic)으로 통합. `prefers-reduced-motion` 및 `perfTier === 'low'` 환경 자동 대응, Zero-Emoji 준수.
+- **데이터 호환성**: 기존 `localStorage` 세이브 구조 변경 없음, 100% 하위 호환.
+
+### 주요 개선 내역
+1. **보스 3단계 멀티 페이즈 전환 & 패턴 에스컬레이션 (`src/quest/arenaEngine.ts`)**
+   - 보스 HP 구간에 따라 **페이즈 1(>65%) → 페이즈 2(≤65% · 광폭화) → 페이즈 3(≤30% · 최후의 발악)** 전환 구현.
+   - 페이즈 전환 순간 피치 시프트된 `boss_roar` 포효음, 짧은 히트스톱(`55ms`), 카메라 쉐이크, 모바일 햅틱, 바닥 그을림 데칼, 크림슨·골드 이중 충격파 링, Zero-Emoji 한·영 플로팅 콜아웃을 동시 연출.
+   - 페이즈 2에서는 공격 주기 단축(`×0.86`), 역회전 4발 고속 파편 추가 및 플레이어 이동 방향 예측 오프셋 장판 1개 추가; 페이즈 3에서는 공격 주기 추가 단축(`×0.74`), 플레이어 조준 3갈래 랜스 일제사격과 회피 경로가 읽히는 좌우 플랭킹 장판 2개 패턴으로 긴장감 강화.
+2. **8방향 방향성 대시 & 잔상 트레일 (`src/quest/arenaEngine.ts`)**
+   - 기존 좌/우 1축 대시를 **키보드(WASD/방향키) → 조이스틱 → AUTO 조향 → 바라보는 방향** 우선순위의 8방향 대시(`108px`)로 고도화하고 콜로세움 원형 경기장 경계 클램핑 적용.
+   - 대시 경로를 따라 최대 4단계 반투명 잔상 실루엣(최대 8개 캡, Zero-GC 인플레이스 컴팩션, `reduced-motion`/`low` 티어 자동 생략) 렌더링.
+3. **저스트 회피(Perfect Dodge) & 별빛 반격 시스템 (`src/quest/arenaEngine.ts`)**
+   - 대시 직후 `0.28s` 저스트 회피 판정 창 부여: 임박한 보스 장판(`life ≤ 0.55s`) 탈출, 적 투사체 스침/충돌, 근접 적 스침 시 `triggerPerfectDodge` 발동(`2.4s` 내부 쿨다운).
+   - 발동 시 **패리 사운드 + 36ms 히트스톱 + 카메라 쉐이크 + 햅틱 + 대시 쿨다운 1.0s 단축 + MP 18 회복 + 3.5초 반격 공격력 +30% 버프(발밑 시안-골드 오라)**를 부여하고, 가장 가까운 보스/적을 향해 관통력 3의 고속 **별빛 반격 검기**를 자동 발사.
+4. **보스 장판(`boss_telegraph`) 회피 타이밍 가독성 강화 (`src/quest/arenaEngine.ts`)**
+   - 장판 테두리에 회전 4점 룬 크로스헤어(`reduced-motion` 시 정지)를 추가하고, 폭발 직전 `0.28s` 구간에 고대비 앰버-화이트 테두리 플래시를 적용해 저스트 회피 타이밍을 직관적으로 인지 가능하게 개선.
+
+### 수정/생성 파일
+- `src/quest/arenaEngine.ts`
+- `docs/aaa-hourly-upgrade-log.md`
+
+### 검증 결과
+- `npx tsc --noEmit`: 통과 (에러 0)
+- `npm run build`: 통과 (`vite build` + `scripts/post-build.js` 정상 완료)
+
+## AAA-006 — Warm Parchment Editorial Polish, Boss Phase HP Thresholds & Cinematic Reading Rhythm
+- **일시 (KST)**: 2026-12-28 20:32
+- **브랜치**: `dev`
+- **분야**: Design & Polish — 웜 파치먼트 에디토리얼 완성도, 보스 페이즈 HP 임계선 통일 및 시네마틱 읽기 리듬 고도화 (`/game`)
+- **안티-클러터 검토**: 신규 HUD 버튼·모달·배지·설명 문구 **0건**. 보스 HP 바의 의미 없던 25/50/75% 검은 눈금 3개를 실제 AAA-005 페이즈 전환 임계점(30%·65%) 노치 2개로 대체하고, 다크 슬레이트(`#0c0e14`) 배경 및 이질적 원색 버튼을 웜 파치먼트 팔레트(`#faf7f0`, `#f5eee3`, `#241c17`, `#9c7432`, `#a12f35`, `#365f4d`)로 통일. `prefers-reduced-motion` 완전 존중, Zero-Emoji 준수.
+- **데이터 호환성**: 기존 `localStorage` 세이브 구조 변경 없음, 100% 하위 호환.
+
+### 주요 개선 내역
+1. **아레나 보스 HP 바 페이즈 임계선 & 웜 파치먼트 통일 (`src/quest/components/QuestArenaOverlay.tsx`)**
+   - 액트 보스 바(`arena-act-boss-hp-bar`)와 일반 보스 바(`arena-boss-hp-bar`)의 일반 4등분 눈금을 실제 보스 페이즈 전환선인 **30%(페이즈 3 · 최후의 발악) · 65%(페이즈 2 · 광폭화)** 아이보리-골드 임계 노치로 교체(임계 통과 후 자동 감광).
+   - 보스 체력이 30% 이하(페이즈 3)에 진입하면 기존 보스 바 테두리에 미세한 크림슨 맥동(`quest-boss-phase3-pulse`)을 부여해 별도 배지 없이 위기감을 전달.
+   - 아레나 최외곽 배경(`bg-[#0c0e14]` → `bg-[#241c17]`)과 앵벌 반복 중지 버튼(`#7f1d1d` → `#a12f35`)을 웜 파치먼트 팔레트로 통일.
+2. **타이틀 화면 에디토리얼 웜 파치먼트 & Apple HIG 위계 정돈 (`src/quest/components/QuestStartScreen.tsx`)**
+   - 메인 매뉴스크립트 카드에 다층 웜 섀도우, 골드 헤어라인 링, 키아트 내부 비네트 및 상단 헤더 톤 분리를 적용해 첫인상 완성도 강화.
+   - 킥커(`#9c7432`)·디스플레이 헤딩(`#241c17`, `tracking-tight`)·장착 무기/방어구 슬롯 베벨·입력창 인셋 음영·CTA 버튼 위계를 정돈(`data-testid` 및 모바일 `100dvh` 레이아웃 100% 유지).
+3. **스토리 시네마틱 카드 등장 연출 & 자동 닫힘 리듬 바 (`src/quest/components/StoryCinematicOverlay.tsx`)**
+   - `EpisodeStoryIntroCard`, `PrologueRecapOverlay`, `BossBottomDialogueBox`에 부드러운 파치먼트 등장 애니메이션(`quest-parchment-enter`) 적용.
+   - `EpisodeStoryIntroCard`(`2.8s`/`3.8s`)와 `PrologueRecapOverlay`(슬라이드별 `slideMs`) 하단 가장자리에 `2px` 웜 골드/크림슨 GPU 가속 진행 바(`quest-progress-drain`)를 추가해 버튼 추가 없이 읽기 템포를 직관적으로 인지 가능하게 개선.
+4. **전역 웜 파치먼트 토큰 & 촉각 마이크로 인터랙션 (`src/quest/quest.css`)**
+   - `:root`에 `--quest-gold`, `--quest-emerald`, `--quest-shadow-paper` 토큰을 완비하고 `.bq-row`, `.bq-btn-stone`, `.bq-btn-red`, `.bq-btn-emerald`, `.bq-close-btn`, `.quest-entry-utility`에 110~140ms 촉각 호버/프레스 트랜지션 적용.
+   - 모든 신규 키프레임(`questParchmentEnter`, `questProgressDrain`, `questBossPhase3Pulse`) 및 버튼 트랜지션을 `@media (prefers-reduced-motion: reduce)`에 일괄 등록.
+
+### 수정 파일
+- `src/quest/quest.css`
+- `src/quest/components/QuestStartScreen.tsx`
+- `src/quest/components/QuestArenaOverlay.tsx`
+- `src/quest/components/StoryCinematicOverlay.tsx`
+- `docs/aaa-hourly-upgrade-log.md`
+
+### 검증 결과
+- `npx tsc --noEmit`: 통과 (에러 0)
+- `npm run build`: 통과 (`vite build` + `scripts/post-build.js` 정상 완료)
+
+## AAA-007 — Expanded Runeword Codex, Accurate Gear Power Math & Zero-Clutter Upgrade Deltas
+- **일시 (KST)**: 2026-12-28 21:12
+- **브랜치**: `dev`
+- **분야**: Systems & Progression — 룬워드 8종 확장, 강화·룬워드 전투력 산식 정합성 수정 및 인벤토리 업그레이드 비교 델타 (`/game`)
+- **안티-클러터 검토**: 신규 탭·모달·버튼·배지 **0건**. 기존 인벤토리 가방 카드의 전투력 행과 아이템 인스펙터 상단·룬 소켓 영역 내부에만 업그레이드 델타(`+N`, 에메랄드 `TrendingUp`) 및 조합 가능한 룬워드 1줄 힌트를 자연스럽게 통합. Zero-Emoji, 한·영 이중 언어 준수.
+- **데이터 호환성**: 기존 `localStorage` 세이브 구조 변경 없음, 100% 하위 호환.
+
+### 주요 개선 내역
+1. **로어 기반 룬워드 4종 추가 (총 4종 → 8종 확장, `src/quest/rpgData.ts`)**
+   - 7종 룬(`ember`, `frost`, `star`, `gale`, `blood`, `aegis`, `abyss`)이 모두 복수의 빌드 축에 연결되도록 4종 신규 룬워드 추가:
+     - **혈염 서약 (Crimson Vow, `ember + blood`)**: 공격력 +18, 생명력 흡수 +3%, 치명타 피해 +25%
+     - **성진 질풍 (Astral Zephyr, `star + gale`)**: 공격 속도 +0.25, 치명타 확률 +7%, 치명타 피해 +30%
+     - **성광의 방패 (Astral Aegis, `aegis + star`)**: 방어력 +18, 최대 HP +55, 재사용 대기시간 -8%
+     - **심연의 불꽃 (Abyssal Flame, `ember + abyss`)**: 공격력 +26, 치명타 확률 +5%, 매직 발견 +25%
+   - 단일 진실 공급원 헬퍼 `getItemActiveRunewords`, `getCompletableRunewords` 추가 및 `computeHeroTotalStats` 연동.
+2. **강화·룬워드 전투력 산식 정합성 수정 (`src/quest/rpgData.ts`, `src/quest/components/InventoryModal.tsx`)**
+   - 실제 전투 스탯(`computeHeroTotalStats`)은 강화당 `+25%`(`0.25`)를 적용하는데, `computeEquipmentPower`와 인벤토리 인스펙터 표시가 구버전 `+12%`(`0.12`)로 어긋나 있던 버그를 `+25%`로 일치시킴.
+   - `computeEquipmentPower`에 활성화된 룬워드 보너스 스탯까지 반영해 정렬(`정렬: 전투력순`)과 자동 최적화(`자동최적화`)의 장비 평가 정확도 향상.
+3. **인벤토리 업그레이드 비교 델타 & 룬워드 조합 가이드 (`src/quest/components/InventoryModal.tsx`)**
+   - 가방 아이템 카드의 기존 전투력 행에 현재 장착 부위 대비 상승폭(`+N`, `#365f4d`)을 즉시 표시해 업그레이드 장비를 한눈에 식별 가능하게 개선.
+   - 아이템 인스펙터에 장착 부위 대비 전투력 증감(`+N` / `-N` / 빈 슬롯) 표시 및 활성 룬워드 효과·미완성 1소켓 장비의 룬워드 조합 힌트(보유 룬은 에메랄드 강조)를 자연스럽게 통합.
+
+### 수정 파일
+- `src/quest/rpgData.ts`
+- `src/quest/components/InventoryModal.tsx`
+- `docs/aaa-hourly-upgrade-log.md`
+
+### 검증 결과
+- `npx tsc --noEmit`: 통과 (에러 0)
+- `npm run build`: 통과 (`vite build` + `scripts/post-build.js` 정상 완료)

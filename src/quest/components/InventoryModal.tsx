@@ -1,5 +1,5 @@
 import React, { useEffect, useId, useMemo, useRef, useState } from 'react';
-import { ArrowUpDown, Gem, Hammer, Package, Shield, Sparkles, Trash2, Zap } from 'lucide-react';
+import { ArrowUpDown, Gem, Hammer, Package, Shield, Sparkles, Trash2, TrendingUp, Zap } from 'lucide-react';
 import { QuestItemArt } from './QuestItemArt';
 import { QuestOverlayClose, QuestOverlayPanel, overlayFocus, overlayPrimary, overlaySecondary, overlaySection, overlaySelected } from './QuestOverlayPanel';
 import {
@@ -13,6 +13,8 @@ import {
   computeEquipmentPower,
   computeHeroTotalStats,
   formatStatLabel,
+  getCompletableRunewords,
+  getItemActiveRunewords,
   getQuestHeroDef,
   getQuestRuneDef,
 } from '../rpgData';
@@ -322,10 +324,27 @@ export const InventoryModal: React.FC<InventoryModalProps> = ({
                           </div>
                         </div>
                       </div>
-                      <span className="inline-flex shrink-0 items-center gap-0.5 border border-[#ded3c7] bg-[#faf7f0] px-2 py-0.5 text-xs font-bold tabular-nums">
-                        <Zap className="h-3 w-3 text-[#8c6b22]" aria-hidden="true" />
-                        <span>{computeEquipmentPower(inspectedItem)}</span>
-                      </span>
+                      <div className="flex shrink-0 flex-col items-end gap-1">
+                        <span className="inline-flex items-center gap-0.5 border border-[#ded3c7] bg-[#faf7f0] px-2 py-0.5 text-xs font-bold tabular-nums">
+                          <Zap className="h-3 w-3 text-[#9c7432]" aria-hidden="true" />
+                          <span>{computeEquipmentPower(inspectedItem)}</span>
+                        </span>
+                        {!isInspectedEquipped && (() => {
+                          const eqInSlot = hud.equipped[inspectedItem.slot];
+                          const delta = computeEquipmentPower(inspectedItem) - (eqInSlot ? computeEquipmentPower(eqInSlot) : 0);
+                          if (delta === 0) return null;
+                          const isUp = delta > 0;
+                          return (
+                            <span
+                              data-testid="inspector-power-delta"
+                              className={`inline-flex items-center gap-0.5 text-[11px] font-black tabular-nums ${isUp ? 'text-[#365f4d]' : 'text-[#a12f35]'}`}
+                            >
+                              {isUp && <TrendingUp className="h-3 w-3 shrink-0" aria-hidden="true" />}
+                              <span>{eqInSlot ? `${isUp ? '+' : ''}${delta}` : isKo ? `+${delta} (빈 슬롯)` : `+${delta} (Empty)`}</span>
+                            </span>
+                          );
+                        })()}
+                      </div>
                     </div>
 
                     {inspectedItem.rarity === 'mythic' && inspectedItem.mythicEffect && MYTHIC_EFFECT_DEFS[inspectedItem.mythicEffect] && (
@@ -346,7 +365,7 @@ export const InventoryModal: React.FC<InventoryModalProps> = ({
                     <div className="mt-3 space-y-1 text-xs">
                       {inspectedItem.baseStat && (
                         <div className="font-bold">
-                          • {formatStatLabel(inspectedItem.baseStat.stat, inspectedItem.baseStat.value * (1 + (inspectedItem.enhanceLevel || 0) * 0.12), lang)}
+                          • {formatStatLabel(inspectedItem.baseStat.stat, inspectedItem.baseStat.value * (1 + (inspectedItem.enhanceLevel || 0) * 0.25), lang)}
                         </div>
                       )}
                       {(inspectedItem.affixes ?? []).map((af, idx) => (
@@ -354,13 +373,41 @@ export const InventoryModal: React.FC<InventoryModalProps> = ({
                           • {formatStatLabel(af.stat, af.value, lang)}
                         </div>
                       ))}
-                      {(inspectedItem.sockets || 0) > 0 && (
-                        <div className="pt-1 text-[11px] text-[#574b42]">
-                          {isKo ? '룬 소켓:' : 'Rune Sockets:'}{' '}
-                          {(inspectedItem.socketedRunes ?? []).map((r) => (isKo ? getQuestRuneDef(r).nameKo : getQuestRuneDef(r).nameEn)).join(', ') ||
-                            `${(inspectedItem.socketedRunes ?? []).length}/${inspectedItem.sockets}`}
-                        </div>
-                      )}
+                      {(inspectedItem.sockets || 0) > 0 && (() => {
+                        const activeRws = getItemActiveRunewords(inspectedItem);
+                        const completable = activeRws.length === 0 ? getCompletableRunewords(inspectedItem) : [];
+                        return (
+                          <div className="space-y-1 pt-1 text-[11px] text-[#574b42]">
+                            <div>
+                              {isKo ? '룬 소켓:' : 'Rune Sockets:'}{' '}
+                              {(inspectedItem.socketedRunes ?? []).map((r) => (isKo ? getQuestRuneDef(r).nameKo : getQuestRuneDef(r).nameEn)).join(', ') ||
+                                `${(inspectedItem.socketedRunes ?? []).length}/${inspectedItem.sockets}`}
+                            </div>
+                            {activeRws.map((rw) => (
+                              <div key={rw.id} className="flex items-center gap-1 font-bold text-[#704c24]">
+                                <Sparkles className="h-3 w-3 shrink-0 text-[#9c7432]" aria-hidden="true" />
+                                <span>
+                                  {isKo ? `룬워드 [${rw.nameKo}]: ${rw.descKo}` : `Runeword [${rw.nameEn}]: ${rw.descEn}`}
+                                </span>
+                              </div>
+                            ))}
+                            {completable.length > 0 && (
+                              <div className="text-[11px] leading-snug text-[#574b42]">
+                                <span className="font-bold text-[#704c24]">{isKo ? '룬워드 조합 가능: ' : 'Runeword Ready: '}</span>
+                                {completable.slice(0, 2).map((c, idx) => {
+                                  const rDef = getQuestRuneDef(c.missingRune);
+                                  const owned = (hud.runes[c.missingRune] || 0) > 0;
+                                  return (
+                                    <span key={c.runeword.id} className={owned ? 'font-bold text-[#365f4d]' : ''}>
+                                      {idx > 0 ? ' · ' : ''}+{isKo ? rDef.nameKo : rDef.nameEn} → {isKo ? c.runeword.nameKo : c.runeword.nameEn}
+                                    </span>
+                                  );
+                                })}
+                              </div>
+                            )}
+                          </div>
+                        );
+                      })()}
                     </div>
 
                     <div className="mt-3 flex flex-wrap gap-2">
@@ -490,6 +537,9 @@ export const InventoryModal: React.FC<InventoryModalProps> = ({
                     {hud.inventory.map((item) => {
                       const rc = getRarityInfo(item.rarity);
                       const selected = selectedItemUid === item.uid;
+                      const itemPower = computeEquipmentPower(item);
+                      const eqInSlot = hud.equipped[item.slot];
+                      const powerDelta = itemPower - (eqInSlot ? computeEquipmentPower(eqInSlot) : 0);
                       return (
                         <button
                           key={item.uid}
@@ -514,9 +564,15 @@ export const InventoryModal: React.FC<InventoryModalProps> = ({
                                 {rc[lang]}
                               </span>
                               <span className="inline-flex items-center gap-0.5 text-[11px] font-bold tabular-nums">
-                                <Zap className="h-3 w-3 text-[#8c6b22]" aria-hidden="true" />
-                                <span>{computeEquipmentPower(item)}</span>
+                                <Zap className="h-3 w-3 text-[#9c7432]" aria-hidden="true" />
+                                <span>{itemPower}</span>
                               </span>
+                              {powerDelta > 0 && (
+                                <span className="inline-flex items-center gap-0.5 text-[10px] font-black tabular-nums text-[#365f4d]">
+                                  <TrendingUp className="h-2.5 w-2.5 shrink-0" aria-hidden="true" />
+                                  <span>+{powerDelta}</span>
+                                </span>
+                              )}
                             </div>
                             <div className="mt-1 text-xs font-bold wrap-break-word">
                               {item.enhanceLevel > 0 ? `+${item.enhanceLevel} ` : ''}

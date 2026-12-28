@@ -78,6 +78,8 @@ export const EpisodeStoryIntroCard: React.FC<EpisodeStoryIntroCardProps> = ({
 
   if (!brief) return null;
 
+  const durationMs = brief.isActStart ? 3800 : 2800;
+
   return (
     <div
       role="status"
@@ -86,16 +88,16 @@ export const EpisodeStoryIntroCard: React.FC<EpisodeStoryIntroCardProps> = ({
       className="pointer-events-none fixed inset-x-0 top-24 z-20 flex justify-center px-3 sm:top-28"
     >
       <div
-        className={`pointer-events-none relative flex w-full max-w-lg items-center gap-3 rounded-sm border px-3 py-2.5 font-mono shadow-xl transition ${
+        className={`quest-parchment-enter pointer-events-none relative flex w-full max-w-lg items-center gap-3 overflow-hidden rounded-sm border px-3 py-2.5 font-mono shadow-[0_14px_32px_-12px_rgba(36,28,23,0.32)] ring-1 ring-[#9c7432]/15 transition ${
           brief.isActStart
-            ? 'border-[#9c7432] bg-[#faf7f0]/96 text-[#241c17]'
-            : 'border-[#cfc3b5] bg-[#faf7f0]/94 text-[#241c17]'
+            ? 'border-[#9c7432] bg-[#faf7f0]/97 text-[#241c17]'
+            : 'border-[#cfc3b5] bg-[#faf7f0]/95 text-[#241c17]'
         }`}
       >
         <img
           src={brief.coverUrl}
           alt={brief.title}
-          className="h-14 w-24 shrink-0 rounded-sm border border-[#9c7432] object-cover sm:h-16 sm:w-28"
+          className="h-14 w-24 shrink-0 rounded-sm border border-[#9c7432]/85 object-cover shadow-sm sm:h-16 sm:w-28"
         />
         <div className="min-w-0 flex-1 text-left">
           <div className="flex flex-wrap items-center gap-1.5">
@@ -112,7 +114,7 @@ export const EpisodeStoryIntroCard: React.FC<EpisodeStoryIntroCardProps> = ({
               {brief.location}
             </span>
           </div>
-          <div className="mt-0.5 truncate text-xs font-black text-[#241c17] sm:text-sm">
+          <div className="mt-0.5 truncate text-xs font-black tracking-tight text-[#241c17] sm:text-sm">
             {episode > 0 ? `EP ${episode} · ${brief.title}` : brief.title}
           </div>
           <p className="mt-0.5 line-clamp-2 text-[11px] font-medium leading-snug text-[#574b42]">
@@ -124,10 +126,16 @@ export const EpisodeStoryIntroCard: React.FC<EpisodeStoryIntroCardProps> = ({
           data-testid="quest-story-intro-skip"
           onClick={onClose}
           aria-label={isKo ? '닫기' : 'Dismiss'}
-          className="pointer-events-auto flex h-11 w-11 shrink-0 items-center justify-center rounded-sm border border-[#cfc3b5] bg-[#f5eee3] text-[#241c17] hover:bg-[#e9dfc9]"
+          className="pointer-events-auto flex h-11 w-11 shrink-0 items-center justify-center rounded-sm border border-[#cfc3b5] bg-[#f5eee3] text-[#241c17] transition-colors hover:bg-[#e9dfc9]"
         >
           <X className="h-4 w-4" aria-hidden="true" />
         </button>
+        <div
+          aria-hidden="true"
+          key={`${episode}-${lang}`}
+          className={`quest-progress-drain pointer-events-none absolute inset-x-0 bottom-0 h-[2px] ${brief.isActStart ? 'bg-[#a12f35]' : 'bg-[#9c7432]'}`}
+          style={{ animationDuration: `${durationMs}ms` }}
+        />
       </div>
     </div>
   );
@@ -238,26 +246,33 @@ export const PrologueRecapOverlay: React.FC<PrologueRecapOverlayProps> = ({
           </button>
         </div>
 
-        <div className="w-full overflow-hidden rounded-sm border-2 border-[#9c7432] bg-[#faf7f0] shadow-2xl">
+        <div className="quest-parchment-enter relative w-full overflow-hidden rounded-sm border-2 border-[#9c7432] bg-[#faf7f0] shadow-[0_22px_50px_-14px_rgba(36,28,23,0.55)]">
           <div className="relative aspect-[16/9] w-full overflow-hidden bg-[#241c17]">
             <img
               src={active.coverUrl}
               alt={active.title}
               className="h-full w-full object-cover"
             />
-            <div className="absolute right-3 top-3 rounded-sm border border-[#9c7432] bg-[#faf7f0]/95 px-2.5 py-1 text-[11px] font-bold tabular-nums text-[#704c24]">
+            <div className="pointer-events-none absolute inset-x-0 bottom-0 h-12 bg-gradient-to-t from-[#241c17]/45 to-transparent" />
+            <div className="absolute right-3 top-3 rounded-sm border border-[#9c7432] bg-[#faf7f0]/95 px-2.5 py-1 text-[11px] font-bold tabular-nums text-[#704c24] shadow-sm">
               EP {active.episode} · {idx + 1}/{slides.length}
             </div>
           </div>
           <div className="border-t border-[#cfc3b5] bg-[#faf7f0] px-4 py-3 text-left sm:px-5 sm:py-3.5">
             <div className="text-[11px] font-bold text-[#704c24]">{active.location}</div>
-            <div className="mt-0.5 text-base font-black text-[#241c17] sm:text-xl">
+            <div className="mt-0.5 text-base font-black tracking-tight text-[#241c17] sm:text-xl">
               EP {active.episode} · {active.title}
             </div>
             <p className="mt-1 text-xs font-medium leading-relaxed text-[#574b42] sm:text-sm">
               {active.summary}
             </p>
           </div>
+          <div
+            aria-hidden="true"
+            key={`slide-${idx}-${active.episode}`}
+            className="quest-progress-drain pointer-events-none absolute inset-x-0 bottom-0 h-[2.5px] bg-[#9c7432]"
+            style={{ animationDuration: `${slideMs}ms` }}
+          />
         </div>
       </div>
     </div>
@@ -296,7 +311,7 @@ export const BossBottomDialogueBox: React.FC<BossBottomDialogueBoxProps> = React
       data-testid="quest-boss-cutin"
       data-variant={variant}
     >
-      <div className="relative w-full max-w-xl">
+      <div className="quest-parchment-enter relative w-full max-w-xl">
         <div
           className={`bq-npc-bust-frame absolute -top-8 left-3 z-10 size-16 overflow-hidden sm:-top-10 sm:left-4 sm:size-20 ${
             variant === 'defeat' ? 'grayscale-[45%] brightness-90' : ''
