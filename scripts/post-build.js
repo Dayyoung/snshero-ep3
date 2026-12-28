@@ -68,7 +68,7 @@ const ensureAbsoluteAssetPaths = (html) =>
 fs.rmSync(path.join(distDir, 'dia.html'), { force: true });
 fs.rmSync(path.join(distDir, 'dia'), { recursive: true, force: true });
 
-for (const page of ['game', 'stone', 'quest', 'slot', 'promo', 'book', 'novel', 'webtoon', 'sns', 'community', 'license']) {
+for (const page of ['game', 'stone', 'quest', 'slot', 'promo', 'round', 'book', 'novel', 'webtoon', 'sns', 'community', 'license']) {
   const htmlPath = path.join(distDir, `${page}.html`);
   if (!fs.existsSync(htmlPath)) continue;
   const fixed = ensureAbsoluteAssetPaths(fs.readFileSync(htmlPath, 'utf8'));
@@ -179,6 +179,8 @@ fs.writeFileSync(
         '/novel': '/book',
         '/webtoon': '/webtoon',
         '/game': '/game',
+        '/round': '/round',
+        '/round.html': '/round',
         '/dia': '/game',
         '/dia.html': '/game',
         '/game/library': '/game/library/',
