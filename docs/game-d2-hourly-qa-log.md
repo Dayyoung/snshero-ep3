@@ -1114,3 +1114,13 @@
   - `src/quest/engine.ts`: `loop()`에서 `this.uiOverlayPaused`일 때 `update(dt, now)` 실행 차단(피어/애니메이션/렌더만 유지), `runAutoPlayAI()` 가드 추가, 일시정지 진입 시 키·조이스틱·이동 경로 초기화.
   - `public/sw.js`: 캐시 버전 `v65-20261228-act-summary-pause` 갱신.
 - **검증**: `tsc --noEmit` 0 errors, `npm run build` 성공, Playwright EP 30 클리어 → 웹툰 슬라이드쇼 표시 4.5초 동안 이동 0px(`movedDuringWebtoon=false`, `errs=[]`) 및 액트 4(EP 31) 자동모드 재개 확인. 로컬 커밋 전용(`git push` 미실행).
+
+
+---
+
+## 추가 개선 — `2026-12-28 14:02 KST` | 야생동물 비행·서식지 슬롭 수정, 대형 태양·달 크기/주기 보정 및 로딩 직후 2D 플래시 제거
+- **수정 내역**:
+  1. `src/dia/diaLivingWorldWildlife.ts`: `air_butterfly` 0번 슬롭 프레임 배제(`[1, 2, 3, 2]` 측면 프레임 순환), 나비/파랑새/갈매기 지형·바이옴 분리(나비 바다·실내·위험 지역 진입 원천 차단), 3D 아이소메트릭 화면 수평 속도(`vx - vy`) 기준 응시 방향 계산 및 새 날갯짓-활공 시퀀스 보정, `seededRand` 무부호 범위 교정, 태양·달 크기 대폭 확대(모바일 `168px` / 데스크톱 `230px`) 및 표정·부유·낮밤(`360s`) 애니메이션 감속.
+  2. `src/dia/quarterViewPatch.ts`: 지평선 태양·달을 지형 패스(Pass 1) 전에 그려 아이소메트릭 지평선 뒤 자연 가림 적용, `preloadDiaXmasAssets()` 추가.
+  3. `src/dia/diaZeldaWorldAssets.ts`, `src/dia/diaUiVfxAssets.ts`, `src/quest/assets.ts`, `src/quest/engine.ts`, `src/quest/QuestApp.tsx`, `public/sw.js`: 젤다 지형 타일/프롭·건물·탈것·핵심 8×3 시트를 로딩 화면 완료 전 일괄 선디코딩하고 `attachCanvas` 동기 렌더 완료 후 로딩 화면을 해제해 구버전 2D 이미지·블랙 프레임 플래시 원천 제거(`sw.js` `v66-20261228-wildlife-sky-preload`).
+- **검증**: `tsc --noEmit` 0 errors, `npm run build` 성공, Playwright 스로틀링 첫 진입(`t=0ms`/`t=500ms`) 2D 플래시 `0건` 및 모바일(`390×844` KO)·데스크톱(`1280×800` EN) 대형 태양/달 지평선·해안 야생동물 육안 검증 통과(`errs=0`). 로컬 커밋 전용(`git push` 미실행).

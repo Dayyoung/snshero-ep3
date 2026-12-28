@@ -87,18 +87,118 @@ export function preloadSkyAsset(isNight: boolean): void {
   void getLivingImg(isNight ? 'sky_moon_smiling' : 'sky_sun_sweating');
 }
 
+export function preloadAllLivingWorldAssets(timeoutMs = 3500): Promise<void> {
+  if (typeof Image === 'undefined') return Promise.resolve();
+  const keys = Object.keys(LIVING_WORLD_ASSETS) as LivingWorldAssetKey[];
+  return Promise.all(
+    keys.map(
+      (key) =>
+        new Promise<void>((resolve) => {
+          const existing = imgCache[key];
+          if (existing && existing.complete) {
+            resolve();
+            return;
+          }
+          const im = existing || new Image();
+          im.decoding = 'async';
+          let settled = false;
+          const done = () => {
+            if (settled) return;
+            settled = true;
+            window.clearTimeout(timer);
+            resolve();
+          };
+          const timer = window.setTimeout(done, timeoutMs);
+          im.addEventListener('load', done, { once: true });
+          im.addEventListener('error', done, { once: true });
+          if (!existing) {
+            im.src = LIVING_WORLD_ASSETS[key];
+            imgCache[key] = im;
+          }
+        }),
+    ),
+  ).then(() => undefined);
+}
+
 function seededRand(seed: number): () => number {
   let s = seed | 0 || 1337;
   return () => {
     s = (Math.imul(1664525, s) + 1013904223) | 0;
-    return ((s >>> 0) & 0xffffffff) / 4294967296;
+    return (s >>> 0) / 4294967296;
   };
 }
 
+const RESTRICTED_WILDLIFE_BIOMES = new Set<string>([
+  'red_palace',
+  'black_citadel',
+  'lava_prison',
+  'dragon_cavern',
+  'black_swamp',
+]);
+
+function isIndoorOrHazardTile(world: OpenWorldMapData, tx: number, ty: number): boolean {
+  const ix = Math.floor(tx);
+  const iy = Math.floor(ty);
+  const w = Math.max(40, world.width || 240);
+  const h = Math.max(40, world.height || 240);
+  if (ix < 0 || iy < 0 || ix >= w || iy >= h) return true;
+  if (world.palaceCells && world.palaceCells[String(iy * w + ix)]) return true;
+  const sb = world.siegeCastle;
+  if (sb && ix >= sb.x && ix < sb.x + sb.w && iy >= sb.y && iy < sb.y + sb.h) return true;
+  if (Array.isArray(world.regions)) {
+    for (let i = 0; i < world.regions.length; i++) {
+      const reg = world.regions[i];
+      if (ix >= reg.x && ix < reg.x + reg.w && iy >= reg.y && iy < reg.y + reg.h) {
+        if (reg.zone === 'cave' || (reg.biomeTheme && RESTRICTED_WILDLIFE_BIOMES.has(reg.biomeTheme))) {
+          return true;
+        }
+        return false;
+      }
+    }
+  }
+  return false;
+}
+
+function hasWaterWithin(world: OpenWorldMapData, tx: number, ty: number, radiusTiles: number): boolean {
+  const ix = Math.floor(tx);
+  const iy = Math.floor(ty);
+  const w = Math.max(40, world.width || 240);
+  const h = Math.max(40, world.height || 240);
+  for (let dy = -radiusTiles; dy <= radiusTiles; dy++) {
+    const ny = iy + dy;
+    if (ny < 0 || ny >= h) return true;
+    for (let dx = -radiusTiles; dx <= radiusTiles; dx++) {
+      const nx = ix + dx;
+      if (nx < 0 || nx >= w) return true;
+      if (isWaterTile(world, nx, ny)) return true;
+    }
+  }
+  return false;
+}
+
+function hasRestrictedWithin(world: OpenWorldMapData, tx: number, ty: number, radiusTiles: number): boolean {
+  for (let dy = -radiusTiles; dy <= radiusTiles; dy++) {
+    for (let dx = -radiusTiles; dx <= radiusTiles; dx++) {
+      if (isIndoorOrHazardTile(world, tx + dx, ty + dy)) return true;
+    }
+  }
+  return false;
+}
+
 function isGrassOrMeadowTile(world: OpenWorldMapData, tx: number, ty: number): boolean {
-  const raw = world.data?.[ty * world.width + tx];
+  const ix = Math.floor(tx);
+  const iy = Math.floor(ty);
+  const w = Math.max(40, world.width || 240);
+  const h = Math.max(40, world.height || 240);
+  if (ix < 0 || iy < 0 || ix >= w || iy >= h) return false;
+  if (isWaterTile(world, ix, iy) || isIndoorOrHazardTile(world, ix, iy)) return false;
+  const raw = world.data?.[iy * w + ix];
   const gid = Array.isArray(raw) ? (raw[0] ?? 0) : (raw || 0);
-  if (isWaterTile(world, tx, ty)) return false;
+  // Exclude snow (299/300/319/320) & sand path (15/16/35/36/871/872/891/892) for butterflies/flowers
+  if (gid === 299 || gid === 300 || gid === 319 || gid === 320) return false;
+  if (gid === 15 || gid === 16 || gid === 35 || gid === 36 || gid === 871 || gid === 872 || gid === 891 || gid === 892) {
+    return false;
+  }
   return gid > 0;
 }
 
@@ -112,19 +212,20 @@ function initLivingWorldSim(world: OpenWorldMapData, isWalkableFn?: (x: number, 
   const canWalk = (tx: number, ty: number): boolean => {
     if (tx < 2 || ty < 2 || tx >= w - 2 || ty >= h - 2) return false;
     if (isWaterTile(world, tx, ty)) return false;
+    if (isIndoorOrHazardTile(world, tx, ty)) return false;
     if (isWalkableFn) return isWalkableFn(tx, ty);
     return !world.collisions?.includes(ty * w + tx);
   };
 
-  // 1. Land Wildlife (~48 creatures distributed around meadows, forests & village outskirts)
+  // 1. Land Wildlife (~44 creatures strictly on safe outdoor meadows & roads, away from coast & dungeons)
   const landKeys: LivingWorldAssetKey[] = ['land_deer', 'land_rabbit', 'land_fox', 'land_sheep'];
   let nextId = 1;
   let attempts = 0;
-  while (creatures.length < 48 && attempts < 1400) {
+  while (creatures.length < 44 && attempts < 1800) {
     attempts++;
     const tx = 8 + Math.floor(rand() * (w - 16));
     const ty = 8 + Math.floor(rand() * (h - 16));
-    if (!canWalk(tx, ty)) continue;
+    if (!canWalk(tx, ty) || hasWaterWithin(world, tx, ty, 2)) continue;
     const kind = landKeys[Math.floor(rand() * landKeys.length)];
     const baseScale =
       kind === 'land_deer'
@@ -145,7 +246,7 @@ function initLivingWorldSim(world: OpenWorldMapData, isWalkableFn?: (x: number, 
       homeY: ty + 0.5,
       vx: Math.cos(angle) * 0.4,
       vy: Math.sin(angle) * 0.4,
-      speed: kind === 'land_rabbit' ? 1.55 : kind === 'land_fox' ? 1.35 : 0.88,
+      speed: kind === 'land_rabbit' ? 1.45 : kind === 'land_fox' ? 1.25 : 0.85,
       phase: rand() * Math.PI * 2,
       waitSec: rand() * 1.8,
       targetX: tx + 0.5 + Math.cos(angle) * 2.5,
@@ -155,17 +256,23 @@ function initLivingWorldSim(world: OpenWorldMapData, isWalkableFn?: (x: number, 
     });
   }
 
-  // 2. Sea Wildlife (~34 creatures swimming in ocean & lakes)
+  // 2. Sea Wildlife (~34 creatures swimming strictly inside open ocean/lakes away from piers & land)
   const seaKeys: LivingWorldAssetKey[] = ['sea_dolphin', 'sea_turtle', 'sea_whale', 'sea_fish'];
   let seaCount = 0;
   attempts = 0;
-  while (seaCount < 34 && attempts < 1800) {
+  while (seaCount < 34 && attempts < 2200) {
     attempts++;
-    const tx = 4 + Math.floor(rand() * (w - 8));
-    const ty = 4 + Math.floor(rand() * (h - 8));
-    if (!isWaterTile(world, tx, ty)) continue;
-    // Prefer open water tiles (at least 1 adjacent water tile)
-    if (!isWaterTile(world, tx + 1, ty) && !isWaterTile(world, tx - 1, ty)) continue;
+    const tx = 5 + Math.floor(rand() * (w - 10));
+    const ty = 5 + Math.floor(rand() * (h - 10));
+    if (
+      !isWaterTile(world, tx, ty) ||
+      !isWaterTile(world, tx + 1, ty) ||
+      !isWaterTile(world, tx - 1, ty) ||
+      !isWaterTile(world, tx, ty + 1) ||
+      !isWaterTile(world, tx, ty - 1)
+    ) {
+      continue;
+    }
     const kind = seaKeys[Math.floor(rand() * seaKeys.length)];
     const baseScale =
       kind === 'sea_whale' ? 1.55 : kind === 'sea_dolphin' ? 1.25 : kind === 'sea_turtle' ? 1.05 : 0.92;
@@ -180,7 +287,7 @@ function initLivingWorldSim(world: OpenWorldMapData, isWalkableFn?: (x: number, 
       homeY: ty + 0.5,
       vx: Math.cos(angle) * 0.6,
       vy: Math.sin(angle) * 0.6,
-      speed: kind === 'sea_dolphin' ? 1.8 : kind === 'sea_whale' ? 0.72 : 1.05,
+      speed: kind === 'sea_dolphin' ? 1.7 : kind === 'sea_whale' ? 0.72 : 1.02,
       phase: rand() * Math.PI * 2,
       waitSec: 0,
       targetX: tx + 0.5 + Math.cos(angle) * 4,
@@ -191,48 +298,13 @@ function initLivingWorldSim(world: OpenWorldMapData, isWalkableFn?: (x: number, 
     seaCount++;
   }
 
-  // 3. Air Wildlife (~30 flying bluebirds, coastal seagulls, butterflies)
-  const airKeys: LivingWorldAssetKey[] = ['air_bluebird', 'air_seagull', 'air_butterfly'];
-  for (let i = 0; i < 30; i++) {
-    const tx = 10 + rand() * (w - 20);
-    const ty = 10 + rand() * (h - 20);
-    const nearWater = isWaterTile(world, Math.floor(tx), Math.floor(ty));
-    const kind = nearWater
-      ? rand() < 0.7
-        ? 'air_seagull'
-        : 'air_bluebird'
-      : rand() < 0.52
-        ? 'air_butterfly'
-        : 'air_bluebird';
-    const baseScale = kind === 'air_butterfly' ? 0.74 : kind === 'air_seagull' ? 1.12 : 0.88;
-    const angle = rand() * Math.PI * 2;
-    creatures.push({
-      id: nextId++,
-      domain: 'air',
-      spriteKey: kind,
-      x: tx,
-      y: ty,
-      homeX: tx,
-      homeY: ty,
-      vx: Math.cos(angle),
-      vy: Math.sin(angle),
-      speed: kind === 'air_butterfly' ? 1.25 : 2.35,
-      phase: rand() * Math.PI * 2,
-      waitSec: 0,
-      targetX: tx + Math.cos(angle) * 6,
-      targetY: ty + Math.sin(angle) * 6,
-      facingRight: Math.cos(angle) >= 0,
-      scale: baseScale * (0.92 + rand() * 0.16),
-    });
-  }
-
-  // 4. Flora Clusters (wildflowers & mushrooms along grassy tiles)
+  // 3. Flora Clusters (wildflowers & mushrooms along dry grassy outdoor tiles)
   attempts = 0;
-  while (flora.length < 140 && attempts < 1800) {
+  while (flora.length < 140 && attempts < 2200) {
     attempts++;
     const tx = 6 + Math.floor(rand() * (w - 12));
     const ty = 6 + Math.floor(rand() * (h - 12));
-    if (!canWalk(tx, ty) || !isGrassOrMeadowTile(world, tx, ty)) continue;
+    if (!canWalk(tx, ty) || !isGrassOrMeadowTile(world, tx, ty) || hasWaterWithin(world, tx, ty, 1)) continue;
     flora.push({
       x: tx + 0.25 + rand() * 0.5,
       y: ty + 0.25 + rand() * 0.5,
@@ -240,6 +312,102 @@ function initLivingWorldSim(world: OpenWorldMapData, isWalkableFn?: (x: number, 
       phase: rand() * Math.PI * 2,
       variant: Math.floor(rand() * 3),
     });
+  }
+
+  // 4. Air Wildlife (strict biome containment so butterflies never touch ocean/dungeons and birds soar cleanly)
+  // 4a. Monarch Butterflies (~14): STRICTLY on dry grassy meadows / flowers, >= 4 tiles from water & hazards
+  let butterflyCount = 0;
+  attempts = 0;
+  while (butterflyCount < 14 && attempts < 1800) {
+    attempts++;
+    const useFlora = flora.length > 0 && rand() < 0.75;
+    const base = useFlora
+      ? flora[Math.floor(rand() * flora.length)]
+      : { x: 10 + Math.floor(rand() * (w - 20)) + 0.5, y: 10 + Math.floor(rand() * (h - 20)) + 0.5 };
+    const tx = Math.floor(base.x);
+    const ty = Math.floor(base.y);
+    if (!canWalk(tx, ty) || !isGrassOrMeadowTile(world, tx, ty)) continue;
+    if (hasWaterWithin(world, tx, ty, 4) || hasRestrictedWithin(world, tx, ty, 3)) continue;
+    const angle = rand() * Math.PI * 2;
+    creatures.push({
+      id: nextId++,
+      domain: 'air',
+      spriteKey: 'air_butterfly',
+      x: base.x,
+      y: base.y,
+      homeX: base.x,
+      homeY: base.y,
+      vx: Math.cos(angle) * 0.6,
+      vy: Math.sin(angle) * 0.6,
+      speed: 1.05,
+      phase: rand() * Math.PI * 2,
+      waitSec: rand() * 0.9,
+      targetX: base.x + Math.cos(angle) * 1.4,
+      targetY: base.y + Math.sin(angle) * 1.4,
+      facingRight: Math.cos(angle) >= 0,
+      scale: 0.74 * (0.92 + rand() * 0.16),
+    });
+    butterflyCount++;
+  }
+
+  // 4b. Inland Bluebirds (~12): soar in smooth wide arcs strictly over dry outdoor land/forests
+  let bluebirdCount = 0;
+  attempts = 0;
+  while (bluebirdCount < 12 && attempts < 1500) {
+    attempts++;
+    const tx = 10 + Math.floor(rand() * (w - 20));
+    const ty = 10 + Math.floor(rand() * (h - 20));
+    if (hasWaterWithin(world, tx, ty, 5) || hasRestrictedWithin(world, tx, ty, 4)) continue;
+    const angle = rand() * Math.PI * 2;
+    creatures.push({
+      id: nextId++,
+      domain: 'air',
+      spriteKey: 'air_bluebird',
+      x: tx + 0.5,
+      y: ty + 0.5,
+      homeX: tx + 0.5,
+      homeY: ty + 0.5,
+      vx: Math.cos(angle),
+      vy: Math.sin(angle),
+      speed: 2.05,
+      phase: rand() * Math.PI * 2,
+      waitSec: 0,
+      targetX: tx + 0.5,
+      targetY: ty + 0.5,
+      facingRight: Math.cos(angle) >= 0,
+      scale: 0.88 * (0.92 + rand() * 0.16),
+    });
+    bluebirdCount++;
+  }
+
+  // 4c. Coastal Seagulls (~12): soar exclusively over ocean channels & outer beaches
+  let seagullCount = 0;
+  attempts = 0;
+  while (seagullCount < 12 && attempts < 1800) {
+    attempts++;
+    const tx = 8 + Math.floor(rand() * (w - 16));
+    const ty = 8 + Math.floor(rand() * (h - 16));
+    if (!isWaterTile(world, tx, ty) || hasRestrictedWithin(world, tx, ty, 3)) continue;
+    const angle = rand() * Math.PI * 2;
+    creatures.push({
+      id: nextId++,
+      domain: 'air',
+      spriteKey: 'air_seagull',
+      x: tx + 0.5,
+      y: ty + 0.5,
+      homeX: tx + 0.5,
+      homeY: ty + 0.5,
+      vx: Math.cos(angle),
+      vy: Math.sin(angle),
+      speed: 2.25,
+      phase: rand() * Math.PI * 2,
+      waitSec: 0,
+      targetX: tx + 0.5,
+      targetY: ty + 0.5,
+      facingRight: Math.cos(angle) >= 0,
+      scale: 1.1 * (0.92 + rand() * 0.16),
+    });
+    seagullCount++;
   }
 
   return { worldRef: world, creatures, flora, lastUpdateMs: 0 };
@@ -269,6 +437,7 @@ function getOrUpdateSim(
     const iy = Math.floor(ty);
     if (ix < 2 || iy < 2 || ix >= w - 2 || iy >= h - 2) return false;
     if (isWaterTile(world, ix, iy)) return false;
+    if (isIndoorOrHazardTile(world, ix, iy)) return false;
     if (isWalkableFn) return isWalkableFn(ix, iy);
     return !world.collisions?.includes(iy * w + ix);
   };
@@ -300,6 +469,8 @@ function getOrUpdateSim(
         const nx = c.x + (dx / d) * step;
         const ny = c.y + (dy / d) * step;
         if (canWalk(nx, ny)) {
+          c.vx = (nx - c.x) / dt;
+          c.vy = (ny - c.y) / dt;
           c.x = nx;
           c.y = ny;
           if (Math.abs(dx) > 0.04) c.facingRight = dx >= 0;
@@ -329,6 +500,8 @@ function getOrUpdateSim(
         const nx = c.x + (dx / d) * step;
         const ny = c.y + (dy / d) * step;
         if (isWaterTile(world, Math.floor(nx), Math.floor(ny))) {
+          c.vx = (nx - c.x) / dt;
+          c.vy = (ny - c.y) / dt;
           c.x = nx;
           c.y = ny;
           if (Math.abs(dx) > 0.04) c.facingRight = dx >= 0;
@@ -337,15 +510,60 @@ function getOrUpdateSim(
           c.targetY = c.homeY;
         }
       }
+    } else if (c.spriteKey === 'air_butterfly') {
+      // Monarch butterflies flutter gently from flower to nearby flower strictly over dry meadows
+      if (c.waitSec > 0) {
+        c.waitSec -= dt;
+        if (c.waitSec <= 0) {
+          const ang = ((c.id * 157 + nowMs * 0.019) % 628) / 100;
+          const dist = 0.9 + ((c.id * 29) % 14) * 0.1;
+          const candX = Math.max(4, Math.min(w - 4, c.homeX + Math.cos(ang) * dist));
+          const candY = Math.max(4, Math.min(h - 4, c.homeY + Math.sin(ang) * dist));
+          if (!hasWaterWithin(world, candX, candY, 2) && !isIndoorOrHazardTile(world, candX, candY)) {
+            c.targetX = candX;
+            c.targetY = candY;
+          } else {
+            c.targetX = c.homeX;
+            c.targetY = c.homeY;
+          }
+        }
+        continue;
+      }
+      const dx = c.targetX - c.x;
+      const dy = c.targetY - c.y;
+      const d = Math.hypot(dx, dy);
+      if (d < 0.14) {
+        c.waitSec = 0.7 + ((c.id * 13) % 15) * 0.1;
+      } else {
+        const step = c.speed * dt;
+        const flutterPerp = Math.sin(nowMs * 0.0055 + c.phase) * 0.22 * dt;
+        const nx = c.x + (dx / d) * step - (dy / d) * flutterPerp;
+        const ny = c.y + (dy / d) * step + (dx / d) * flutterPerp;
+        if (!hasWaterWithin(world, nx, ny, 2) && !isIndoorOrHazardTile(world, nx, ny)) {
+          c.vx = (nx - c.x) / dt;
+          c.vy = (ny - c.y) / dt;
+          c.x = nx;
+          c.y = ny;
+          if (Math.abs(c.vx) > 0.05) c.facingRight = c.vx >= 0;
+        } else {
+          c.targetX = c.homeX;
+          c.targetY = c.homeY;
+        }
+      }
     } else {
-      // Air creatures orbit gracefully across wide home zones
-      const ang = nowMs * 0.00055 * (c.spriteKey === 'air_butterfly' ? 1.5 : 0.75) + c.phase;
-      const rx = c.spriteKey === 'air_butterfly' ? 2.8 : 7.5;
-      const ry = c.spriteKey === 'air_butterfly' ? 2.2 : 5.4;
-      const prevX = c.x;
-      c.x = Math.max(2, Math.min(w - 2, c.homeX + Math.cos(ang) * rx));
-      c.y = Math.max(2, Math.min(h - 2, c.homeY + Math.sin(ang * 1.15) * ry));
-      if (Math.abs(c.x - prevX) > 0.002) c.facingRight = c.x >= prevX;
+      // Bluebirds & seagulls glide smoothly along single-frequency ellipses tilted per bird
+      const omega = c.spriteKey === 'air_seagull' ? 0.00038 : 0.00044;
+      const dirSign = c.id % 2 === 0 ? 1 : -1;
+      const ang = nowMs * omega * dirSign + c.phase;
+      const rx = c.spriteKey === 'air_seagull' ? 4.8 : 3.6;
+      const ry = c.spriteKey === 'air_seagull' ? 3.4 : 2.6;
+      const nextX = Math.max(3, Math.min(w - 3, c.homeX + Math.cos(ang) * rx));
+      const nextY = Math.max(3, Math.min(h - 3, c.homeY + Math.sin(ang) * ry));
+      c.vx = -Math.sin(ang) * rx * omega * 1000 * dirSign;
+      c.vy = Math.cos(ang) * ry * omega * 1000 * dirSign;
+      c.x = nextX;
+      c.y = nextY;
+      if (Math.abs(c.vx) > 0.05) c.facingRight = c.vx >= 0;
     }
   }
 
@@ -383,7 +601,7 @@ export function computeIsoSkyVisibility(
   gliderAltitude: number = 0,
 ): SkyVisibilityInfo {
   const isMobile = vw < 640;
-  const hudTopSafeY = isMobile ? 168 : 74;
+  const hudTopSafeY = isMobile ? 82 : 74;
   const isParagliding = gliderAltitude >= 6;
   const fallbackCornerMaxY = Math.min(
     vh * 0.56,
@@ -426,7 +644,7 @@ export function computeIsoSkyVisibility(
     }
   }
 
-  const minSkyClearance = 44;
+  const minSkyClearance = 24;
   if (!isParagliding && bestVisibleSkyH < minSkyClearance) {
     return {
       visible: false,
@@ -441,21 +659,18 @@ export function computeIsoSkyVisibility(
 
   const alpha = isParagliding
     ? Math.max(0, Math.min(1, (gliderAltitude - 4) / 8))
-    : Math.max(0, Math.min(1, (bestVisibleSkyH - minSkyClearance) / 48));
-  const size = isMobile ? 58 : 78;
+    : Math.max(0, Math.min(1, (bestVisibleSkyH - minSkyClearance) / 36));
+  const size = isMobile ? 168 : 230;
   const anchorX = isParagliding
-    ? vw - (isMobile ? 48 : 88)
-    : Math.max(size * 0.65, Math.min(vw - size * 0.65, bestX));
+    ? vw - (isMobile ? 74 : 122)
+    : Math.max(size * 0.34, Math.min(vw - size * 0.34, bestX));
   const anchorY = isParagliding
     ? isMobile
-      ? Math.max(220, Math.round(vh * 0.28))
-      : 122
+      ? Math.max(198, Math.round(vh * 0.25))
+      : 126
     : Math.max(
-        hudTopSafeY + size * 0.48,
-        Math.min(
-          bestMapTopSy - size * 0.42,
-          hudTopSafeY + Math.min(bestVisibleSkyH * 0.48, isMobile ? 56 : 74),
-        ),
+        hudTopSafeY * 0.55 + size * 0.2,
+        bestMapTopSy - size * 0.14,
       );
 
   return {
@@ -480,12 +695,12 @@ export function compute2DSkyVisibility(
   gliderAltitude: number = 0,
 ): SkyVisibilityInfo {
   const isMobile = vw < 640;
-  const hudTopSafeY = isMobile ? 168 : 74;
+  const hudTopSafeY = isMobile ? 82 : 74;
   const mapTopSy = -cameraY * tilePx;
   const maxSkyY = Math.max(0, mapTopSy);
   const visibleSkyH = mapTopSy - hudTopSafeY;
   const isParagliding = gliderAltitude >= 6;
-  const minSkyClearance = 44;
+  const minSkyClearance = 24;
 
   if (!isParagliding && visibleSkyH < minSkyClearance) {
     return {
@@ -501,19 +716,16 @@ export function compute2DSkyVisibility(
 
   const alpha = isParagliding
     ? Math.max(0, Math.min(1, (gliderAltitude - 4) / 8))
-    : Math.max(0, Math.min(1, (visibleSkyH - minSkyClearance) / 48));
-  const size = isMobile ? 58 : 78;
-  const anchorX = vw - (isMobile ? 48 : 88);
+    : Math.max(0, Math.min(1, (visibleSkyH - minSkyClearance) / 36));
+  const size = isMobile ? 168 : 230;
+  const anchorX = vw - (isMobile ? 74 : 122);
   const anchorY = isParagliding
     ? isMobile
-      ? Math.max(220, Math.round(vh * 0.28))
-      : 122
+      ? Math.max(198, Math.round(vh * 0.25))
+      : 126
     : Math.max(
-        hudTopSafeY + size * 0.48,
-        Math.min(
-          mapTopSy - size * 0.42,
-          hudTopSafeY + Math.min(visibleSkyH * 0.48, isMobile ? 56 : 74),
-        ),
+        hudTopSafeY * 0.55 + size * 0.2,
+        mapTopSy - size * 0.14,
       );
 
   return {
@@ -568,7 +780,7 @@ export function drawSkyHorizonBackdrop(
       const ry = ((i * 131 + 19) % 86) / 100;
       const sx = rx * vw;
       const sy = ry * Math.min(skyH * 0.85, maxSkyY + 12);
-      const tw = 0.35 + 0.65 * (0.5 + 0.5 * Math.sin(nowMs * 0.0032 + i * 1.37));
+      const tw = 0.35 + 0.65 * (0.5 + 0.5 * Math.sin(nowMs * 0.0014 + i * 1.37));
       const r = 1.1 + (i % 3) * 0.55;
       ctx.fillStyle = `rgba(254, 249, 195, ${tw.toFixed(2)})`;
       ctx.beginPath();
@@ -581,7 +793,7 @@ export function drawSkyHorizonBackdrop(
     ctx.fillStyle =
       phase === 'evening' ? 'rgba(254, 215, 170, 0.55)' : 'rgba(255, 255, 255, 0.68)';
     for (let i = 0; i < cloudCount; i++) {
-      const speed = 7 + (i % 3) * 4;
+      const speed = 4 + (i % 3) * 2;
       const span = vw + 180;
       const cx = (((i * 270 + nowMs * 0.001 * speed) % span) + span) % span - 90;
       const cy = Math.min(maxSkyY * 0.58 + 20, 42 + (i % 3) * 34);
@@ -598,7 +810,7 @@ export function drawSkyHorizonBackdrop(
 
 /**
  * Draw floating anthropomorphized Sweating Sun (daytime) or Smiling Moon (nighttime)
- * ONLY when sky is visible above the map horizon (or high-altitude paragliding).
+ * Large dramatic scale (clips smoothly against sky boundary even if partially cropped).
  */
 export function drawSkyCelestialBody(
   ctx: CanvasRenderingContext2D,
@@ -607,6 +819,7 @@ export function drawSkyCelestialBody(
   clockHour: number,
   nowMs: number,
   skyInfo?: SkyVisibilityInfo | null,
+  clipToHorizon = true,
 ): void {
   if (!skyInfo || !skyInfo.visible || skyInfo.alpha <= 0.01) return;
 
@@ -617,20 +830,20 @@ export function drawSkyCelestialBody(
 
   const isMobile = vw < 640;
   const cx = skyInfo.anchorX;
-  const bob = Math.sin(nowMs * 0.0021) * (isMobile ? 4.2 : 6.0);
+  const bob = Math.sin(nowMs * 0.00085) * (isMobile ? 4.0 : 6.0);
   const cy = skyInfo.anchorY + bob;
-  const size = isMobile ? 58 : 78;
+  const size = isMobile ? 168 : 230;
 
   ctx.save();
-  if (!skyInfo.isParagliding && skyInfo.skyBottomY > 0 && skyInfo.skyBottomY < vh) {
+  if (clipToHorizon && !skyInfo.isParagliding && skyInfo.skyBottomY > 0 && skyInfo.skyBottomY < vh) {
     ctx.beginPath();
     ctx.rect(0, 0, vw, skyInfo.skyBottomY + 6);
     ctx.clip();
   }
   ctx.globalAlpha = skyInfo.alpha;
   // Ambient celestial glow halo
-  const haloR = size * 0.92;
-  const grad = ctx.createRadialGradient(cx, cy, size * 0.14, cx, cy, haloR);
+  const haloR = size * 0.85;
+  const grad = ctx.createRadialGradient(cx, cy, size * 0.16, cx, cy, haloR);
   if (isNight) {
     grad.addColorStop(0, 'rgba(254, 249, 195, 0.36)');
     grad.addColorStop(0.55, 'rgba(186, 230, 253, 0.14)');
@@ -645,13 +858,13 @@ export function drawSkyCelestialBody(
   ctx.arc(cx, cy, haloR, 0, Math.PI * 2);
   ctx.fill();
 
-  // Gentle sway tilt + 4-frame sprite animation slicing
+  // Slow calm sway tilt + leisurely 4-frame sprite expression cycle (~4.7s full loop)
   const totalFrames =
     img && img.naturalWidth >= img.naturalHeight * 2
       ? Math.max(1, Math.round(img.naturalWidth / Math.max(1, img.naturalHeight)))
       : 1;
-  const frameIdx = totalFrames > 1 ? Math.floor((nowMs * 0.0055)) % totalFrames : 0;
-  const tilt = Math.sin(nowMs * 0.0014) * 0.055;
+  const frameIdx = totalFrames > 1 ? Math.floor(nowMs * 0.00085) % totalFrames : 0;
+  const tilt = Math.sin(nowMs * 0.00055) * 0.045;
   ctx.save();
   ctx.translate(cx, cy);
   ctx.rotate(tilt);
@@ -671,12 +884,12 @@ export function drawSkyCelestialBody(
   ctx.restore();
 
   if (isNight) {
-    // Twinkling stars around the serene smiling Moon
+    // Twinkling stars around the serene smiling Moon (relaxed twinkle cadence)
     for (let i = 0; i < 4; i++) {
-      const tw = 0.45 + 0.55 * Math.sin(nowMs * 0.004 + i * 1.65);
-      const sx = cx + Math.cos(i * 1.6 + 0.4) * (size * 0.62);
-      const sy = cy + Math.sin(i * 1.6 + 0.4) * (size * 0.52);
-      const sr = (isMobile ? 2.2 : 3.0) * (0.7 + tw * 0.5);
+      const tw = 0.45 + 0.55 * Math.sin(nowMs * 0.0016 + i * 1.65);
+      const sx = cx + Math.cos(i * 1.6 + 0.4) * (size * 0.56);
+      const sy = cy + Math.sin(i * 1.6 + 0.4) * (size * 0.48);
+      const sr = (isMobile ? 3.5 : 4.8) * (0.7 + tw * 0.5);
       ctx.fillStyle = `rgba(254, 240, 138, ${tw.toFixed(2)})`;
       ctx.beginPath();
       ctx.moveTo(sx, sy - sr * 1.6);
@@ -691,20 +904,23 @@ export function drawSkyCelestialBody(
       ctx.fill();
     }
   } else {
-    // Falling animated blue sweat droplets from the sweating Sun
+    // Slow falling animated blue sweat droplets from the sweating Sun
     for (let i = 0; i < 3; i++) {
-      const cycle = ((nowMs * 0.0014 + i * 0.33) % 1);
-      const dx = cx + (i - 1) * (size * 0.24) + Math.sin(i * 2.1) * 4;
-      const dy = cy - size * 0.1 + cycle * (size * 0.58);
+      const cycle = ((nowMs * 0.0005 + i * 0.33) % 1);
+      const dx = cx + (i - 1) * (size * 0.22) + Math.sin(i * 2.1) * 6;
+      const dy = cy - size * 0.08 + cycle * (size * 0.52);
       const alpha = Math.max(0, 1 - cycle);
       ctx.fillStyle = `rgba(56, 189, 248, ${(alpha * 0.9).toFixed(2)})`;
       ctx.beginPath();
-      ctx.ellipse(dx, dy, isMobile ? 2.1 : 2.8, isMobile ? 3.2 : 4.2, 0.2 * (i - 1), 0, Math.PI * 2);
+      ctx.ellipse(dx, dy, isMobile ? 3.4 : 4.6, isMobile ? 5.2 : 7.0, 0.2 * (i - 1), 0, Math.PI * 2);
       ctx.fill();
     }
   }
   ctx.restore();
 }
+
+const BIRD_FLAP_GLIDE_SEQ = [0, 1, 2, 1, 0, 1, 2, 1, 1, 1] as const;
+const BUTTERFLY_SIDE_SEQ = [1, 2, 3, 2] as const;
 
 function drawCreatureSprite(
   ctx: CanvasRenderingContext2D,
@@ -713,13 +929,22 @@ function drawCreatureSprite(
   sy: number,
   tilePx: number,
   nowMs: number,
+  isIso3D: boolean,
 ): void {
   const img = getLivingImg(c.spriteKey as LivingWorldAssetKey);
   const basePx = tilePx * c.scale * 1.05;
+  const isButterfly = c.spriteKey === 'air_butterfly';
+
+  // Resolve exact screen-horizontal facing direction (ISO X ~ vx - vy, 2D X ~ vx)
+  const screenDx = isIso3D ? c.vx - c.vy : c.vx;
+  const faceRight =
+    Math.abs(screenDx) > 0.08
+      ? screenDx >= 0
+      : c.facingRight;
 
   if (c.domain === 'sea') {
     // Animated water ripple ring beneath swimming sea creatures
-    const wave = 0.5 + 0.5 * Math.sin(nowMs * 0.005 + c.phase);
+    const wave = 0.5 + 0.5 * Math.sin(nowMs * 0.004 + c.phase);
     ctx.save();
     ctx.strokeStyle = `rgba(224, 242, 254, ${(0.35 + wave * 0.35).toFixed(2)})`;
     ctx.lineWidth = Math.max(1, tilePx * 0.045);
@@ -728,30 +953,43 @@ function drawCreatureSprite(
     ctx.stroke();
     ctx.restore();
   } else {
-    // Soft grounded oval shadow
-    const shadowY = c.domain === 'air' ? sy + tilePx * 0.45 : sy + 2;
+    // Subtle grounded oval shadow directly on ground tile
     ctx.save();
-    ctx.fillStyle = c.domain === 'air' ? 'rgba(15, 23, 42, 0.18)' : 'rgba(15, 23, 42, 0.24)';
+    ctx.fillStyle = c.domain === 'air' ? 'rgba(15, 23, 42, 0.13)' : 'rgba(15, 23, 42, 0.24)';
     ctx.beginPath();
-    ctx.ellipse(sx, shadowY, basePx * 0.32, basePx * 0.12, 0, 0, Math.PI * 2);
+    const sScale = c.domain === 'air' ? 0.24 : 0.32;
+    ctx.ellipse(sx, sy + 2, basePx * sScale, basePx * (sScale * 0.38), 0, 0, Math.PI * 2);
     ctx.fill();
     ctx.restore();
   }
 
-  const moving = c.domain !== 'land' || c.waitSec <= 0;
-  const bobY =
+  const moving =
     c.domain === 'air'
-      ? -tilePx * 0.95 + Math.sin(nowMs * 0.008 + c.phase) * (tilePx * 0.16)
-      : c.domain === 'sea'
-        ? Math.sin(nowMs * 0.0045 + c.phase) * (tilePx * 0.1)
-        : moving
-          ? -Math.abs(Math.sin(nowMs * 0.011 + c.phase)) * (tilePx * 0.12)
-          : Math.sin(nowMs * 0.003 + c.phase) * (tilePx * 0.03);
+      ? !isButterfly || c.waitSec <= 0
+      : c.domain !== 'land' || c.waitSec <= 0;
+  const bobY =
+    isButterfly
+      ? -tilePx * 0.42 + Math.sin(nowMs * 0.0055 + c.phase) * (tilePx * 0.08)
+      : c.domain === 'air'
+        ? -tilePx * 0.85 + Math.sin(nowMs * 0.0022 + c.phase) * (tilePx * 0.14)
+        : c.domain === 'sea'
+          ? Math.sin(nowMs * 0.0038 + c.phase) * (tilePx * 0.09)
+          : moving
+            ? -Math.abs(Math.sin(nowMs * 0.01 + c.phase)) * (tilePx * 0.1)
+            : Math.sin(nowMs * 0.0025 + c.phase) * (tilePx * 0.025);
+
+  const pitchTilt =
+    c.domain === 'air' && !isButterfly
+      ? Math.cos(nowMs * 0.0022 + c.phase) * 0.08
+      : 0;
 
   ctx.save();
   ctx.translate(sx, sy + bobY);
-  if (!c.facingRight) {
+  if (!faceRight) {
     ctx.scale(-1, 1);
+  }
+  if (pitchTilt !== 0) {
+    ctx.rotate(pitchTilt);
   }
   if (img) {
     const totalFrames =
@@ -759,8 +997,21 @@ function drawCreatureSprite(
         ? Math.max(1, Math.round(img.naturalWidth / Math.max(1, img.naturalHeight)))
         : 1;
     if (totalFrames > 1) {
-      const fps = c.domain === 'air' ? 0.0085 : c.domain === 'sea' ? 0.0065 : moving ? 0.0075 : 0.0022;
-      const fIdx = Math.floor(nowMs * fps + c.id * 1.37) % totalFrames;
+      let fIdx = 0;
+      if (isButterfly && totalFrames >= 4) {
+        // Skip Frame 0 (top-down slop frame); cycle smoothly through coherent side-profile frames [1, 2, 3, 2]
+        const step = Math.floor(nowMs * 0.0065 + c.id * 1.37) % BUTTERFLY_SIDE_SEQ.length;
+        fIdx = BUTTERFLY_SIDE_SEQ[step];
+      } else if (c.domain === 'air' && totalFrames >= 3) {
+        // Natural bird flap-and-glide cadence (no double wings-up hiccup)
+        const step = Math.floor(nowMs * 0.0068 + c.id * 1.7) % BIRD_FLAP_GLIDE_SEQ.length;
+        fIdx = BIRD_FLAP_GLIDE_SEQ[step] % totalFrames;
+      } else if (c.domain === 'land' && !moving) {
+        fIdx = 0;
+      } else {
+        const fps = c.domain === 'sea' ? 0.0055 : 0.007;
+        fIdx = Math.floor(nowMs * fps + c.id * 1.37) % totalFrames;
+      }
       const fw = Math.floor(img.naturalWidth / totalFrames);
       ctx.drawImage(img, fIdx * fw, 0, fw, img.naturalHeight, -basePx * 0.5, -basePx * 0.82, basePx, basePx);
     } else {
@@ -798,7 +1049,7 @@ export function updateAndCollectLivingWorld3D(
       draw: () => {
         if (!floraImg) return;
         const sz = tilePx * fl.scale;
-        const sway = Math.sin(nowMs * 0.0024 + fl.phase) * 0.04;
+        const sway = Math.sin(nowMs * 0.002 + fl.phase) * 0.035;
         ctx.save();
         ctx.translate(sx, sy);
         ctx.rotate(sway);
@@ -807,7 +1058,8 @@ export function updateAndCollectLivingWorld3D(
             ? Math.max(1, Math.round(floraImg.naturalWidth / Math.max(1, floraImg.naturalHeight)))
             : 1;
         if (fFrames > 1) {
-          const fIdx = Math.floor(nowMs * 0.0034 + fl.phase * 2) % fFrames;
+          const seq = [0, 1, 2, 1];
+          const fIdx = seq[Math.floor(nowMs * 0.0028 + fl.phase * 2) % seq.length] % fFrames;
           const fw = Math.floor(floraImg.naturalWidth / fFrames);
           ctx.drawImage(floraImg, fIdx * fw, 0, fw, floraImg.naturalHeight, -sz * 0.5, -sz * 0.8, sz, sz);
         } else {
@@ -829,7 +1081,7 @@ export function updateAndCollectLivingWorld3D(
     const { sx, sy } = proj.worldToScreen(c.x, c.y);
     drawQueue.push({
       sortKey: c.x + c.y + 0.05,
-      draw: () => drawCreatureSprite(ctx, c, sx, sy, tilePx, nowMs),
+      draw: () => drawCreatureSprite(ctx, c, sx, sy, tilePx, nowMs, true),
     });
   }
   return visibleAir;
@@ -845,7 +1097,7 @@ export function drawAirWildlife3D(
   for (let i = 0; i < airCreatures.length; i++) {
     const c = airCreatures[i];
     const { sx, sy } = proj.worldToScreen(c.x, c.y);
-    drawCreatureSprite(ctx, c, sx, sy, tilePx, nowMs);
+    drawCreatureSprite(ctx, c, sx, sy, tilePx, nowMs, true);
   }
 }
 
@@ -874,13 +1126,14 @@ export function drawLivingWorld2D(
       const sz = tilePx * fl.scale;
       ctx.save();
       ctx.translate(sx, sy);
-      ctx.rotate(Math.sin(nowMs * 0.0024 + fl.phase) * 0.04);
+      ctx.rotate(Math.sin(nowMs * 0.002 + fl.phase) * 0.035);
       const fFrames =
         floraImg.naturalWidth >= floraImg.naturalHeight * 2
           ? Math.max(1, Math.round(floraImg.naturalWidth / Math.max(1, floraImg.naturalHeight)))
           : 1;
       if (fFrames > 1) {
-        const fIdx = Math.floor(nowMs * 0.0034 + fl.phase * 2) % fFrames;
+        const seq = [0, 1, 2, 1];
+        const fIdx = seq[Math.floor(nowMs * 0.0028 + fl.phase * 2) % seq.length] % fFrames;
         const fw = Math.floor(floraImg.naturalWidth / fFrames);
         ctx.drawImage(floraImg, fIdx * fw, 0, fw, floraImg.naturalHeight, -sz * 0.5, -sz * 0.8, sz, sz);
       } else {
@@ -893,6 +1146,6 @@ export function drawLivingWorld2D(
   for (let i = 0; i < sim.creatures.length; i++) {
     const c = sim.creatures[i];
     if (c.x < minX - 2 || c.x > maxX + 2 || c.y < minY - 2 || c.y > maxY + 2) continue;
-    drawCreatureSprite(ctx, c, c.x * tilePx, c.y * tilePx, tilePx, nowMs);
+    drawCreatureSprite(ctx, c, c.x * tilePx, c.y * tilePx, tilePx, nowMs, false);
   }
 }

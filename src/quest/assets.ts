@@ -1,4 +1,7 @@
 import type { OpenWorldMapData, PixelFxSheetMeta, SpriteBundle, WebtoonSheetMeta } from './types';
+import { ensureDiaZeldaCriticalWorldAssetsLoaded } from '../dia/diaZeldaWorldAssets';
+import { ensureDiaWorldPropsVfxLoaded } from '../dia/diaUiVfxAssets';
+import { preloadAllLivingWorldAssets } from '../dia/diaLivingWorldWildlife';
 
 export const QUEST_ART_SCALE = 1;
 const WEBTOON_ROOT = '/quest-assets/webtoon';
@@ -608,12 +611,25 @@ const NANO_BANANA_HD_HERO_SHEETS: Array<{ url: string; keys: string[]; meta: Web
 
 const TIER1_HD_SHEET_URLS = new Set<string>([
   '/quest-assets/snshero/hd-sprites/kadan_8x3.webp',
+  '/quest-assets/snshero/hd-sprites/celia_8x3.webp',
+  '/quest-assets/snshero/hd-sprites/ignis_8x3.webp',
+  '/quest-assets/snshero/hd-sprites/grimli_8x3.webp',
   '/quest-assets/snshero/hd-sprites/aleksandar_8x3.webp',
   '/quest-assets/snshero/hd-sprites/hercul_spar_8x3.webp',
   '/quest-assets/snshero/hd-sprites/gawain_8x3.webp',
   '/quest-assets/snshero/hd-sprites/crimsonraider_8x3.webp',
+  '/quest-assets/snshero/hd-sprites/redglass_lancer_8x3.webp',
   '/quest-assets/snshero/hd-sprites/deathknight_8x3.webp',
   '/quest-assets/snshero/hd-sprites/frostwolf_8x3.webp',
+  '/quest-assets/snshero/hd-sprites/villager_8x3.webp',
+  '/quest-assets/snshero/hd-sprites/villagegirl_8x3.webp',
+  '/quest-assets/snshero/hd-sprites/kaze_8x3.webp',
+  '/quest-assets/snshero/hd-sprites/npc_villager_baker_8x3.webp',
+  '/quest-assets/snshero/hd-sprites/npc_villager_farmer_8x3.webp',
+  '/quest-assets/snshero/hd-sprites/npc_villager_florist_8x3.webp',
+  '/quest-assets/snshero/hd-sprites/npc_villager_elder_8x3.webp',
+  '/quest-assets/snshero/hd-sprites/npc_villager_merchant_8x3.webp',
+  '/quest-assets/snshero/hd-sprites/npc_villager_scholar_8x3.webp',
 ]);
 
 const TIER1_BQ_ITEM_IDS = new Set<string>([
@@ -635,7 +651,14 @@ const TIER1_ACTOR_STILL_IDS = new Set<string>([
   'elwin',
 ]);
 
-const TIER1_VEHICLE_IDS = new Set<string>(['veh-horse']);
+const TIER1_VEHICLE_IDS = new Set<string>([
+  'veh-horse',
+  'veh-carriage',
+  'veh-ship',
+  'veh-paraglider',
+  'veh-harbor_dock',
+  'veh-cliff_launch',
+]);
 
 const HD_SHEET_BY_KEY = new Map<
   string,
@@ -865,12 +888,15 @@ export async function loadQuestAssets(
     TIER1_ARENA_TEXTURE_IDS.has(id),
   );
 
+  const tier1LandmarkEntries = Object.entries(CUSTOM_PIXEL_LANDMARKS);
   const totalCount =
     tier1ImageEntries.length +
     tier1LegacySheets.length +
     tier1HdSheets.length +
     tier1VehicleEntries.length +
-    tier1ArenaEntries.length;
+    tier1ArenaEntries.length +
+    tier1LandmarkEntries.length +
+    3;
   let loadedCount = 0;
 
   const bump = () => {
@@ -879,7 +905,7 @@ export async function loadQuestAssets(
     onProgress?.(Math.min(100, pct));
   };
 
-  // Tier 1: Critical startup assets only (fast boot, zero missing actors)
+  // Tier 1: Critical startup assets + Zelda-chibi world tiles/props/buildings (prevents post-load 2D fallback flash)
   const partialAssets = {
     images,
     sheets,
@@ -892,6 +918,15 @@ export async function loadQuestAssets(
         images.set(id, await loadImage(url));
       } catch {
         // Non-fatal fallback so a single stalled sprite never freezes boot
+      } finally {
+        bump();
+      }
+    }),
+    ...tier1LandmarkEntries.map(([id, url]) => async () => {
+      try {
+        images.set(id, await loadImage(url));
+      } catch {
+        // Non-fatal fallback
       } finally {
         bump();
       }
@@ -929,7 +964,12 @@ export async function loadQuestAssets(
     }),
   ];
 
-  await runInThrottledBatches(tier1Tasks, 6, 10);
+  await Promise.all([
+    runInThrottledBatches(tier1Tasks, 8, 5),
+    ensureDiaZeldaCriticalWorldAssetsLoaded().finally(bump),
+    ensureDiaWorldPropsVfxLoaded().finally(bump),
+    preloadAllLivingWorldAssets().finally(bump),
+  ]);
 
   return {
     world,

@@ -72,6 +72,39 @@ function getXmasPropImg(key: XmasPropKey): HTMLImageElement | null {
   return img.complete && img.naturalWidth > 0 ? img : null;
 }
 
+export function preloadDiaXmasAssets(timeoutMs = 3500): Promise<void> {
+  if (typeof Image === 'undefined') return Promise.resolve();
+  const keys: XmasPropKey[] = ['xmas_tree', 'xmas_gifts'];
+  return Promise.all(
+    keys.map(
+      (key) =>
+        new Promise<void>((resolve) => {
+          const existing = xmasPropImgCache.get(key);
+          if (existing && existing.complete && existing.naturalWidth > 0) {
+            resolve();
+            return;
+          }
+          const img = existing || new Image();
+          img.decoding = 'async';
+          let settled = false;
+          const done = () => {
+            if (settled) return;
+            settled = true;
+            window.clearTimeout(timer);
+            resolve();
+          };
+          const timer = window.setTimeout(done, timeoutMs);
+          img.addEventListener('load', done, { once: true });
+          img.addEventListener('error', done, { once: true });
+          if (!existing) {
+            img.src = `/quest-assets/buildings/${key}.webp`;
+            xmasPropImgCache.set(key, img);
+          }
+        }),
+    ),
+  ).then(() => undefined);
+}
+
 function drawXmasTreeWithGlow(
   ctx: CanvasRenderingContext2D,
   sx: number,
@@ -1934,6 +1967,10 @@ function renderQuarterViewSnshero(engine: any, now: number): void {
   ctx.fillRect(0, 0, vw, vh);
   if (skyInfo && skyInfo.maxSkyY > 2) {
     drawSkyHorizonBackdrop(ctx, vw, vh, clockHour, now, skyInfo.maxSkyY);
+    // Draw horizon Sun/Moon behind terrain Pass 1 so the diagonal map horizon & trees naturally occlude it
+    if (skyInfo.visible && !skyInfo.isParagliding) {
+      drawSkyCelestialBody(ctx, vw, vh, clockHour, now, skyInfo, false);
+    }
   }
 
   // =========================================================================
@@ -4570,9 +4607,9 @@ function renderQuarterViewSnshero(engine: any, now: number): void {
     }
   }
 
-  // Floating anthropomorphized Sweating Sun (daytime) / Smiling Moon (nighttime) when sky is visible
-  if ((isField || isHub) && !engine.worldMapOverview) {
-    drawSkyCelestialBody(ctx, vw, vh, clockHour, now, skyInfo);
+  // Floating Sweating Sun (daytime) / Smiling Moon (nighttime) when high-altitude paragliding above terrain
+  if ((isField || isHub) && !engine.worldMapOverview && skyInfo?.isParagliding) {
+    drawSkyCelestialBody(ctx, vw, vh, clockHour, now, skyInfo, true);
   }
 
   // Full Open-World Weather & Ambient Atmosphere (Snow, Rain + Puddle Ripples, Wind Ribbons, Night Fireflies & Day Pollen)

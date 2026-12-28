@@ -1776,6 +1776,31 @@ export class BrowserQuestEngine {
     return Array.from(keys);
   }
 
+  public getCurrentSceneSpriteKeys(): string[] {
+    const keys = new Set<string>(this.collectStageSpriteKeys(this.currentStageDef));
+    if (this.player.artId) keys.add(this.player.artId);
+    for (const c of this.companions) {
+      if (c.spriteId) keys.add(c.spriteId);
+    }
+    for (const n of this.npcs) {
+      if (n.artId || n.spriteId) keys.add(n.artId ?? n.spriteId);
+    }
+    for (const amb of this.ambientNpcs) {
+      if (amb.regionId === this.currentRegionId && (amb.artId || amb.spriteId)) {
+        keys.add(amb.artId ?? amb.spriteId);
+      }
+    }
+    for (const m of this.questMobs) {
+      if (m.artId || m.spriteId) keys.add(m.artId ?? m.spriteId);
+    }
+    for (const rm of this.roamingMobs) {
+      if (rm.regionId === this.currentRegionId && (rm.artId || rm.spriteId)) {
+        keys.add(rm.artId ?? rm.spriteId);
+      }
+    }
+    return Array.from(keys);
+  }
+
   public loadStage(episode: number, persist = true, teleportPlayer = true): void {
     const safeEp = Math.max(1, Math.min(40, Math.floor(episode || 1)));
     this.worldMode = 'field';
@@ -2021,6 +2046,9 @@ export class BrowserQuestEngine {
       canvas.getContext('2d');
     this.resize(canvas.clientWidth || window.innerWidth, canvas.clientHeight || window.innerHeight);
     this.centerCameraImmediate();
+    if (this.started) {
+      this.render(performance.now());
+    }
     if (!this.arenaSuspended && this.rafId === null) {
       this.lastFrameMs = performance.now();
       this.rafId = requestAnimationFrame(this.loop);
@@ -8264,8 +8292,8 @@ export class BrowserQuestEngine {
       return;
     }
 
-    // Real-time Day/Night Cycle (~180s per 24h day) & Dynamic Weather
-    this.worldClockHour = (this.worldClockHour + dt * (24 / 180)) % 24;
+    // Real-time Day/Night Cycle (~360s per 24h day — calm celestial progression) & Dynamic Weather
+    this.worldClockHour = (this.worldClockHour + dt * (24 / 360)) % 24;
     if (now - this.lastWeatherShiftAt >= 32000) {
       this.lastWeatherShiftAt = now;
       this.weather = pickNextWeather(this.lastZone, this.weather);

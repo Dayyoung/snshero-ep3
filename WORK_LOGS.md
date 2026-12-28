@@ -9049,3 +9049,21 @@
   - `src/quest/QuestApp.tsx`: `uiOverlayPaused` 및 `playfieldDisabled`, 키보드 단축키 가드에 `pendingActSummary`, `isActFloralBannerVisible`, `whirlwindReq`, `ep4ModalOpen`, `showSantaEventModal`, `showPwaGuide` 추가; `handleNextStage`에서 EP 10/20/30 웹툰 요약 진입 시 React 렌더 전에 동기적으로 `engine.setUiOverlayPaused(true)` 먼저 호출; `Space` 키의 EP 10/20/30 우회 진행도 `pendingActSummary` 경로를 타도록 통일.
   - `src/quest/engine.ts`: `loop()`에서 `this.uiOverlayPaused`일 때 월드 시뮬레이션(`update`, AUTO AI, 인카운터, 몹 추격) 완전 정지(동료 애니메이션/렌더/토스트 페이드만 유지), `runAutoPlayAI()` 가드 강화, `setUiOverlayPaused(true)` 시 키 입력/조이스틱/이동 경로 즉시 초기화. `public/sw.js` `v65-20261228-act-summary-pause` 갱신.
 - **검증**: `./node_modules/.bin/tsc --noEmit` 0 errors, `npm run build` 성공, Playwright(`390×844`) EP 30 클리어 → 액트 3 웹툰 슬라이드쇼 4.5초간 AUTO ON + 방향키 입력 상태에서 `px=2912, py=1600, anim='idle'` (`movedDuringWebtoon=false`, `errs=[]`) 완전 정지 확인 및 액트 4(EP 31) 전환 후 AUTO 정상 재개 검증 완료. 로컬 커밋 전용(`git push` 미실행).
+
+
+
+## 2026-12-28 14:02 — `/game` 야생동물(새·나비) 비행/서식지 슬롭 수정, 대형 태양·달 크기·주기 보정 및 로딩 직후 2D 구버전 이미지 플래시 제거
+- **원인 및 조치**:
+  1. **새 비행 이상 & 나비 해상 출현 등 야생동물 슬롭 현상 해결 (`src/dia/diaLivingWorldWildlife.ts`)**:
+     - `air_butterfly.webp`의 0번 프레임(상단 부감 각도로 급변하는 AI 슬롭 프레임)을 재생 시퀀스에서 제외하고 측면 일관 프레임(`[1, 2, 3, 2]`)만 순환하도록 교정.
+     - 나비(`air_butterfly`)가 해안가·바다·동굴/궁전 등 부적합 지형에 스폰·진입하지 않도록 반경 4타일 내 물 없음·반경 3타일 내 실내/위험 바이옴 제외(`hasWaterWithin`, `hasRestrictedWithin`, `isGrassOrMeadowTile`) 조건과 이동 경로 검증을 적용, 꽃·초원 위에서만 웨이포인트 비행을 수행하도록 개선.
+     - 파랑새(`air_bluebird`, 내륙 전용)와 갈매기(`air_seagull`, 해안/바다 전용) 서식지를 분리하고, 단주파수 타원 순항·날갯짓-활공 혼합 시퀀스(`[0, 1, 2, 1, 0, 1, 2, 1, 1, 1]`)·지면 그림자(`sy`)·아이소메트릭 3D 화면 수평 속도(`vx - vy`) 기준 응시 방향 계산을 적용해 뒤로 날거나 흔들리던 현상 해소.
+     - `seededRand`의 부호 있는 비트 연산(`& 0xffffffff`)으로 음수 인덱스가 생성되던 잠재 결함을 `(s >>> 0) / 4294967296`으로 교정.
+  2. **태양·달 대형화 & 애니메이션·낮밤 주기 감속 (`src/dia/diaLivingWorldWildlife.ts`, `src/dia/quarterViewPatch.ts`, `src/quest/engine.ts`)**:
+     - 태양/달 렌더링 크기를 모바일 `58px → 168px`, 데스크톱 `78px → 230px`로 확대하고, 모바일 상단 안전 영역(`hudTopSafeY`)을 `168px → 82px`로 완화해 일부가 가려지더라도 웅장하게 보이도록 조정.
+     - 지평선 태양/달을 3D 지형 패스(Pass 1) 이전 하늘 레이어에 먼저 그려 대각선 아이소메트릭 지평선 뒤로 자연스럽게 가려지도록 개선(활공 시에는 상공 패스 유지).
+     - 4프레임 표정 스프라이트 주기를 `nowMs * 0.0055`(약 0.72초 루프)에서 `nowMs * 0.00085`(약 4.7초 루프)로 6배 이상 감속하고 부유/기울기/땀방울/별 반짝임 및 낮·밤 시계 주기(`180s → 360s`)를 차분하게 보정.
+  3. **로딩 화면 직후 구버전 2D 이미지·블랙 프레임 플래시 제거 (`src/quest/assets.ts`, `src/dia/diaZeldaWorldAssets.ts`, `src/dia/diaUiVfxAssets.ts`, `src/dia/quarterViewPatch.ts`, `src/quest/engine.ts`, `src/quest/QuestApp.tsx`, `public/sw.js`)**:
+     - 기존 부팅(`loadQuestAssets`)에서 누락되어 로딩 완료 후 0.3~1.6초 뒤 지연 로드되며 구버전 BrowserQuest 2D 타일/나무/바위/초상화가 잠깐 노출되던 원인을 제거: 8종 젤다풍 지형 타일, 11종 월드 프롭, 핵심 UI/월드 프롭 VFX, 야생동물/천체 에셋, 엘윈 마을 건물·시설·탈것·산타 소품, EP 1/마을 핵심 8×3 시트(`celia`, `ignis`, `grimli`, `redglass_lancer`, `villager` 등)를 로딩 화면 완료 전에 선디코딩.
+     - `QuestApp.tsx`에서 초기 엔진 부팅 중 조기 HUD 해제를 막고(`suppressBootHud`), 현재 스테이지 시트 보장 후 `attachCanvas`가 1차 3D 프레임을 동기 렌더(`this.render(performance.now())`)한 직후 로딩 화면을 닫도록 변경. `public/sw.js` `v66-20261228-wildlife-sky-preload` 갱신.
+- **검증**: `./node_modules/.bin/tsc --noEmit` 0 errors, `npm run build` 성공(19.5s), Playwright 네트워크 스로틀링(`250ms` 지연) 환경 로딩 직후 `t=0ms`/`t=500ms` 프레임 대조 검증(월드 지형/건물/NPC 구버전 2D 플래시 `0건`), 모바일(`390×844` KO) & 데스크톱(`1280×800` EN) 대형 태양·달 지평선 자연 가림 및 해안 야생동물(나비 바다 미출현, 파랑새/갈매기 정상 방향 비행) 육안 검증 통과(`errs=0`). 로컬 커밋 전용(`git push` 미실행).

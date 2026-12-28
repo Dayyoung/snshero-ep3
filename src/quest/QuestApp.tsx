@@ -41,8 +41,9 @@ import {
   Wind,
   X,
 } from 'lucide-react';
-import { type LoadedQuestAssets, loadQuestAssets } from './assets';
+import { type LoadedQuestAssets, ensureQuestSpriteSheets, loadQuestAssets } from './assets';
 import { QuestAudioManager } from './audio';
+import { preloadDiaXmasAssets } from '../dia/quarterViewPatch';
 import type { ArenaResultPayload } from './arenaEngine';
 import {
   consumeQuestReturnSnapshot,
@@ -503,9 +504,9 @@ export const QuestApp: React.FC = () => {
     audioRef.current = audio;
 
     loadQuestAssets((pct) => {
-      if (!cancelled) setLoadPct(pct);
+      if (!cancelled) setLoadPct(Math.min(96, pct));
     })
-      .then((assets) => {
+      .then(async (assets) => {
         if (cancelled) return;
         assetsRef.current = assets;
         const initialZoom =
@@ -516,7 +517,9 @@ export const QuestApp: React.FC = () => {
             ? savedSettings.zoom
             : getViewportDefaultZoom();
         setCurrentZoom(initialZoom);
+        let suppressBootHud = true;
         const engine = new BrowserQuestEngine(assets, audio, lang, initialZoom, autoPlayRef.current, (snapshot) => {
+          if (suppressBootHud) return;
           setHud(snapshot);
           if (isEpisode0AutoForcedRef.current) {
             if (!autoPlayRef.current) {
@@ -594,6 +597,21 @@ export const QuestApp: React.FC = () => {
           }
         }
 
+        // Wait for the starting scene's 8x3 sprite sheets & festive props before dismissing loading screen
+        await Promise.race([
+          Promise.all([
+            ensureQuestSpriteSheets(assets, engine.getCurrentSceneSpriteKeys()),
+            preloadDiaXmasAssets(),
+          ]),
+          new Promise<void>((r) => window.setTimeout(r, 4500)),
+        ]);
+        if (cancelled) {
+          engine.detach();
+          return;
+        }
+        setLoadPct(100);
+
+        suppressBootHud = false;
         const snap = engine.getHudSnapshot();
         setHeroName(snap.playerName || (lang === 'ko' ? '카단' : 'Kadan'));
         if (
@@ -605,11 +623,11 @@ export const QuestApp: React.FC = () => {
           autoTutFieldFiredRef.current = true;
           setTutorialMode('field');
         }
-        setHud(snap);
-
+        // Paint the first crisp 3D Quarter-View canvas frame BEFORE React unmounts the loading screen
         if (canvasRef.current) {
           engine.attachCanvas(canvasRef.current);
         }
+        setHud(snap);
 
         (window as unknown as { __QUEST_DEBUG__?: unknown }).__QUEST_DEBUG__ = {
           getState: () => engine.getDebugSnapshot(),

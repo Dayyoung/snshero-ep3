@@ -113,6 +113,87 @@ export function preloadDiaZeldaWorldAssets(): void {
   preloaded = true;
 }
 
+const CRITICAL_WORLD_TILES: DiaZeldaTileKey[] = [
+  'meadow_grass',
+  'village_cobble',
+  'sanctuary_stone',
+  'crystal_cavern',
+  'field_sand_path',
+  'field_earth_cobble',
+  'field_snow_ground',
+  'field_autumn_grass',
+];
+
+const CRITICAL_WORLD_PROPS: DiaZeldaPropKey[] = [
+  'prop_oak_tree',
+  'prop_pine_tree',
+  'prop_moss_rocks',
+  'prop_cliff_rock',
+  'prop_cottage_stone',
+  'prop_cottage_wood',
+  'prop_desert_palm',
+  'prop_swamp_tree',
+  'prop_campfire',
+  'prop_chest',
+  'prop_shrine',
+];
+
+function waitForImageUrl(url: string, timeoutMs = 4000): Promise<void> {
+  if (typeof Image === 'undefined') return Promise.resolve();
+  return new Promise<void>((resolve) => {
+    const existing = imgCache.get(url);
+    if (existing && existing.complete && existing.naturalWidth > 0) {
+      resolve();
+      return;
+    }
+    const img = existing || new Image();
+    img.decoding = 'async';
+    let settled = false;
+    const done = () => {
+      if (settled) return;
+      settled = true;
+      window.clearTimeout(timer);
+      if (img.naturalWidth > 0) {
+        assetLoadVersion += 1;
+      }
+      resolve();
+    };
+    const timer = window.setTimeout(done, timeoutMs);
+    img.addEventListener(
+      'load',
+      () => {
+        if (typeof img.decode === 'function') {
+          void Promise.race([
+            img.decode().catch(() => undefined),
+            new Promise<void>((r) => window.setTimeout(r, 1200)),
+          ]).then(done);
+        } else {
+          done();
+        }
+      },
+      { once: true },
+    );
+    img.addEventListener('error', done, { once: true });
+    if (!existing) {
+      img.src = url;
+      imgCache.set(url, img);
+    }
+  });
+}
+
+/**
+ * Ensures all 8 Zelda-chibi terrain tiles and 11 standing world props are decoded before hiding the loading screen
+ * so the player never sees a brief fallback flash of old 2D BrowserQuest tilesheet art.
+ */
+export async function ensureDiaZeldaCriticalWorldAssetsLoaded(): Promise<void> {
+  preloaded = true;
+  const urls = [
+    ...CRITICAL_WORLD_TILES.map((k) => `/dia-assets/world/tiles/${k}.webp`),
+    ...CRITICAL_WORLD_PROPS.map((k) => `/dia-assets/world/props/${k}.webp`),
+  ];
+  await Promise.all(urls.map((u) => waitForImageUrl(u, 4500)));
+}
+
 export function getDiaZeldaTileImage(key: DiaZeldaTileKey): HTMLImageElement | null {
   return getOrLoadImage(`/dia-assets/world/tiles/${key}.webp`);
 }

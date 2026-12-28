@@ -85,3 +85,45 @@ export function getDiaUiVfxImage(key: DiaUiVfxKey): HTMLImageElement | null {
   }
   return img.complete && img.naturalWidth > 0 ? img : null;
 }
+
+const CRITICAL_WORLD_VFX_KEYS: DiaUiVfxKey[] = [
+  'prop_world_obelisk',
+  'prop_desert_cactus',
+  'prop_sealed_gate_pillar',
+  'prop_crypt_archway',
+  'prop_marble_column',
+  'prop_elwin_fountain',
+  'vfx_waypoint_circle',
+];
+
+export function ensureDiaWorldPropsVfxLoaded(timeoutMs = 3500): Promise<void> {
+  if (typeof Image === 'undefined') return Promise.resolve();
+  return Promise.all(
+    CRITICAL_WORLD_VFX_KEYS.map(
+      (key) =>
+        new Promise<void>((resolve) => {
+          const existing = uiVfxCache.get(key);
+          if (existing && existing.complete && existing.naturalWidth > 0) {
+            resolve();
+            return;
+          }
+          const img = existing || new Image();
+          img.decoding = 'async';
+          let settled = false;
+          const done = () => {
+            if (settled) return;
+            settled = true;
+            window.clearTimeout(timer);
+            resolve();
+          };
+          const timer = window.setTimeout(done, timeoutMs);
+          img.addEventListener('load', done, { once: true });
+          img.addEventListener('error', done, { once: true });
+          if (!existing) {
+            img.src = getDiaUiVfxUrl(key);
+            uiVfxCache.set(key, img);
+          }
+        }),
+    ),
+  ).then(() => undefined);
+}
