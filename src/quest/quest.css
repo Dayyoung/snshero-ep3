@@ -620,25 +620,58 @@
   outline-offset: 2px;
 }
 
-/* Protect Google H5 Games rewarded overlays while suppressing uncontained auto-ads */
+/* Suppress uncontained Auto-Ads / Vignettes outside active user-requested H5 ads without breaking Google's H5 ad close bar */
 ins.adsbygoogle[data-anchor-status],
 ins.adsbygoogle[data-ad-status="unfilled"],
 body:not(.snshero-h5-ad-active) > ins.adsbygoogle,
-body > .google-auto-placed,
+body:not(.snshero-h5-ad-active) > .google-auto-placed,
 body:not(.snshero-h5-ad-active) > div[id^="aswift_"],
 body:not(.snshero-h5-ad-active) > iframe[id^="aswift_"],
-.grippy-host {
+body:not(.snshero-h5-ad-active) > div[id^="google_ads_"],
+body:not(.snshero-h5-ad-active) .grippy-host {
   display: none !important;
   pointer-events: none !important;
 }
 
+/* Preserve full native geometry & touch events on active H5 fullscreen ads so Google's top close button never clips off-screen */
+body.snshero-h5-ad-active,
 body.snshero-h5-ad-active > ins.adsbygoogle,
 body.snshero-h5-ad-active > div[id^="aswift_"],
-body.snshero-h5-ad-active > iframe[id^="aswift_"] {
-  box-sizing: border-box !important;
-  top: env(safe-area-inset-top, 0px) !important;
-  height: calc(100dvh - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)) !important;
-  max-height: calc(100dvh - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)) !important;
+body.snshero-h5-ad-active > iframe[id^="aswift_"],
+body.snshero-h5-ad-active > div[id^="google_ads_"] {
+  touch-action: auto !important;
+  pointer-events: auto !important;
+}
+
+/* Emergency guaranteed 44px+ Close Ad rescue pill above any fullscreen ad overlay */
+.snshero-h5-rescue-close-btn {
+  position: fixed !important;
+  top: calc(env(safe-area-inset-top, 0px) + 10px) !important;
+  left: calc(env(safe-area-inset-left, 0px) + 10px) !important;
+  z-index: 2147483647 !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 6px !important;
+  min-width: 44px !important;
+  min-height: 44px !important;
+  padding: 0 14px !important;
+  border-radius: 4px !important;
+  border: 1px solid rgba(250, 247, 240, 0.85) !important;
+  background: rgba(32, 29, 29, 0.92) !important;
+  color: #faf7f0 !important;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace !important;
+  font-size: 13px !important;
+  font-weight: 800 !important;
+  line-height: 1 !important;
+  cursor: pointer !important;
+  pointer-events: auto !important;
+  touch-action: manipulation !important;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45) !important;
+}
+
+.snshero-h5-rescue-close-btn:active {
+  transform: scale(0.96);
 }
 
 /* Lock mobile top ad container height against async AdSense script reflow (prevents CLS) */

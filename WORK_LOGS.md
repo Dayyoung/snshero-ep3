@@ -9067,3 +9067,18 @@
      - 기존 부팅(`loadQuestAssets`)에서 누락되어 로딩 완료 후 0.3~1.6초 뒤 지연 로드되며 구버전 BrowserQuest 2D 타일/나무/바위/초상화가 잠깐 노출되던 원인을 제거: 8종 젤다풍 지형 타일, 11종 월드 프롭, 핵심 UI/월드 프롭 VFX, 야생동물/천체 에셋, 엘윈 마을 건물·시설·탈것·산타 소품, EP 1/마을 핵심 8×3 시트(`celia`, `ignis`, `grimli`, `redglass_lancer`, `villager` 등)를 로딩 화면 완료 전에 선디코딩.
      - `QuestApp.tsx`에서 초기 엔진 부팅 중 조기 HUD 해제를 막고(`suppressBootHud`), 현재 스테이지 시트 보장 후 `attachCanvas`가 1차 3D 프레임을 동기 렌더(`this.render(performance.now())`)한 직후 로딩 화면을 닫도록 변경. `public/sw.js` `v66-20261228-wildlife-sky-preload` 갱신.
 - **검증**: `./node_modules/.bin/tsc --noEmit` 0 errors, `npm run build` 성공(19.5s), Playwright 네트워크 스로틀링(`250ms` 지연) 환경 로딩 직후 `t=0ms`/`t=500ms` 프레임 대조 검증(월드 지형/건물/NPC 구버전 2D 플래시 `0건`), 모바일(`390×844` KO) & 데스크톱(`1280×800` EN) 대형 태양·달 지평선 자연 가림 및 해안 야생동물(나비 바다 미출현, 파랑새/갈매기 정상 방향 비행) 육안 검증 통과(`errs=0`). 로컬 커밋 전용(`git push` 미실행).
+
+
+## 2026-12-28 16:08 — `/game` 플레이 중 전체 화면 광고 노출·닫기 버튼 미표시 진행 불가 버그 수정
+- **원인**:
+  1. `src/quest/quest.css`의 `body.snshero-h5-ad-active > ins.adsbygoogle / div[id^="aswift_"] / iframe[id^="aswift_"]`에 강제 적용된 `top: env(safe-area-inset-top) !important` 및 `height/max-height: calc(100dvh - ...)` + `game.html`의 `html, body { touch-action: none }` + `.grippy-host / .google-auto-placed { display: none }`가 iOS Safari에서 Google H5/Vignette 전체 광고 상단 닫기(`✕`) 바와 터치 이벤트를 가리거나 밀어내어 광고 종료 후에도 화면이 갇히는 현상 발생.
+  2. `src/quest/QuestApp.tsx`의 수동 플레이 사망 시 5초 후 사용자 클릭 없이 `requestQuestReviveAd()`가 자동 실행되어 플레이 도중 예기치 않게 전체 화면 광고가 팝업되고 있었음.
+  3. `QuestAdSenseShell.tsx`에 실시간 `body` 감시 및 `#google_vignette` / 무허가 자동 전면 광고 제거 로직과 비상 탈출 닫기 버튼이 없어, 외부 크리에이티브에 닫기 버튼이 누락될 경우 진행 복구가 불가능했음.
+- **수정 내역**:
+  1. `src/quest/QuestApp.tsx`: 수동 사망 시 5초 자동 광고 실행 타이머를 제거해 오직 사용자가 명시적으로 보상형 부활 버튼을 터치했을 때만 H5 광고가 열리도록 수정.
+  2. `src/quest/quest.css`, `game.html`: 활성 H5 광고(`snshero-h5-ad-active`)의 강제 `top`/`height`/`max-height` 클리핑 제거 및 `touch-action: auto !important; pointer-events: auto !important` 보장(`touch-action: none`은 `#quest-root, #quest-root canvas`로 한정), `.grippy-host`/`.google-auto-placed` 숨김은 비활성 시에만 적용, 비상 닫기 버튼(`.snshero-h5-rescue-close-btn`, `44px+`, `z-index: 2147483647`) 스타일 추가.
+  3. `src/quest/services/h5RewardedAds.ts`, `src/quest/components/QuestAdSenseShell.tsx`:
+     - 전체 광고 재생 중 상시 비상 `[✕ 광고 닫기]`(`quest-h5-ad-rescue-close`) 버튼 마운트(보상 미지급 조기 종료 + 오디오·DOM·클래스 완전 복구) 및 `Escape` 키 지원.
+     - 게임플레이 중 `#google_vignette`·`aria-hidden="true"`·무허가 `aswift_`/고정 광고 오버레이를 실시간 감시(`MutationObserver` + `hashchange`)해 즉시 제거하는 `dismissUnwantedGameplayVignettes()` 적용.
+     - `public/sw.js` `v67-20261228-ad-close-rescue` 갱신.
+- **검증**: `./node_modules/.bin/tsc --noEmit` 0 errors, `npm run build` 성공(13.40s), Playwright 모바일(`390×844` KO) E2E 검증(수동 사망 6.2s 무광고 유지, 닫기 버튼 없는 모의 전체 광고에서 `44px` `[× 광고 닫기]` 노출 및 터치 복구·부활 정상화, 강제 `#google_vignette` + `aswift_99` 주입 즉시 자동 제거, 콘솔/페이지 오류 `0`건) 및 스크린샷 육안 검수 완료. 로컬 커밋 전용(`git push` 미실행).

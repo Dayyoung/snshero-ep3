@@ -5,6 +5,7 @@ import {
   protectLinksFromVignette,
 } from '../../hearthstone/services/adsenseManager';
 import { isHsGameAdRemoved } from '../../hearthstone/paymentGateway';
+import { dismissUnwantedGameplayVignettes } from '../services/h5RewardedAds';
 import type { QuestLang } from '../types';
 
 export interface QuestAdSenseShellProps {
@@ -109,7 +110,41 @@ export const QuestAdSenseShell: React.FC<QuestAdSenseShellProps> = React.memo(({
       protectLinksFromVignette(rootRef.current);
     }
     cleanupUncontainedAds();
-    if (adRemoved) return;
+    dismissUnwantedGameplayVignettes();
+
+    // Continuously protect interactive UI from Google Auto-Ads Vignettes & clean unrequested fullscreen overlays
+    let bodySweepTimer: number | null = null;
+    const scheduleBodySweep = () => {
+      if (bodySweepTimer !== null) return;
+      bodySweepTimer = window.setTimeout(() => {
+        bodySweepTimer = null;
+        cleanupUncontainedAds();
+        dismissUnwantedGameplayVignettes();
+        if (rootRef.current) {
+          protectLinksFromVignette(rootRef.current);
+        }
+      }, 250);
+    };
+
+    let bodyObserver: MutationObserver | null = null;
+    if (typeof MutationObserver !== 'undefined' && typeof document !== 'undefined' && document.body) {
+      bodyObserver = new MutationObserver(() => scheduleBodySweep());
+      bodyObserver.observe(document.body, {
+        childList: true,
+        subtree: false,
+        attributes: true,
+        attributeFilter: ['aria-hidden', 'class'],
+      });
+    }
+    window.addEventListener('hashchange', scheduleBodySweep);
+
+    if (adRemoved) {
+      return () => {
+        if (bodySweepTimer !== null) window.clearTimeout(bodySweepTimer);
+        bodyObserver?.disconnect();
+        window.removeEventListener('hashchange', scheduleBodySweep);
+      };
+    }
 
     const enforceShellGeometry = () => {
       const rootEl = rootRef.current;
@@ -164,7 +199,10 @@ export const QuestAdSenseShell: React.FC<QuestAdSenseShellProps> = React.memo(({
 
     return () => {
       window.clearTimeout(timer);
+      if (bodySweepTimer !== null) window.clearTimeout(bodySweepTimer);
       observer?.disconnect();
+      bodyObserver?.disconnect();
+      window.removeEventListener('hashchange', scheduleBodySweep);
     };
   }, [pageKey, adRemoved, vp.isLandscape, vp.isWide]);
 

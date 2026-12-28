@@ -119,12 +119,15 @@
       max-height: 100dvh;
       overflow: hidden;
       overscroll-behavior: none;
-      touch-action: none;
       -webkit-tap-highlight-color: transparent;
       background: #e9dfc9;
       color: #241c17;
       font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
       -webkit-font-smoothing: antialiased;
+    }
+
+    #quest-root, #quest-root canvas {
+      touch-action: none;
     }
 
     input, textarea {

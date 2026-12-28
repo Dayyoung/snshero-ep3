@@ -323,7 +323,6 @@ export const QuestApp: React.FC = () => {
     nextEp: number;
   } | null>(null);
   const [colosseumStreak, setColosseumStreak] = useState<number>(() => loadColosseumState().aiKillStreak);
-  const [reviveAdCountdown, setReviveAdCountdown] = useState<number>(5);
   const [reviveAdStatus, setReviveAdStatus] = useState<'idle' | 'playing' | 'unavailable' | 'dismissed'>('idle');
   const reviveAdStartedRef = useRef<boolean>(false);
   const prevReincarnationRef = useRef<number | null>(null);
@@ -1678,7 +1677,7 @@ export const QuestApp: React.FC = () => {
     });
   }, []);
 
-  // Death H5 Rewarded Ad 5-second auto-play countdown (manual play; AUTO mode handles its own auto-respawn)
+  // Death Revive prompt state (strictly opt-in: never auto-launch fullscreen ad without explicit user tap)
   const isManualDeathRevivePrompt = Boolean(
     hud?.isDead &&
       !(hud.raidAutoRespawnMs && hud.raidAutoRespawnMs > 0) &&
@@ -1687,27 +1686,9 @@ export const QuestApp: React.FC = () => {
   );
 
   useEffect(() => {
-    if (!hud?.isDead) {
-      reviveAdStartedRef.current = false;
-      setReviveAdCountdown(5);
-      setReviveAdStatus('idle');
-      return;
-    }
-    if (!isManualDeathRevivePrompt) return;
     reviveAdStartedRef.current = false;
-    setReviveAdCountdown(5);
     setReviveAdStatus('idle');
-    let sec = 5;
-    const id = window.setInterval(() => {
-      sec -= 1;
-      setReviveAdCountdown(Math.max(0, sec));
-      if (sec <= 0) {
-        window.clearInterval(id);
-        handleTriggerReviveAd();
-      }
-    }, 1000);
-    return () => window.clearInterval(id);
-  }, [hud?.isDead, isManualDeathRevivePrompt, handleTriggerReviveAd]);
+  }, [hud?.isDead, isManualDeathRevivePrompt]);
 
   const handleReplayStage = useCallback((ep: number) => {
     pendingNextStageAfterCampaignRef.current = null;
@@ -3347,12 +3328,6 @@ export const QuestApp: React.FC = () => {
                     ) : isHsGameAdRemoved() ? (
                       <span>
                         {lang === 'ko' ? '광고 제거 특전 · 즉시 제자리 부활' : 'Ad-Free Perk · Instant Revive Here'}
-                      </span>
-                    ) : isManualDeathRevivePrompt && reviveAdCountdown > 0 && reviveAdStatus === 'idle' ? (
-                      <span className="tabular-nums">
-                        {lang === 'ko'
-                          ? `광고 보고 제자리 부활 (${reviveAdCountdown}초)`
-                          : `Watch Ad · Revive Here (${reviveAdCountdown}s)`}
                       </span>
                     ) : (
                       <span>

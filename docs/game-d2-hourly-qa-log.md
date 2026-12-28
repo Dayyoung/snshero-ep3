@@ -1124,3 +1124,13 @@
   2. `src/dia/quarterViewPatch.ts`: 지평선 태양·달을 지형 패스(Pass 1) 전에 그려 아이소메트릭 지평선 뒤 자연 가림 적용, `preloadDiaXmasAssets()` 추가.
   3. `src/dia/diaZeldaWorldAssets.ts`, `src/dia/diaUiVfxAssets.ts`, `src/quest/assets.ts`, `src/quest/engine.ts`, `src/quest/QuestApp.tsx`, `public/sw.js`: 젤다 지형 타일/프롭·건물·탈것·핵심 8×3 시트를 로딩 화면 완료 전 일괄 선디코딩하고 `attachCanvas` 동기 렌더 완료 후 로딩 화면을 해제해 구버전 2D 이미지·블랙 프레임 플래시 원천 제거(`sw.js` `v66-20261228-wildlife-sky-preload`).
 - **검증**: `tsc --noEmit` 0 errors, `npm run build` 성공, Playwright 스로틀링 첫 진입(`t=0ms`/`t=500ms`) 2D 플래시 `0건` 및 모바일(`390×844` KO)·데스크톱(`1280×800` EN) 대형 태양/달 지평선·해안 야생동물 육안 검증 통과(`errs=0`). 로컬 커밋 전용(`git push` 미실행).
+
+
+---
+
+## 버그 수정 — `2026-12-28 16:08 KST` | 전체 화면 광고 닫기 버튼 미표시 및 게임플레이 중 무단 비네트 차단
+- **원인 & 조치**:
+  1. `src/quest/QuestApp.tsx`: 수동 사망 5초 카운트다운 후 무동의 자동 `requestQuestReviveAd()` 호출 제거(명시적 버튼 클릭 시에만 실행).
+  2. `src/quest/quest.css`, `game.html`: 활성 H5 전체 광고(`snshero-h5-ad-active`)의 강제 `top`/`height`/`max-height` 클리핑 제거 및 `touch-action: auto` 보장(`game.html` `touch-action: none`은 `#quest-root`로 격리), 비상 닫기 버튼(`.snshero-h5-rescue-close-btn`) 스타일 추가.
+  3. `src/quest/services/h5RewardedAds.ts`, `src/quest/components/QuestAdSenseShell.tsx`: 전체 광고 시 최상위 `44px+` `[✕ 광고 닫기]` 복구 버튼 마운트(`adViewed` 미충족 조기 종료 시 보상 미지급 원칙 준수) + `MutationObserver`/`hashchange` 기반 플레이 중 무허가 `#google_vignette`/고정 광고 즉시 제거(`dismissUnwantedGameplayVignettes`). `public/sw.js` `v67-20261228-ad-close-rescue` 갱신.
+- **검증**: `tsc --noEmit` 0 errors, `npm run build` 성공, Playwright `390×844` 사망 무광고 확인·닫기 없는 전체 광고 비상 닫기 복구·강제 비네트 자동 제거 전수 통과(`errs=0`). 로컬 커밋 전용(`git push` 미실행).
