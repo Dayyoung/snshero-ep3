@@ -9018,3 +9018,11 @@
 - **SEO·LLM 메타 및 캐시 동기화 (`index.html`, `public/llms.txt`, `public/llms-full.txt`, `scripts/generate-seo-pages.mjs`, `public/sw.js`)**:
   - 구버전 "10곡 OST" 문구를 16곡 OST 및 최신 기능 기준으로 일괄 최신화, `og:image`/`twitter:image` 버스터(`?v=20261228a`) 및 `sw.js` `v62-20261228-promo-refresh` 갱신.
 - **검증**: `npx tsc --noEmit` 0 errors, `npm run build` 성공(190개 다국어 SEO 페이지 생성), `scripts/promo_landing/verify_landing.py` 데스크톱(`1280×800`)·모바일(`390×844`) `default/en/ko` 전 6케이스 `ALL CHECKS PASSED`(22/22 스크린샷 로드·언어 일치·콘솔 에러 0건·가로 스크롤 0·영문 한글 누출 0건·터치 타깃 44px+ 전수 통과). 로컬 커밋 전용(`git push` 미실행).
+
+
+## 2026-12-28 10:14 — `/game` 픽셀 모드 캐릭터 진행방향 응시 불일치 버그 수정 및 실플레이 검증 완료
+- **원인 1 (픽셀 카단 스프라이트 시트 좌우 반전)**: `public/pixel-assets/quest-assets/snshero/hd-sprites/kadan_8x3.png`의 걷기 행(Row 0, 0~7프레임 전체)과 공격 시동/마무리(Row 1, 0·7번 프레임)가 대기 행(Row 2, 우측 응시)과 달리 좌측을 바라보도록 생성되어, 픽셀 모드 이동 시 진행 방향과 반대로 뒤돌아 걸어가던 문제.
+  - **해결**: `32×32` 픽셀 블록 그리드를 100% 보존한 상태로 Row 0 전 프레임(0~7) 및 Row 1(0·7번)을 셀 내부 좌우 반전해 전 24프레임이 일관되게 우측을 응시하도록 교정하고 `PIXEL_ASSET_VERSION = '32v3'` 및 `public/sw.js` `v63-20261228-pixel-facing` 캐시 버전을 갱신.
+- **원인 2 (2D 클래식/실내 대각선 이동 & 3D 정지 공격 시 좌우 응시 소실)**: `src/quest/engine.ts`에서 상·하 대각선 이동 시 `orientation`이 `'up'`/`'down'`으로 덮어씌워져 좌측 대각선 이동 중에 캐릭터가 우측으로 뒤집히던 문제, `src/dia/quarterViewPatch.ts`에서 제자리 공격 시 목표 방향(`orientation`) 반영 누락.
+  - **해결**: `src/quest/types.ts` · `src/quest/engine.ts`에 `facingLeft` 추적(`updateActorFacingFromDelta`)을 추가해 대각선/수직 이동 및 실내(마을·선술집·도서관)에서도 마지막 수평 진행 방향을 유지하고, `quarterViewPatch.ts`의 제자리 공격 응시를 보강.
+- **검증**: `./node_modules/.bin/tsc --noEmit` 0 errors, `npm run build` 성공, Playwright 모바일(`390×844`) `3D 픽셀` & `2D 클래식 픽셀` 환경(필드·엘윈 기지마을·EP 10 아레나 좌/우/좌하단 대각선 이동) 스크린샷 육안 검증 전수 통과(`errs=0`, `404=0`). 로컬 커밋 전용(`git push` 미실행).

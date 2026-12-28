@@ -217,6 +217,20 @@ function orientationFromDelta(dx: number, dy: number, fallback: Orientation): Or
   return dy > 0 ? 'down' : 'up';
 }
 
+function updateActorFacingFromDelta(
+  actor: { orientation: Orientation; facingLeft?: boolean },
+  dx: number,
+  dy: number,
+): void {
+  actor.orientation = orientationFromDelta(dx, dy, actor.orientation);
+  const dist = Math.hypot(dx, dy);
+  if (dist > 0.001 && Math.abs(dx) > dist * 0.14) {
+    actor.facingLeft = dx < 0;
+  } else if (actor.facingLeft === undefined) {
+    actor.facingLeft = actor.orientation === 'left';
+  }
+}
+
 interface PendingLootChoice {
   itemKind: ItemKind;
   droppedByPlayerKill?: boolean;
@@ -1541,6 +1555,7 @@ export class BrowserQuestEngine {
       c.gridX = Math.round(c.x / TILE_SIZE);
       c.gridY = Math.round(c.y / TILE_SIZE);
       c.orientation = this.player.orientation;
+      c.facingLeft = this.player.facingLeft;
       c.animState = 'idle';
     }
   }
@@ -1609,7 +1624,7 @@ export class BrowserQuestEngine {
         comp.gridX = Math.round(comp.x / TILE_SIZE);
         comp.gridY = Math.round(comp.y / TILE_SIZE);
         if (Math.abs(dx) > 4.5 || Math.abs(dy) > 4.5) {
-          comp.orientation = orientationFromDelta(dx, dy, comp.orientation);
+          updateActorFacingFromDelta(comp, dx, dy);
         }
         if (comp.animState !== 'atk') comp.animState = 'walk';
         this.companionWalkHoldUntil.set(comp.id, now + 240);
@@ -1617,6 +1632,7 @@ export class BrowserQuestEngine {
         if (comp.animState === 'walk' && now >= holdUntil) {
           comp.animState = 'idle';
           comp.orientation = leader.orientation;
+          comp.facingLeft = leader.facingLeft;
         }
       }
     }
@@ -1654,11 +1670,7 @@ export class BrowserQuestEngine {
       if (now - comp.lastSkillAt < comp.skillCooldownMs) continue;
       const def = COMPANION_ORDER.find((d) => d.id === comp.id)!;
       comp.lastSkillAt = now;
-      comp.orientation = orientationFromDelta(
-        primaryTarget.x - comp.x,
-        primaryTarget.y - comp.y,
-        comp.orientation,
-      );
+      updateActorFacingFromDelta(comp, primaryTarget.x - comp.x, primaryTarget.y - comp.y);
       comp.animState = 'atk';
       comp.animFrame = 0;
       comp.animTimer = 0;
@@ -5305,11 +5317,7 @@ export class BrowserQuestEngine {
     if (now - attacker.lastAttackTime < cooldown) return;
 
     attacker.lastAttackTime = now;
-    attacker.orientation = orientationFromDelta(
-      target.gridX - attacker.gridX,
-      target.gridY - attacker.gridY,
-      attacker.orientation,
-    );
+    updateActorFacingFromDelta(attacker, target.x - attacker.x, target.y - attacker.y);
     attacker.animState = 'atk';
     attacker.animFrame = 0;
     attacker.animTimer = 0;
@@ -7685,6 +7693,9 @@ export class BrowserQuestEngine {
       actor.targetX = state.x;
       actor.targetY = state.y;
       actor.orientation = state.orientation;
+      if (state.orientation === 'left' || state.orientation === 'right') {
+        actor.facingLeft = state.orientation === 'left';
+      }
       actor.animState = state.animState;
       actor.vehicle = state.vehicle || 'none';
       actor.hp = state.hp;
@@ -8089,7 +8100,7 @@ export class BrowserQuestEngine {
     this.player.animState = 'atk';
     this.player.animFrame = 0;
     this.player.animTimer = 0;
-    this.player.orientation = orientationFromDelta(opponent.x - this.player.x, opponent.y - this.player.y, this.player.orientation);
+    updateActorFacingFromDelta(this.player, opponent.x - this.player.x, opponent.y - this.player.y);
     this.playerInCombatUntil = now + 4000;
 
     const base = calcDamage(
@@ -8363,10 +8374,10 @@ export class BrowserQuestEngine {
     ) {
       this.player.path = [];
       this.player.targetId = null;
-      this.player.orientation = orientationFromDelta(
-        stageBoss.gridX - this.player.gridX,
-        stageBoss.gridY - this.player.gridY,
-        this.player.orientation,
+      updateActorFacingFromDelta(
+        this.player,
+        stageBoss.x - this.player.x,
+        stageBoss.y - this.player.y,
       );
       this.openNpcChoicePopup(stageBoss, now);
       return;
@@ -8758,7 +8769,7 @@ export class BrowserQuestEngine {
       const nx = ix / Math.max(1, mag);
       const ny = iy / Math.max(1, mag);
       this.moveActorContinuous(this.player, nx * speedPx * dt, ny * speedPx * dt);
-      this.player.orientation = orientationFromDelta(nx, ny, this.player.orientation);
+      updateActorFacingFromDelta(this.player, nx, ny);
       if (this.player.animState !== 'atk') {
         this.player.animState = 'walk';
       }
@@ -8791,7 +8802,7 @@ export class BrowserQuestEngine {
         this.player.y += (dy / dist) * step;
         this.player.gridX = Math.round(this.player.x / TILE_SIZE);
         this.player.gridY = Math.round(this.player.y / TILE_SIZE);
-        this.player.orientation = orientationFromDelta(dx, dy, this.player.orientation);
+        updateActorFacingFromDelta(this.player, dx, dy);
       }
       if (this.player.animState !== 'atk') {
         this.player.animState = 'walk';
@@ -9994,6 +10005,9 @@ export class BrowserQuestEngine {
           peer.y += dy * lerp;
           peer.gridX = Math.round(peer.x / TILE_SIZE);
           peer.gridY = Math.round(peer.y / TILE_SIZE);
+          if (Math.abs(dx) > dist * 0.14) {
+            peer.facingLeft = dx < 0;
+          }
         }
       }
     }
@@ -10017,7 +10031,7 @@ export class BrowserQuestEngine {
         const dist = manhattan(aliveMob.gridX, aliveMob.gridY, ai.gridX, ai.gridY);
         if (dist <= 1) {
           ai.path = [];
-          ai.orientation = orientationFromDelta(aliveMob.x - ai.x, aliveMob.y - ai.y, ai.orientation);
+          updateActorFacingFromDelta(ai, aliveMob.x - ai.x, aliveMob.y - ai.y);
           if (now - ai.lastAttackTime >= 1250) {
             ai.lastAttackTime = now;
             ai.animState = 'atk';
@@ -10435,6 +10449,7 @@ export class BrowserQuestEngine {
     this.lastRaidPlayerAttackAt = now;
 
     this.player.orientation = raid.x < this.player.x ? 'left' : 'right';
+    this.player.facingLeft = raid.x < this.player.x;
     this.player.animState = 'atk';
     this.player.animFrame = 0;
     this.player.animTimer = 0;
@@ -10910,7 +10925,7 @@ export class BrowserQuestEngine {
       actor.y += (dy / dist) * step;
       actor.gridX = Math.round(actor.x / TILE_SIZE);
       actor.gridY = Math.round(actor.y / TILE_SIZE);
-      actor.orientation = orientationFromDelta(dx, dy, actor.orientation);
+      updateActorFacingFromDelta(actor, dx, dy);
     }
     if (actor.animState !== 'atk') {
       actor.animState = 'walk';
@@ -13811,14 +13826,15 @@ export class BrowserQuestEngine {
             isGliding ||
             isInvincibleBlink ||
             isHitFlashing;
-          const isSimpleFlip = !needsActorSave && actor.orientation === 'left';
+          const actorFacingLeft = actor.facingLeft ?? actor.orientation === 'left';
+          const isSimpleFlip = !needsActorSave && actorFacingLeft;
 
           if (needsActorSave) {
             ctx.save();
             if (isInvincibleBlink) {
               ctx.globalAlpha = 0.75;
             }
-            if (actor.orientation === 'left') {
+            if (actorFacingLeft) {
               ctx.translate(px + tilePx, py);
               ctx.scale(-1, 1);
             } else {
@@ -15224,6 +15240,7 @@ export class BrowserQuestEngine {
       color: string;
       isPlayer?: boolean;
       orientation?: Orientation;
+      facingLeft?: boolean;
       animState?: 'idle' | 'walk' | 'atk';
     }) => {
       drawQueue.push({
@@ -15244,8 +15261,9 @@ export class BrowserQuestEngine {
           const foot = tilePx * 0.92;
           const oy = foot - artH;
 
+          const actFacingLeft = act.facingLeft ?? act.orientation === 'left';
           ctx.save();
-          if (act.orientation === 'left') {
+          if (actFacingLeft) {
             ctx.translate(px + tilePx, py);
             ctx.scale(-1, 1);
           } else {
@@ -16281,6 +16299,7 @@ export class BrowserQuestEngine {
         name: `● ${peer.name}`,
         color: '#38bdf8',
         orientation: peer.orientation,
+        facingLeft: peer.facingLeft,
         animState: peer.animState,
       });
     }
@@ -16294,6 +16313,7 @@ export class BrowserQuestEngine {
       color: '#fde047',
       isPlayer: true,
       orientation: this.player.orientation,
+      facingLeft: this.player.facingLeft,
       animState: this.player.animState,
     });
 

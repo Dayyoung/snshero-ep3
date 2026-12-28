@@ -1082,3 +1082,13 @@
 - **문제 2 (모바일 상단 캐릭터 정보창 화면 과점유)**: 모바일(`< 640px`)에서 2줄 캐릭터 정보창 + 접속자/날씨 2번째 행이 상단 영역을 과도하게 가리던 문제.
   - **해결**: `QuestTopLeftHudCard.tsx` · `QuestApp.tsx` · `QuestArenaOverlay.tsx` · `quest.css`에서 모바일 기본 상태를 1줄 `44px` 요약 바(`[초상화] Lv.N · EP N · 골드 ▾`)로 압축하고 접속자/메뉴와 단일 상단 행에 정렬, 터치 시 하단 오브와 1:1 일치하는 실시간 `HP/MP`·전투 스탯·4원소 저항·전체 지역/파티/날씨·`인벤토리/스킬` 바로가기를 담은 상세 팝오버(`quest-hud-detail-popover`) 표시.
 - **검증**: `tsc --noEmit` 0 errors, `npm run build` 성공, Playwright `360×740`·`390×844`(KO/EN 필드·아레나)·`1280×800` 스크린샷 육안 검증 및 iOS UA 보스 출현 `NotAllowedError` → Web Audio `GainNode` 폴백 실측 통과(`audioConstructedForBgm=1`, `webAudioLongSourcesStarted=1`, `ovfX=false`, `koLeak=[]`, `errs=0`, `404=0`). 로컬 커밋 전용(`git push` 미실행).
+
+
+---
+
+## 추가 개선 — `2026-12-28 10:14 KST` | 픽셀 모드 캐릭터 진행방향 응시 불일치 버그 수정
+- **원인 & 조치**:
+  1. `public/pixel-assets/quest-assets/snshero/hd-sprites/kadan_8x3.png`: Row 0(걷기 8프레임 전체)과 Row 1(공격 0·7번 프레임)이 좌측을 보고 있어 우측 이동 시 뒷걸음질치듯 반대편을 보던 현상을 전 24프레임 우측 통일(`32×32` 픽셀 블록 유지)로 수정하고, `src/dia/diaGraphicsMode.ts` (`pxv=32v3`) 및 `public/sw.js` (`v63-20261228-pixel-facing`) 캐시를 갱신.
+  2. `src/quest/types.ts`, `src/quest/engine.ts`: `CharacterActor`/`CompanionActor`에 `facingLeft`를 도입(`updateActorFacingFromDelta`)해 2D 클래식·실내(기지마을/선술집/도서관) 대각선·수직 이동 시에도 수평 응시 방향이 어긋나지 않도록 교정.
+  3. `src/dia/quarterViewPatch.ts`: 3D 쿼터뷰에서 제자리 공격(`animState === 'atk'`) 시에도 목표 방향으로 `facingLeft`를 즉시 동기화.
+- **검증**: `tsc --noEmit` 0 errors, `npm run build` 성공, Playwright `390×844` `3D 픽셀` & `2D 클래식 픽셀` 우/좌/좌하단 이동 스크린샷 시각 검증 통과(에러 0건, 404 0건). 로컬 커밋 전용(`git push` 미실행).

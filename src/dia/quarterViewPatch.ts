@@ -432,6 +432,7 @@ function updateActorFacingLeft(
   x: number,
   y: number,
   orientation: string | undefined,
+  animState?: string,
 ): boolean {
   const isLeftOrDown = orientation === 'left' || orientation === 'down';
   let rec = state.facing.get(actorId);
@@ -461,6 +462,9 @@ function updateActorFacingLeft(
     }
     rec.prevX = x;
     rec.prevY = y;
+  } else if (animState === 'atk') {
+    if (orientation === 'left' || orientation === 'down') rec.facingLeft = true;
+    else if (orientation === 'right' || orientation === 'up') rec.facingLeft = false;
   }
   return rec.facingLeft;
 }
@@ -4056,7 +4060,7 @@ function renderQuarterViewSnshero(engine: any, now: number): void {
 
     const { sx, sy } = proj.worldToScreen(tx, ty);
     const actorId = String(actor.id || `${forcedKind || actor.kind}-${Math.round(tx)}-${Math.round(ty)}`);
-    const facingLeft = updateActorFacingLeft(state, actorId, actor.x ?? tx * TILE_SIZE, actor.y ?? ty * TILE_SIZE, actor.orientation);
+    const facingLeft = updateActorFacingLeft(state, actorId, actor.x ?? tx * TILE_SIZE, actor.y ?? ty * TILE_SIZE, actor.orientation, actor.animState);
     let hideNameplate = false;
     if ((actor.isAiPlayer || actor.isRaidAi) && zoom >= 1.8) {
       for (let li = 0; li < placedAiLabels.length; li++) {

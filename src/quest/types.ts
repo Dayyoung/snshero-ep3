@@ -592,6 +592,8 @@ export interface CharacterActor {
   x: number; // pixel space (16px tile units)
   y: number;
   orientation: Orientation;
+  /** Persistent horizontal facing used by side-facing 2D sprite sheets even when moving diagonally/vertically */
+  facingLeft?: boolean;
   animState: 'idle' | 'walk' | 'atk';
   animFrame: number;
   animTimer: number;
@@ -656,6 +658,8 @@ export interface CompanionActor {
   gridX: number;
   gridY: number;
   orientation: Orientation;
+  /** Persistent horizontal facing used by side-facing 2D sprite sheets even when moving diagonally/vertically */
+  facingLeft?: boolean;
   animState: 'idle' | 'walk' | 'atk';
   animFrame: number;
   animTimer: number;

@@ -2,7 +2,7 @@ export type DiaGraphicsMode = 'original' | 'pixel';
 
 const GRAPHICS_MODE_STORAGE_KEY = 'snshero_graphics_mode_v1';
 const PIXEL_PREFIX = '/pixel-assets';
-const PIXEL_ASSET_VERSION = '32v2';
+const PIXEL_ASSET_VERSION = '32v3';
 const PIXEL_STYLE_ID = 'snshero-pixel-graphics-style';
 
 const TARGET_ASSET_PREFIXES = ['/dia-assets/', '/quest-assets/'];
