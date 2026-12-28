@@ -1,5 +1,7 @@
 import React, { useEffect, useId, useMemo, useState } from 'react';
 import {
+  Check,
+  Circle,
   Coins,
   Crown,
   Flame,
@@ -587,11 +589,16 @@ export const ElwinFacilityModal: React.FC<ElwinFacilityModalProps> = ({
                             : 'border-[#365f4d] bg-[#faf7f0] text-[#1f4233]'
                         }`}
                       >
-                        {isFullSet
-                          ? isKo
-                            ? `★ 풀세트 완성 (${unlockedCount}/${totalPieces})`
-                            : `★ FULL SET (${unlockedCount}/${totalPieces})`
-                          : `${unlockedCount}/${totalPieces}`}
+                        {isFullSet ? (
+                          <span className="inline-flex items-center gap-1">
+                            <Crown className="h-3 w-3 shrink-0" aria-hidden="true" />
+                            {isKo
+                              ? `풀세트 완성 (${unlockedCount}/${totalPieces})`
+                              : `FULL SET (${unlockedCount}/${totalPieces})`}
+                          </span>
+                        ) : (
+                          `${unlockedCount}/${totalPieces}`
+                        )}
                       </span>
                     </div>
 
@@ -659,16 +666,24 @@ export const ElwinFacilityModal: React.FC<ElwinFacilityModalProps> = ({
                         return (
                           <div
                             key={pb.minPieces}
-                            className={active ? 'font-bold text-[#286044]' : 'text-[#8c7f73]'}
+                            className={`flex items-center gap-1.5 ${active ? 'font-bold text-[#286044]' : 'text-[#8c7f73]'}`}
                           >
-                            {active ? '✓ ' : '○ '}
-                            {isKo ? pb.labelKo : pb.labelEn}
+                            {active ? (
+                              <Check className="h-3 w-3 shrink-0" aria-hidden="true" />
+                            ) : (
+                              <Circle className="h-2.5 w-2.5 shrink-0 opacity-60" aria-hidden="true" />
+                            )}
+                            <span>{isKo ? pb.labelKo : pb.labelEn}</span>
                           </div>
                         );
                       })}
-                      <div className={isFullSet ? 'font-black text-[#a12f35]' : 'text-[#8c7f73]'}>
-                        {isFullSet ? '★ ' : '○ '}
-                        {isKo ? classSetDef.fullBonus.labelKo : classSetDef.fullBonus.labelEn}
+                      <div className={`flex items-center gap-1.5 ${isFullSet ? 'font-black text-[#a12f35]' : 'text-[#8c7f73]'}`}>
+                        {isFullSet ? (
+                          <Crown className="h-3 w-3 shrink-0" aria-hidden="true" />
+                        ) : (
+                          <Circle className="h-2.5 w-2.5 shrink-0 opacity-60" aria-hidden="true" />
+                        )}
+                        <span>{isKo ? classSetDef.fullBonus.labelKo : classSetDef.fullBonus.labelEn}</span>
                       </div>
                     </div>
                   </div>

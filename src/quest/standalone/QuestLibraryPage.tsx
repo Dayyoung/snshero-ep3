@@ -10,6 +10,7 @@ import {
   Minus,
   Plus,
   RotateCcw,
+  Sparkles,
   X,
 } from 'lucide-react';
 import type { QuestLang } from '../types';
@@ -779,7 +780,7 @@ export const QuestLibraryPage: React.FC = () => {
       if (!txt) {
         return (
           <div className="flex h-full flex-col items-center justify-center gap-2 text-center text-[#7a6445]">
-            <span className="text-lg">✦</span>
+            <Sparkles className="h-4 w-4 text-[#9c7432]" aria-hidden="true" />
             <p className="font-serif text-xs italic sm:text-sm">
               {isKo ? '— 제' + selectedEp + '권 완결 —' : `— End of Volume ${selectedEp} —`}
             </p>
@@ -815,7 +816,7 @@ export const QuestLibraryPage: React.FC = () => {
     if (!panelUrl) {
       return (
         <div className="flex h-full flex-col items-center justify-center gap-2 text-center text-[#7a6445]">
-          <span className="text-lg">✦</span>
+          <Sparkles className="h-4 w-4 text-[#9c7432]" aria-hidden="true" />
           <p className="font-serif text-xs italic sm:text-sm">
             {isKo ? '— 회차 끝 —' : '— End of Episode —'}
           </p>

@@ -12026,6 +12026,114 @@ export class BrowserQuestEngine {
         ctx.fill();
       }
     }
+
+    // 4. AAA Living World Atmosphere (drifting cloud shadows, volumetric golden-hour sunbeams, daytime pollen & night fireflies)
+    if (this.reducedMotion.matches) return;
+    const hour = this.worldClockHour;
+    const wrapCoord = (v: number, m: number) => ((v % m) + m) % m;
+
+    // 4a. Soft drifting cloud shadows across open terrain during clear/windy daylight
+    if ((this.weather === 'clear' || this.weather === 'wind') && hour >= 6.5 && hour <= 18.2) {
+      const dayWeight = hour < 8.5 ? (hour - 6.5) / 2 : hour > 16.5 ? (18.2 - hour) / 1.7 : 1;
+      const cloudAlpha = 0.052 * Math.max(0, Math.min(1, dayWeight));
+      if (cloudAlpha > 0.008) {
+        ctx.save();
+        ctx.fillStyle = `rgba(18, 28, 48, ${cloudAlpha.toFixed(3)})`;
+        const spanX = w + 420;
+        const spanY = h + 280;
+        const driftSpeed = this.weather === 'wind' ? 0.028 : 0.013;
+        for (let i = 0; i < 4; i++) {
+          const rawX = i * 317.4 + t * driftSpeed - camX * 0.42;
+          const rawY = i * 193.2 + Math.sin(t * 0.00018 + i * 1.9) * 28 - camY * 0.42;
+          const cx = camX + wrapCoord(rawX, spanX) - 210;
+          const cy = camY + wrapCoord(rawY, spanY) - 140;
+          const rx = 115 + (i % 3) * 42;
+          const ry = 46 + (i % 2) * 18;
+          ctx.beginPath();
+          ctx.ellipse(cx, cy, rx, ry, -0.14, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
+      }
+    }
+
+    // 4b. Volumetric diagonal sunbeams (god rays) during dawn & golden hour
+    if (this.weather === 'clear' || this.weather === 'wind') {
+      let rayStrength = 0;
+      if (hour >= 5.6 && hour <= 8.6) {
+        rayStrength = Math.sin(((hour - 5.6) / 3.0) * Math.PI);
+      } else if (hour >= 16.0 && hour <= 19.2) {
+        rayStrength = Math.sin(((hour - 16.0) / 3.2) * Math.PI);
+      }
+      if (rayStrength > 0.05) {
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+        for (let i = 0; i < 3; i++) {
+          const sway = Math.sin(t * 0.00045 + i * 2.1) * 26;
+          const topX = camX + w * (0.28 + i * 0.28) + sway;
+          const topY = camY - 20;
+          const beamW = 54 + i * 16;
+          const rayGrad = ctx.createLinearGradient(topX, topY, topX - h * 0.34, camY + h * 0.88);
+          const peakA = (0.045 + (i % 2) * 0.018) * rayStrength;
+          rayGrad.addColorStop(0, `rgba(255, 224, 150, ${peakA.toFixed(3)})`);
+          rayGrad.addColorStop(0.65, `rgba(255, 212, 130, ${(peakA * 0.38).toFixed(3)})`);
+          rayGrad.addColorStop(1, 'rgba(255, 212, 130, 0)');
+          ctx.fillStyle = rayGrad;
+          ctx.beginPath();
+          ctx.moveTo(topX, topY);
+          ctx.lineTo(topX + beamW, topY);
+          ctx.lineTo(topX + beamW - h * 0.38, camY + h * 0.9);
+          ctx.lineTo(topX - h * 0.38 - beamW * 0.35, camY + h * 0.9);
+          ctx.closePath();
+          ctx.fill();
+        }
+        ctx.restore();
+      }
+    }
+
+    // 4c. Living ambient particles: sunlit golden pollen motes (day) or bioluminescent fireflies (dusk/night)
+    const isNightFireflyWindow = hour >= 18.8 || hour < 5.5;
+    if (isNightFireflyWindow && this.weather !== 'rain') {
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      const spanX = w + 48;
+      const spanY = h + 48;
+      for (let i = 0; i < 22; i++) {
+        const pulse = 0.25 + 0.75 * Math.pow(0.5 + 0.5 * Math.sin(t * (0.0024 + (i % 5) * 0.0005) + i * 1.7), 2);
+        const rawX = i * 173.9 + Math.sin(t * 0.0008 + i * 2.3) * 28 + t * 0.008 - camX * 0.85;
+        const rawY = i * 131.7 + Math.cos(t * 0.0011 + i * 1.9) * 22 - t * 0.006 - camY * 0.85;
+        const fx = camX + wrapCoord(rawX, spanX) - 24;
+        const fy = camY + wrapCoord(rawY, spanY) - 24;
+        const r = 1.6 + (i % 3) * 0.55;
+        ctx.fillStyle = i % 3 === 0 ? `rgba(253, 224, 71, ${(pulse * 0.34).toFixed(3)})` : `rgba(190, 242, 100, ${(pulse * 0.32).toFixed(3)})`;
+        ctx.beginPath();
+        ctx.arc(fx, fy, r * 2.6, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = `rgba(254, 249, 195, ${(pulse * 0.85).toFixed(3)})`;
+        ctx.beginPath();
+        ctx.arc(fx, fy, r * 0.72, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+    } else if ((this.weather === 'clear' || this.weather === 'wind') && hour >= 6.5 && hour < 18.8) {
+      ctx.save();
+      const spanX = w + 40;
+      const spanY = h + 40;
+      const windX = this.weather === 'wind' ? 0.036 : 0.011;
+      for (let i = 0; i < 18; i++) {
+        const shimmer = 0.28 + 0.42 * (0.5 + 0.5 * Math.sin(t * 0.0018 + i * 2.1));
+        const rawX = i * 197.3 + t * windX + Math.sin(t * 0.0009 + i) * 14 - camX * 0.9;
+        const rawY = i * 113.7 - t * 0.009 + Math.cos(t * 0.0012 + i * 1.4) * 10 - camY * 0.9;
+        const mx = camX + wrapCoord(rawX, spanX) - 20;
+        const my = camY + wrapCoord(rawY, spanY) - 20;
+        const r = 1.1 + (i % 3) * 0.45;
+        ctx.fillStyle = `rgba(254, 243, 199, ${shimmer.toFixed(3)})`;
+        ctx.beginPath();
+        ctx.arc(mx, my, r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+    }
   }
 
   private renderFieldTerrainPass(
@@ -15408,9 +15516,24 @@ export class BrowserQuestEngine {
   }
 
   private renderFieldScreenVignettes(ctx: CanvasRenderingContext2D, now: number): void {
-    if (this.reducedMotion.matches || !this.started) return;
+    if (!this.started) return;
     const w = this.viewportW;
     const h = this.viewportH;
+    // Subtle cinematic edge depth vignette (frames focal hero & Warm Parchment HUD cleanly)
+    const depthVig = ctx.createRadialGradient(
+      w * 0.5,
+      h * 0.48,
+      Math.min(w, h) * 0.34,
+      w * 0.5,
+      h * 0.5,
+      Math.hypot(w, h) * 0.58,
+    );
+    depthVig.addColorStop(0, 'rgba(20, 14, 10, 0)');
+    depthVig.addColorStop(0.72, 'rgba(20, 14, 10, 0.04)');
+    depthVig.addColorStop(1, 'rgba(20, 14, 10, 0.16)');
+    ctx.fillStyle = depthVig;
+    ctx.fillRect(0, 0, w, h);
+    if (this.reducedMotion.matches) return;
     const inDangerContext = now < this.playerInCombatUntil || (this.worldRaid && this.worldRaid.status === 'active');
     if (inDangerContext && !this.player.isDead && this.player.hp > 0 && this.player.maxHp > 0) {
       const hpRatio = this.player.hp / this.player.maxHp;

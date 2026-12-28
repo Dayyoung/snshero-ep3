@@ -5079,8 +5079,47 @@ export class QuestArenaEngine {
 
     ctx.restore();
 
-    // Screen-space damage vignette, low-HP heartbeat danger edge & crit glint (skipped in prefers-reduced-motion)
+    // Screen-space atmospheric embers, depth framing, low-HP heartbeat, damage vignette & crit glint
+    const arenaDepthVig = ctx.createRadialGradient(
+      w * 0.5,
+      h * 0.48,
+      Math.min(w, h) * 0.32,
+      w * 0.5,
+      h * 0.5,
+      Math.hypot(w, h) * 0.58,
+    );
+    arenaDepthVig.addColorStop(0, 'rgba(10, 8, 14, 0)');
+    arenaDepthVig.addColorStop(0.72, 'rgba(10, 8, 14, 0.06)');
+    arenaDepthVig.addColorStop(1, 'rgba(10, 8, 14, 0.22)');
+    ctx.fillStyle = arenaDepthVig;
+    ctx.fillRect(0, 0, w, h);
+
     if (!this.isReducedMotion()) {
+      if (this.perfTier !== 'low' && this.status === 'running') {
+        const emberCount = this.perfTier === 'high' ? 18 : 11;
+        const isFieryMode =
+          this.config.mode === 'siege' ||
+          this.config.mode === 'infinite_tower' ||
+          this.config.mode === 'colosseum';
+        const wrapA = (v: number, m: number) => ((v % m) + m) % m;
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+        for (let i = 0; i < emberCount; i++) {
+          const pulse = 0.25 + 0.55 * (0.5 + 0.5 * Math.sin(now * (0.0022 + (i % 4) * 0.0005) + i * 1.9));
+          const ex = wrapA(i * 181.3 + Math.sin(now * 0.0009 + i * 2.1) * 22 + now * 0.012, w + 32) - 16;
+          const ey = wrapA(i * 127.9 - now * (0.018 + (i % 3) * 0.007), h + 32) - 16;
+          const er = 1.15 + (i % 3) * 0.42;
+          ctx.fillStyle = isFieryMode
+            ? i % 3 === 0
+              ? `rgba(251, 146, 60, ${(pulse * 0.42).toFixed(3)})`
+              : `rgba(253, 224, 71, ${(pulse * 0.34).toFixed(3)})`
+            : `rgba(254, 243, 199, ${(pulse * 0.32).toFixed(3)})`;
+          ctx.beginPath();
+          ctx.arc(ex, ey, er, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
+      }
       if (this.status === 'running' && this.hp > 0 && this.maxHp > 0) {
         const hpRatio = this.hp / this.maxHp;
         if (hpRatio <= 0.28) {

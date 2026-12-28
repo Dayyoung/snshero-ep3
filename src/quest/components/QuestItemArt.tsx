@@ -1,4 +1,5 @@
 import React from 'react';
+import { Moon, Shield, Sparkles, Zap } from 'lucide-react';
 import type { EquipSlot, ItemRarity, MythicEffectId, QuestChestTier, QuestEquipItem } from '../types';
 
 const RARITY_PALETTE: Record<
@@ -211,12 +212,18 @@ export interface QuestItemArtProps {
   className?: string;
 }
 
-const MYTHIC_ICON_SYMBOL: Record<MythicEffectId, string> = {
-  death_prevent: '⚜',
-  evasion_50: '✦',
-  stealth_5s: '☽',
-  enigma_dash_1s: '⚡',
-};
+function renderMythicCrestIcon(effect: MythicEffectId) {
+  switch (effect) {
+    case 'death_prevent':
+      return <Shield className="h-2.5 w-2.5" aria-hidden="true" />;
+    case 'evasion_50':
+      return <Sparkles className="h-2.5 w-2.5" aria-hidden="true" />;
+    case 'stealth_5s':
+      return <Moon className="h-2.5 w-2.5" aria-hidden="true" />;
+    case 'enigma_dash_1s':
+      return <Zap className="h-2.5 w-2.5" aria-hidden="true" />;
+  }
+}
 
 export const QuestItemArt: React.FC<QuestItemArtProps> = ({ item, size = 'md', className = '' }) => {
   const pal = RARITY_PALETTE[item.rarity] || RARITY_PALETTE.common;
@@ -279,8 +286,8 @@ export const QuestItemArt: React.FC<QuestItemArtProps> = ({ item, size = 'md', c
 
       {/* Mythic Special Effect Crest */}
       {item.rarity === 'mythic' && item.mythicEffect && (
-        <span className="pointer-events-none absolute bottom-0.5 left-0.5 flex h-4 w-4 items-center justify-center rounded-full border border-rose-200 bg-gradient-to-br from-rose-500 to-fuchsia-700 text-[9px] font-black text-white shadow">
-          {MYTHIC_ICON_SYMBOL[item.mythicEffect]}
+        <span className="pointer-events-none absolute bottom-0.5 left-0.5 flex h-4 w-4 items-center justify-center rounded-full border border-rose-200 bg-gradient-to-br from-rose-500 to-fuchsia-700 text-white shadow">
+          {renderMythicCrestIcon(item.mythicEffect)}
         </span>
       )}
     </div>
