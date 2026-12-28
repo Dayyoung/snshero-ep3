@@ -97,3 +97,34 @@
 ### 검증 결과
 - `npx tsc --noEmit`: 통과 (에러 0)
 - `npm run build`: 통과 (`vite build` + `scripts/post-build.js` 정상 완료)
+
+## AAA-004 — Viral Victory Challenge Loop, Webtoon/Webnovel Deep-Link Bridge & Multilingual SEO Overhaul
+- **일시 (KST)**: 2026-12-28 18:22
+- **브랜치**: `dev`
+- **분야**: Growth & Marketing — 바이럴 도전장 공유 루프, 웹소설·웹툰 딥링크 브릿지 및 다국어 SEO/OG 메타 고도화 (`/game`)
+- **안티-클러터 검토**: 상시 HUD 버튼·플로팅 위젯·별도 공유 모달 **0건**. 승리 후 자연스러운 성취 피크 순간(아레나 전리품 요약 모달·에피소드 클리어 모달의 기존 보조 액션 행)에만 웜 파치먼트 `44×44px+` Zero-Emoji(`lucide-react` `Share2`/`Check`) 공유 버튼을 자연스럽게 녹여냈으며, 반복 사냥(앵벌 제단) 중에는 자동 숨김 처리.
+- **데이터 호환성**: 기존 `localStorage` 세이브 구조 변경 없음, 100% 하위 호환.
+
+### 주요 개선 내역
+1. **바이럴 도전장 공유 & 딥링크 유입 브릿지 (`src/quest/shareBridge.ts`, `src/quest/engine.ts`, `src/quest/QuestApp.tsx`)**
+   - `parseQuestDeepLink`, `stripQuestDeepLinkParams`, `buildDeepLinkEntryToast` 구현: `?ep=N&challenge=1&from_hero=...&kills=...&tower=...&utm_source=...` 파라미터를 파싱해 웹툰·웹소설·도전장 링크로 유입된 플레이어를 해당 에피소드 무대로 즉시 진입(`unlockAndPlayEpisodeFromDeepLink`)시키고, 맥락 맞춤형 한·영 환영/도전장 토스트 및 GA4 `quest_deep_link_entry` 이벤트 전송 후 일회성 쿼리 파라미터 정리.
+   - `buildVictorySharePayload`, `shareQuestVictory`, `trackQuestGrowthEvent` 구현: 에피소드 클리어·무한의 탑·공성전 기록과 환생 회차(`[환생 N회차]`/`[NG+N]`)가 담긴 한·영 도전장 링크 생성, 모바일 네이티브 Web Share API → Clipboard API → 레거시 복사 폴백 및 GA4 `quest_victory_share` 트래킹 완비.
+2. **승리 피크 타임 자연 공유 UX 통합 (`src/quest/components/QuestArenaOverlay.tsx`, `src/quest/components/QuestModals.tsx`)**
+   - 아레나 전리품 요약 모달(`arena-loot-summary-modal`)에 `min-h-12` `[도전장 공유 / Share Run]` 버튼 추가(반복 파밍 중 자동 숨김), 탭 시 자동 귀환 카운트다운 일시정지 및 2.4초 완료 피드백 표시.
+   - 스테이지 클리어 모달(`StageClearModal`) 기존 하단 보조 액션 행을 `grid-cols-3`(다시 하기 · 에피소드 · 공유)으로 정돈해 추가 레이어 없이 원탭 공유 지원.
+3. **`/game` 다국어 SEO · Open Graph · JSON-LD 정합성 정비 (`game.html`)**
+   - 구버전 `10곡 OST` 문구를 최신 스펙(`16곡 오리지널 OST` · `원소 스킬 시너지`)으로 동기화.
+   - `hreflang`(`ko`, `en` → `https://snshero.com/en/game/`, `x-default`), `og:locale:alternate`(`en_US`), `og:image:width`/`height`/`alt`(`1280×720`), `twitter:image:alt`, `VideoGame` JSON-LD `image`·`playMode` 보강.
+
+### 수정/생성 파일
+- `src/quest/shareBridge.ts` (신규)
+- `src/quest/engine.ts`
+- `src/quest/QuestApp.tsx`
+- `src/quest/components/QuestArenaOverlay.tsx`
+- `src/quest/components/QuestModals.tsx`
+- `game.html`
+- `docs/aaa-hourly-upgrade-log.md`
+
+### 검증 결과
+- `npx tsc --noEmit`: 통과 (에러 0)
+- `npm run build`: 통과 (`vite build` + `scripts/post-build.js` 정상 완료)

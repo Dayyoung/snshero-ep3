@@ -2218,6 +2218,12 @@ export class BrowserQuestEngine {
     this.loadStage(safeEp, true, true);
   }
 
+  public unlockAndPlayEpisodeFromDeepLink(episode: number): void {
+    const safeEp = Math.max(1, Math.min(40, Math.floor(episode || 1)));
+    this.save.highestUnlockedStage = Math.max(this.save.highestUnlockedStage || 1, safeEp);
+    this.selectAndPlayStage(safeEp);
+  }
+
   public advanceToStageSeamless(episode: number): void {
     this.audio.unlock();
     this.started = true;

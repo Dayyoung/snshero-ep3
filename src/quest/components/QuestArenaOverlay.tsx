@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
-import { Bot, Clock, Crown, Flame, HelpCircle, Repeat, Skull, Sparkles, Square, X } from 'lucide-react';
+import { Bot, Check, Clock, Crown, Flame, HelpCircle, Repeat, Share2, Skull, Sparkles, Square, X } from 'lucide-react';
+import { shareQuestVictory } from '../shareBridge';
 import {
   type ArenaHudState,
   type ArenaProgressSnapshot,
@@ -683,11 +684,46 @@ export const QuestArenaOverlay: React.FC<QuestArenaOverlayProps> = ({
   }, [autoPlay, choices, bestAutoChoice]);
 
   const victorySummary = arenaHud?.victorySummary || null;
+  const [victoryShareState, setVictoryShareState] = useState<'idle' | 'copied' | 'shared'>('idle');
+  const [sharePausedAuto, setSharePausedAuto] = useState(false);
+  const shareResetTimerRef = useRef<number | null>(null);
 
-  // AUTO Mode: Reset one-shot guard when victory summary changes (timer runs inside AutoCountdownBar)
+  // AUTO Mode: Reset one-shot guard & share state when victory summary changes
   useEffect(() => {
     autoReturnedRef.current = false;
+    setVictoryShareState('idle');
+    setSharePausedAuto(false);
+    if (shareResetTimerRef.current) {
+      window.clearTimeout(shareResetTimerRef.current);
+      shareResetTimerRef.current = null;
+    }
   }, [autoPlay, victorySummary]);
+
+  useEffect(() => {
+    return () => {
+      if (shareResetTimerRef.current) window.clearTimeout(shareResetTimerRef.current);
+    };
+  }, []);
+
+  const handleShareArenaVictory = useCallback(async () => {
+    if (!victorySummary) return;
+    setSharePausedAuto(true);
+    const status = await shareQuestVictory({
+      lang,
+      mode: victorySummary.mode,
+      episode: config.episode,
+      stageTitle: isKo ? config.titleKo : config.titleEn,
+      heroName: save.playerName || (isKo ? '카단' : 'Kadan'),
+      kills: victorySummary.kills,
+      towerFloor: config.towerFloor,
+      reincarnation: save.reincarnation || 0,
+    });
+    if (status === 'copied' || status === 'shared') {
+      setVictoryShareState(status);
+      if (shareResetTimerRef.current) window.clearTimeout(shareResetTimerRef.current);
+      shareResetTimerRef.current = window.setTimeout(() => setVictoryShareState('idle'), 2400);
+    }
+  }, [victorySummary, lang, config.episode, config.titleKo, config.titleEn, config.towerFloor, isKo, save.playerName, save.reincarnation]);
 
   const handleAutoPickExpire = useCallback(() => {
     if (autoPickedRef.current) return;
@@ -1655,7 +1691,7 @@ export const QuestArenaOverlay: React.FC<QuestArenaOverlayProps> = ({
               })()}
             </div>
 
-            {(autoPlay || farmRepeatEpisode != null) && (
+            {(autoPlay || farmRepeatEpisode != null) && !sharePausedAuto && (
               <AutoCountdownBar
                 testId="arena-auto-return-bar"
                 durationMs={farmRepeatEpisode != null ? 1100 : AUTO_LOOT_RETURN_MS}
@@ -1682,7 +1718,7 @@ export const QuestArenaOverlay: React.FC<QuestArenaOverlayProps> = ({
             )}
 
             <div className="mt-4 flex flex-col gap-2 sm:flex-row">
-              {farmRepeatEpisode != null && onStopFarmRepeat && (
+              {farmRepeatEpisode != null && onStopFarmRepeat ? (
                 <button
                   type="button"
                   data-testid="arena-victory-stop-repeat-btn"
@@ -1694,6 +1730,34 @@ export const QuestArenaOverlay: React.FC<QuestArenaOverlayProps> = ({
                   className={`${overlaySecondary} min-h-12 flex-1`}
                 >
                   {isKo ? '반복 사냥 중지 후 복귀' : 'Stop Repeat & Return'}
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  data-testid="arena-victory-share-btn"
+                  onClick={() => {
+                    void handleShareArenaVictory();
+                  }}
+                  className={`${overlaySecondary} flex min-h-12 items-center justify-center gap-1.5 sm:px-4`}
+                >
+                  {victoryShareState !== 'idle' ? (
+                    <Check className="h-4 w-4 shrink-0 text-[#365f4d]" aria-hidden="true" />
+                  ) : (
+                    <Share2 className="h-4 w-4 shrink-0 text-[#704c24]" aria-hidden="true" />
+                  )}
+                  <span>
+                    {victoryShareState === 'copied'
+                      ? isKo
+                        ? '도전장 링크 복사됨!'
+                        : 'Challenge Copied!'
+                      : victoryShareState === 'shared'
+                        ? isKo
+                          ? '도전장 공유 완료!'
+                          : 'Challenge Shared!'
+                        : isKo
+                          ? '도전장 공유'
+                          : 'Share Run'}
+                  </span>
                 </button>
               )}
               <button

@@ -51,6 +51,12 @@ import {
   saveQuestReturnSnapshot,
   type QuestStandaloneSlug,
 } from './standaloneBridge';
+import {
+  buildDeepLinkEntryToast,
+  parseQuestDeepLink,
+  stripQuestDeepLinkParams,
+  trackQuestGrowthEvent,
+} from './shareBridge';
 import { FloatingJoystick } from './components/FloatingJoystick';
 import { LiveChatPanel } from './components/LiveChatPanel';
 import {
@@ -584,8 +590,26 @@ export const QuestApp: React.FC = () => {
               const cleanUrl = `${window.location.pathname}${qs ? `?${qs}` : ''}${window.location.hash}`;
               window.history.replaceState(null, '', cleanUrl);
             }
-          } else if (!engine.getHudSnapshot().started) {
-            engine.startGame();
+          } else {
+            const deepLink = parseQuestDeepLink(window.location.search);
+            if (!engine.getHudSnapshot().started) {
+              engine.startGame();
+            }
+            if (deepLink) {
+              if (deepLink.episode) {
+                engine.unlockAndPlayEpisodeFromDeepLink(deepLink.episode);
+              }
+              engine.showToast(buildDeepLinkEntryToast(deepLink, lang), 4600);
+              trackQuestGrowthEvent('quest_deep_link_entry', {
+                kind: deepLink.kind,
+                episode: deepLink.episode,
+                tower_floor: deepLink.towerFloor,
+                utm_source: deepLink.utmSource,
+                challenge: deepLink.challenge,
+                lang,
+              });
+              stripQuestDeepLinkParams();
+            }
           }
         } catch {
           if (!engine.getHudSnapshot().started) {
@@ -3393,6 +3417,8 @@ export const QuestApp: React.FC = () => {
             strings={strings}
             banner={hud.stageClearBanner}
             autoPlay={autoPlay}
+            playerName={hud.activeHeroName || hud.playerName || heroName}
+            reincarnation={hud.reincarnation}
             onNextStage={handleNextStage}
             onReplay={handleReplayStage}
             onOpenChapters={handleOpenChaptersFromClear}
