@@ -314,14 +314,14 @@ export const NpcDialogueOverlay: React.FC<NpcDialogueOverlayProps> = ({
           />
         </div>
 
-        {/* Bottom RPG Parchment Dialogue Box */}
-        <div className="bq-parchment-sheet relative rounded-sm p-3 sm:p-4">
+        {/* Bottom Zelda Ocarina Navy Glass Dialogue Box + Brass Rim & Gem Action Buttons */}
+        <div className="quest-ocarina-dialog relative rounded-sm p-3 sm:p-4">
           <div className="flex min-h-[44px] items-center justify-between gap-2 pl-[98px] sm:pl-[132px]">
             <div className="flex min-w-0 items-center gap-2">
-              <div className="bq-stone-hud flex min-w-0 items-center gap-1.5 px-2.5 py-1">
+              <div className="flex min-w-0 items-center gap-1.5 rounded-sm border border-[#f4d483]/75 bg-[#09132e]/90 px-2.5 py-1 shadow-inner">
                 <span
                   data-testid="quest-npc-speaker"
-                  className="bq-text-gold text-xs font-extrabold leading-tight break-words sm:text-sm"
+                  className="text-xs font-extrabold leading-tight break-words text-[#f4d483] sm:text-sm"
                 >
                   {speaker}
                 </span>
@@ -329,7 +329,7 @@ export const NpcDialogueOverlay: React.FC<NpcDialogueOverlayProps> = ({
               {choice.npcLineIndex !== undefined && choice.npcLineTotal !== undefined && (
                 <span
                   data-testid="quest-npc-progress"
-                  className="shrink-0 rounded border border-[#8f8468] bg-[#dfd8c2] px-1.5 py-0.5 text-[11px] font-extrabold tabular-nums text-[#3d372d]"
+                  className="shrink-0 rounded-sm border border-[#f4d483]/45 bg-[#13295c] px-1.5 py-0.5 text-[11px] font-extrabold tabular-nums text-[#e0f2fe]"
                 >
                   {choice.npcLineIndex}/{choice.npcLineTotal}
                 </span>
@@ -341,7 +341,7 @@ export const NpcDialogueOverlay: React.FC<NpcDialogueOverlayProps> = ({
               onClick={() => onSelect('close')}
               data-testid="quest-npc-close"
               aria-label={strings.close}
-              className="bq-close-btn shrink-0"
+              className="flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-full border-2 border-[#f4d483] bg-[#a12f35] text-white shadow-md transition hover:brightness-110 active:translate-y-0.5"
             >
               <X className="h-5 w-5 stroke-[3]" aria-hidden="true" />
             </button>
@@ -350,22 +350,22 @@ export const NpcDialogueOverlay: React.FC<NpcDialogueOverlayProps> = ({
           <div
             data-testid="quest-npc-line"
             onClick={() => onSelect('next')}
-            className="mt-2.5 min-h-[68px] cursor-pointer rounded border border-[#b5ad94] bg-[#ded7c1]/75 px-3 py-2.5 sm:min-h-[76px] sm:px-4 sm:py-3"
+            className="mt-2.5 min-h-[68px] cursor-pointer rounded-sm border border-[#f4d483]/35 bg-[#09132e]/75 px-3 py-2.5 sm:min-h-[76px] sm:px-4 sm:py-3"
           >
-            <p className="text-sm font-bold leading-relaxed text-[#231f1a] sm:text-base">{line}</p>
+            <p className="text-sm font-bold leading-relaxed text-[#f8fafc] sm:text-base">{line}</p>
           </div>
 
           {autoPlay && (
             <div data-testid="quest-auto-pick-timer" className="mt-2.5 px-0.5">
               <div className="mb-1 flex items-center justify-between text-[11px] font-bold">
-                <span className="flex items-center gap-1 text-[#15623f] tabular-nums">
+                <span className="flex items-center gap-1 text-[#6ee7b7] tabular-nums">
                   <Bot className="h-3.5 w-3.5" aria-hidden="true" />
                   {strings.autoPickingIn.replace('{s}', (remainMs / 1000).toFixed(1))}
                 </span>
               </div>
-              <div className="h-1.5 overflow-hidden rounded border border-[#231e19] bg-[#b8b099]">
+              <div className="h-1.5 overflow-hidden rounded-sm border border-[#f4d483]/45 bg-[#09132e]">
                 <div
-                  className="h-full bg-[#1f8a5b] transition-[width] duration-100 motion-reduce:transition-none"
+                  className="h-full bg-gradient-to-r from-[#34d399] to-[#f4d483] transition-[width] duration-100 motion-reduce:transition-none"
                   style={{ width: `${autoPct}%` }}
                 />
               </div>
@@ -377,7 +377,7 @@ export const NpcDialogueOverlay: React.FC<NpcDialogueOverlayProps> = ({
               type="button"
               onClick={() => onSelect('next')}
               data-testid="quest-npc-next"
-              className="bq-btn-red flex min-h-[44px] flex-1 items-center justify-center gap-1 px-3.5 py-2 text-xs font-extrabold sm:min-w-[140px] sm:flex-initial sm:text-sm"
+              className="quest-zelda-a-btn flex min-h-[44px] flex-1 cursor-pointer items-center justify-center gap-1 rounded-sm px-3.5 py-2 text-xs font-extrabold sm:min-w-[140px] sm:flex-initial sm:text-sm"
             >
               <span>{nextLabel}</span>
               <ChevronRight className="h-4 w-4 shrink-0" aria-hidden="true" />
@@ -386,7 +386,7 @@ export const NpcDialogueOverlay: React.FC<NpcDialogueOverlayProps> = ({
               type="button"
               onClick={() => onSelect('wave')}
               data-testid="quest-npc-wave"
-              className="bq-btn-stone flex min-h-[44px] items-center justify-center gap-1 px-3 py-2 text-xs font-extrabold sm:px-3.5"
+              className="quest-zelda-b-btn flex min-h-[44px] cursor-pointer items-center justify-center gap-1 rounded-sm px-3 py-2 text-xs font-extrabold sm:px-3.5"
             >
               <MessageCircle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
               <span>{strings.wave}</span>
@@ -395,7 +395,7 @@ export const NpcDialogueOverlay: React.FC<NpcDialogueOverlayProps> = ({
               type="button"
               onClick={() => onSelect('close')}
               data-testid="quest-npc-close-btn"
-              className="bq-btn-stone flex min-h-[44px] items-center justify-center px-3 py-2 text-xs font-extrabold sm:px-3.5"
+              className="quest-zelda-c-btn flex min-h-[44px] cursor-pointer items-center justify-center rounded-sm px-3 py-2 text-xs font-extrabold sm:px-3.5"
             >
               <span>{strings.close}</span>
             </button>

@@ -953,9 +953,9 @@ export const QuestArenaOverlay: React.FC<QuestArenaOverlayProps> = ({
               <div
                 data-testid="arena-colosseum-hud"
                 role="status"
-                className="flex flex-wrap items-center justify-center gap-x-2 gap-y-0.5 text-xs font-extrabold text-[#fde68a] tabular-nums"
+                className="flex flex-wrap items-center justify-center gap-x-2 gap-y-0.5 text-xs font-extrabold text-[#704c24] tabular-nums"
               >
-                <span className="inline-flex items-center gap-1 text-rose-300">
+                <span className="inline-flex items-center gap-1 text-[#a12f35]">
                   <Flame className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                   <span>
                     {isKo
@@ -963,17 +963,17 @@ export const QuestArenaOverlay: React.FC<QuestArenaOverlayProps> = ({
                       : `${arenaHud?.colosseumStreak ?? 0} Streak`}
                   </span>
                 </span>
-                <span className="text-stone-300">
+                <span className="text-[#574b42]">
                   ({isKo ? '최고' : 'Best'} {arenaHud?.colosseumBestStreak ?? 0})
                 </span>
                 {arenaHud?.colosseumOpponentName && (
-                  <span className="break-words text-[#faf5ea]">
+                  <span className="break-words text-[#241c17]">
                     · {arenaHud.colosseumOpponentName}
                   </span>
                 )}
               </div>
             ) : arenaHud?.status === 'victory' ? (
-              <div role="status" className="flex items-center gap-1.5 text-xs font-bold text-emerald-300">
+              <div role="status" className="flex items-center gap-1.5 text-xs font-bold text-[#365f4d]">
                 <Sparkles className="h-4 w-4 shrink-0" aria-hidden="true" />
                 <span>
                   {request.mode === 'siege'
@@ -986,7 +986,7 @@ export const QuestArenaOverlay: React.FC<QuestArenaOverlayProps> = ({
                 </span>
               </div>
             ) : arenaHud?.bossActive ? (
-              <div role="status" className="flex items-center gap-1.5 text-xs font-bold text-rose-300 tabular-nums">
+              <div role="status" className="flex items-center gap-1.5 text-xs font-bold text-[#a12f35] tabular-nums">
                 <Skull className="h-4 w-4 shrink-0" aria-hidden="true" />
                 <span>
                   {request.mode === 'siege'
@@ -999,13 +999,13 @@ export const QuestArenaOverlay: React.FC<QuestArenaOverlayProps> = ({
                 </span>
               </div>
             ) : (arenaHud?.timeRemainingSec ?? config.durationSec) <= 0 ? (
-              <div role="status" className="flex items-center gap-1.5 text-xs font-bold text-amber-200">
-                <Skull className="h-4 w-4 shrink-0 text-rose-300" aria-hidden="true" />
+              <div role="status" className="flex items-center gap-1.5 text-xs font-bold text-[#704c24]">
+                <Skull className="h-4 w-4 shrink-0 text-[#a12f35]" aria-hidden="true" />
                 <span>{isKo ? '보스 진입 중...' : 'BOSS INCOMING...'}</span>
               </div>
             ) : (
-              <div role="timer" className="flex items-center gap-1.5 text-xs font-bold text-[#faf5ea] tabular-nums">
-                <Clock className="h-3.5 w-3.5 shrink-0 text-amber-300" aria-hidden="true" />
+              <div role="timer" className="flex items-center gap-1.5 text-xs font-bold text-[#241c17] tabular-nums">
+                <Clock className="h-3.5 w-3.5 shrink-0 text-[#9c7432]" aria-hidden="true" />
                 <span>
                   {request.mode === 'siege'
                     ? (() => {
@@ -1035,7 +1035,7 @@ export const QuestArenaOverlay: React.FC<QuestArenaOverlayProps> = ({
                 engineRef.current?.setSlotPaused(true);
                 setArenaTutorialOpen(true);
               }}
-              className="quest-obsidian-btn grid h-11 w-11 place-items-center rounded-sm text-amber-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-300"
+              className="quest-obsidian-btn grid h-11 w-11 place-items-center rounded-sm text-[#704c24] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#a12f35]"
               title={isKo ? '허수아비 타워 튜토리얼 다시 보기' : 'Replay Scarecrow Tower Tutorial'}
               aria-label={isKo ? '타워 튜토리얼 도움말' : 'Tower Tutorial Help'}
             >
@@ -1051,7 +1051,7 @@ export const QuestArenaOverlay: React.FC<QuestArenaOverlayProps> = ({
                 }
                 onRetreat(engineRef.current?.getProgressSnapshot());
               }}
-              className="quest-obsidian-btn flex h-11 min-w-11 items-center justify-center gap-1 rounded-sm px-2.5 text-[#faf5ea] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-300"
+              className="quest-obsidian-btn flex h-11 min-w-11 items-center justify-center gap-1 rounded-sm px-2.5 text-[#241c17] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#a12f35]"
               title={request.mode === 'colosseum' ? (isKo ? '투기장 퇴장' : 'Exit Arena') : (isKo ? '아레나 퇴각' : 'Retreat')}
               aria-label={request.mode === 'colosseum' ? (isKo ? '투기장 퇴장' : 'Exit Arena') : (isKo ? '아레나 퇴각' : 'Retreat')}
             >
@@ -1185,34 +1185,34 @@ export const QuestArenaOverlay: React.FC<QuestArenaOverlayProps> = ({
           return (
             <div
               data-testid="arena-boss-hp-bar"
-              className="quest-obsidian-hud mx-auto flex w-full max-w-[330px] items-center gap-2 rounded-sm border-rose-500/75 px-2 py-1 text-[#faf5ea] sm:max-w-md sm:gap-2.5 sm:px-3 sm:py-1.5"
+              className="quest-obsidian-hud mx-auto flex w-full max-w-[330px] items-center gap-2 rounded-sm border-[#a12f35] px-2 py-1 text-[#241c17] sm:max-w-md sm:gap-2.5 sm:px-3 sm:py-1.5"
             >
               <div className="relative h-7 w-7 shrink-0 sm:h-8 sm:w-8">
                 <img
                   src={arenaHud.bossCutoutUrl || getDiaUiVfxUrl('ui_boss_skull_crest')}
                   alt=""
                   decoding="async"
-                  className="h-full w-full border border-rose-500/80 bg-[#1a0d10] object-cover object-top"
+                  className="h-full w-full border border-[#a12f35] bg-[#f5eee3] object-cover object-top"
                 />
                 <img
                   src={getDiaUiVfxUrl('ui_boss_skull_crest')}
                   alt=""
                   aria-hidden="true"
                   decoding="async"
-                  className="pointer-events-none absolute -right-1 -bottom-1 h-3.5 w-3.5 object-contain drop-shadow"
+                  className="pointer-events-none absolute -right-1 -bottom-1 h-3.5 w-3.5 object-contain drop-shadow-sm"
                 />
               </div>
               <div className="min-w-0 flex-1">
                 <div className="mb-0.5 flex items-center justify-between gap-1.5">
                   <div className="flex min-w-0 items-center gap-1">
-                    <span className="shrink-0 rounded-sm bg-[#b91c1c] px-1 py-0.5 text-[9px] font-black tracking-wider text-[#faf5ea] uppercase">
+                    <span className="shrink-0 rounded-sm bg-[#a12f35] px-1 py-0.5 text-[9px] font-black tracking-wider text-[#faf7f0] uppercase">
                       {isKo ? '보스' : 'BOSS'}
                     </span>
-                    <span className="truncate text-[11px] font-extrabold text-[#faf5ea] sm:text-xs">
+                    <span className="truncate text-[11px] font-extrabold text-[#241c17] sm:text-xs">
                       {arenaHud.bossName}
                     </span>
                   </div>
-                  <span className="shrink-0 text-[10px] font-black text-[#fde68a] tabular-nums sm:text-[11px]">
+                  <span className="shrink-0 text-[10px] font-black text-[#704c24] tabular-nums sm:text-[11px]">
                     <span className="sm:hidden">{arenaHud.bossHp.toLocaleString()}</span>
                     <span className="hidden sm:inline">
                       {arenaHud.bossHp.toLocaleString()} / {arenaHud.bossMaxHp.toLocaleString()}
@@ -1225,12 +1225,12 @@ export const QuestArenaOverlay: React.FC<QuestArenaOverlayProps> = ({
                   aria-valuemin={0}
                   aria-valuemax={Math.max(1, arenaHud.bossMaxHp)}
                   aria-valuenow={Math.max(0, Math.min(arenaHud.bossHp, arenaHud.bossMaxHp))}
-                  className="relative h-2 w-full overflow-hidden border border-amber-400/35 bg-black/65 sm:h-2.5"
+                  className="relative h-2 w-full overflow-hidden border border-[#cfc3b5] bg-[#e9dfc9] sm:h-2.5"
                 >
                   {/* Ghost-Damage Trailing Bar */}
                   <div
                     aria-hidden="true"
-                    className="pointer-events-none absolute inset-y-0 left-0 bg-amber-100/80 transition-[width] duration-500 delay-150 ease-out motion-reduce:transition-none"
+                    className="pointer-events-none absolute inset-y-0 left-0 bg-[#f4d483] transition-[width] duration-500 delay-150 ease-out motion-reduce:transition-none"
                     style={{ width: `${bossHpPct}%` }}
                   />
                   {/* Live Crimson Boss HP Fill */}

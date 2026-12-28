@@ -39,11 +39,11 @@ function getRarityVisualMeta(rarity: string, kind: DiaLootAcquiredDetail['kind']
     return {
       labelKo: '룬',
       labelEn: 'RUNE',
-      borderColor: 'rgba(251, 146, 60, 0.85)',
-      accentBar: '#fb923c',
-      badgeBg: 'rgba(154, 52, 18, 0.72)',
-      badgeText: '#ffedd5',
-      titleColor: '#fdba74',
+      borderColor: '#704c24',
+      accentBar: '#c2410c',
+      badgeBg: '#ffedd5',
+      badgeText: '#9a3412',
+      titleColor: '#9a3412',
       wellRarity: 'rune',
     };
   }
@@ -51,11 +51,11 @@ function getRarityVisualMeta(rarity: string, kind: DiaLootAcquiredDetail['kind']
     return {
       labelKo: '보석',
       labelEn: 'GEM',
-      borderColor: 'rgba(192, 132, 252, 0.82)',
-      accentBar: '#c084fc',
-      badgeBg: 'rgba(88, 28, 135, 0.72)',
-      badgeText: '#f3e8ff',
-      titleColor: '#e9d5ff',
+      borderColor: '#704c24',
+      accentBar: '#9333ea',
+      badgeBg: '#f3e8ff',
+      badgeText: '#6b21a8',
+      titleColor: '#6b21a8',
       wellRarity: 'gem',
     };
   }
@@ -63,11 +63,11 @@ function getRarityVisualMeta(rarity: string, kind: DiaLootAcquiredDetail['kind']
     return {
       labelKo: '룬워드',
       labelEn: 'RUNEWORD',
-      borderColor: 'rgba(212, 175, 55, 0.92)',
-      accentBar: '#d4af37',
-      badgeBg: 'rgba(120, 80, 28, 0.78)',
-      badgeText: '#fef08a',
-      titleColor: '#fde047',
+      borderColor: '#704c24',
+      accentBar: '#9c7432',
+      badgeBg: '#fbf2dc',
+      badgeText: '#704c24',
+      titleColor: '#704c24',
       wellRarity: 'runeword',
     };
   }
@@ -75,11 +75,11 @@ function getRarityVisualMeta(rarity: string, kind: DiaLootAcquiredDetail['kind']
     return {
       labelKo: '유니크',
       labelEn: 'UNIQUE',
-      borderColor: 'rgba(212, 175, 55, 0.92)',
-      accentBar: '#d4af37',
-      badgeBg: 'rgba(120, 80, 28, 0.78)',
-      badgeText: '#fef08a',
-      titleColor: '#f5d061',
+      borderColor: '#704c24',
+      accentBar: '#9c7432',
+      badgeBg: '#fbf2dc',
+      badgeText: '#704c24',
+      titleColor: '#704c24',
       wellRarity: 'unique',
     };
   }
@@ -87,11 +87,11 @@ function getRarityVisualMeta(rarity: string, kind: DiaLootAcquiredDetail['kind']
     return {
       labelKo: '세트',
       labelEn: 'SET',
-      borderColor: 'rgba(74, 222, 128, 0.85)',
-      accentBar: '#4ade80',
-      badgeBg: 'rgba(20, 83, 45, 0.78)',
-      badgeText: '#dcfce7',
-      titleColor: '#86efac',
+      borderColor: '#365f4d',
+      accentBar: '#16a34a',
+      badgeBg: '#ecfdf3',
+      badgeText: '#15803d',
+      titleColor: '#15803d',
       wellRarity: 'set',
     };
   }
@@ -99,11 +99,11 @@ function getRarityVisualMeta(rarity: string, kind: DiaLootAcquiredDetail['kind']
     return {
       labelKo: '제작',
       labelEn: 'CRAFTED',
-      borderColor: 'rgba(251, 146, 60, 0.85)',
-      accentBar: '#fb923c',
-      badgeBg: 'rgba(124, 45, 18, 0.76)',
-      badgeText: '#ffedd5',
-      titleColor: '#fdba74',
+      borderColor: '#704c24',
+      accentBar: '#ea580c',
+      badgeBg: '#fff7ed',
+      badgeText: '#c2410c',
+      titleColor: '#9a3412',
       wellRarity: 'crafted',
     };
   }
@@ -111,22 +111,22 @@ function getRarityVisualMeta(rarity: string, kind: DiaLootAcquiredDetail['kind']
     return {
       labelKo: '희귀',
       labelEn: 'RARE',
-      borderColor: 'rgba(250, 204, 21, 0.82)',
-      accentBar: '#facc15',
-      badgeBg: 'rgba(113, 63, 18, 0.75)',
-      badgeText: '#fef9c3',
-      titleColor: '#fde047',
+      borderColor: '#9c7432',
+      accentBar: '#ca8a04',
+      badgeBg: '#fef9c3',
+      badgeText: '#854d0e',
+      titleColor: '#854d0e',
       wellRarity: 'rare',
     };
   }
   return {
     labelKo: kind === 'charm' ? '부적' : kind === 'jewel' ? '주얼' : '매직',
     labelEn: kind === 'charm' ? 'CHARM' : kind === 'jewel' ? 'JEWEL' : 'MAGIC',
-    borderColor: 'rgba(96, 165, 250, 0.8)',
-    accentBar: '#60a5fa',
-    badgeBg: 'rgba(30, 58, 138, 0.75)',
-    badgeText: '#dbeafe',
-    titleColor: '#93c5fd',
+    borderColor: '#cfc3b5',
+    accentBar: '#2563eb',
+    badgeBg: '#eff6ff',
+    badgeText: '#1d4ed8',
+    titleColor: '#1d4ed8',
     wellRarity: 'magic',
   };
 }
@@ -250,7 +250,7 @@ export const DiaLootToastStack: React.FC<DiaLootToastStackProps> = React.memo(({
                   }}
                 />
               ) : (
-                <Sparkles className="h-4 w-4 text-amber-300" aria-hidden="true" />
+                <Sparkles className="h-4 w-4 text-[#9c7432]" aria-hidden="true" />
               )}
             </div>
 
@@ -258,7 +258,7 @@ export const DiaLootToastStack: React.FC<DiaLootToastStackProps> = React.memo(({
             <div className="min-w-0 flex-1">
               <div className="flex items-center gap-1">
                 <span
-                  className="inline-flex shrink-0 items-center rounded-sm px-1 py-px text-[9px] font-black leading-none tracking-wider uppercase"
+                  className="inline-flex shrink-0 items-center rounded-sm border border-[#cfc3b5] px-1 py-px text-[9px] font-black leading-none tracking-wider uppercase"
                   style={{
                     backgroundColor: meta.badgeBg,
                     color: meta.badgeText,
@@ -267,11 +267,11 @@ export const DiaLootToastStack: React.FC<DiaLootToastStackProps> = React.memo(({
                   {isKo ? meta.labelKo : meta.labelEn}
                 </span>
                 {toast.kind === 'charm' && toast.rarity !== 'magic' && (
-                  <span className="shrink-0 rounded-sm bg-white/10 px-1 py-px text-[8px] font-bold leading-none text-stone-200">
+                  <span className="shrink-0 rounded-sm border border-[#365f4d]/35 bg-[#e8f3ee] px-1 py-px text-[8px] font-bold leading-none text-[#365f4d]">
                     {isKo ? '부적' : 'CHARM'}
                   </span>
                 )}
-                <span className="ml-auto shrink-0 text-[8px] font-bold tracking-tight text-stone-400">
+                <span className="ml-auto shrink-0 text-[8px] font-bold tracking-tight text-[#6c5e50]">
                   {isKo ? '획득' : 'LOOT'}
                 </span>
               </div>
@@ -288,7 +288,7 @@ export const DiaLootToastStack: React.FC<DiaLootToastStackProps> = React.memo(({
                   {stats.map((stat, idx) => (
                     <span
                       key={idx}
-                      className="max-w-full truncate rounded-sm border border-white/12 bg-black/55 px-1 py-px text-[9px] font-bold leading-tight text-[#f3ece0] tabular-nums"
+                      className="max-w-full truncate rounded-sm border border-[#cfc3b5] bg-[#f5eee3] px-1 py-px text-[9px] font-bold leading-tight text-[#241c17] tabular-nums"
                     >
                       {stat}
                     </span>

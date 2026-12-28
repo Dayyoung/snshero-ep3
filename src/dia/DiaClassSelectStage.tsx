@@ -571,7 +571,7 @@ export const DiaClassSelectStage: React.FC<DiaClassSelectStageProps> = ({
                   : 'border-[#cfc3b5] bg-[#faf7f0] text-[#241c17] hover:border-[#704c24]'
               }`}
             >
-              <div className="h-7 w-7 shrink-0 overflow-hidden rounded-sm border border-[#9a7849]/70 bg-[#16110d]">
+              <div className="h-7 w-7 shrink-0 overflow-hidden rounded-sm border border-[#9c7432] bg-[#f5eee3]">
                 <img
                   src={getDiaClassPortraitUrl(cls.id)}
                   alt=""

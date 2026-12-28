@@ -42,7 +42,6 @@ const MPA_REWRITES: Record<string, string> = {
   '/': '/index.html',
   '/en': '/en/index.html',
   '/game': '/game.html',
-  '/dia': '/dia.html',
   '/en/game': '/en/game/index.html',
   '/card': '/game.html',
   '/en/card': '/en/game/index.html',
@@ -119,7 +118,13 @@ function mpaRewriteMiddleware(req: any, res: any, next: any) {
     res.end();
     return;
   }
-  if (cleanNormalized === '/quest' || cleanNormalized === '/quest.html') {
+  if (
+    cleanNormalized === '/quest' ||
+    cleanNormalized === '/quest.html' ||
+    cleanNormalized === '/dia' ||
+    cleanNormalized === '/dia.html' ||
+    cleanNormalized.startsWith('/dia/')
+  ) {
     res.statusCode = 301;
     res.setHeader('Location', `/game${query}`);
     res.end();
@@ -930,7 +935,6 @@ export default defineConfig(({mode}) => {
         input: {
           main: path.resolve(process.cwd(), 'index.html'),
           game: path.resolve(process.cwd(), 'game.html'),
-          dia: path.resolve(process.cwd(), 'dia.html'),
           promo: path.resolve(process.cwd(), 'promo.html'),
           stone: path.resolve(process.cwd(), 'stone.html'),
           quest: path.resolve(process.cwd(), 'quest.html'),

@@ -1407,8 +1407,8 @@ export const DiaInventoryPanel: React.FC<DiaInventoryPanelProps> = ({
                                 key={d.key}
                                 className={
                                   d.delta > 0
-                                    ? 'rounded bg-emerald-950/75 px-1.5 py-0.5 text-emerald-300'
-                                    : 'rounded bg-rose-950/75 px-1.5 py-0.5 text-rose-300'
+                                    ? 'rounded-sm border border-[#22c55e] bg-[#ecfdf3] px-1.5 py-0.5 text-[#15803d]'
+                                    : 'rounded-sm border border-[#a12f35]/40 bg-[#f8ebe7] px-1.5 py-0.5 text-[#a12f35]'
                                 }
                               >
                                 {ko ? d.ko : d.en} {d.delta > 0 ? `+${d.delta}` : d.delta}
@@ -1794,14 +1794,29 @@ export const DiaInventoryPanel: React.FC<DiaInventoryPanelProps> = ({
                       return (
                         <span
                           key={pc.pieceId}
-                          className={`rounded-sm border px-2 py-0.5 text-[11px] font-black ${
+                          className={`inline-flex items-center gap-1 rounded-sm border px-2 py-0.5 text-[11px] font-black ${
                             equipped
                               ? 'border-[#16a34a] bg-[#dcfce7] text-[#15803d]'
                               : 'border-[#cfc3b5] bg-[#faf7f0] text-[#6b6058]'
                           }`}
                         >
-                          {equipped ? '✓ ' : ''}
-                          {ko ? pc.nameKo : pc.nameEn}
+                          {equipped && (
+                            <svg
+                              viewBox="0 0 16 16"
+                              width="12"
+                              height="12"
+                              fill="none"
+                              stroke="currentColor"
+                              strokeWidth="2.5"
+                              strokeLinecap="round"
+                              strokeLinejoin="round"
+                              className="shrink-0"
+                              aria-hidden="true"
+                            >
+                              <path d="M3.5 8.5 6.5 11.5 12.5 4.5" />
+                            </svg>
+                          )}
+                          <span>{ko ? pc.nameKo : pc.nameEn}</span>
                         </span>
                       );
                     })}

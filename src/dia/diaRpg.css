@@ -279,62 +279,62 @@
   align-items: center;
   justify-content: center;
   border-radius: 4px;
-  background: #221c18;
-  border: 1.5px solid #6b6058;
-  box-shadow: inset 0 0 10px rgba(0, 0, 0, 0.55);
+  background: #f5eee3;
+  border: 1.5px solid #cfc3b5;
+  box-shadow: inset 0 1px 3px rgba(112, 76, 36, 0.1);
   overflow: hidden;
   flex-shrink: 0;
 }
 
 .dia-d2-icon-well[data-rarity="low"] {
-  background: #272220;
-  border-color: #78716c;
+  background: #efe9df;
+  border-color: #a89d91;
 }
 
 .dia-d2-icon-well[data-rarity="normal"],
 .dia-d2-icon-well[data-rarity="superior"] {
-  background: #241f1b;
-  border-color: #a8a29e;
-  box-shadow: inset 0 0 8px rgba(255, 255, 255, 0.08);
+  background: #faf7f0;
+  border-color: #9b886d;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.8);
 }
 
 .dia-d2-icon-well[data-rarity="socketed"] {
-  background: #1f2124;
-  border-color: #94a3b8;
-  box-shadow: inset 0 0 10px rgba(148, 163, 184, 0.18);
+  background: #eef2f6;
+  border-color: #64748b;
+  box-shadow: inset 0 0 8px rgba(100, 116, 139, 0.14);
 }
 
 .dia-d2-icon-well[data-rarity="magic"] {
-  background: radial-gradient(circle at 50% 42%, #1e3a8a 0%, #0f172a 82%);
-  border-color: #60a5fa;
-  box-shadow: inset 0 0 12px rgba(96, 165, 250, 0.32), 0 0 0 1px rgba(37, 99, 235, 0.25);
+  background: radial-gradient(circle at 50% 42%, #eff6ff 0%, #dbeafe 85%);
+  border-color: #2563eb;
+  box-shadow: inset 0 0 8px rgba(59, 130, 246, 0.16);
 }
 
 .dia-d2-icon-well[data-rarity="rare"] {
-  background: radial-gradient(circle at 50% 42%, #713f12 0%, #1c1408 82%);
-  border-color: #facc15;
-  box-shadow: inset 0 0 12px rgba(250, 204, 21, 0.32), 0 0 0 1px rgba(202, 138, 4, 0.35);
+  background: radial-gradient(circle at 50% 42%, #fefce8 0%, #fef08a 88%);
+  border-color: #ca8a04;
+  box-shadow: inset 0 0 8px rgba(202, 138, 4, 0.18);
 }
 
 .dia-d2-icon-well[data-rarity="crafted"] {
-  background: radial-gradient(circle at 50% 42%, #7c2d12 0%, #1c0d06 82%);
-  border-color: #fb923c;
-  box-shadow: inset 0 0 12px rgba(251, 146, 60, 0.36), 0 0 0 1px rgba(234, 88, 12, 0.35);
+  background: radial-gradient(circle at 50% 42%, #fff7ed 0%, #fed7aa 88%);
+  border-color: #ea580c;
+  box-shadow: inset 0 0 8px rgba(234, 88, 12, 0.18);
 }
 
 .dia-d2-icon-well[data-rarity="set"] {
-  background: radial-gradient(circle at 50% 42%, #14532d 0%, #071b10 82%);
-  border-color: #4ade80;
-  box-shadow: inset 0 0 14px rgba(74, 222, 128, 0.34), 0 0 0 1px rgba(22, 163, 74, 0.35);
+  background: radial-gradient(circle at 50% 42%, #f0fdf4 0%, #bbf7d0 88%);
+  border-color: #16a34a;
+  box-shadow: inset 0 0 10px rgba(22, 163, 74, 0.18);
 }
 
 .dia-d2-icon-well[data-rarity="unique"],
 .dia-d2-icon-well[data-rarity="runeword"] {
-  background: radial-gradient(circle at 50% 40%, #78501c 0%, #241608 74%, #120b04 100%);
-  border: 2px solid #d4af37;
+  background: radial-gradient(circle at 50% 40%, #fffbeb 0%, #f5e6c4 76%, #ead39c 100%);
+  border: 2px solid #9c7432;
   box-shadow:
-    inset 0 0 16px rgba(245, 208, 97, 0.42),
-    0 0 0 1px rgba(180, 130, 40, 0.55);
+    inset 0 0 0 1px #f4d483,
+    0 1px 4px rgba(112, 76, 36, 0.16);
 }
 
 .dia-d2-icon-well[data-rarity="unique"]::after,
@@ -344,30 +344,28 @@
   position: absolute;
   inset: 0;
   width: 48%;
-  background: linear-gradient(90deg, transparent, rgba(254, 240, 138, 0.32), transparent);
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.58), transparent);
   pointer-events: none;
   animation: diaPrestigeSheen 3.6s ease-in-out infinite;
 }
 
 .dia-d2-icon-well[data-rarity="rune"] {
-  background: radial-gradient(circle at 50% 40%, #9a3412 0%, #2a1106 76%, #140803 100%);
-  border: 2px solid #fb923c;
+  background: radial-gradient(circle at 50% 40%, #fff7ed 0%, #fde6c4 82%);
+  border: 2px solid #c2410c;
   box-shadow:
-    inset 0 0 14px rgba(251, 146, 60, 0.45),
-    0 0 0 1px rgba(234, 88, 12, 0.55);
+    inset 0 0 8px rgba(234, 88, 12, 0.18);
 }
 
 .dia-d2-icon-well[data-rarity="gem"] {
-  background: radial-gradient(circle at 50% 40%, #581c87 0%, #1c0a2e 78%, #0e0518 100%);
-  border: 1.5px solid #c084fc;
+  background: radial-gradient(circle at 50% 40%, #faf5ff 0%, #e9d5ff 85%);
+  border: 1.5px solid #9333ea;
   box-shadow:
-    inset 0 0 14px rgba(192, 132, 252, 0.42),
-    0 0 0 1px rgba(147, 51, 234, 0.45);
+    inset 0 0 8px rgba(147, 51, 234, 0.16);
 }
 
 .dia-d2-icon-well[data-ethereal="true"] {
-  border-color: #38bdf8;
-  box-shadow: inset 0 0 14px rgba(56, 189, 248, 0.38);
+  border-color: #0284c7;
+  box-shadow: inset 0 0 10px rgba(14, 165, 233, 0.24);
 }
 
 .dia-d2-icon-img {
@@ -375,12 +373,12 @@
   height: 88%;
   object-fit: contain;
   pointer-events: none;
-  filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.55));
+  filter: drop-shadow(0 1px 2px rgba(36, 28, 23, 0.28));
 }
 
 .dia-d2-icon-well[data-ethereal="true"] .dia-d2-icon-img {
-  opacity: 0.72;
-  filter: saturate(0.55) hue-rotate(175deg) brightness(1.18) drop-shadow(0 0 4px rgba(56, 189, 248, 0.55));
+  opacity: 0.76;
+  filter: saturate(0.6) hue-rotate(175deg) brightness(1.06) drop-shadow(0 0 4px rgba(14, 165, 233, 0.45));
 }
 
 .dia-eth-corner-tag {
@@ -389,8 +387,8 @@
   right: 1px;
   padding: 0 3px;
   border-radius: 2px;
-  background: rgba(14, 116, 144, 0.92);
-  color: #e0f2fe;
+  background: rgba(3, 105, 161, 0.94);
+  color: #f0f9ff;
   font-size: 8px;
   font-weight: 900;
   line-height: 11px;
@@ -407,7 +405,8 @@
   gap: 2px;
   padding: 1px 3px;
   border-radius: 3px;
-  background: rgba(15, 11, 9, 0.78);
+  background: rgba(250, 247, 240, 0.95);
+  border: 1px solid #cfc3b5;
   pointer-events: none;
 }
 
@@ -415,22 +414,22 @@
   width: 5px;
   height: 5px;
   border-radius: 9999px;
-  border: 1px solid #cbd5e1;
-  background: #0f172a;
+  border: 1px solid #704c24;
+  background: #e9dfc9;
 }
 
 .dia-socket-dot[data-kind="rune"] {
-  border-color: #fdba74;
+  border-color: #c2410c;
   background: #f97316;
 }
 
 .dia-socket-dot[data-kind="gem"] {
-  border-color: #d8b4fe;
+  border-color: #7e22ce;
   background: #a855f7;
 }
 
 .dia-socket-dot[data-kind="jewel"] {
-  border-color: #67e8f9;
+  border-color: #0e7490;
   background: #06b6d4;
 }
 
@@ -451,11 +450,12 @@
 }
 
 .dia-hud-belt-bar {
-  background: rgba(24, 19, 16, 0.92);
+  background: #f5eee3;
   border: 1.5px solid #704c24;
+  color: #241c17;
   box-shadow:
-    0 8px 20px rgba(0, 0, 0, 0.65),
-    inset 0 1px 0 rgba(245, 214, 123, 0.25);
+    0 6px 16px rgba(36, 28, 23, 0.18),
+    inset 0 1px 0 #faf7f0;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -577,8 +577,10 @@
 
 .dia-campfire-stage {
   background:
-    radial-gradient(ellipse 68% 48% at 50% 78%, rgba(217, 119, 6, 0.28) 0%, rgba(120, 53, 15, 0.14) 42%, transparent 74%),
-    radial-gradient(ellipse 95% 75% at 50% 18%, rgba(42, 29, 22, 0.92) 0%, rgba(14, 10, 9, 0.98) 72%, #070505 100%);
+    radial-gradient(ellipse 70% 48% at 50% 80%, rgba(244, 212, 131, 0.44) 0%, rgba(54, 95, 77, 0.14) 52%, transparent 78%),
+    linear-gradient(180deg, #dff2fb 0%, #eef6e8 48%, #dcebd2 76%, #e9dfc9 100%);
+  border: 1px solid #cfc3b5;
+  color: #241c17;
 }
 
 .dia-campfire-glow {
@@ -590,8 +592,8 @@
   border-radius: 50%;
   background: radial-gradient(
     ellipse at center,
-    rgba(251, 146, 60, 0.42) 0%,
-    rgba(217, 119, 6, 0.2) 45%,
+    rgba(244, 212, 131, 0.5) 0%,
+    rgba(217, 119, 6, 0.18) 45%,
     transparent 74%
   );
   animation: dia-fire-flicker 2.6s ease-in-out infinite;
@@ -607,21 +609,21 @@
     filter 280ms ease,
     opacity 280ms ease;
   transform: translateY(-6px) scale(0.88);
-  filter: brightness(0.62) saturate(0.75);
-  opacity: 0.84;
+  filter: brightness(0.92) saturate(0.92);
+  opacity: 0.9;
   z-index: 10;
 }
 
 .dia-campfire-hero:hover {
   transform: translateY(2px) scale(0.96);
-  filter: brightness(0.88) saturate(0.95);
-  opacity: 0.96;
+  filter: brightness(1) saturate(1);
+  opacity: 0.98;
   z-index: 15;
 }
 
 .dia-campfire-hero[data-selected="true"] {
   transform: translateY(16px) scale(1.16);
-  filter: brightness(1.1) saturate(1.12);
+  filter: brightness(1.06) saturate(1.08);
   opacity: 1;
   z-index: 30;
   animation: dia-hero-step-in 380ms cubic-bezier(0.22, 1, 0.36, 1) both;
@@ -636,8 +638,8 @@
   border-radius: 50%;
   background: radial-gradient(
     ellipse at center,
-    rgba(251, 191, 36, 0.36) 0%,
-    rgba(245, 158, 11, 0.14) 48%,
+    rgba(244, 212, 131, 0.45) 0%,
+    rgba(156, 116, 50, 0.14) 48%,
     transparent 74%
   );
   z-index: -1;
@@ -645,7 +647,7 @@
 }
 
 /* ============================================================================
- * Tactile Legendary / Unique / Set / Rune Loot Pickup Toast Stack
+ * Tactile Legendary / Unique / Set / Rune Loot Pickup Toast Stack (Warm Parchment)
  * ========================================================================== */
 
 @keyframes diaLootToastIn {
@@ -673,10 +675,12 @@
 }
 
 .dia-loot-toast-card {
-  background: linear-gradient(135deg, rgba(24, 18, 14, 0.95) 0%, rgba(13, 10, 8, 0.95) 100%);
+  background: linear-gradient(135deg, rgba(250, 247, 240, 0.98) 0%, rgba(245, 238, 227, 0.98) 100%);
+  border: 1.5px solid #704c24;
+  color: #241c17;
   box-shadow:
-    0 8px 22px rgba(0, 0, 0, 0.78),
-    inset 0 1px 0 rgba(255, 245, 220, 0.14);
+    0 8px 20px rgba(36, 28, 23, 0.2),
+    inset 0 1px 0 #ffffff;
   animation: diaLootToastIn 300ms cubic-bezier(0.16, 1, 0.3, 1) both;
   will-change: transform, opacity;
 }

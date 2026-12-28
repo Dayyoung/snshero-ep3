@@ -64,7 +64,11 @@ const ensureAbsoluteAssetPaths = (html) =>
     .replace(/(src|href)=["']\.\/novel-assets\//g, '$1="/novel-assets/')
     .replace(/(src|href)=["']\.\/webtoon-assets\//g, '$1="/webtoon-assets/');
 
-for (const page of ['game', 'dia', 'stone', 'quest', 'slot', 'promo', 'book', 'novel', 'webtoon', 'sns', 'community', 'license']) {
+// Remove retired /dia build outputs when emptyOutDir is false
+fs.rmSync(path.join(distDir, 'dia.html'), { force: true });
+fs.rmSync(path.join(distDir, 'dia'), { recursive: true, force: true });
+
+for (const page of ['game', 'stone', 'quest', 'slot', 'promo', 'book', 'novel', 'webtoon', 'sns', 'community', 'license']) {
   const htmlPath = path.join(distDir, `${page}.html`);
   if (!fs.existsSync(htmlPath)) continue;
   const fixed = ensureAbsoluteAssetPaths(fs.readFileSync(htmlPath, 'utf8'));
@@ -175,7 +179,8 @@ fs.writeFileSync(
         '/novel': '/book',
         '/webtoon': '/webtoon',
         '/game': '/game',
-        '/dia': '/dia',
+        '/dia': '/game',
+        '/dia.html': '/game',
         '/game/library': '/game/library/',
         '/game/cinema': '/game/cinema/',
         '/game/slot': '/game/slot/',
@@ -208,6 +213,7 @@ fs.writeFileSync(
         return;
       }
       if (
+        p.indexOf('/dia/') === 0 ||
         p.indexOf('/play/') === 0 ||
         p.indexOf('/card-play/') === 0 ||
         p.indexOf('/ranking/') === 0 ||

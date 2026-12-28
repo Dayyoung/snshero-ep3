@@ -86,36 +86,36 @@ export const EpisodeStoryIntroCard: React.FC<EpisodeStoryIntroCardProps> = ({
       className="pointer-events-none fixed inset-x-0 top-24 z-20 flex justify-center px-3 sm:top-28"
     >
       <div
-        className={`pointer-events-none relative flex w-full max-w-lg items-center gap-3 rounded-sm border px-3 py-2.5 font-mono shadow-2xl backdrop-blur-md transition ${
+        className={`pointer-events-none relative flex w-full max-w-lg items-center gap-3 rounded-sm border px-3 py-2.5 font-mono shadow-xl transition ${
           brief.isActStart
-            ? 'border-amber-400/75 bg-[#120e1e]/92'
-            : 'border-amber-500/40 bg-[#141219]/88'
+            ? 'border-[#9c7432] bg-[#faf7f0]/96 text-[#241c17]'
+            : 'border-[#cfc3b5] bg-[#faf7f0]/94 text-[#241c17]'
         }`}
       >
         <img
           src={brief.coverUrl}
           alt={brief.title}
-          className="h-14 w-24 shrink-0 rounded-sm border border-amber-400/40 object-cover sm:h-16 sm:w-28"
+          className="h-14 w-24 shrink-0 rounded-sm border border-[#9c7432] object-cover sm:h-16 sm:w-28"
         />
         <div className="min-w-0 flex-1 text-left">
           <div className="flex flex-wrap items-center gap-1.5">
             <span
               className={`rounded-sm px-1.5 py-0.5 text-[10px] font-black ${
                 brief.isActStart
-                  ? 'bg-amber-500 text-[#1b1408]'
-                  : 'border border-amber-400/40 bg-amber-950/80 text-amber-300'
+                  ? 'bg-[#a12f35] text-[#faf7f0]'
+                  : 'border border-[#9c7432]/50 bg-[#fbf2dc] text-[#704c24]'
               }`}
             >
               {brief.actTitle}
             </span>
-            <span className="truncate text-[10px] font-bold text-stone-300">
+            <span className="truncate text-[10px] font-bold text-[#6c5e50]">
               {brief.location}
             </span>
           </div>
-          <div className="mt-0.5 truncate text-xs font-black text-amber-100 sm:text-sm">
+          <div className="mt-0.5 truncate text-xs font-black text-[#241c17] sm:text-sm">
             {episode > 0 ? `EP ${episode} · ${brief.title}` : brief.title}
           </div>
-          <p className="mt-0.5 line-clamp-2 text-[11px] font-medium leading-snug text-stone-200">
+          <p className="mt-0.5 line-clamp-2 text-[11px] font-medium leading-snug text-[#574b42]">
             {brief.oneLine}
           </p>
         </div>
@@ -124,7 +124,7 @@ export const EpisodeStoryIntroCard: React.FC<EpisodeStoryIntroCardProps> = ({
           data-testid="quest-story-intro-skip"
           onClick={onClose}
           aria-label={isKo ? '닫기' : 'Dismiss'}
-          className="pointer-events-auto flex h-11 w-11 shrink-0 items-center justify-center rounded border border-stone-500/40 bg-black/40 text-stone-300 hover:bg-stone-800 hover:text-white"
+          className="pointer-events-auto flex h-11 w-11 shrink-0 items-center justify-center rounded-sm border border-[#cfc3b5] bg-[#f5eee3] text-[#241c17] hover:bg-[#e9dfc9]"
         >
           <X className="h-4 w-4" aria-hidden="true" />
         </button>
@@ -213,13 +213,13 @@ export const PrologueRecapOverlay: React.FC<PrologueRecapOverlayProps> = ({
       aria-modal="true"
       aria-labelledby={titleId}
       data-testid="quest-prologue-recap"
-      className="fixed inset-0 z-45 flex items-center justify-center bg-[#080a14]/94 p-4 font-mono"
+      className="fixed inset-0 z-45 flex items-center justify-center bg-[#241c17]/75 p-4 font-mono"
     >
       <div className="relative flex w-full max-w-xl flex-col gap-3">
         <div className="flex items-center justify-between gap-2">
           <div
             id={titleId}
-            className="inline-flex items-center gap-1.5 rounded-sm border border-amber-400/50 bg-amber-950/80 px-3 py-1.5 text-xs font-black text-amber-200"
+            className="inline-flex items-center gap-1.5 rounded-sm border border-[#9c7432] bg-[#faf7f0] px-3 py-1.5 text-xs font-black text-[#704c24]"
           >
             <BookOpen className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
             <span>
@@ -231,31 +231,30 @@ export const PrologueRecapOverlay: React.FC<PrologueRecapOverlayProps> = ({
             data-testid="quest-prologue-skip"
             onClick={finishOnce}
             aria-label={isKo ? '닫기' : 'Close'}
-            className="inline-flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-sm border border-red-300/80 bg-[#a12f35] px-3.5 py-1.5 text-xs font-black text-white transition hover:bg-[#8b262b] active:scale-95"
+            className="inline-flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-sm border border-[#85262c] bg-[#a12f35] px-3.5 py-1.5 text-xs font-black text-[#faf7f0] transition hover:bg-[#8b262b] active:scale-95"
           >
             <X className="h-4 w-4 stroke-[2.75]" aria-hidden="true" />
             <span>{isKo ? '닫기' : 'Close'}</span>
           </button>
         </div>
 
-        <div className="w-full overflow-hidden rounded-sm border-2 border-amber-400/55 bg-[#0c0e17] shadow-2xl">
-          <div className="relative aspect-[16/9] w-full overflow-hidden bg-black">
+        <div className="w-full overflow-hidden rounded-sm border-2 border-[#9c7432] bg-[#faf7f0] shadow-2xl">
+          <div className="relative aspect-[16/9] w-full overflow-hidden bg-[#241c17]">
             <img
               src={active.coverUrl}
               alt={active.title}
               className="h-full w-full object-cover"
             />
-            <div className="pointer-events-none absolute inset-x-0 top-0 h-14 bg-gradient-to-b from-black/55 to-transparent" />
-            <div className="absolute right-3 top-3 rounded-sm border border-amber-400/40 bg-black/80 px-2.5 py-1 text-[11px] font-bold tabular-nums text-amber-300">
+            <div className="absolute right-3 top-3 rounded-sm border border-[#9c7432] bg-[#faf7f0]/95 px-2.5 py-1 text-[11px] font-bold tabular-nums text-[#704c24]">
               EP {active.episode} · {idx + 1}/{slides.length}
             </div>
           </div>
-          <div className="border-t border-amber-400/35 bg-[#0c0e17] px-4 py-3 text-left sm:px-5 sm:py-3.5">
-            <div className="text-[11px] font-bold text-amber-300">{active.location}</div>
-            <div className="mt-0.5 text-base font-black text-white sm:text-xl">
+          <div className="border-t border-[#cfc3b5] bg-[#faf7f0] px-4 py-3 text-left sm:px-5 sm:py-3.5">
+            <div className="text-[11px] font-bold text-[#704c24]">{active.location}</div>
+            <div className="mt-0.5 text-base font-black text-[#241c17] sm:text-xl">
               EP {active.episode} · {active.title}
             </div>
-            <p className="mt-1 text-xs font-medium leading-relaxed text-slate-200 sm:text-sm">
+            <p className="mt-1 text-xs font-medium leading-relaxed text-[#574b42] sm:text-sm">
               {active.summary}
             </p>
           </div>
@@ -312,31 +311,25 @@ export const BossBottomDialogueBox: React.FC<BossBottomDialogueBoxProps> = React
           />
         </div>
 
-        <div
-          className={`bq-parchment-sheet relative p-3 sm:p-3.5 ${
-            variant === 'defeat'
-              ? 'border-amber-700/80'
-              : variant === 'phase'
-                ? 'border-indigo-700/80'
-                : 'border-red-800/85'
-          }`}
-        >
+        <div className="quest-ocarina-dialog relative rounded-sm p-3 sm:p-3.5">
           <div className="flex min-h-6 flex-wrap items-center gap-x-2 gap-y-1 pl-[72px] sm:pl-[88px]">
-              <span className="min-w-0 text-xs font-extrabold break-words sm:text-sm">{bossCutin.name}</span>
-              <span
-                className={`max-w-full rounded-sm px-1.5 py-0.5 text-[10px] font-bold break-words uppercase ${
-                  variant === 'defeat'
-                    ? 'bg-amber-800 text-amber-100'
-                    : variant === 'phase'
-                      ? 'bg-indigo-800 text-indigo-100'
-                      : 'bg-red-800 text-red-100'
-                }`}
-              >
-                {badgeText}
-              </span>
+            <span className="min-w-0 text-xs font-extrabold break-words text-[#f4d483] sm:text-sm">
+              {bossCutin.name}
+            </span>
+            <span
+              className={`max-w-full rounded-sm border border-[#f4d483]/50 px-1.5 py-0.5 text-[10px] font-bold break-words uppercase ${
+                variant === 'defeat'
+                  ? 'bg-[#78350f] text-[#fef08a]'
+                  : variant === 'phase'
+                    ? 'bg-[#0369a1] text-white'
+                    : 'bg-[#a12f35] text-white'
+              }`}
+            >
+              {badgeText}
+            </span>
           </div>
 
-          <div className="mt-2 border-t border-[#cfc3b5] pt-2 text-xs font-bold leading-relaxed text-[#241c17] sm:text-sm">
+          <div className="mt-2 border-t border-[#f4d483]/35 pt-2 text-xs font-bold leading-relaxed text-[#f8fafc] sm:text-sm">
             “{bossCutin.quote}”
           </div>
         </div>
@@ -386,9 +379,9 @@ export const StoryNarrationBar: React.FC<StoryNarrationBarProps> = React.memo(({
     <div className="pointer-events-none fixed inset-x-0 bottom-[98px] z-15 flex justify-center px-3 sm:bottom-[110px]">
       <div
         data-testid="quest-story-narration"
-        className="flex max-w-[calc(100vw-24px)] items-center gap-1.5 rounded-sm border border-amber-500/35 bg-[#12101a]/85 px-2.5 py-1 text-[11px] font-semibold text-amber-100/95 shadow-lg backdrop-blur-xs sm:max-w-lg sm:px-3"
+        className="quest-ocarina-dialog flex max-w-[calc(100vw-24px)] items-center gap-1.5 rounded-sm px-2.5 py-1 text-[11px] font-semibold text-[#f8fafc] sm:max-w-lg sm:px-3"
       >
-        <Sparkles className="h-3 w-3 shrink-0 text-amber-400" aria-hidden="true" />
+        <Sparkles className="h-3 w-3 shrink-0 text-[#f4d483]" aria-hidden="true" />
         <span className="line-clamp-2 text-center leading-snug sm:line-clamp-3">{currentLine}</span>
       </div>
     </div>

@@ -1008,8 +1008,22 @@ export const DiaRpgOverlay: React.FC = () => {
                   </div>
 
                   {lastPickedSkillMsg && (
-                    <div className="rounded-sm border border-[#365f4d]/40 bg-[#365f4d]/10 px-3 py-2 text-xs font-black text-[#365f4d]">
-                      {lastPickedSkillMsg}
+                    <div className="flex items-center gap-1.5 rounded-sm border border-[#365f4d]/40 bg-[#365f4d]/10 px-3 py-2 text-xs font-black text-[#365f4d]">
+                      <svg
+                        viewBox="0 0 16 16"
+                        width="14"
+                        height="14"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="2.4"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        className="shrink-0"
+                        aria-hidden="true"
+                      >
+                        <path d="M3.5 8.5 6.5 11.5 12.5 4.5" />
+                      </svg>
+                      <span>{lastPickedSkillMsg}</span>
                     </div>
                   )}
 
@@ -1041,14 +1055,14 @@ export const DiaRpgOverlay: React.FC = () => {
                                 .join(', ');
                               setLastPickedSkillMsg(
                                 lang === 'ko'
-                                  ? `✓ [${preset.nameKo}] AI 자동 투자 완료 (+${res.spent}P · ${uniqueNames})`
-                                  : `✓ [${preset.nameEn}] AI auto-invested +${res.spent}P (${uniqueNames})`,
+                                  ? `[${preset.nameKo}] AI 자동 투자 완료 (+${res.spent}P · ${uniqueNames})`
+                                  : `[${preset.nameEn}] AI auto-invested +${res.spent}P (${uniqueNames})`,
                               );
                             } else {
                               setLastPickedSkillMsg(
                                 lang === 'ko'
-                                  ? `✓ [${preset.nameKo}] 빌드 설정 완료! 다음 레벨업부터 AI가 자동 투자합니다.`
-                                  : `✓ [${preset.nameEn}] build active! AI will auto-invest on level-up.`,
+                                  ? `[${preset.nameKo}] 빌드 설정 완료! 다음 레벨업부터 AI가 자동 투자합니다.`
+                                  : `[${preset.nameEn}] build active! AI will auto-invest on level-up.`,
                               );
                             }
                           }}
@@ -1100,18 +1114,42 @@ export const DiaRpgOverlay: React.FC = () => {
                           </div>
 
                           <div className="mt-2.5 border-t border-[#ded3c7] pt-2">
-                            <div className={`text-[11px] font-black ${isCurrent && unspentSkills <= 0 ? 'text-[#286044]' : 'text-[#a12f35]'}`}>
-                              {unspentSkills > 0
-                                ? lang === 'ko'
-                                  ? `터치 시 AI 자동 투자 (+${unspentSkills}P)`
-                                  : `Tap to AI Auto-Invest (+${unspentSkills}P)`
-                                : isCurrent
-                                  ? lang === 'ko'
-                                    ? '✓ 현재 활성 빌드 · 레벨업 시 AI 자동 투자'
-                                    : '✓ Active Build · AI Auto-Investing'
-                                  : lang === 'ko'
+                            <div className={`flex items-center gap-1 text-[11px] font-black ${isCurrent && unspentSkills <= 0 ? 'text-[#365f4d]' : 'text-[#a12f35]'}`}>
+                              {unspentSkills > 0 ? (
+                                <span>
+                                  {lang === 'ko'
+                                    ? `터치 시 AI 자동 투자 (+${unspentSkills}P)`
+                                    : `Tap to AI Auto-Invest (+${unspentSkills}P)`}
+                                </span>
+                              ) : isCurrent ? (
+                                <>
+                                  <svg
+                                    viewBox="0 0 16 16"
+                                    width="13"
+                                    height="13"
+                                    fill="none"
+                                    stroke="currentColor"
+                                    strokeWidth="2.5"
+                                    strokeLinecap="round"
+                                    strokeLinejoin="round"
+                                    className="shrink-0"
+                                    aria-hidden="true"
+                                  >
+                                    <path d="M3.5 8.5 6.5 11.5 12.5 4.5" />
+                                  </svg>
+                                  <span>
+                                    {lang === 'ko'
+                                      ? '현재 활성 빌드 · 레벨업 시 AI 자동 투자'
+                                      : 'Active Build · AI Auto-Investing'}
+                                  </span>
+                                </>
+                              ) : (
+                                <span>
+                                  {lang === 'ko'
                                     ? '터치 시 이 빌드로 AI 방향 설정'
                                     : 'Tap to Set as Active AI Build'}
+                                </span>
+                              )}
                             </div>
                           </div>
                         </button>

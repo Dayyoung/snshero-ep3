@@ -14,11 +14,11 @@
     }
   </script>
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <meta name="theme-color" content="#0c0907" />
-  <meta name="background-color" content="#0c0907" />
+  <meta name="theme-color" content="#e9dfc9" />
+  <meta name="background-color" content="#e9dfc9" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-status-bar-style" content="black" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="눈히어로" />
   <link rel="manifest" href="/game-manifest.json?v=20261223" />
   <link rel="icon" href="/favicon.ico?v=20261127" sizes="48x48" />
@@ -121,8 +121,8 @@
       overscroll-behavior: none;
       touch-action: none;
       -webkit-tap-highlight-color: transparent;
-      background: #0c0907;
-      color: #e6d5b8;
+      background: #e9dfc9;
+      color: #241c17;
       font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
       -webkit-font-smoothing: antialiased;
     }
@@ -157,18 +157,19 @@
       display: grid;
       place-items: center;
       padding: calc(16px + env(safe-area-inset-top, 0px)) calc(16px + env(safe-area-inset-right, 0px)) calc(16px + env(safe-area-inset-bottom, 0px)) calc(16px + env(safe-area-inset-left, 0px));
-      background-color: #0c0907;
-      background-image: radial-gradient(circle at 50% 42%, rgba(168, 42, 24, 0.18), rgba(12, 9, 7, 0.96) 68%);
-      color: #e6d5b8;
+      background-color: #e9dfc9;
+      background-image: radial-gradient(rgba(161, 138, 102, 0.24) 1px, transparent 1px);
+      background-size: 12px 12px;
+      color: #241c17;
     }
 
     #quest-boot-card {
       width: 100%;
       max-width: 360px;
-      border: 1px solid #8a6a3f;
+      border: 1px solid #9b886d;
       border-radius: 4px;
-      background: linear-gradient(180deg, #1d1612 0%, #140f0c 100%);
-      box-shadow: 0 20px 48px rgba(0, 0, 0, 0.72), inset 0 0 0 1px rgba(243, 226, 195, 0.08);
+      background: #faf7f0;
+      box-shadow: 0 12px 28px rgba(36, 28, 23, 0.12), inset 0 0 0 1px #cfc3b5;
       padding: 24px 22px;
       text-align: center;
       opacity: 0;
@@ -181,25 +182,25 @@
       height: 58px;
       margin: 0 auto 12px;
       object-fit: contain;
-      filter: drop-shadow(0 4px 12px rgba(0, 0, 0, 0.65));
+      filter: drop-shadow(0 3px 6px rgba(36, 28, 23, 0.18));
     }
 
     #quest-boot-bar-track {
       position: relative;
-      height: 7px;
+      height: 8px;
       width: 100%;
-      margin-top: 16px;
+      margin-top: 14px;
       overflow: hidden;
       border-radius: 2px;
-      background: #2b2019;
-      border: 1px solid #5c452b;
+      background: #e6dac4;
+      border: 1px solid #cfc3b5;
     }
 
     #quest-boot-bar-fill {
       position: absolute;
       inset: 0 auto 0 0;
-      width: 40%;
-      background: linear-gradient(90deg, #8b2228 0%, #c83e45 55%, #e5b769 100%);
+      width: 38%;
+      background: linear-gradient(90deg, #365f4d 0%, #059669 52%, #d49d20 100%);
       animation: questBootSlide 1.25s ease-in-out infinite;
     }
 
@@ -227,8 +228,8 @@
     <div id="quest-boot-shell" role="status" aria-live="polite">
       <div id="quest-boot-card">
         <img id="quest-boot-crest" src="/dia-assets/ui-vfx/ui_victory_crest.webp" alt="" aria-hidden="true" width="58" height="58" />
-        <div id="quest-boot-title" style="font-size:15px;font-weight:800;letter-spacing:0.01em;color:#f3e2c3;">눈히어로 : 카단의 여정</div>
-        <div id="quest-boot-status" style="margin-top:8px;font-size:12px;font-weight:700;color:#b69f82;">게임 화면을 준비하고 있습니다…</div>
+        <div id="quest-boot-title" style="font-size:15px;font-weight:800;letter-spacing:0.01em;color:#241c17;">눈히어로 : 카단의 여정</div>
+        <div id="quest-boot-status" style="margin-top:8px;font-size:12px;font-weight:700;color:#6c5e50;">게임 화면을 준비하고 있습니다…</div>
         <div id="quest-boot-bar-track" aria-hidden="true"><div id="quest-boot-bar-fill"></div></div>
         <button id="quest-boot-retry" type="button" onclick="window.__QUEST_HARD_RELOAD__ ? window.__QUEST_HARD_RELOAD__() : window.location.reload()">다시 불러오기</button>
       </div>

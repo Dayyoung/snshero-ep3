@@ -324,7 +324,7 @@ export const QuestBottomHud: React.FC<QuestBottomHudProps> = React.memo(({
         />
       )}
 
-      {/* AAA Golden Level-Up Pillar Celebration Banner (2.0s non-blocking) */}
+      {/* Golden Level-Up Pillar Celebration Banner (Warm Parchment + Forged Brass Crest) */}
       {levelUpBanner && (
         <div
           key={levelUpBanner.key}
@@ -334,7 +334,6 @@ export const QuestBottomHud: React.FC<QuestBottomHudProps> = React.memo(({
           className="pointer-events-none fixed inset-x-0 top-[94px] z-[28] flex justify-center px-3 font-mono sm:top-[84px]"
         >
           <div className="quest-levelup-banner relative flex flex-col items-center">
-            {/* Subtle Vertical Golden Light Pillar Backdrop */}
             <img
               src={getDiaUiVfxUrl('vfx_levelup_pillar')}
               alt=""
@@ -343,11 +342,11 @@ export const QuestBottomHud: React.FC<QuestBottomHudProps> = React.memo(({
               onError={(e) => {
                 e.currentTarget.style.display = 'none';
               }}
-              className="quest-levelup-pillar pointer-events-none absolute left-1/2 top-1/2 -z-10 h-[180px] w-[140px] -translate-x-1/2 -translate-y-1/2 object-contain opacity-65 mix-blend-screen sm:h-[220px] sm:w-[170px]"
+              className="quest-levelup-pillar pointer-events-none absolute left-1/2 top-1/2 -z-10 h-[180px] w-[140px] -translate-x-1/2 -translate-y-1/2 object-contain opacity-60 sm:h-[220px] sm:w-[170px]"
             />
 
-            {/* Forged Obsidian & Gold Level-Up Emblem Card */}
-            <div className="relative flex flex-col items-center rounded-sm border border-amber-400/85 bg-[#15100b]/94 px-4 py-2 text-center shadow-[0_10px_28px_rgba(0,0,0,0.82),0_0_24px_rgba(251,191,36,0.36)] sm:px-6 sm:py-2.5">
+            {/* Warm Parchment & Brass Level-Up Emblem Card */}
+            <div className="relative flex flex-col items-center rounded-sm border-2 border-[#9c7432] bg-[#faf7f0]/97 px-4 py-2 text-center text-[#241c17] shadow-[0_10px_26px_rgba(36,28,23,0.26),inset_0_0_0_1.5px_#f4d483] sm:px-6 sm:py-2.5">
               <div className="flex items-center gap-2">
                 <img
                   src={getDiaUiVfxUrl('ui_levelup_crown_crest')}
@@ -360,10 +359,10 @@ export const QuestBottomHud: React.FC<QuestBottomHudProps> = React.memo(({
                   className="quest-levelup-crown h-7 w-7 shrink-0 object-contain sm:h-9 sm:w-9"
                 />
                 <div className="flex flex-col items-start text-left">
-                  <span className="text-[13px] font-black tracking-[0.14em] text-[#fde047] uppercase drop-shadow-[0_1px_4px_rgba(0,0,0,0.95)] sm:text-base">
+                  <span className="text-[13px] font-black tracking-[0.14em] text-[#a12f35] uppercase sm:text-base">
                     {isKo ? '레벨 업!' : 'LEVEL UP!'}
                   </span>
-                  <span className="mt-0.5 inline-flex items-center gap-1 rounded-sm border border-amber-400/50 bg-amber-950/65 px-1.5 py-px text-[10px] font-black text-[#fef3c7] tabular-nums sm:text-xs">
+                  <span className="mt-0.5 inline-flex items-center gap-1 rounded-sm border border-[#9c7432] bg-[#fbf2dc] px-1.5 py-px text-[10px] font-black text-[#704c24] tabular-nums sm:text-xs">
                     Lv.{levelUpBanner.from} → Lv.{levelUpBanner.to}
                   </span>
                 </div>
@@ -388,7 +387,7 @@ export const QuestBottomHud: React.FC<QuestBottomHudProps> = React.memo(({
         className="pointer-events-none fixed inset-x-0 bottom-0 z-20 flex flex-col items-center overflow-x-clip px-3.5 pb-[max(12px,env(safe-area-inset-bottom))] font-mono min-[390px]:px-4 sm:px-5 sm:pb-4"
       >
         <div className="pointer-events-auto flex w-full max-w-[500px] items-end justify-center gap-1.5 min-[390px]:gap-2 sm:gap-3">
-          {/* Left Diablo-Style Clickable Blood-Red Glass HP Orb (Tap or Q to Drink HP Potion) */}
+          {/* Left Clickable Ruby Glass HP Orb with Forged Brass Rim (Tap or Q to Drink HP Potion) */}
           <button
             type="button"
             data-testid="hud-hp-potion-btn"
@@ -406,13 +405,13 @@ export const QuestBottomHud: React.FC<QuestBottomHudProps> = React.memo(({
             }
             className="group relative flex shrink-0 cursor-pointer flex-col items-center transition-transform active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#a12f35] motion-reduce:transition-none"
           >
-            {/* HP Potion Count Badge Floating Above HP Orb */}
+            {/* HP Potion Count Badge Floating Above HP Orb (Parchment + Brass Pill) */}
             <span
               data-testid="hud-hp-potion-count"
-              className={`relative z-30 -mb-1.5 inline-flex items-center gap-0.5 rounded-sm border px-1.5 py-0.5 text-[10px] font-black leading-none tabular-nums shadow-md ring-1 ring-black/75 ${
+              className={`relative z-30 -mb-1.5 inline-flex items-center gap-0.5 rounded-sm border px-1.5 py-0.5 text-[10px] font-black leading-none tabular-nums shadow-sm ${
                 hpPotions > 0
-                  ? 'border-rose-300/90 bg-[#2a080e]/95 text-rose-100'
-                  : 'border-stone-500/75 bg-[#1c1917]/95 text-stone-400'
+                  ? 'border-[#9c7432] bg-[#faf7f0] text-[#a12f35] ring-1 ring-[#f4d483]'
+                  : 'border-[#cfc3b5] bg-[#f5eee3] text-[#6c5e50]'
               }`}
             >
               <img
@@ -423,26 +422,24 @@ export const QuestBottomHud: React.FC<QuestBottomHudProps> = React.memo(({
                 className="h-3.5 w-3.5 shrink-0 object-contain"
               />
               <span>{hpPotions}</span>
-              <span className="hidden text-[9px] text-rose-300/85 sm:inline">(Q)</span>
+              <span className="hidden text-[9px] text-[#704c24] sm:inline">(Q)</span>
             </span>
 
             <div
               data-testid="hud-hp-orb"
               aria-hidden="true"
-              className={`relative flex h-[50px] w-[50px] min-[390px]:h-[54px] min-[390px]:w-[54px] shrink-0 items-center justify-center rounded-full border-[2.5px] border-amber-400/85 bg-[#120406] shadow-[0_6px_18px_rgba(0,0,0,0.85),0_0_12px_rgba(220,38,38,0.35)] transition group-hover:border-rose-200 sm:h-[74px] sm:w-[74px] ${
+              className={`relative flex h-[50px] w-[50px] min-[390px]:h-[54px] min-[390px]:w-[54px] shrink-0 items-center justify-center rounded-full border-[2.5px] border-[#f4d483] bg-[#e9dfc9] shadow-[0_6px_16px_rgba(36,28,23,0.28),0_0_0_1px_#9c7432] transition group-hover:border-[#a12f35] sm:h-[74px] sm:w-[74px] ${
                 hpFlashActive ? 'quest-orb-potion-pop' : ''
               }`}
             >
-              {/* Potion Drink Golden-Rose Expanding Flash Ring */}
               {hpFlashActive && (
                 <span
                   key={`hp-flash-${hpFlashSeq}`}
                   data-testid="hud-hp-orb-flash"
-                  className="quest-orb-flash-ring pointer-events-none absolute -inset-1 z-[25] rounded-full border-2 border-amber-200/95 shadow-[0_0_16px_rgba(251,113,133,0.95),inset_0_0_10px_rgba(253,224,71,0.7)]"
+                  className="quest-orb-flash-ring pointer-events-none absolute -inset-1 z-[25] rounded-full border-2 border-[#f4d483] shadow-[0_0_16px_rgba(244,63,94,0.75)]"
                 />
               )}
 
-              {/* Nano Banana 3 Ornate Angel-Wing Filigree Bezel Overlay */}
               <img
                 src={getDiaUiVfxUrl('ui_orb_bezel_hp')}
                 alt=""
@@ -451,23 +448,21 @@ export const QuestBottomHud: React.FC<QuestBottomHudProps> = React.memo(({
                 onError={(e) => {
                   e.currentTarget.style.display = 'none';
                 }}
-                className="pointer-events-none absolute left-1/2 top-1/2 z-20 h-[130%] w-auto max-w-none -translate-x-1/2 -translate-y-1/2 select-none object-contain drop-shadow-[0_3px_8px_rgba(0,0,0,0.85)] min-[390px]:h-[134%] sm:h-[146%]"
+                className="pointer-events-none absolute left-1/2 top-1/2 z-20 h-[130%] w-auto max-w-none -translate-x-1/2 -translate-y-1/2 select-none object-contain drop-shadow-[0_3px_6px_rgba(36,28,23,0.35)] min-[390px]:h-[134%] sm:h-[146%]"
               />
 
-              {/* Inner Recessed Glass Sphere */}
-              <div className="relative h-full w-full overflow-hidden rounded-full bg-[radial-gradient(circle_at_35%_30%,#2d0a10_0%,#140407_65%,#070102_100%)]">
-                {/* 3D Animated Liquid Fill */}
+              {/* Inner Ruby Crystal Sphere */}
+              <div className="relative h-full w-full overflow-hidden rounded-full bg-[radial-gradient(circle_at_35%_30%,#6e2630_0%,#4b151d_68%,#350c12_100%)]">
                 <div
                   className="absolute inset-x-0 bottom-0 transition-[height] duration-150 motion-reduce:transition-none"
                   style={{
                     height: `${hpPct}%`,
                     background:
                       hpPct <= 30
-                        ? 'radial-gradient(circle at 32% 28%, #fda4af 0%, #e11d48 42%, #881337 82%, #3b0712 100%)'
-                        : 'radial-gradient(circle at 32% 28%, #ff7b89 0%, #dc2626 42%, #7f1d1d 82%, #38060a 100%)',
+                        ? 'radial-gradient(circle at 32% 28%, #fda4af 0%, #e11d48 45%, #9f1239 85%, #6b1025 100%)'
+                        : 'radial-gradient(circle at 32% 28%, #ff8593 0%, #dc2626 45%, #a12f35 85%, #6b151b 100%)',
                   }}
                 >
-                  {/* Dual-Layer Animated Sloshing Liquid Wave Crest */}
                   {hpPct > 3 && hpPct < 99 && (
                     <div className="pointer-events-none absolute inset-x-0 -top-[5px] h-[9px] overflow-hidden sm:-top-[6px] sm:h-[11px]">
                       <svg
@@ -477,7 +472,7 @@ export const QuestBottomHud: React.FC<QuestBottomHudProps> = React.memo(({
                       >
                         <path
                           d="M0 6 Q15 1 30 6 T60 6 T90 6 T120 6 L120 12 L0 12 Z"
-                          fill="rgba(255, 196, 206, 0.58)"
+                          fill="rgba(255, 205, 213, 0.65)"
                         />
                       </svg>
                       <svg
@@ -487,18 +482,17 @@ export const QuestBottomHud: React.FC<QuestBottomHudProps> = React.memo(({
                       >
                         <path
                           d="M0 6 Q15 10 30 6 T60 6 T90 6 T120 6 L120 12 L0 12 Z"
-                          fill="rgba(244, 63, 94, 0.72)"
+                          fill="rgba(244, 63, 94, 0.78)"
                         />
                       </svg>
                     </div>
                   )}
 
-                  {/* 3 Subtle Rising Crimson Elixir Bubbles */}
                   {hpPct > 12 &&
                     ORB_BUBBLES.map((b, i) => (
                       <span
                         key={i}
-                        className="quest-orb-bubble pointer-events-none absolute rounded-full bg-rose-200/70 shadow-[0_0_4px_rgba(254,205,211,0.85)]"
+                        className="quest-orb-bubble pointer-events-none absolute rounded-full bg-rose-100/75 shadow-[0_0_4px_rgba(254,205,211,0.85)]"
                         style={{
                           left: b.left,
                           bottom: b.bottom,
@@ -511,29 +505,24 @@ export const QuestBottomHud: React.FC<QuestBottomHudProps> = React.memo(({
                     ))}
                 </div>
 
-                {/* 3D Spherical Depth Shadow */}
                 <div
                   className="pointer-events-none absolute inset-0 rounded-full"
                   style={{
                     boxShadow:
-                      'inset 0 4px 10px rgba(255,255,255,0.22), inset 0 -10px 16px rgba(0,0,0,0.82), inset -6px -4px 12px rgba(0,0,0,0.55)',
+                      'inset 0 4px 10px rgba(255,255,255,0.32), inset 0 -8px 14px rgba(53,12,18,0.55)',
                   }}
                 />
-
-                {/* Top-Left Curved Specular Glass Highlight */}
                 <div
                   className="pointer-events-none absolute top-[10%] left-[15%] h-[28%] w-[44%] -rotate-[26deg] rounded-full"
                   style={{
                     background:
-                      'linear-gradient(180deg, rgba(255,255,255,0.62) 0%, rgba(255,255,255,0.12) 68%, rgba(255,255,255,0) 100%)',
+                      'linear-gradient(180deg, rgba(255,255,255,0.68) 0%, rgba(255,255,255,0.14) 68%, rgba(255,255,255,0) 100%)',
                   }}
                 />
-                <div className="pointer-events-none absolute top-[22%] right-[18%] h-[10%] w-[10%] rounded-full bg-white/45 blur-[0.5px]" />
-                <div className="pointer-events-none absolute inset-x-[22%] bottom-[6%] h-[10%] rounded-full bg-rose-300/25 blur-[2px]" />
+                <div className="pointer-events-none absolute top-[22%] right-[18%] h-[10%] w-[10%] rounded-full bg-white/50 blur-[0.5px]" />
 
-                {/* Crisp Value Overlay */}
-                <div className="relative z-10 flex h-full w-full flex-col items-center justify-center text-center leading-tight drop-shadow-[0_1px_3px_rgba(0,0,0,0.95)]">
-                  <span className="text-[10px] font-black tracking-wider text-rose-100/95">HP</span>
+                <div className="relative z-10 flex h-full w-full flex-col items-center justify-center text-center leading-tight drop-shadow-[0_1px_2px_rgba(36,28,23,0.85)]">
+                  <span className="text-[10px] font-black tracking-wider text-rose-50">HP</span>
                   <span className="text-[11px] font-black tabular-nums text-white sm:text-xs">
                     {Math.round(hp)}
                   </span>
@@ -542,7 +531,7 @@ export const QuestBottomHud: React.FC<QuestBottomHudProps> = React.memo(({
             </div>
           </button>
 
-          {/* Center Single-Row Diablo Action Bar (4 Active Skills + 1 Dash = 5 Slots in 1 Row) + 10-Segment EXP Bar */}
+          {/* Center Warm Parchment Action Dock + Zelda Ocarina A/B/C Gem Buttons + EXP Bar */}
           <div className="flex min-w-0 flex-1 flex-col items-center gap-1">
             {isDiaMode && diaState && (() => {
               const defaultForm = getDefaultDiaShapeshiftForm(diaState.profile);
@@ -560,15 +549,15 @@ export const QuestBottomHud: React.FC<QuestBottomHudProps> = React.memo(({
               return (
                 <div
                   data-testid="hud-shapeshift-badge"
-                  className={`inline-flex items-center gap-1.5 border px-2 py-0.5 text-[10px] font-black tracking-wide shadow-md ${
+                  className={`inline-flex items-center gap-1.5 rounded-sm border px-2 py-0.5 text-[10px] font-black tracking-wide shadow-sm ${
                     isHumanTemp
-                      ? 'border-sky-300/80 bg-[#0c1a2e]/95 text-sky-100'
-                      : 'border-amber-400/85 bg-[#241409]/95 text-amber-200'
+                      ? 'border-[#0284c7] bg-[#eff6ff] text-[#1e3a8a]'
+                      : 'border-[#9c7432] bg-[#fbf2dc] text-[#704c24]'
                   }`}
                 >
                   <span
                     className={`h-1.5 w-1.5 rounded-full ${
-                      isHumanTemp ? 'bg-sky-300' : 'bg-amber-400 animate-pulse motion-reduce:animate-none'
+                      isHumanTemp ? 'bg-[#0284c7]' : 'bg-[#d97706] animate-pulse motion-reduce:animate-none'
                     }`}
                   />
                   <span>{label}</span>
@@ -579,10 +568,15 @@ export const QuestBottomHud: React.FC<QuestBottomHudProps> = React.memo(({
               data-testid="hud-skill-row"
               role="group"
               aria-label={isKo ? '액티브 스킬 및 회피 질주' : 'Active skills and dash'}
-              className="quest-skill-dock grid w-full max-w-[292px] grid-cols-5 items-center gap-0.5 border border-amber-500/60 bg-[#15110d]/95 p-0.5 sm:gap-1.5 sm:p-1.5"
+              className="quest-skill-dock grid w-full max-w-[292px] grid-cols-5 items-center gap-0.5 rounded-sm p-0.5 sm:gap-1.5 sm:p-1.5"
             >
-              {/* 4 Active Skill Slots */}
+              {/* 4 Active Skill Slots (Slot 1 = Zelda A Sapphire Primary · Slots 2–4 = Zelda C Amber Tactical) */}
               {SKILL_SLOT_INDICES.map((idx) => {
+                const isPrimaryGem = idx === 0;
+                const keycapGemClass = isPrimaryGem
+                  ? 'border-b border-r border-[#f4d483] bg-[#0369a1] text-white'
+                  : 'border-b border-r border-[#9c7432] bg-[#f4d483] text-[#241c17]';
+
                 if (isDiaMode && diaState) {
                   const regSkillId = diaState.profile.skillBar?.[idx] || null;
                   const diaSkill =
@@ -628,12 +622,12 @@ export const QuestBottomHud: React.FC<QuestBottomHudProps> = React.memo(({
                             ? `${idx + 1}번 스킬창 비어 있음, 길게 눌러 스킬트리창 열기`
                             : `Empty skill slot ${idx + 1}, hold to open Skill Tree`
                         }
-                        className={`quest-skill-socket relative flex h-11 w-full min-w-[44px] select-none items-center justify-center border border-amber-500/40 bg-[#14100d]/95 text-amber-200/60 transition hover:border-amber-400 hover:text-amber-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-300 sm:h-12 ${isPressing ? 'scale-95 ring-2 ring-amber-300' : ''}`}
+                        className={`quest-skill-socket relative flex h-11 w-full min-w-[44px] select-none items-center justify-center rounded-[3px] text-[#704c24] transition hover:border-[#9c7432] hover:bg-[#efe4cf] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#a12f35] sm:h-12 ${isPressing ? 'scale-95 ring-2 ring-[#9c7432]' : ''}`}
                       >
-                        <span className="absolute top-0 left-0 bg-black/75 px-1 py-0.5 text-[9px] font-black leading-none text-amber-200/65 tabular-nums">
+                        <span className={`absolute top-0 left-0 px-1 py-0.5 text-[9px] font-black leading-none tabular-nums ${keycapGemClass}`}>
                           {idx + 1}
                         </span>
-                        <Plus className="h-4 w-4 opacity-75" aria-hidden="true" />
+                        <Plus className="h-4 w-4 text-[#704c24]/80" aria-hidden="true" />
                       </button>
                     );
                   }
@@ -658,7 +652,7 @@ export const QuestBottomHud: React.FC<QuestBottomHudProps> = React.memo(({
                           ? `${idx + 1}번 스킬 ${diaSkill.nameKo} 레벨 ${effRank}, 짧게 터치해 사용하거나 길게 눌러 변경`
                           : `Slot ${idx + 1} ${diaSkill.nameEn} Level ${effRank}, tap to cast or hold to change`
                       }
-                      className={`quest-skill-socket-filled relative flex h-11 w-full min-w-[44px] select-none items-center justify-center overflow-hidden border border-amber-400/80 transition hover:border-amber-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-300 sm:h-12 ${isPressing ? 'scale-95 ring-2 ring-amber-300' : ''}`}
+                      className={`quest-skill-socket-filled relative flex h-11 w-full min-w-[44px] select-none items-center justify-center overflow-hidden rounded-[3px] transition hover:border-[#704c24] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#a12f35] sm:h-12 ${isPrimaryGem ? 'ring-1 ring-[#0284c7]/55' : 'ring-1 ring-[#d97706]/45'} ${isPressing ? 'scale-95 ring-2 ring-[#9c7432]' : ''}`}
                     >
                       <img
                         src={getDiaSkillIconUrl(diaSkill.id)}
@@ -666,14 +660,13 @@ export const QuestBottomHud: React.FC<QuestBottomHudProps> = React.memo(({
                         alt={isKo ? diaSkill.nameKo : diaSkill.nameEn}
                         className={`h-full w-full object-cover transition-[filter] duration-100 motion-reduce:transition-none ${isDiaOnCd ? 'brightness-75 saturate-75' : ''}`}
                       />
-                      <span className="absolute right-0 bottom-0 z-[2] bg-black/85 px-1 py-0.5 text-[9px] font-black leading-none text-amber-200 tabular-nums">
+                      <span className="absolute right-0 bottom-0 z-[2] border-t border-l border-[#9c7432] bg-[#faf7f0]/95 px-1 py-0.5 text-[9px] font-black leading-none text-[#241c17] tabular-nums">
                         {effRank}
                       </span>
-                      <span className="absolute top-0 left-0 z-[2] bg-black/75 px-1 py-0.5 text-[9px] font-black leading-none text-stone-200 tabular-nums">
+                      <span className={`absolute top-0 left-0 z-[2] px-1 py-0.5 text-[9px] font-black leading-none tabular-nums ${keycapGemClass}`}>
                         {idx + 1}
                       </span>
 
-                      {/* Radial Clockwise Conic Cooldown Sweep */}
                       {isDiaOnCd && (
                         <>
                           <div
@@ -681,27 +674,25 @@ export const QuestBottomHud: React.FC<QuestBottomHudProps> = React.memo(({
                             aria-hidden="true"
                             className="pointer-events-none absolute inset-0 z-[3]"
                             style={{
-                              background: `conic-gradient(transparent 0deg ${cdElapsedDeg}deg, rgba(4,4,6,0.72) ${cdElapsedDeg}deg 360deg)`,
+                              background: `conic-gradient(transparent 0deg ${cdElapsedDeg}deg, rgba(36,28,23,0.62) ${cdElapsedDeg}deg 360deg)`,
                             }}
                           />
                           {cdRemainingMs >= 80 && (
-                            <span className="pointer-events-none absolute inset-0 z-[4] flex items-center justify-center text-[10px] font-black text-amber-200 tabular-nums drop-shadow-[0_1px_2px_rgba(0,0,0,0.95)]">
+                            <span className="pointer-events-none absolute inset-0 z-[4] flex items-center justify-center text-[10px] font-black text-[#faf7f0] tabular-nums drop-shadow-[0_1px_2px_rgba(36,28,23,0.95)]">
                               {(cdRemainingMs / 1000).toFixed(1)}s
                             </span>
                           )}
                         </>
                       )}
 
-                      {/* Brief Golden Cast-Impact Border Ripple (320ms) */}
                       {showCastRipple && (
                         <span
                           key={`cast-${cdEntry?.startedAt}`}
                           aria-hidden="true"
-                          className="quest-skill-cast-ripple pointer-events-none absolute inset-0 z-[5] border border-amber-200/95"
+                          className="quest-skill-cast-ripple pointer-events-none absolute inset-0 z-[5] border border-[#f4d483]"
                         />
                       )}
 
-                      {/* Diagonal Metallic Ready Gleam (380ms on cooldown completion) */}
                       {showReadyGleam && (
                         <span
                           key={`gleam-${cdEntry?.readyFlashUntil}`}
@@ -719,7 +710,7 @@ export const QuestBottomHud: React.FC<QuestBottomHudProps> = React.memo(({
                     <div
                       key={idx}
                       aria-hidden="true"
-                      className="quest-skill-socket flex h-11 w-full min-w-[44px] items-center justify-center border border-amber-500/35 bg-[#14100d]/95 text-[10px] font-bold text-stone-400 sm:h-12"
+                      className="quest-skill-socket flex h-11 w-full min-w-[44px] items-center justify-center rounded-[3px] text-[10px] font-bold text-[#704c24]/75 sm:h-12"
                     >
                       {idx + 1}
                     </div>
@@ -754,7 +745,7 @@ export const QuestBottomHud: React.FC<QuestBottomHudProps> = React.memo(({
                         : `Skill ${idx + 1} ${sk.nameEn} Level ${activeSkills[sk.id]}, MP ${sk.mpCost}${onCd ? `, cooldown ${cdSec}s` : ''}`
                     }
                     title={`${isKo ? sk.nameKo : sk.nameEn} (MP ${sk.mpCost})`}
-                    className="quest-skill-socket-filled relative flex h-11 w-full min-w-[44px] items-center justify-center overflow-hidden border border-amber-400/75 hover:border-amber-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-300 sm:h-12"
+                    className={`quest-skill-socket-filled relative flex h-11 w-full min-w-[44px] items-center justify-center overflow-hidden rounded-[3px] hover:border-[#704c24] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#a12f35] sm:h-12 ${isPrimaryGem ? 'ring-1 ring-[#0284c7]/55' : 'ring-1 ring-[#d97706]/45'}`}
                   >
                     <img
                       src={sk.iconUrl}
@@ -762,18 +753,18 @@ export const QuestBottomHud: React.FC<QuestBottomHudProps> = React.memo(({
                       alt={isKo ? sk.nameKo : sk.nameEn}
                       className={`h-full w-full object-cover transition-opacity motion-reduce:transition-none ${onCd ? 'opacity-55 grayscale-[30%]' : ''}`}
                     />
-                    <span className="absolute right-0 bottom-0 z-[2] bg-black/85 px-1 py-0.5 text-[9px] font-black leading-none text-amber-200 tabular-nums">
+                    <span className="absolute right-0 bottom-0 z-[2] border-t border-l border-[#9c7432] bg-[#faf7f0]/95 px-1 py-0.5 text-[9px] font-black leading-none text-[#241c17] tabular-nums">
                       {activeSkills[sk.id]}
                     </span>
-                    <span className="absolute top-0 left-0 z-[2] bg-black/75 px-1 py-0.5 text-[9px] font-black leading-none text-stone-200 tabular-nums">
+                    <span className={`absolute top-0 left-0 z-[2] px-1 py-0.5 text-[9px] font-black leading-none tabular-nums ${keycapGemClass}`}>
                       {idx + 1}
                     </span>
                     {onCd && (
                       <div
                         data-testid={`hud-skill-cd-${idx}`}
-                        className="pointer-events-none absolute inset-0 z-[3] flex items-center justify-center text-[11px] font-black text-amber-200 tabular-nums drop-shadow-[0_1px_2px_rgba(0,0,0,0.95)]"
+                        className="pointer-events-none absolute inset-0 z-[3] flex items-center justify-center text-[11px] font-black text-[#faf7f0] tabular-nums drop-shadow-[0_1px_2px_rgba(36,28,23,0.95)]"
                         style={{
-                          background: `conic-gradient(transparent 0deg ${legacyElapsedDeg}deg, rgba(4,4,6,0.72) ${legacyElapsedDeg}deg 360deg)`,
+                          background: `conic-gradient(transparent 0deg ${legacyElapsedDeg}deg, rgba(36,28,23,0.62) ${legacyElapsedDeg}deg 360deg)`,
                         }}
                       >
                         {cdSec}s
@@ -783,7 +774,7 @@ export const QuestBottomHud: React.FC<QuestBottomHudProps> = React.memo(({
                 );
               })}
 
-              {/* Slot 5: Dash or Learned D2 Movement Skill (Space / Shift) with Radial Conic Cooldown Sweep */}
+              {/* Slot 5: Zelda A Sapphire Movement Skill OR Zelda B Kokiri Emerald Dash Button */}
               {dashMoveSkill ? (
                 <button
                   type="button"
@@ -801,21 +792,21 @@ export const QuestBottomHud: React.FC<QuestBottomHudProps> = React.memo(({
                       ? `${dashMoveSkill.skill.nameKo} 레벨 ${dashMoveSkill.effRank} (Space / Shift)`
                       : `${dashMoveSkill.skill.nameEn} Level ${dashMoveSkill.effRank} (Space / Shift)`
                   }
-                  className="quest-skill-socket-filled relative flex h-11 w-full min-w-[44px] select-none items-center justify-center overflow-hidden border border-cyan-400/85 bg-[#101820] hover:border-cyan-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-300 sm:h-12"
+                  className="quest-zelda-a-btn relative flex h-11 w-full min-w-[44px] select-none items-center justify-center overflow-hidden rounded-[3px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0284c7] sm:h-12"
                 >
                   <img
                     src={getDiaSkillIconUrl(dashMoveSkill.skill.id)}
                     decoding="async"
                     alt={isKo ? dashMoveSkill.skill.nameKo : dashMoveSkill.skill.nameEn}
-                    className={`h-full w-full object-cover transition-opacity motion-reduce:transition-none ${dashCooldownPct > 0.05 ? 'opacity-55 grayscale-[30%]' : ''}`}
+                    className={`h-full w-full object-cover mix-blend-luminosity opacity-85 transition-opacity motion-reduce:transition-none ${dashCooldownPct > 0.05 ? 'opacity-45 grayscale-[30%]' : ''}`}
                   />
-                  <span className="absolute top-0 left-0 z-[2] bg-black/80 px-1 py-0.5 text-[8px] font-black leading-none text-cyan-200">
-                    SP
+                  <span className="absolute top-0 left-0 z-[2] border-b border-r border-[#f4d483] bg-[#0369a1]/95 px-1 py-0.5 text-[8px] font-black leading-none text-white">
+                    A
                   </span>
-                  <span className="absolute top-0 right-0 z-[2] bg-black/85 px-1 py-0.5 text-[9px] font-black leading-none text-amber-200 tabular-nums">
+                  <span className="absolute top-0 right-0 z-[2] border-b border-l border-[#9c7432] bg-[#faf7f0]/95 px-1 py-0.5 text-[9px] font-black leading-none text-[#241c17] tabular-nums">
                     {dashMoveSkill.effRank}
                   </span>
-                  <span className="pointer-events-none absolute inset-x-0 bottom-0 z-[2] truncate bg-black/85 px-0.5 py-0.5 text-center text-[8px] font-black leading-tight text-cyan-100">
+                  <span className="pointer-events-none absolute inset-x-0 bottom-0 z-[2] truncate bg-[#1e3a8a]/92 px-0.5 py-0.5 text-center text-[8px] font-black leading-tight text-white">
                     {isKo ? dashMoveSkill.skill.nameKo : dashMoveSkill.skill.nameEn}
                   </span>
                   {dashCooldownPct > 0.05 && (
@@ -824,10 +815,10 @@ export const QuestBottomHud: React.FC<QuestBottomHudProps> = React.memo(({
                         data-testid="hud-dash-cd"
                         className="pointer-events-none absolute inset-0 z-[3]"
                         style={{
-                          background: `conic-gradient(transparent 0deg ${dashElapsedDeg}deg, rgba(4,4,6,0.74) ${dashElapsedDeg}deg 360deg)`,
+                          background: `conic-gradient(transparent 0deg ${dashElapsedDeg}deg, rgba(15,32,72,0.68) ${dashElapsedDeg}deg 360deg)`,
                         }}
                       />
-                      <span className="pointer-events-none absolute inset-0 z-[4] flex items-center justify-center text-[10px] font-black text-cyan-100 tabular-nums drop-shadow-[0_1px_2px_rgba(0,0,0,0.95)]">
+                      <span className="pointer-events-none absolute inset-0 z-[4] flex items-center justify-center text-[10px] font-black text-white tabular-nums drop-shadow-[0_1px_2px_rgba(15,32,72,0.95)]">
                         {Math.round(dashCooldownPct * 100)}%
                       </span>
                     </>
@@ -848,19 +839,19 @@ export const QuestBottomHud: React.FC<QuestBottomHudProps> = React.memo(({
                   aria-disabled={dashCooldownPct > 0.05 || undefined}
                   title={isKo ? '회피 질주 (Space / Shift)' : 'Dash (Space / Shift)'}
                   aria-label={isKo ? '회피 질주 (Space / Shift)' : 'Dash (Space / Shift)'}
-                  className="quest-skill-socket-filled relative flex h-11 w-full min-w-[44px] select-none items-center justify-center overflow-hidden border border-emerald-400/80 bg-[#101816] hover:border-emerald-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-300 sm:h-12"
+                  className="quest-zelda-b-btn relative flex h-11 w-full min-w-[44px] select-none items-center justify-center overflow-hidden rounded-[3px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#365f4d] sm:h-12"
                 >
                   <img
                     src={getDiaUiVfxUrl('icon_dash_evade')}
                     decoding="async"
                     alt=""
                     aria-hidden="true"
-                    className={`h-full w-full object-cover transition-opacity motion-reduce:transition-none ${dashCooldownPct > 0.05 ? 'opacity-50 grayscale-[30%]' : ''}`}
+                    className={`h-full w-full object-cover opacity-90 transition-opacity motion-reduce:transition-none ${dashCooldownPct > 0.05 ? 'opacity-45 grayscale-[30%]' : ''}`}
                   />
-                  <span className="pointer-events-none absolute top-0 left-0 z-[2] hidden bg-black/80 px-1 py-0.5 text-[8px] font-black leading-none text-emerald-200 sm:inline">
-                    SP
+                  <span className="pointer-events-none absolute top-0 left-0 z-[2] border-b border-r border-[#f4d483] bg-[#047857]/95 px-1 py-0.5 text-[8px] font-black leading-none text-white">
+                    B
                   </span>
-                  <span className="pointer-events-none absolute inset-x-0 bottom-0 z-[2] bg-black/82 py-0.5 text-center text-[8px] font-black tracking-tight leading-none text-emerald-200">
+                  <span className="pointer-events-none absolute inset-x-0 bottom-0 z-[2] bg-[#064e3b]/92 py-0.5 text-center text-[8px] font-black tracking-tight leading-none text-white">
                     DASH
                   </span>
                   {dashCooldownPct > 0.05 && (
@@ -869,10 +860,10 @@ export const QuestBottomHud: React.FC<QuestBottomHudProps> = React.memo(({
                         data-testid="hud-dash-cd"
                         className="pointer-events-none absolute inset-0 z-[3]"
                         style={{
-                          background: `conic-gradient(transparent 0deg ${dashElapsedDeg}deg, rgba(4,4,6,0.74) ${dashElapsedDeg}deg 360deg)`,
+                          background: `conic-gradient(transparent 0deg ${dashElapsedDeg}deg, rgba(6,78,59,0.68) ${dashElapsedDeg}deg 360deg)`,
                         }}
                       />
-                      <span className="pointer-events-none absolute inset-0 z-[4] flex items-center justify-center text-[10px] font-black text-emerald-100 tabular-nums drop-shadow-[0_1px_2px_rgba(0,0,0,0.95)]">
+                      <span className="pointer-events-none absolute inset-0 z-[4] flex items-center justify-center text-[10px] font-black text-white tabular-nums drop-shadow-[0_1px_2px_rgba(6,78,59,0.95)]">
                         {Math.round(dashCooldownPct * 100)}%
                       </span>
                     </>
@@ -888,9 +879,9 @@ export const QuestBottomHud: React.FC<QuestBottomHudProps> = React.memo(({
               )}
             </div>
 
-            {/* Diablo 2 / PoE 2 Style 10-Segment Ornate EXP Bar + Gold */}
-            <div className="flex w-full max-w-[292px] items-center gap-1.5 border border-amber-500/45 bg-[#120e0b]/95 px-2 py-0.5 text-[10px] shadow-md">
-              <span className="shrink-0 font-black text-amber-300 tabular-nums">Lv.{level}</span>
+            {/* Warm Parchment & Brass 10-Segment EXP Bar + Gold */}
+            <div className="flex w-full max-w-[292px] items-center gap-1.5 rounded-sm border-[1.5px] border-[#9c7432] bg-[#faf7f0]/96 px-2 py-0.5 text-[10px] text-[#241c17] shadow-[0_3px_10px_rgba(36,28,23,0.16),inset_0_0_0_1px_#f4d483]">
+              <span className="shrink-0 font-black text-[#704c24] tabular-nums">Lv.{level}</span>
               <div
                 data-testid="hud-exp-bar"
                 role="progressbar"
@@ -898,10 +889,10 @@ export const QuestBottomHud: React.FC<QuestBottomHudProps> = React.memo(({
                 aria-valuemin={0}
                 aria-valuemax={100}
                 aria-valuenow={Math.round(xpPct)}
-                className="relative h-2 min-w-[56px] flex-1 overflow-hidden border border-amber-700/70 bg-[#080605]"
+                className="relative h-2 min-w-[56px] flex-1 overflow-hidden rounded-[2px] border border-[#9c7432]/70 bg-[#e9dfc9]"
               >
                 <div
-                  className="h-full bg-gradient-to-r from-amber-700 via-amber-400 to-yellow-200 shadow-[0_0_8px_rgba(251,191,36,0.6)] transition-[width] duration-150 motion-reduce:transition-none"
+                  className="h-full bg-gradient-to-r from-[#365f4d] via-[#059669] to-[#d97706] transition-[width] duration-150 motion-reduce:transition-none"
                   style={{ width: `${xpPct}%` }}
                 />
                 {/* 10-Segment Tick Dividers */}
@@ -909,22 +900,22 @@ export const QuestBottomHud: React.FC<QuestBottomHudProps> = React.memo(({
                   {EXP_SEGMENTS.map((idx) => (
                     <div
                       key={idx}
-                      className={idx < 9 ? 'border-r border-black/60' : ''}
+                      className={idx < 9 ? 'border-r border-[#9c7432]/35' : ''}
                     />
                   ))}
                 </div>
               </div>
               <span
                 data-testid="hud-gold-value"
-                className="inline-flex shrink-0 items-center gap-0.5 font-extrabold text-amber-200 tabular-nums"
+                className="inline-flex shrink-0 items-center gap-0.5 font-extrabold text-[#704c24] tabular-nums"
               >
-                <Coins className="h-3 w-3 text-amber-400" aria-hidden="true" />
+                <Coins className="h-3 w-3 text-[#9c7432]" aria-hidden="true" />
                 {gold.toLocaleString()}G
               </span>
             </div>
           </div>
 
-          {/* Right Diablo-Style Clickable Sapphire-Blue Glass MP Orb (Tap or E to Drink MP Potion) */}
+          {/* Right Clickable Sapphire Glass MP Orb with Forged Brass Rim (Tap or E to Drink MP Potion) */}
           <button
             type="button"
             data-testid="hud-mp-potion-btn"
@@ -940,15 +931,15 @@ export const QuestBottomHud: React.FC<QuestBottomHudProps> = React.memo(({
                 ? `마나 물약 사용 (E), 보유 ${mpPotions}개, 현재 마나 ${Math.round(mp)}/${Math.round(maxMp)}`
                 : `Use MP Potion (E), ${mpPotions} remaining, MP ${Math.round(mp)}/${Math.round(maxMp)}`
             }
-            className="group relative flex shrink-0 cursor-pointer flex-col items-center transition-transform active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#38bdf8] motion-reduce:transition-none"
+            className="group relative flex shrink-0 cursor-pointer flex-col items-center transition-transform active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0284c7] motion-reduce:transition-none"
           >
-            {/* MP Potion Count Badge Floating Above MP Orb */}
+            {/* MP Potion Count Badge Floating Above MP Orb (Parchment + Brass Pill) */}
             <span
               data-testid="hud-mp-potion-count"
-              className={`relative z-30 -mb-1.5 inline-flex items-center gap-0.5 rounded-sm border px-1.5 py-0.5 text-[10px] font-black leading-none tabular-nums shadow-md ring-1 ring-black/75 ${
+              className={`relative z-30 -mb-1.5 inline-flex items-center gap-0.5 rounded-sm border px-1.5 py-0.5 text-[10px] font-black leading-none tabular-nums shadow-sm ${
                 mpPotions > 0
-                  ? 'border-sky-300/90 bg-[#07162e]/95 text-sky-100'
-                  : 'border-stone-500/75 bg-[#1c1917]/95 text-stone-400'
+                  ? 'border-[#9c7432] bg-[#faf7f0] text-[#0369a1] ring-1 ring-[#f4d483]'
+                  : 'border-[#cfc3b5] bg-[#f5eee3] text-[#6c5e50]'
               }`}
             >
               <img
@@ -959,26 +950,24 @@ export const QuestBottomHud: React.FC<QuestBottomHudProps> = React.memo(({
                 className="h-3.5 w-3.5 shrink-0 object-contain"
               />
               <span>{mpPotions}</span>
-              <span className="hidden text-[9px] text-sky-300/85 sm:inline">(E)</span>
+              <span className="hidden text-[9px] text-[#704c24] sm:inline">(E)</span>
             </span>
 
             <div
               data-testid="hud-mp-orb"
               aria-hidden="true"
-              className={`relative flex h-[50px] w-[50px] min-[390px]:h-[54px] min-[390px]:w-[54px] shrink-0 items-center justify-center rounded-full border-[2.5px] border-amber-400/85 bg-[#040a18] shadow-[0_6px_18px_rgba(0,0,0,0.85),0_0_12px_rgba(37,99,235,0.35)] transition group-hover:border-sky-200 sm:h-[74px] sm:w-[74px] ${
+              className={`relative flex h-[50px] w-[50px] min-[390px]:h-[54px] min-[390px]:w-[54px] shrink-0 items-center justify-center rounded-full border-[2.5px] border-[#f4d483] bg-[#e9dfc9] shadow-[0_6px_16px_rgba(36,28,23,0.28),0_0_0_1px_#9c7432] transition group-hover:border-[#0284c7] sm:h-[74px] sm:w-[74px] ${
                 mpFlashActive ? 'quest-orb-potion-pop' : ''
               }`}
             >
-              {/* Potion Drink Cyan-White Expanding Flash Ring */}
               {mpFlashActive && (
                 <span
                   key={`mp-flash-${mpFlashSeq}`}
                   data-testid="hud-mp-orb-flash"
-                  className="quest-orb-flash-ring pointer-events-none absolute -inset-1 z-[25] rounded-full border-2 border-cyan-100/95 shadow-[0_0_16px_rgba(56,189,248,0.95),inset_0_0_10px_rgba(224,242,254,0.75)]"
+                  className="quest-orb-flash-ring pointer-events-none absolute -inset-1 z-[25] rounded-full border-2 border-[#f4d483] shadow-[0_0_16px_rgba(56,189,248,0.8)]"
                 />
               )}
 
-              {/* Nano Banana 3 Ornate Twin-Dragon Filigree Bezel Overlay */}
               <img
                 src={getDiaUiVfxUrl('ui_orb_bezel_mp')}
                 alt=""
@@ -987,21 +976,19 @@ export const QuestBottomHud: React.FC<QuestBottomHudProps> = React.memo(({
                 onError={(e) => {
                   e.currentTarget.style.display = 'none';
                 }}
-                className="pointer-events-none absolute left-1/2 top-1/2 z-20 h-[128%] w-auto max-w-none -translate-x-1/2 -translate-y-1/2 select-none object-contain drop-shadow-[0_3px_8px_rgba(0,0,0,0.85)] min-[390px]:h-[132%] sm:h-[144%]"
+                className="pointer-events-none absolute left-1/2 top-1/2 z-20 h-[128%] w-auto max-w-none -translate-x-1/2 -translate-y-1/2 select-none object-contain drop-shadow-[0_3px_6px_rgba(36,28,23,0.35)] min-[390px]:h-[132%] sm:h-[144%]"
               />
 
-              {/* Inner Recessed Glass Sphere */}
-              <div className="relative h-full w-full overflow-hidden rounded-full bg-[radial-gradient(circle_at_35%_30%,#0c1f44_0%,#050d20_65%,#02050d_100%)]">
-                {/* 3D Animated Liquid Fill */}
+              {/* Inner Sapphire Crystal Sphere */}
+              <div className="relative h-full w-full overflow-hidden rounded-full bg-[radial-gradient(circle_at_35%_30%,#1e4b8f_0%,#153468_68%,#0f224a_100%)]">
                 <div
                   className="absolute inset-x-0 bottom-0 transition-[height] duration-150 motion-reduce:transition-none"
                   style={{
                     height: `${mpPct}%`,
                     background:
-                      'radial-gradient(circle at 32% 28%, #7dd3fc 0%, #2563eb 42%, #1e3a8a 82%, #091335 100%)',
+                      'radial-gradient(circle at 32% 28%, #7dd3fc 0%, #0284c7 45%, #1e3a8a 85%, #172554 100%)',
                   }}
                 >
-                  {/* Dual-Layer Animated Sloshing Liquid Wave Crest */}
                   {mpPct > 3 && mpPct < 99 && (
                     <div className="pointer-events-none absolute inset-x-0 -top-[5px] h-[9px] overflow-hidden sm:-top-[6px] sm:h-[11px]">
                       <svg
@@ -1011,7 +998,7 @@ export const QuestBottomHud: React.FC<QuestBottomHudProps> = React.memo(({
                       >
                         <path
                           d="M0 6 Q15 1 30 6 T60 6 T90 6 T120 6 L120 12 L0 12 Z"
-                          fill="rgba(186, 230, 253, 0.58)"
+                          fill="rgba(186, 230, 253, 0.65)"
                         />
                       </svg>
                       <svg
@@ -1021,18 +1008,17 @@ export const QuestBottomHud: React.FC<QuestBottomHudProps> = React.memo(({
                       >
                         <path
                           d="M0 6 Q15 10 30 6 T60 6 T90 6 T120 6 L120 12 L0 12 Z"
-                          fill="rgba(56, 189, 248, 0.72)"
+                          fill="rgba(56, 189, 248, 0.78)"
                         />
                       </svg>
                     </div>
                   )}
 
-                  {/* 3 Subtle Rising Sapphire Elixir Bubbles */}
                   {mpPct > 12 &&
                     ORB_BUBBLES.map((b, i) => (
                       <span
                         key={i}
-                        className="quest-orb-bubble pointer-events-none absolute rounded-full bg-sky-200/75 shadow-[0_0_4px_rgba(186,230,253,0.9)]"
+                        className="quest-orb-bubble pointer-events-none absolute rounded-full bg-sky-100/80 shadow-[0_0_4px_rgba(186,230,253,0.9)]"
                         style={{
                           left: b.left,
                           bottom: b.bottom,
@@ -1045,29 +1031,24 @@ export const QuestBottomHud: React.FC<QuestBottomHudProps> = React.memo(({
                     ))}
                 </div>
 
-                {/* 3D Spherical Depth Shadow */}
                 <div
                   className="pointer-events-none absolute inset-0 rounded-full"
                   style={{
                     boxShadow:
-                      'inset 0 4px 10px rgba(255,255,255,0.22), inset 0 -10px 16px rgba(0,0,0,0.82), inset -6px -4px 12px rgba(0,0,0,0.55)',
+                      'inset 0 4px 10px rgba(255,255,255,0.32), inset 0 -8px 14px rgba(15,34,74,0.55)',
                   }}
                 />
-
-                {/* Top-Left Curved Specular Glass Highlight */}
                 <div
                   className="pointer-events-none absolute top-[10%] left-[15%] h-[28%] w-[44%] -rotate-[26deg] rounded-full"
                   style={{
                     background:
-                      'linear-gradient(180deg, rgba(255,255,255,0.62) 0%, rgba(255,255,255,0.12) 68%, rgba(255,255,255,0) 100%)',
+                      'linear-gradient(180deg, rgba(255,255,255,0.68) 0%, rgba(255,255,255,0.14) 68%, rgba(255,255,255,0) 100%)',
                   }}
                 />
-                <div className="pointer-events-none absolute top-[22%] right-[18%] h-[10%] w-[10%] rounded-full bg-white/45 blur-[0.5px]" />
-                <div className="pointer-events-none absolute inset-x-[22%] bottom-[6%] h-[10%] rounded-full bg-sky-300/25 blur-[2px]" />
+                <div className="pointer-events-none absolute top-[22%] right-[18%] h-[10%] w-[10%] rounded-full bg-white/50 blur-[0.5px]" />
 
-                {/* Crisp Value Overlay */}
-                <div className="relative z-10 flex h-full w-full flex-col items-center justify-center text-center leading-tight drop-shadow-[0_1px_3px_rgba(0,0,0,0.95)]">
-                  <span className="text-[10px] font-black tracking-wider text-sky-100/95">MP</span>
+                <div className="relative z-10 flex h-full w-full flex-col items-center justify-center text-center leading-tight drop-shadow-[0_1px_2px_rgba(15,32,72,0.85)]">
+                  <span className="text-[10px] font-black tracking-wider text-sky-50">MP</span>
                   <span className="text-[11px] font-black tabular-nums text-white sm:text-xs">
                     {Math.round(mp)}
                   </span>

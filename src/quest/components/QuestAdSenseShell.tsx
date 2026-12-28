@@ -65,14 +65,6 @@ function safePushVisibleSlot(container: HTMLElement | null, format: 'vertical' |
   }
 }
 
-/**
- * Responsive Google AdSense Shell for /game (formerly /quest) and all standalone sub-pages.
- * - Landscape (width > height): Left & Right skyscraper ad wings.
- * - Portrait (height >= width): Fixed 52px top ribbon banner with safe-zone separation.
- * - Immediately hides all ads when Ad Removal is purchased (synced with /card).
- * - Uses transform: translateZ(0) on the inner viewport so fixed HUD/modals stay strictly bounded
- *   inside the playable area and never overlap ad slots.
- */
 export const QuestAdSenseShell: React.FC<QuestAdSenseShellProps> = React.memo(({
   pageKey,
   lang = 'ko',
@@ -192,9 +184,7 @@ export const QuestAdSenseShell: React.FC<QuestAdSenseShellProps> = React.memo(({
         paddingLeft: 'env(safe-area-inset-left, 0px)',
         paddingRight: 'env(safe-area-inset-right, 0px)',
       }}
-      className={`fixed inset-0 flex h-[100dvh] w-full flex-col overflow-hidden text-[#241c17] ${
-        showTopBanner ? 'bg-[#100d0a]' : 'bg-[#e9dfc9]'
-      }`}
+      className="fixed inset-0 flex h-[100dvh] w-full flex-col overflow-hidden bg-[#e9dfc9] text-[#241c17]"
     >
       {/* Portrait (Height >= Width): 52px Top Ad Banner */}
       {showTopBanner && (
@@ -204,7 +194,7 @@ export const QuestAdSenseShell: React.FC<QuestAdSenseShellProps> = React.memo(({
           data-testid="quest-ad-top-banner"
           data-nosnippet=""
           style={{ height: 52, minHeight: 52, maxHeight: 52, isolation: 'isolate' }}
-          className="adsense-banner-top relative z-0 w-full shrink-0 select-none overflow-hidden border-b border-amber-500/30 bg-[#100d0a] px-0 min-[412px]:px-1 text-center"
+          className="adsense-banner-top relative z-0 w-full shrink-0 select-none overflow-hidden border-b border-[#cfc3b5] bg-[#f5eee3] px-0 min-[412px]:px-1 text-center"
           aria-label="Google AdSense Top Banner"
         >
           <div className="adsense-banner-inner relative mx-auto flex h-[50px] w-full items-center justify-center overflow-hidden">
@@ -215,12 +205,12 @@ export const QuestAdSenseShell: React.FC<QuestAdSenseShellProps> = React.memo(({
                 data-testid="quest-ad-remove-shortcut-top"
                 onClick={onOpenSupplyShop}
                 title={isKo ? '보급소에서 광고 영구 제거' : 'Remove Ads in Supply Shop'}
-                className="hidden min-[412px]:inline-flex absolute right-1.5 top-1/2 z-10 -translate-y-1/2 min-h-[44px] min-w-[44px] shrink-0 cursor-pointer items-center justify-center rounded-sm border border-amber-400/50 bg-amber-950/90 px-2 text-[11px] font-extrabold text-amber-200 transition-colors hover:bg-amber-900"
+                className="hidden min-[412px]:inline-flex absolute right-1.5 top-1/2 z-10 -translate-y-1/2 min-h-[44px] min-w-[44px] shrink-0 cursor-pointer items-center justify-center rounded-sm border border-[#9c7432] bg-[#faf7f0] px-2 text-[11px] font-extrabold text-[#704c24] transition-colors hover:bg-[#efe4cf]"
               >
                 {isKo ? 'AD제거' : 'No Ads'}
               </button>
             ) : (
-              <span className="hidden min-[412px]:inline-block absolute right-1.5 top-1/2 z-10 -translate-y-1/2 shrink-0 rounded-sm border border-amber-500/35 bg-black/70 px-1 py-0.5 text-[8px] font-extrabold tracking-wider text-amber-200/75 uppercase">
+              <span className="hidden min-[412px]:inline-block absolute right-1.5 top-1/2 z-10 -translate-y-1/2 shrink-0 rounded-sm border border-[#cfc3b5] bg-[#faf7f0] px-1 py-0.5 text-[8px] font-extrabold tracking-wider text-[#6c5e50] uppercase">
                 AD
               </span>
             )}
@@ -237,18 +227,18 @@ export const QuestAdSenseShell: React.FC<QuestAdSenseShellProps> = React.memo(({
             data-testid="quest-ad-left-wing"
             data-nosnippet=""
             style={{ isolation: 'isolate' }}
-            className={`adsense-gutter adsense-desktop-left relative z-0 ${wingWidthClass} shrink-0 select-none flex flex-col items-center justify-center overflow-hidden border-r border-amber-500/25 bg-[#0c0a0d] px-1.5 py-3 text-center`}
+            className={`adsense-gutter adsense-desktop-left relative z-0 ${wingWidthClass} shrink-0 select-none flex flex-col items-center justify-center overflow-hidden border-r border-[#cfc3b5] bg-[#f5eee3] px-1.5 py-3 text-center`}
             aria-label="Google AdSense Left Wing"
           >
-            <div className="w-full max-w-[160px] overflow-hidden border border-amber-500/25 bg-black/55 p-1.5">
-              <div className="mb-1 flex items-center justify-between gap-1 border-b border-amber-500/20 pb-1 text-[10px] font-bold tracking-wider text-amber-200/70 uppercase">
+            <div className="w-full max-w-[160px] overflow-hidden border border-[#cfc3b5] bg-[#faf7f0] p-1.5">
+              <div className="mb-1 flex items-center justify-between gap-1 border-b border-[#cfc3b5] pb-1 text-[10px] font-bold tracking-wider text-[#6c5e50] uppercase">
                 <span>AD</span>
                 {onOpenSupplyShop ? (
                   <button
                     type="button"
                     data-testid="quest-ad-remove-shortcut-left"
                     onClick={onOpenSupplyShop}
-                    className="inline-flex min-h-[44px] min-w-[44px] cursor-pointer items-center justify-center rounded-sm border border-amber-400/40 bg-amber-950/85 px-2 text-[11px] font-extrabold text-amber-300 transition-colors hover:bg-amber-900 hover:text-yellow-200"
+                    className="inline-flex min-h-[44px] min-w-[44px] cursor-pointer items-center justify-center rounded-sm border border-[#9c7432] bg-[#f5eee3] px-2 text-[11px] font-extrabold text-[#704c24] transition-colors hover:bg-[#efe4cf]"
                   >
                     {isKo ? '광고제거' : 'No Ads'}
                   </button>
@@ -277,18 +267,18 @@ export const QuestAdSenseShell: React.FC<QuestAdSenseShellProps> = React.memo(({
             data-testid="quest-ad-right-wing"
             data-nosnippet=""
             style={{ isolation: 'isolate' }}
-            className={`adsense-gutter adsense-desktop-right relative z-0 ${wingWidthClass} shrink-0 select-none flex flex-col items-center justify-center overflow-hidden border-l border-amber-500/25 bg-[#0c0a0d] px-1.5 py-3 text-center`}
+            className={`adsense-gutter adsense-desktop-right relative z-0 ${wingWidthClass} shrink-0 select-none flex flex-col items-center justify-center overflow-hidden border-l border-[#cfc3b5] bg-[#f5eee3] px-1.5 py-3 text-center`}
             aria-label="Google AdSense Right Wing"
           >
-            <div className="w-full max-w-[160px] overflow-hidden border border-amber-500/25 bg-black/55 p-1.5">
-              <div className="mb-1 flex items-center justify-between gap-1 border-b border-amber-500/20 pb-1 text-[10px] font-bold tracking-wider text-amber-200/70 uppercase">
+            <div className="w-full max-w-[160px] overflow-hidden border border-[#cfc3b5] bg-[#faf7f0] p-1.5">
+              <div className="mb-1 flex items-center justify-between gap-1 border-b border-[#cfc3b5] pb-1 text-[10px] font-bold tracking-wider text-[#6c5e50] uppercase">
                 <span>AD</span>
                 {onOpenSupplyShop ? (
                   <button
                     type="button"
                     data-testid="quest-ad-remove-shortcut-right"
                     onClick={onOpenSupplyShop}
-                    className="inline-flex min-h-[44px] min-w-[44px] cursor-pointer items-center justify-center rounded-sm border border-amber-400/40 bg-amber-950/85 px-2 text-[11px] font-extrabold text-amber-300 transition-colors hover:bg-amber-900 hover:text-yellow-200"
+                    className="inline-flex min-h-[44px] min-w-[44px] cursor-pointer items-center justify-center rounded-sm border border-[#9c7432] bg-[#f5eee3] px-2 text-[11px] font-extrabold text-[#704c24] transition-colors hover:bg-[#efe4cf]"
                   >
                     {isKo ? '광고제거' : 'No Ads'}
                   </button>

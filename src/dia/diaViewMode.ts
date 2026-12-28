@@ -59,5 +59,5 @@ export function markDiaRuntimeActive(): void {
 
 export function isDiaRuntimeActive(): boolean {
   if (typeof window === 'undefined') return false;
-  return Boolean((window as any).__DIA_RPG_ACTIVE__ || window.location.pathname.startsWith('/dia'));
+  return Boolean((window as any).__DIA_RPG_ACTIVE__);
 }
