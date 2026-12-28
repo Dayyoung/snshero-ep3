@@ -745,9 +745,26 @@ body.snshero-h5-ad-active > iframe[id^="aswift_"] {
   border-top-color: rgba(245, 158, 11, 0.22) !important;
 }
 
-[data-testid="quest-unified-topleft-hud"] [data-testid="quest-hud-dia-class"] span,
-[data-testid="quest-unified-topleft-hud"] > div:nth-child(2) > span:first-child:not([data-testid]) {
+@media (min-width: 640px) {
+  [data-testid="quest-unified-topleft-hud"] > div:nth-child(2) {
+    border-top-color: transparent !important;
+  }
+}
+
+[data-testid="quest-unified-topleft-hud"] [data-testid="quest-hud-dia-class"] span {
   color: #fde68a !important;
+}
+
+[data-testid="quest-unified-topleft-hud"] [data-testid="quest-hud-mobile-level"] {
+  color: #fde68a !important;
+}
+
+[data-testid="quest-unified-topleft-hud"] [data-testid="quest-hud-mobile-stage"] {
+  color: #faf5ea !important;
+}
+
+[data-testid="quest-unified-topleft-hud"] [data-testid="quest-hud-mobile-gold"] {
+  color: #fcd34d !important;
 }
 
 [data-testid="quest-unified-topleft-hud"] [data-testid="quest-hud-reincarnation"] {

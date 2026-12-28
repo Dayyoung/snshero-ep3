@@ -63,8 +63,18 @@ const ZONE_BGM_TRACKS: Record<ZoneId, string> = {
 // Softened SFX volumes (~35% of original) to eliminate ear fatigue
 const SFX_MP3_VOLUME = 0.085;
 const BGM_VOLUME = 0.065;
+// On iOS Safari HTMLAudioElement.volume is read-only (1.0), whereas Web Audio GainNode honors linear gain;
+// 0.14 balances cleanly against Web Audio SFX (0.085-0.165) on iPhone speakers without ear fatigue.
+const IOS_WEBAUDIO_BGM_VOLUME = 0.14;
 const PLINK_MASTER_VOLUME = 0.105;
 const GLOBAL_SFX_THROTTLE_MS = 120;
+const BGM_FADE_OUT_MS = 160;
+const BGM_FADE_IN_MS = 300;
+const BGM_WEBAUDIO_FADE_SEC = 0.45;
+const BGM_PLAY_WATCHDOG_MS = 1800;
+// 44-byte silent WAV data URI used to synchronously unlock the persistent HTMLAudioElement on iOS Safari
+const SILENT_WAV_DATA_URI =
+  'data:audio/wav;base64,UklGRigAAABXQVZFZm10IBIAAAABAAEARKwAAIhYAQACABAAAABkYXRhAgAAAAEA';
 
 // Repetitive combat sounds permanently silenced to prevent audio spam in dense battles
 const SUPPRESSED_REPETITIVE_SFX = new Set<QuestSoundName>([
@@ -142,6 +152,22 @@ export class QuestAudioManager {
   private customBgmPlaylistIndex = 0;
   private activeBgmTrack: string | null = null;
   private bgmAudio: HTMLAudioElement | null = null;
+  private bgmElementUnlocked = false;
+  private bgmMode: 'html' | 'webaudio' = 'html';
+  private preferWebAudioBgm = false;
+  private bgmRequestSeq = 0;
+  private bgmFadeTimerId: number | null = null;
+  private bgmWatchdogTimerId: number | null = null;
+  private bgmNeedsResume = false;
+  private bgmMasterGain: GainNode | null = null;
+  private bgmMasterGainCtx: AudioContext | null = null;
+  private bgmWebSource: AudioBufferSourceNode | null = null;
+  private bgmWebGain: GainNode | null = null;
+  private bgmWebFadingNodes: Array<{ source: AudioBufferSourceNode; gain: GainNode; timerId: number }> = [];
+  private bgmWebBufferCache: { url: string; buffer: AudioBuffer } | null = null;
+  private bgmWebLoadingSeq: number | null = null;
+  private warmBgmRaw: { url: string; data: ArrayBuffer } | null = null;
+  private warmBgmInFlightUrl: string | null = null;
   private adSuspended = false;
   private adPrevSfxMuted = false;
   private adPrevBgmMuted = false;
@@ -185,6 +211,94 @@ export class QuestAudioManager {
     }
   }
 
+  private isIosWebKit(): boolean {
+    if (typeof navigator === 'undefined') return false;
+    const ua = navigator.userAgent || '';
+    if (/iPad|iPhone|iPod/i.test(ua)) return true;
+    return navigator.platform === 'MacIntel' && (navigator.maxTouchPoints || 0) > 1;
+  }
+
+  private getWebAudioBgmVolume(): number {
+    return this.isIosWebKit() ? IOS_WEBAUDIO_BGM_VOLUME : BGM_VOLUME;
+  }
+
+  private primeIosAudioSession(): void {
+    if (typeof navigator === 'undefined') return;
+    try {
+      const session = (navigator as Navigator & { audioSession?: { type: string } }).audioSession;
+      if (session && session.type !== 'playback') {
+        session.type = 'playback';
+      }
+    } catch {
+      // Ignore on unsupported browsers
+    }
+  }
+
+  private primeAudioContextSilentTick(): void {
+    const ctx = this.audioCtx;
+    if (!ctx || ctx.state === 'closed') return;
+    try {
+      if (ctx.state === 'suspended') {
+        void ctx.resume().catch(() => {});
+      }
+      const silentBuf = ctx.createBuffer(1, 1, Math.max(8000, ctx.sampleRate || 22050));
+      const src = ctx.createBufferSource();
+      src.buffer = silentBuf;
+      src.connect(ctx.destination);
+      src.start(0);
+    } catch {
+      // Ignore in restricted environments
+    }
+  }
+
+  private ensurePersistentBgmElement(): HTMLAudioElement | null {
+    if (typeof window === 'undefined' || typeof Audio === 'undefined') return null;
+    if (this.bgmAudio) return this.bgmAudio;
+    try {
+      const el = new Audio();
+      el.preload = 'auto';
+      el.volume = BGM_VOLUME;
+      el.setAttribute('playsinline', '');
+      el.setAttribute('webkit-playsinline', '');
+      el.addEventListener('playing', () => {
+        this.bgmElementUnlocked = true;
+        this.bgmNeedsResume = false;
+        this.clearBgmWatchdog();
+      });
+      this.bgmAudio = el;
+      return el;
+    } catch {
+      return null;
+    }
+  }
+
+  private primePersistentBgmElementSilently(): void {
+    if (this.bgmElementUnlocked) return;
+    const el = this.ensurePersistentBgmElement();
+    if (!el) return;
+    try {
+      if (!el.src) {
+        el.src = SILENT_WAV_DATA_URI;
+      }
+      el.muted = true;
+      el.volume = 0;
+      const p = el.play();
+      if (p && typeof p.then === 'function') {
+        p.then(() => {
+          this.bgmElementUnlocked = true;
+          if (this.bgmMuted || el.src === SILENT_WAV_DATA_URI) {
+            try {
+              el.pause();
+              el.currentTime = 0;
+            } catch {}
+          }
+        }).catch(() => {});
+      }
+    } catch {
+      // Ignore
+    }
+  }
+
   private hasUserGesture(): boolean {
     if (typeof navigator === 'undefined') return false;
     const ua = (navigator as Navigator & { userActivation?: { hasBeenActive: boolean } }).userActivation;
@@ -201,14 +315,26 @@ export class QuestAudioManager {
       } catch {}
     }
     if (!canPlay || this.disposed) return;
-    if (this.audioCtx && this.audioCtx.state === 'suspended') {
-      void this.audioCtx.resume().catch(() => {});
+
+    // Synchronously unlock iOS audioSession, Web Audio AudioContext, and persistent HTMLAudioElement
+    // inside the user-gesture call stack so subsequent automatic Boss BGM transitions never hit NotAllowedError.
+    this.primeIosAudioSession();
+    this.ensureAudioContext();
+    this.primeAudioContextSilentTick();
+
+    if (!this.bgmMuted && !this.adSuspended) {
+      if (!this.bgmElementUnlocked || this.bgmNeedsResume || !this.isBgmActuallyPlaying()) {
+        this.syncBgmTrack(true);
+      }
+    } else if (!this.bgmElementUnlocked) {
+      this.primePersistentBgmElementSilently();
     }
-    if (!this.sfxPreloaded || !this.bgmAudio) {
+
+    if (!this.sfxPreloaded) {
       if (this.unlockTimerId !== null) {
         window.clearTimeout(this.unlockTimerId);
       }
-      // Defer AudioContext creation and asset preloading off the user-gesture frame to avoid 200ms+ Long Tasks.
+      // Defer heavy SFX buffer preloading off the user-gesture frame to avoid 200ms+ Long Tasks.
       this.unlockTimerId = window.setTimeout(() => {
         this.unlockTimerId = null;
         if (this.disposed) return;
@@ -219,10 +345,36 @@ export class QuestAudioManager {
         if (this.audioCtx && !this.sfxMuted) {
           this.preloadWebAudioBuffers(['achievement', 'firefox', 'chest', 'heal', 'teleport', 'npc']);
         }
-        if (!this.bgmMuted) {
-          this.syncBgmTrack();
-        }
       }, 32);
+    }
+  }
+
+  /**
+   * Lightweight passive recovery called on user interactions / visibility restore.
+   * No-op when BGM is already playing cleanly; revives audio if iOS suspended or blocked playback.
+   */
+  public ensureBgmResumed(): void {
+    if (this.disposed || this.adSuspended) return;
+    if (!this.unlocked) {
+      this.unlock();
+      return;
+    }
+    this.primeIosAudioSession();
+    if (this.audioCtx && this.audioCtx.state === 'suspended') {
+      void this.audioCtx.resume().catch(() => {});
+    }
+    if (this.bgmMuted) return;
+    if (this.bgmMode === 'webaudio') {
+      if (this.bgmWebLoadingSeq === this.bgmRequestSeq) {
+        return;
+      }
+      if (!this.bgmWebSource || this.bgmNeedsResume) {
+        this.syncBgmTrack(true);
+      }
+      return;
+    }
+    if (!this.bgmAudio || this.bgmAudio.paused || this.bgmNeedsResume) {
+      this.syncBgmTrack(true);
     }
   }
 
@@ -298,11 +450,12 @@ export class QuestAudioManager {
   }
 
   public setBgmMuted(muted: boolean): void {
+    const changed = this.bgmMuted !== muted;
     this.bgmMuted = muted;
     if (muted) {
-      this.stopBgm();
-    } else if (this.unlocked) {
-      this.syncBgmTrack();
+      this.silenceBgmKeepingElementAlive();
+    } else if (this.unlocked && (changed || this.bgmNeedsResume || !this.isBgmActuallyPlaying())) {
+      this.syncBgmTrack(true);
     }
   }
 
@@ -324,18 +477,14 @@ export class QuestAudioManager {
     this.adSuspended = true;
     this.adPrevSfxMuted = this.sfxMuted;
     this.adPrevBgmMuted = this.bgmMuted;
-    this.adPrevBgmWasPlaying = Boolean(this.bgmAudio && !this.bgmAudio.paused);
+    this.adPrevBgmWasPlaying = this.isBgmActuallyPlaying();
     this.sfxMuted = true;
     this.bgmMuted = true;
     plinkMuted(true);
     try {
       plinkStopAll();
     } catch {}
-    if (this.bgmAudio) {
-      try {
-        this.bgmAudio.pause();
-      } catch {}
-    }
+    this.silenceBgmKeepingElementAlive();
     if (this.audioCtx && this.audioCtx.state === 'running') {
       try {
         void this.audioCtx.suspend().catch(() => {});
@@ -350,17 +499,13 @@ export class QuestAudioManager {
     this.bgmMuted = this.adPrevBgmMuted;
     plinkMuted(this.sfxMuted);
     if (this.disposed) return;
-    if (this.audioCtx && this.audioCtx.state === 'suspended' && !this.sfxMuted) {
+    if (this.audioCtx && this.audioCtx.state === 'suspended' && (!this.sfxMuted || !this.bgmMuted)) {
       try {
         void this.audioCtx.resume().catch(() => {});
       } catch {}
     }
-    if (!this.bgmMuted && this.unlocked) {
-      if (this.bgmAudio && this.adPrevBgmWasPlaying) {
-        this.bgmAudio.play().catch(() => {});
-      } else if (this.adPrevBgmWasPlaying) {
-        this.syncBgmTrack();
-      }
+    if (!this.bgmMuted && this.unlocked && this.adPrevBgmWasPlaying) {
+      this.syncBgmTrack(false);
     }
     this.adPrevBgmWasPlaying = false;
   }
@@ -369,7 +514,7 @@ export class QuestAudioManager {
     if (this.currentZone === zone) return;
     this.currentZone = zone;
     if (!this.customBgmTrack && this.unlocked && !this.bgmMuted) {
-      this.syncBgmTrack();
+      this.syncBgmTrack(false);
     }
   }
 
@@ -378,7 +523,7 @@ export class QuestAudioManager {
     this.customBgmPlaylistIndex = 0;
     this.customBgmTrack = trackUrl;
     if (this.unlocked && !this.bgmMuted) {
-      this.syncBgmTrack();
+      this.syncBgmTrack(false);
     }
   }
 
@@ -395,12 +540,62 @@ export class QuestAudioManager {
     this.customBgmPlaylistIndex = safeIdx;
     this.customBgmTrack = urls[safeIdx];
     if (this.unlocked && !this.bgmMuted) {
-      this.syncBgmTrack();
+      this.syncBgmTrack(false);
     }
+  }
+
+  /**
+   * Low-memory (~3MB compressed MP3) prefetch for an upcoming track (e.g., Tower Boss OST during Wave)
+   * so iOS Web Audio GainNode fallback can decode & crossfade with zero network wait when the Boss spawns.
+   */
+  public warmOstTrack(trackId: OstTrackId): void {
+    if (this.disposed || this.bgmMuted || typeof fetch !== 'function') return;
+    const url = getOstTrackById(trackId)?.url;
+    if (!url) return;
+    if (this.warmBgmRaw?.url === url || this.warmBgmInFlightUrl === url || this.bgmWebBufferCache?.url === url) {
+      return;
+    }
+    this.warmBgmInFlightUrl = url;
+    fetch(url)
+      .then((res) => (res.ok ? res.arrayBuffer() : null))
+      .then((arr) => {
+        if (this.disposed || !arr) return;
+        this.warmBgmRaw = { url, data: arr };
+      })
+      .catch(() => {})
+      .finally(() => {
+        if (this.warmBgmInFlightUrl === url) {
+          this.warmBgmInFlightUrl = null;
+        }
+      });
   }
 
   public getActiveBgmTrack(): string | null {
     return this.activeBgmTrack;
+  }
+
+  public getBgmDebugState(): {
+    mode: 'html' | 'webaudio';
+    preferWebAudio: boolean;
+    activeTrack: string | null;
+    unlocked: boolean;
+    elementUnlocked: boolean;
+    muted: boolean;
+    playing: boolean;
+    needsResume: boolean;
+    htmlElementRefCount: number;
+  } {
+    return {
+      mode: this.bgmMode,
+      preferWebAudio: this.preferWebAudioBgm,
+      activeTrack: this.activeBgmTrack,
+      unlocked: this.unlocked,
+      elementUnlocked: this.bgmElementUnlocked,
+      muted: this.bgmMuted,
+      playing: this.isBgmActuallyPlaying(),
+      needsResume: this.bgmNeedsResume,
+      htmlElementRefCount: this.bgmAudio ? 1 : 0,
+    };
   }
 
   /**
@@ -1000,50 +1195,415 @@ export class QuestAudioManager {
     }
   }
 
-  private syncBgmTrack(): void {
-    if (typeof window === 'undefined' || typeof Audio === 'undefined') return;
+  private isBgmActuallyPlaying(): boolean {
+    if (this.bgmMode === 'webaudio') {
+      return Boolean(this.bgmWebSource && this.audioCtx && this.audioCtx.state === 'running');
+    }
+    return Boolean(
+      this.bgmAudio &&
+        !this.bgmAudio.paused &&
+        !this.bgmAudio.ended &&
+        this.bgmAudio.src &&
+        this.bgmAudio.src !== SILENT_WAV_DATA_URI,
+    );
+  }
+
+  private clearBgmFadeTimer(): void {
+    if (this.bgmFadeTimerId !== null && typeof window !== 'undefined') {
+      window.clearInterval(this.bgmFadeTimerId);
+      this.bgmFadeTimerId = null;
+    }
+  }
+
+  private clearBgmWatchdog(): void {
+    if (this.bgmWatchdogTimerId !== null && typeof window !== 'undefined') {
+      window.clearTimeout(this.bgmWatchdogTimerId);
+      this.bgmWatchdogTimerId = null;
+    }
+  }
+
+  private animateHtmlBgmVolume(
+    bgm: HTMLAudioElement,
+    fromVol: number,
+    toVol: number,
+    durationMs: number,
+    reqSeq: number,
+    onDone?: () => void,
+  ): void {
+    this.clearBgmFadeTimer();
+    if (this.isIosWebKit() || durationMs <= 0 || typeof window === 'undefined') {
+      try {
+        bgm.volume = Math.max(0, Math.min(1, toVol));
+      } catch {}
+      onDone?.();
+      return;
+    }
+    const startAt = typeof performance !== 'undefined' ? performance.now() : Date.now();
+    try {
+      bgm.volume = Math.max(0, Math.min(1, fromVol));
+    } catch {}
+    this.bgmFadeTimerId = window.setInterval(() => {
+      if (this.disposed || this.bgmRequestSeq !== reqSeq || this.bgmAudio !== bgm) {
+        this.clearBgmFadeTimer();
+        return;
+      }
+      const now = typeof performance !== 'undefined' ? performance.now() : Date.now();
+      const t = Math.min(1, (now - startAt) / durationMs);
+      try {
+        bgm.volume = Math.max(0, Math.min(1, fromVol + (toVol - fromVol) * t));
+      } catch {}
+      if (t >= 1) {
+        this.clearBgmFadeTimer();
+        onDone?.();
+      }
+    }, 24);
+  }
+
+  private ensureBgmMasterGain(ctx: AudioContext): GainNode | null {
+    if (this.bgmMasterGain && this.bgmMasterGainCtx === ctx) {
+      return this.bgmMasterGain;
+    }
+    try {
+      const master = ctx.createGain();
+      master.gain.setValueAtTime(this.bgmMuted ? 0 : this.getWebAudioBgmVolume(), ctx.currentTime);
+      master.connect(ctx.destination);
+      this.bgmMasterGain = master;
+      this.bgmMasterGainCtx = ctx;
+      return master;
+    } catch {
+      return null;
+    }
+  }
+
+  private stopWebAudioBgm(fadeSec = 0): void {
+    const ctx = this.audioCtx;
+    const prevSrc = this.bgmWebSource;
+    const prevGain = this.bgmWebGain;
+    this.bgmWebSource = null;
+    this.bgmWebGain = null;
+
+    if (prevSrc && prevGain && ctx && ctx.state !== 'closed' && fadeSec > 0 && typeof window !== 'undefined') {
+      try {
+        prevSrc.onended = null;
+        const now = ctx.currentTime;
+        prevGain.gain.cancelScheduledValues(now);
+        prevGain.gain.setValueAtTime(Math.max(0.0001, prevGain.gain.value), now);
+        prevGain.gain.linearRampToValueAtTime(0.0001, now + fadeSec);
+        const timerId = window.setTimeout(() => {
+          try {
+            prevSrc.stop();
+          } catch {}
+          try {
+            prevSrc.disconnect();
+            prevGain.disconnect();
+          } catch {}
+          this.bgmWebFadingNodes = this.bgmWebFadingNodes.filter((n) => n.source !== prevSrc);
+        }, Math.ceil(fadeSec * 1000) + 60);
+        this.bgmWebFadingNodes.push({ source: prevSrc, gain: prevGain, timerId });
+      } catch {
+        try {
+          prevSrc.stop();
+          prevSrc.disconnect();
+          prevGain.disconnect();
+        } catch {}
+      }
+    } else if (prevSrc) {
+      try {
+        prevSrc.onended = null;
+        prevSrc.stop();
+        prevSrc.disconnect();
+      } catch {}
+      try {
+        prevGain?.disconnect();
+      } catch {}
+    }
+
+    if (fadeSec <= 0) {
+      for (const item of this.bgmWebFadingNodes) {
+        if (typeof window !== 'undefined') {
+          window.clearTimeout(item.timerId);
+        }
+        try {
+          item.source.stop();
+          item.source.disconnect();
+          item.gain.disconnect();
+        } catch {}
+      }
+      this.bgmWebFadingNodes = [];
+    }
+  }
+
+  private advanceCustomBgmPlaylist(): void {
+    if (this.disposed || this.bgmMuted) return;
+    if (!this.customBgmPlaylist || this.customBgmPlaylist.length < 2) return;
+    this.customBgmPlaylistIndex = (this.customBgmPlaylistIndex + 1) % this.customBgmPlaylist.length;
+    this.customBgmTrack = this.customBgmPlaylist[this.customBgmPlaylistIndex];
+    this.syncBgmTrack(false);
+  }
+
+  /**
+   * iOS-proof Web Audio API BGM engine using the already-unlocked AudioContext + GainNode volume crossfade.
+   * Never blocked by iOS HTMLMediaElement autoplay restrictions when bosses spawn automatically on timers.
+   * Strictly bounds RAM to at most 1 decoded AudioBuffer at a time.
+   */
+  private async playBgmViaWebAudio(targetSrc: string, shouldRotate: boolean, reqSeq: number): Promise<void> {
+    if (this.disposed || this.bgmMuted || this.bgmRequestSeq !== reqSeq) return;
+    this.ensureAudioContext();
+    const ctx = this.audioCtx;
+    if (!ctx || ctx.state === 'closed') {
+      this.bgmNeedsResume = true;
+      return;
+    }
+    this.primeIosAudioSession();
+    if (ctx.state === 'suspended') {
+      try {
+        await ctx.resume();
+      } catch {
+        this.bgmNeedsResume = true;
+      }
+    }
+    if (this.disposed || this.bgmMuted || this.bgmRequestSeq !== reqSeq) return;
+
+    this.bgmMode = 'webaudio';
+    this.clearBgmFadeTimer();
+    this.clearBgmWatchdog();
+    // Silence HTMLAudioElement without destroying it so both engines never double-play
+    if (this.bgmAudio) {
+      try {
+        this.bgmAudio.onended = null;
+        this.bgmAudio.muted = true;
+        this.bgmAudio.pause();
+      } catch {}
+    }
+
+    let decoded: AudioBuffer | null =
+      this.bgmWebBufferCache && this.bgmWebBufferCache.url === targetSrc ? this.bgmWebBufferCache.buffer : null;
+
+    if (!decoded) {
+      this.bgmWebLoadingSeq = reqSeq;
+      try {
+        let rawBytes: ArrayBuffer | null = null;
+        if (this.warmBgmRaw && this.warmBgmRaw.url === targetSrc) {
+          rawBytes = this.warmBgmRaw.data.slice(0);
+          this.warmBgmRaw = null;
+        } else if (typeof fetch === 'function') {
+          const res = await fetch(targetSrc);
+          if (res.ok) {
+            rawBytes = await res.arrayBuffer();
+          }
+        }
+        if (!rawBytes || this.disposed || this.bgmMuted || this.bgmRequestSeq !== reqSeq || this.audioCtx !== ctx) {
+          return;
+        }
+        decoded = await ctx.decodeAudioData(rawBytes);
+        if (this.disposed || this.bgmMuted || this.bgmRequestSeq !== reqSeq || this.audioCtx !== ctx) {
+          return;
+        }
+        // Strictly cache only the single active BGM track to keep iOS Safari RAM lean
+        this.bgmWebBufferCache = { url: targetSrc, buffer: decoded };
+      } catch {
+        this.bgmNeedsResume = true;
+        return;
+      } finally {
+        if (this.bgmWebLoadingSeq === reqSeq) {
+          this.bgmWebLoadingSeq = null;
+        }
+      }
+    }
+
+    const master = this.ensureBgmMasterGain(ctx);
+    if (!master || !decoded || this.disposed || this.bgmMuted || this.bgmRequestSeq !== reqSeq) return;
+
+    try {
+      const now = ctx.currentTime;
+      master.gain.cancelScheduledValues(now);
+      master.gain.setValueAtTime(this.getWebAudioBgmVolume(), now);
+
+      // Volume-crossfade out any previous Web Audio BGM track cleanly
+      this.stopWebAudioBgm(BGM_WEBAUDIO_FADE_SEC);
+
+      const src = ctx.createBufferSource();
+      src.buffer = decoded;
+      src.loop = !shouldRotate;
+
+      const trackGain = ctx.createGain();
+      trackGain.gain.setValueAtTime(0.0001, now);
+      trackGain.gain.linearRampToValueAtTime(1.0, now + BGM_WEBAUDIO_FADE_SEC);
+
+      src.connect(trackGain);
+      trackGain.connect(master);
+
+      if (shouldRotate) {
+        src.onended = () => {
+          if (this.bgmWebSource !== src) return;
+          this.bgmWebSource = null;
+          this.bgmWebGain = null;
+          this.advanceCustomBgmPlaylist();
+        };
+      }
+
+      this.bgmWebSource = src;
+      this.bgmWebGain = trackGain;
+      this.activeBgmTrack = targetSrc;
+      this.bgmNeedsResume = ctx.state !== 'running';
+      src.start(now);
+    } catch {
+      this.bgmNeedsResume = true;
+    }
+  }
+
+  private syncBgmTrack(fromUserGesture = false): void {
+    if (typeof window === 'undefined' || typeof Audio === 'undefined' || this.disposed) return;
     const targetSrc = this.customBgmTrack || ZONE_BGM_TRACKS[this.currentZone] || ZONE_BGM_TRACKS.village;
-    if (this.activeBgmTrack === targetSrc && this.bgmAudio) {
-      if (this.bgmAudio.paused && !this.bgmMuted) {
-        this.bgmAudio.play().catch(() => {});
+    const playlist = this.customBgmPlaylist;
+    const shouldRotate = Boolean(playlist && playlist.length > 1 && this.customBgmTrack === targetSrc);
+
+    // Same track already actively playing -> ensure volume/unmute and skip restart
+    if (this.activeBgmTrack === targetSrc && this.isBgmActuallyPlaying() && !this.bgmMuted) {
+      if (this.bgmMode === 'html' && this.bgmAudio) {
+        this.bgmAudio.loop = !shouldRotate;
+        this.bgmAudio.muted = false;
+        this.bgmAudio.onended = shouldRotate ? () => this.advanceCustomBgmPlaylist() : null;
       }
       return;
     }
 
-    this.stopBgm();
+    const reqSeq = ++this.bgmRequestSeq;
     this.activeBgmTrack = targetSrc;
-    try {
-      const bgm = new Audio(targetSrc);
-      const playlist = this.customBgmPlaylist;
-      const shouldRotate = Boolean(playlist && playlist.length > 1 && this.customBgmTrack === targetSrc);
-      bgm.loop = !shouldRotate;
-      bgm.volume = BGM_VOLUME;
-      if (shouldRotate && playlist) {
-        bgm.onended = () => {
-          if (this.disposed || this.bgmMuted) return;
-          if (!this.customBgmPlaylist || this.customBgmPlaylist.length < 2) return;
-          this.customBgmPlaylistIndex = (this.customBgmPlaylistIndex + 1) % this.customBgmPlaylist.length;
-          this.customBgmTrack = this.customBgmPlaylist[this.customBgmPlaylistIndex];
-          this.syncBgmTrack();
+    this.clearBgmFadeTimer();
+    this.clearBgmWatchdog();
+
+    if (this.bgmMuted) {
+      this.silenceBgmKeepingElementAlive();
+      return;
+    }
+
+    // If HTMLAudioElement previously proved restricted on this iOS session, stay on Web Audio GainNode crossfade!
+    if (this.preferWebAudioBgm) {
+      void this.playBgmViaWebAudio(targetSrc, shouldRotate, reqSeq);
+      return;
+    }
+
+    const bgm = this.ensurePersistentBgmElement();
+    if (!bgm) {
+      this.preferWebAudioBgm = true;
+      void this.playBgmViaWebAudio(targetSrc, shouldRotate, reqSeq);
+      return;
+    }
+
+    const startHtmlPlayback = () => {
+      if (this.disposed || this.bgmMuted || this.bgmRequestSeq !== reqSeq) return;
+      this.bgmMode = 'html';
+      this.stopWebAudioBgm(0);
+
+      try {
+        const resolvedTarget = new URL(targetSrc, window.location.href).href;
+        const alreadyLoadedSameSrc = bgm.src === resolvedTarget && bgm.src !== SILENT_WAV_DATA_URI;
+
+        bgm.loop = !shouldRotate;
+        bgm.onended = shouldRotate ? () => this.advanceCustomBgmPlaylist() : null;
+        bgm.muted = false;
+
+        // Reuse the EXACT SAME pre-unlocked HTMLAudioElement (never destroy/recreate, never call .load()!)
+        if (!alreadyLoadedSameSrc) {
+          bgm.src = targetSrc;
+        }
+        bgm.volume = this.isIosWebKit() ? BGM_VOLUME : 0.001;
+
+        const playPromise = bgm.play();
+        const triggerWebAudioFallback = (reason?: unknown) => {
+          if (this.disposed || this.bgmMuted || this.bgmRequestSeq !== reqSeq) return;
+          const errName = (reason as { name?: string } | null)?.name;
+          if (errName === 'AbortError') return;
+          this.preferWebAudioBgm = true;
+          this.bgmNeedsResume = true;
+          void this.playBgmViaWebAudio(targetSrc, shouldRotate, reqSeq);
         };
+
+        if (playPromise && typeof playPromise.then === 'function') {
+          playPromise
+            .then(() => {
+              if (this.disposed || this.bgmMuted || this.bgmRequestSeq !== reqSeq) return;
+              this.bgmElementUnlocked = true;
+              this.bgmNeedsResume = false;
+              this.clearBgmWatchdog();
+              if (!this.isIosWebKit()) {
+                this.animateHtmlBgmVolume(bgm, 0.001, BGM_VOLUME, BGM_FADE_IN_MS, reqSeq);
+              }
+            })
+            .catch(triggerWebAudioFallback);
+        }
+
+        // Watchdog: if iOS Safari silently refuses or stalls playback after src swap (e.g. boss spawn),
+        // seamlessly engage the Web Audio GainNode volume-crossfade engine instead of leaving silence.
+        this.bgmWatchdogTimerId = window.setTimeout(() => {
+          this.bgmWatchdogTimerId = null;
+          if (this.disposed || this.bgmMuted || this.bgmRequestSeq !== reqSeq || this.bgmMode !== 'html') return;
+          const iosSilentClockFreeze = this.isIosWebKit() && bgm.currentTime === 0 && bgm.readyState >= 2;
+          if (bgm.paused || bgm.error || iosSilentClockFreeze) {
+            triggerWebAudioFallback(new Error('BGM playback stalled on iOS/mobile'));
+          }
+        }, BGM_PLAY_WATCHDOG_MS);
+      } catch (err) {
+        this.preferWebAudioBgm = true;
+        this.bgmNeedsResume = true;
+        void this.playBgmViaWebAudio(targetSrc, shouldRotate, reqSeq);
       }
-      this.bgmAudio = bgm;
-      if (!this.bgmMuted) {
-        bgm.play().catch(() => {});
-      }
-    } catch {
-      // Ignore in restricted environments
+    };
+
+    // On iOS WebKit or direct user gesture, swap & play immediately (no setTimeout that breaks gesture token).
+    // On desktop/Android background transitions, smoothly duck volume down before swapping on the same element.
+    const wasActivelyPlaying =
+      this.bgmMode === 'html' && !bgm.paused && bgm.src && bgm.src !== SILENT_WAV_DATA_URI;
+    if (!this.isIosWebKit() && !fromUserGesture && wasActivelyPlaying) {
+      this.animateHtmlBgmVolume(bgm, bgm.volume, 0.001, BGM_FADE_OUT_MS, reqSeq, startHtmlPlayback);
+    } else {
+      startHtmlPlayback();
+    }
+  }
+
+  /**
+   * Mutes/pauses BGM while keeping the persistent HTMLAudioElement and AudioContext unlocked for later reuse.
+   */
+  private silenceBgmKeepingElementAlive(): void {
+    this.bgmRequestSeq += 1;
+    this.clearBgmFadeTimer();
+    this.clearBgmWatchdog();
+    this.stopWebAudioBgm(0.12);
+    if (this.bgmMasterGain && this.audioCtx && this.audioCtx.state !== 'closed') {
+      try {
+        const now = this.audioCtx.currentTime;
+        this.bgmMasterGain.gain.cancelScheduledValues(now);
+        this.bgmMasterGain.gain.setTargetAtTime(0, now, 0.04);
+      } catch {}
+    }
+    if (this.bgmAudio) {
+      try {
+        this.bgmAudio.onended = null;
+        this.bgmAudio.muted = true;
+        this.bgmAudio.volume = 0;
+        this.bgmAudio.pause();
+      } catch {}
     }
   }
 
   private stopBgm(): void {
+    this.silenceBgmKeepingElementAlive();
+    this.bgmWebBufferCache = null;
+    this.warmBgmRaw = null;
+    if (this.bgmMasterGain) {
+      try {
+        this.bgmMasterGain.disconnect();
+      } catch {}
+      this.bgmMasterGain = null;
+      this.bgmMasterGainCtx = null;
+    }
     if (this.bgmAudio) {
       try {
-        this.bgmAudio.onended = null;
-        this.bgmAudio.pause();
-        this.bgmAudio.currentTime = 0;
+        this.bgmAudio.src = '';
       } catch {}
       this.bgmAudio = null;
+      this.bgmElementUnlocked = false;
     }
   }
 

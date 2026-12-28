@@ -8995,3 +8995,14 @@
 - **엔진·오디오·렌더러**: 11종 절차적 WebAudio 전투 Foley 부활(`src/quest/audio.ts`), 치명타/엘리트/보스 마이크로 히트스톱·방향성 카메라 반동·32-링버퍼 바닥 데칼·포물선 드롭 바운스·데드 셰이크 버그 수정(`src/quest/arenaEngine.ts`, `src/dia/diaArenaSkillsBridge.ts`, `src/dia/diaBossPatternsPatch.ts`), 아레나·오픈월드 동적 가산 광원 풀·바닥 데칼 5종·속도 방향성 스파크·보스 무드 비네트·비/바람/반딧불이/꽃잎·오픈월드 대시 잔상·반투명 옵시디언 네임플레이트(`src/dia/arenaQuarterViewPatch.ts`, `src/dia/quarterViewPatch.ts`).
 - **HUD·연출**: 플로팅 HUD 전역 다크 옵시디언·앤티크 골드 통일 및 풀블리드 키아트 로딩 스플래시, 액체 파도·기포·베젤 HP/MP 오브 + 저체력 심박 비네트, 원형 `conic-gradient` 쿨다운 스윕·리플·글림 스킬바, 보스 잔상 데미지 HP바 & 시네마틱 컷인, `C~SSS` 램페이지 콤보 미터, 황금 레벨업 빛기둥 배너, 유니크/세트/룬/희귀 전리품 토스트(`src/dia/DiaLootToastStack.tsx`) 구현 (전투 밸런스 수치 0% 변경).
 - **검증**: `npx tsc --noEmit` 0 errors, `npm run build` 성공, 데스크톱(`1280×800` KO) · 모바일(`390×844` KO/EN) 라이브 브라우저 실플레이 시각 검증 및 4건 미세 정렬 보정 후 최종 빌드 완료(`ovfX=false`, 앱 에러 0건, 404 0건, 영문 한글 누출 0건). 로컬 커밋 전용(`git push` 미실행).
+
+
+## 2026-12-28 09:08 — `/game` iOS 보스 출현 BGM 재생 제한 회피 및 모바일 상단 간략 캐릭터 HUD(터치 확장 상세정보) 적용
+- **iOS 보스 BGM 오류 수정 (`src/quest/audio.ts`, `src/quest/QuestApp.tsx`)**:
+  - 트랙 전환 시 매번 `new Audio()`를 새로 생성해 iOS Safari의 요소별 자동재생 제한(`NotAllowedError`)에 걸리던 근본 원인을 제거하고, 최초 사용자 제스처에서 동기 언락(`audioSession.type='playback'` + Web Audio 무음 틱 + 단일 영구 `HTMLAudioElement` 재사용)으로 전환.
+  - 타워 웨이브 진입 시 다음 보스 OST를 압축 상태(~3MB)로 사전 예열(`warmOstTrack`)하고, 보스 출현 등 비제스처 전환 시 iOS에서 `HTMLAudioElement.play()`가 거부되거나 1.8초 이상 정지/클록 프리징되면 이미 언락된 `AudioContext` + `GainNode` 볼륨 크로스페이드(`playBgmViaWebAudio`, 최대 1개 디코드 버퍼 유지로 메모리 누수 차단)로 즉시 자동 폴백·전환.
+  - 지속적 패시브 제스처/화면 복귀 리스너(`pointerdown`/`touchstart`/`touchend`/`click`/`keydown`/`visibilitychange`)에서 `ensureBgmResumed()` 호출로 OS 인터럽트 이후에도 자동 복구.
+- **모바일 상단 캐릭터 정보창 경량화 + 터치 상세 팝오버 (`src/quest/components/QuestTopLeftHudCard.tsx`, `src/quest/QuestApp.tsx`, `src/quest/components/QuestArenaOverlay.tsx`, `src/quest/quest.css`)**:
+  - 모바일(`< 640px`) 기본 표시를 1줄 초경량 `44px` 요약 바(`[초상화] Lv.N · EP N · 골드 ▾`)로 압축하고, 필드 상단 접속자 버튼을 콤팩트 `44×44px` 배지로 동일 행에 통합·날씨/추가 상태 배지는 상세 팝오버 내부로 수납해 상단 가림 면적을 대폭 축소(데스크톱 `>= 640px` 2줄 레이아웃 및 인벤토리 직행 유지).
+  - 모바일 요약 바 터치 시 하단 HP/MP 오브와 1:1 동기화된 실시간 상세정보 팝오버(`HP/MP`, `공격력`, `방어력`, `치명타`, `매찬 MF`, `원소 저항력 4종`, 전체 스테이지명·파티·날씨·활성 버프, `인벤토리 · 장비` 및 `스킬` 바로가기 버튼, 모든 버튼 `44×44px+`) 표시 및 바깥 터치/`✕`/`Esc` 닫기 지원.
+- **검증**: `./node_modules/.bin/tsc --noEmit` 0 errors, `npm run build` 성공, Playwright 모바일(`360×740`, `390×844` KO/EN 필드·아레나 간략/확장)·데스크톱(`1280×800`) 시각 검증 및 iOS UA 보스 출현 `NotAllowedError` 시뮬레이션 검증 전수 통과(`audioConstructedForBgm=1`, `notAllowedThrown=1 -> webAudioLongSourcesStarted=1`, `ovfX=false`, `koLeak=[]`, `errs=0`, `404=0`). 로컬 커밋 전용(`git push` 미실행).

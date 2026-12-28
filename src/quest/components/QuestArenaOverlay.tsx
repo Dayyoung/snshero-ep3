@@ -919,7 +919,7 @@ export const QuestArenaOverlay: React.FC<QuestArenaOverlayProps> = ({
 
       {/* Top Arena Header: Timer, Boss HP, AUTO, Retreat */}
       <div className="pointer-events-none fixed inset-x-0 top-0 z-20 flex flex-col gap-1 sm:gap-2 p-1.5 sm:p-4">
-        <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-1.5 sm:gap-2 sm:grid-cols-[minmax(0,1.4fr)_auto_minmax(96px,0.6fr)]">
+        <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-1.5 sm:items-start sm:gap-2 sm:grid-cols-[minmax(0,1.4fr)_auto_minmax(96px,0.6fr)]">
           <QuestTopLeftHudCard
             lang={lang}
             reincarnation={save.reincarnation || 0}
@@ -927,6 +927,10 @@ export const QuestArenaOverlay: React.FC<QuestArenaOverlayProps> = ({
             level={arenaHud?.level || save.level || 1}
             companionNames={arenaCompanionNames}
             gold={(save.gold || 0) + (arenaHud?.goldEarned || 0)}
+            currentHp={arenaHud?.hp}
+            maxHp={arenaHud?.maxHp}
+            currentMp={arenaHud?.mp}
+            maxMp={arenaHud?.maxMp}
             zoom={arenaZoom}
             slotAtkBuffSec={arenaHud?.slotAtkBuffSec || 0}
             onClickInventory={handleArenaOpenInventory}
@@ -1253,7 +1257,7 @@ export const QuestArenaOverlay: React.FC<QuestArenaOverlayProps> = ({
             data-combo-rank={tier.rank}
             aria-live="off"
             className={`pointer-events-none fixed right-2 z-20 transition-[top] duration-200 motion-reduce:transition-none sm:right-4 ${
-              arenaHud?.bossActive ? 'top-[132px] sm:top-[126px]' : 'top-[102px] sm:top-[68px]'
+              arenaHud?.bossActive ? 'top-[116px] sm:top-[126px]' : 'top-[88px] sm:top-[68px]'
             }`}
           >
             <div

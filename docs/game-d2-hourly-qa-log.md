@@ -1072,3 +1072,13 @@
      - 전 아레나/필드 보스 HP바 잔상 데미지(Ghost-damage) 트레일 바 + 액트/일반 보스 시네마틱 조우 컷인(`ui_boss_slash_crest`) + 레벨업 황금 빛기둥 배너 + `C~SSS` 킬 콤보/램페이지 미터(`ui_rampage_sss_crest`) + 유니크/세트/룬/희귀 전리품 획득 토스트 스택(`DiaLootToastStack`) + 스테이지 클리어 승리 문장 장식.
      - `public/sw.js` 캐시 버전 `v61-20261228-aaa-upgrade` 갱신.
 - **검증**: `npx tsc --noEmit` 0 errors, `npm run build` 성공(19.7s), 라이브 브라우저 데스크톱(`1280×800` KO 마을·아레나) 및 모바일(`390×844` KO/EN 마을·아레나) 실플레이 스크린샷 전수 검증 통과(`scrollWidth <= innerWidth`, JS 에러 0건, 게임 에셋 404 0건, 영문 모드 한글 누출 0건, 라이브 QA 4건 픽셀 보정 후 재빌드 완결). 로컬 커밋 전용(`git push` 미실행).
+
+
+---
+
+## 추가 개선 — `2026-12-28 09:08 KST` | iOS 보스 BGM 재생 제한 회피 + 모바일 상단 캐릭터 HUD 간략화/터치 상세 팝오버
+- **문제 1 (iOS 보스 출현 시 BGM 무음)**: 기존 `QuestAudioManager.syncBgmTrack()`이 보스 출현 등 트랙 전환마다 기존 `HTMLAudioElement`를 폐기하고 `new Audio()`를 새로 생성해 iOS Safari 요소별 자동재생 제한(`NotAllowedError`)에 걸려 무음으로 고착되던 문제.
+  - **해결**: `src/quest/audio.ts` · `src/quest/QuestApp.tsx`에서 단일 영구 `HTMLAudioElement` 동기 언락·재사용 + 데스크톱/안드로이드 볼륨 페이드 전환 + iOS `NotAllowedError`/정지/클록 프리징 감지 시 사전 예열된(`warmOstTrack`) 보스 OST를 언락된 `AudioContext` + `GainNode` 볼륨 크로스페이드(`playBgmViaWebAudio`, 1트랙 버퍼 상한)로 즉시 자동 전환 + 패시브 제스처/탭 복귀 자동 복구(`ensureBgmResumed`).
+- **문제 2 (모바일 상단 캐릭터 정보창 화면 과점유)**: 모바일(`< 640px`)에서 2줄 캐릭터 정보창 + 접속자/날씨 2번째 행이 상단 영역을 과도하게 가리던 문제.
+  - **해결**: `QuestTopLeftHudCard.tsx` · `QuestApp.tsx` · `QuestArenaOverlay.tsx` · `quest.css`에서 모바일 기본 상태를 1줄 `44px` 요약 바(`[초상화] Lv.N · EP N · 골드 ▾`)로 압축하고 접속자/메뉴와 단일 상단 행에 정렬, 터치 시 하단 오브와 1:1 일치하는 실시간 `HP/MP`·전투 스탯·4원소 저항·전체 지역/파티/날씨·`인벤토리/스킬` 바로가기를 담은 상세 팝오버(`quest-hud-detail-popover`) 표시.
+- **검증**: `tsc --noEmit` 0 errors, `npm run build` 성공, Playwright `360×740`·`390×844`(KO/EN 필드·아레나)·`1280×800` 스크린샷 육안 검증 및 iOS UA 보스 출현 `NotAllowedError` → Web Audio `GainNode` 폴백 실측 통과(`audioConstructedForBgm=1`, `webAudioLongSourcesStarted=1`, `ovfX=false`, `koLeak=[]`, `errs=0`, `404=0`). 로컬 커밋 전용(`git push` 미실행).

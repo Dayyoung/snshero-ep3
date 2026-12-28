@@ -925,16 +925,30 @@ export const QuestApp: React.FC = () => {
     syncQuestH5AdSound(!(sfxMuted && bgmMuted));
   }, [sfxMuted, bgmMuted]);
 
-  // Direct returns can enter the field before the browser has a user gesture.
+  // Direct returns & iOS Safari can start before a user gesture or suspend audio after backgrounding/boss transitions.
+  // Keep lightweight passive listeners so first gesture unlocks synchronously and any subsequent tap recovers playback.
   useEffect(() => {
-    const unlockOnce = () => {
-      audioRef.current?.unlock();
+    const onGesture = () => {
+      audioRef.current?.ensureBgmResumed();
     };
-    window.addEventListener('pointerdown', unlockOnce, { once: true });
-    window.addEventListener('keydown', unlockOnce, { once: true });
+    const onVisibility = () => {
+      if (document.visibilityState === 'visible') {
+        audioRef.current?.ensureBgmResumed();
+      }
+    };
+    window.addEventListener('pointerdown', onGesture, { passive: true });
+    window.addEventListener('touchstart', onGesture, { passive: true });
+    window.addEventListener('touchend', onGesture, { passive: true });
+    window.addEventListener('click', onGesture, { passive: true });
+    window.addEventListener('keydown', onGesture, { passive: true });
+    document.addEventListener('visibilitychange', onVisibility);
     return () => {
-      window.removeEventListener('pointerdown', unlockOnce);
-      window.removeEventListener('keydown', unlockOnce);
+      window.removeEventListener('pointerdown', onGesture);
+      window.removeEventListener('touchstart', onGesture);
+      window.removeEventListener('touchend', onGesture);
+      window.removeEventListener('click', onGesture);
+      window.removeEventListener('keydown', onGesture);
+      document.removeEventListener('visibilitychange', onVisibility);
     };
   }, []);
 
@@ -956,7 +970,9 @@ export const QuestApp: React.FC = () => {
       audio.setBgmMuted(true);
       return;
     }
-    audio.setBgmMuted(bgmMuted);
+    if (audio.isBgmMuted() !== bgmMuted) {
+      audio.setBgmMuted(bgmMuted);
+    }
     if (hud?.stageClearBanner?.isFinaleEnding) {
       audio.playOstTrack('ending_theme_mr');
       return;
@@ -982,6 +998,11 @@ export const QuestApp: React.FC = () => {
           const startIdx = towerWaveRotRef.current % TOWER_WAVE_OST_IDS.length;
           towerWaveRotRef.current += 1;
           audio.playOstRotation(TOWER_WAVE_OST_IDS, startIdx);
+          // Warm the upcoming Boss OST while the wave runs so iOS Web Audio fallback crossfades with 0ms network lag
+          const nextBossId = TOWER_BOSS_OST_IDS[towerBossRotRef.current % TOWER_BOSS_OST_IDS.length];
+          if (nextBossId) {
+            audio.warmOstTrack(nextBossId);
+          }
         }
       }
       return;
@@ -2059,9 +2080,75 @@ export const QuestApp: React.FC = () => {
             data-testid="quest-hud"
           >
             <div className="relative">
-            <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-1.5 sm:flex sm:flex-nowrap sm:items-start sm:justify-between">
-              {/* Unified Top-Left Status Panel (Reincarnation / Episode / Level / Companions / Gold -> Click to open Inventory) */}
-              <div className="order-1 flex min-w-0 flex-col items-start gap-1 sm:flex-1">
+            {(() => {
+              const tod = getTimeOfDayLighting(hud.worldClockHour);
+              const TodIcon =
+                tod.phase === 'morning'
+                  ? Sunrise
+                  : tod.phase === 'noon'
+                    ? Sun
+                    : tod.phase === 'evening'
+                      ? Sunset
+                      : Moon;
+              const WeatherIcon =
+                hud.weather === 'rain'
+                  ? CloudRain
+                  : hud.weather === 'wind'
+                    ? Wind
+                    : hud.weather === 'snow'
+                      ? CloudSnow
+                      : Sparkles;
+              const weatherLabel = hud.isIndoor
+                ? lang === 'ko'
+                  ? '실내'
+                  : 'Indoor'
+                : lang === 'ko'
+                  ? getWeatherMeta(hud.weather).labelKo
+                  : getWeatherMeta(hud.weather).labelEn;
+              const weatherSummaryText = `${lang === 'ko' ? tod.labelKo : tod.labelEn} · ${weatherLabel}`;
+              const mobileStatusBadges: Array<{ id: string; label: string; tone?: 'amber' | 'rose' | 'emerald' | 'sky' }> = [];
+              if (hud.reincarnation > 0) {
+                mobileStatusBadges.push({
+                  id: 'reincarnation',
+                  label:
+                    lang === 'ko'
+                      ? `${hud.reincarnationTierKo || `환생 ${hud.reincarnation}`} · 저항 ${hud.effectiveAllRes ?? hud.reincarnationResPenalty ?? 0}%`
+                      : `${hud.reincarnationTierEn || `NG+${hud.reincarnation}`} · Res ${hud.effectiveAllRes ?? hud.reincarnationResPenalty ?? 0}%`,
+                  tone: 'rose',
+                });
+              }
+              if (colosseumStreak > 0) {
+                mobileStatusBadges.push({
+                  id: 'colosseum',
+                  label:
+                    lang === 'ko'
+                      ? `콜로세움 ${colosseumStreak}연킬`
+                      : `Arena ${colosseumStreak} Kill Streak`,
+                  tone: 'amber',
+                });
+              }
+              if (hud.invincibleRemainingMs > 0) {
+                mobileStatusBadges.push({
+                  id: 'invincible',
+                  label: `${strings.invincible} (${Math.ceil(hud.invincibleRemainingMs / 1000)}s)`,
+                  tone: 'amber',
+                });
+              }
+              if (Boolean(hud.santaDropBoostUntil && hud.santaDropBoostUntil > Date.now())) {
+                mobileStatusBadges.push({
+                  id: 'santa',
+                  label:
+                    lang === 'ko'
+                      ? `산타 축복 · 드랍 ×2 (${Math.max(1, Math.ceil(((hud.santaDropBoostUntil || 0) - Date.now()) / 60000))}m)`
+                      : `Santa Blessing · 2x Drop (${Math.max(1, Math.ceil(((hud.santaDropBoostUntil || 0) - Date.now()) / 60000))}m)`,
+                  tone: 'rose',
+                });
+              }
+
+              return (
+            <div className="flex flex-nowrap items-center justify-between gap-1.5 sm:items-start">
+              {/* Unified Top-Left Status Panel (Mobile: ultra-compact 1-line pill -> tap to expand details · Desktop: full 2-row card) */}
+              <div className="flex min-w-0 flex-1 flex-col items-start gap-1">
                 <QuestTopLeftHudCard
                   lang={lang}
                   reincarnation={hud.reincarnation}
@@ -2073,7 +2160,13 @@ export const QuestApp: React.FC = () => {
                   level={hud.level}
                   companionNames={hudCompanionNames}
                   gold={hud.gold}
+                  currentHp={hud.hp}
+                  maxHp={hud.maxHp}
+                  currentMp={hud.mp}
+                  maxMp={hud.maxMp}
                   zoom={currentZoom}
+                  weatherSummary={weatherSummaryText}
+                  statusBadges={mobileStatusBadges}
                   onClickInventory={handleOpenInventoryFromHud}
                 />
                 {hud.reincarnation > 0 && (
@@ -2084,7 +2177,7 @@ export const QuestApp: React.FC = () => {
                         ? `${hud.reincarnationTierKo || ''} · 환생 기본 저항 패널티 ${hud.reincarnationResPenalty ?? 0}%`
                         : `${hud.reincarnationTierEn || ''} · Base Res Penalty ${hud.reincarnationResPenalty ?? 0}%`
                     }
-                    className="inline-flex items-center gap-1 rounded-sm border border-[#a12f35]/70 bg-[#241c17]/90 px-2 py-0.5 text-[10px] font-black text-amber-200 tabular-nums"
+                    className="hidden items-center gap-1 rounded-sm border border-[#a12f35]/70 bg-[#241c17]/90 px-2 py-0.5 text-[10px] font-black text-amber-200 tabular-nums sm:inline-flex"
                   >
                     <Flame className="h-3 w-3 shrink-0 text-amber-300" aria-hidden="true" />
                     <span>
@@ -2097,7 +2190,7 @@ export const QuestApp: React.FC = () => {
                 {colosseumStreak > 0 && (
                   <div
                     data-testid="quest-colosseum-streak-badge"
-                    className="inline-flex items-center gap-1 rounded-sm border border-[#d4af37]/80 bg-[#241c17]/90 px-2 py-0.5 text-[10px] font-black text-[#fde047] tabular-nums"
+                    className="hidden items-center gap-1 rounded-sm border border-[#d4af37]/80 bg-[#241c17]/90 px-2 py-0.5 text-[10px] font-black text-[#fde047] tabular-nums sm:inline-flex"
                   >
                     <Swords className="h-3 w-3 shrink-0" aria-hidden="true" />
                     <span>
@@ -2108,14 +2201,14 @@ export const QuestApp: React.FC = () => {
                   </div>
                 )}
                 {hud.invincibleRemainingMs > 0 && (
-                  <div className="border border-orange-400/50 bg-[#1a1009]/90 px-2 py-0.5 text-[10px] font-extrabold text-orange-300">
+                  <div className="hidden border border-orange-400/50 bg-[#1a1009]/90 px-2 py-0.5 text-[10px] font-extrabold text-orange-300 sm:block">
                     {strings.invincible} ({Math.ceil(hud.invincibleRemainingMs / 1000)}s)
                   </div>
                 )}
                 {Boolean(hud.santaDropBoostUntil && hud.santaDropBoostUntil > Date.now()) && (
                   <div
                     data-testid="quest-santa-drop-boost-badge"
-                    className="inline-flex items-center gap-1 rounded-sm border border-rose-400/75 bg-[#1c1012]/94 px-2 py-0.5 text-[10px] font-black text-rose-200 shadow-md tabular-nums"
+                    className="hidden items-center gap-1 rounded-sm border border-rose-400/75 bg-[#1c1012]/94 px-2 py-0.5 text-[10px] font-black text-rose-200 shadow-md tabular-nums sm:inline-flex"
                   >
                     <Gift className="h-3 w-3 shrink-0 text-rose-300" aria-hidden="true" />
                     <span>
@@ -2127,8 +2220,8 @@ export const QuestApp: React.FC = () => {
                 )}
               </div>
 
-              {/* Row 2 on Mobile (Online + Weather) -> Unboxed to Center + Right on Desktop */}
-              <div className="pointer-events-none order-3 col-span-2 flex w-full items-center justify-between gap-1.5 sm:contents">
+              {/* Right Utility Cluster: Single slim 44px row on Mobile (Online compact pill + Hamburger), Full Online + Weather + Hamburger on Desktop */}
+              <div className="pointer-events-auto flex shrink-0 items-center justify-end gap-1.5">
                 <button
                   type="button"
                   data-testid="quest-online-warp-btn"
@@ -2146,10 +2239,10 @@ export const QuestApp: React.FC = () => {
                       ? `현재 접속 ${hud.coopCount}명 · 터치해 모험가 목록 열기`
                       : `${hud.coopCount} online · tap to open adventurers list`
                   }
-                  className="quest-obsidian-btn pointer-events-auto flex min-h-[44px] items-center justify-center gap-1.5 whitespace-nowrap rounded-sm px-2.5 py-1 text-[11px] font-extrabold sm:order-2 sm:shrink-0 sm:px-3 sm:text-xs"
+                  className="quest-obsidian-btn pointer-events-auto flex h-11 min-h-[44px] min-w-[44px] items-center justify-center gap-1 whitespace-nowrap rounded-sm px-2 py-1 text-[11px] font-extrabold sm:gap-1.5 sm:px-3 sm:text-xs"
                 >
                   <span
-                    className={`h-2 w-2 rounded-full ${
+                    className={`h-2 w-2 shrink-0 rounded-full ${
                       hud.coopTransport === 'LIVE_GLOBAL'
                          ? 'bg-emerald-400'
                         : hud.coopTransport === 'LIVE_LOCAL'
@@ -2157,81 +2250,44 @@ export const QuestApp: React.FC = () => {
                           : 'bg-stone-400'
                     }`}
                   />
-                  <Users className="h-3.5 w-3.5 text-sky-300" aria-hidden="true" />
-                  <span className="bq-text-white tabular-nums">
+                  <Users className="h-3.5 w-3.5 shrink-0 text-sky-300" aria-hidden="true" />
+                  <span className="bq-text-white tabular-nums sm:hidden">{hud.coopCount}</span>
+                  <span className="bq-text-white hidden tabular-nums sm:inline">
                     {lang === 'ko' ? `접속 ${hud.coopCount}명` : `${hud.coopCount} Online`}
                   </span>
                   {hud.coopCount > 1 && (
-                    <span className="text-[11px] font-black text-sky-300 sm:hidden lg:inline">
+                    <span className="hidden text-[11px] font-black text-sky-300 lg:inline">
                       {lang === 'ko' ? '· 목록' : '· List'}
                     </span>
                   )}
                 </button>
 
-                {(() => {
-                  const tod = getTimeOfDayLighting(hud.worldClockHour);
-                  const TodIcon =
-                    tod.phase === 'morning'
-                      ? Sunrise
-                      : tod.phase === 'noon'
-                        ? Sun
-                        : tod.phase === 'evening'
-                          ? Sunset
-                          : Moon;
-                  const WeatherIcon =
-                    hud.weather === 'rain'
-                      ? CloudRain
-                      : hud.weather === 'wind'
-                        ? Wind
-                        : hud.weather === 'snow'
-                          ? CloudSnow
-                          : Sparkles;
-                  return (
-                    <div
-                      className="quest-obsidian-hud pointer-events-auto flex h-9 shrink-0 items-center gap-1.5 rounded-sm px-2.5 text-[10px] font-bold text-[#faf5ea] sm:order-3 sm:ml-auto sm:h-11 sm:text-[11px]"
-                      title={lang === 'ko' ? '시간대 · 날씨' : 'Time & Weather'}
-                      aria-label={`${lang === 'ko' ? '시간대 · 날씨' : 'Time & Weather'}: ${
-                        lang === 'ko' ? tod.labelKo : tod.labelEn
-                      } · ${
-                        hud.isIndoor
-                          ? lang === 'ko'
-                            ? '실내'
-                            : 'Indoor'
-                          : lang === 'ko'
-                            ? getWeatherMeta(hud.weather).labelKo
-                            : getWeatherMeta(hud.weather).labelEn
-                      }`}
-                      data-testid="quest-time-weather-badge"
-                    >
-                      <TodIcon className="h-3.5 w-3.5 shrink-0 text-amber-300" aria-hidden="true" />
-                      <span className="hidden min-[375px]:inline sm:hidden lg:inline">
-                        {lang === 'ko' ? tod.labelKo : tod.labelEn}
+                <div
+                  className="quest-obsidian-hud pointer-events-auto hidden h-11 shrink-0 items-center gap-1.5 rounded-sm px-2.5 text-[11px] font-bold text-[#faf5ea] sm:flex"
+                  title={lang === 'ko' ? '시간대 · 날씨' : 'Time & Weather'}
+                  aria-label={`${lang === 'ko' ? '시간대 · 날씨' : 'Time & Weather'}: ${weatherSummaryText}`}
+                  data-testid="quest-time-weather-badge"
+                >
+                  <TodIcon className="h-3.5 w-3.5 shrink-0 text-amber-300" aria-hidden="true" />
+                  <span className="hidden lg:inline">
+                    {lang === 'ko' ? tod.labelKo : tod.labelEn}
+                  </span>
+                  <span className="text-stone-400">·</span>
+                  {hud.isIndoor ? (
+                    <>
+                      <Building2 className="h-3.5 w-3.5 shrink-0 text-amber-200" aria-hidden="true" />
+                      <span className="hidden lg:inline">
+                        {lang === 'ko' ? '실내' : 'Indoor'}
                       </span>
-                      <span className="text-stone-400">·</span>
-                      {hud.isIndoor ? (
-                        <>
-                          <Building2 className="h-3.5 w-3.5 shrink-0 text-amber-200" aria-hidden="true" />
-                          <span className="hidden min-[375px]:inline sm:hidden lg:inline">
-                            {lang === 'ko' ? '실내' : 'Indoor'}
-                          </span>
-                        </>
-                      ) : (
-                        <>
-                          <WeatherIcon className="h-3.5 w-3.5 shrink-0 text-sky-200" aria-hidden="true" />
-                          <span className="hidden min-[375px]:inline sm:hidden lg:inline">
-                            {lang === 'ko'
-                              ? getWeatherMeta(hud.weather).labelKo
-                              : getWeatherMeta(hud.weather).labelEn}
-                          </span>
-                        </>
-                      )}
-                    </div>
-                  );
-                })()}
-              </div>
+                    </>
+                  ) : (
+                    <>
+                      <WeatherIcon className="h-3.5 w-3.5 shrink-0 text-sky-200" aria-hidden="true" />
+                      <span className="hidden lg:inline">{weatherLabel}</span>
+                    </>
+                  )}
+                </div>
 
-              {/* Right Carved Stone Utility Button: Hamburger Menu (Portal moved to Right-Center matching Tower ULT) */}
-              <div className="pointer-events-auto order-2 flex shrink-0 items-center justify-end gap-1.5 sm:order-4">
                 <div className="relative shrink-0">
                   <button
                     type="button"
@@ -2259,6 +2315,8 @@ export const QuestApp: React.FC = () => {
                 </div>
               </div>
             </div>
+              );
+            })()}
 
             {/* Right Hamburger Drawer — Minimalist: 인벤토리 / 전체 지도 / 보급소 / 연대기 / 설정 / 튜토리얼 */}
             {menuOpen && (() => {
