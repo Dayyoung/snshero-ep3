@@ -2163,6 +2163,53 @@ function renderQuarterViewSnshero(engine: any, now: number): void {
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   ctx.imageSmoothingEnabled = true;
 
+  // Sunlit Water Specular Shimmers (delicate sparkling glints on visible lakes & ocean tiles during daylight)
+  const waterLowPerf = engine.perfTier === 'low';
+  const waterReduced = Boolean(engine.reducedMotion?.matches);
+  if (
+    isField &&
+    !waterLowPerf &&
+    !waterReduced &&
+    clockHour >= 6.2 &&
+    clockHour <= 18.8 &&
+    state.cachedWaterCells.length > 0
+  ) {
+    const daySun =
+      clockHour < 8.0
+        ? (clockHour - 6.2) / 1.8
+        : clockHour > 16.8
+          ? (18.8 - clockHour) / 2.0
+          : 1.0;
+    const weatherGlint = engine.weather === 'rain' ? 0.35 : engine.weather === 'snow' ? 0.45 : 1.0;
+    const glintStrength = daySun * weatherGlint;
+    if (glintStrength > 0.08) {
+      const cells = state.cachedWaterCells;
+      const stride = Math.max(1, Math.floor(cells.length / 26));
+      const tSecW = (sceneTime > 0 ? sceneTime : 0) * 0.001;
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      for (let i = 0; i < cells.length; i += stride) {
+        const cell = cells[i];
+        const seed = (cell.gx * 73.1 + cell.gy * 151.7) % 100;
+        const pulse = Math.pow(Math.max(0, Math.sin(tSecW * (1.7 + (seed % 5) * 0.28) + seed)), 6);
+        if (pulse < 0.22) continue;
+        const wPos = proj.worldToScreen(
+          cell.gx + 0.25 + ((seed * 0.13) % 0.5),
+          cell.gy + 0.25 + ((seed * 0.29) % 0.5),
+        );
+        if (wPos.sx < -12 || wPos.sx > vw + 12 || wPos.sy < -12 || wPos.sy > vh + 12) continue;
+        const rx = (2.8 + pulse * 4.2) * (halfW / 32);
+        const ry = Math.max(1.1, rx * 0.28);
+        ctx.globalAlpha = Math.min(0.68, pulse * 0.58 * glintStrength);
+        ctx.fillStyle = clockHour > 16.0 || clockHour < 8.2 ? '#fde68a' : '#fffbeb';
+        ctx.beginPath();
+        ctx.ellipse(wPos.sx, wPos.sy, rx, ry, 0, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+  }
+
   // Drifting Ground-Projected Cloud Shadows (anchored to isometric ground plane, below buildings/trees/actors)
   if (engine.worldMode === 'field' || engine.worldMode === 'elwin_hub') {
     const cloudCamX = Math.floor((proj.camTx - proj.camTy) * halfW);
@@ -4817,6 +4864,42 @@ function renderQuarterViewSnshero(engine: any, now: number): void {
             ctx.arc(mx, my, 1.3 + (i % 2) * 0.55, 0, Math.PI * 2);
             ctx.fill();
           }
+        }
+        ctx.restore();
+      }
+    }
+
+    // Volumetric diagonal sunbeams (god rays) during dawn & golden hour, aligned with upper-right Sun
+    if (!isLowPerf && (engine.weather === 'clear' || engine.weather === 'wind')) {
+      let rayStrength = 0;
+      if (clockHour >= 5.5 && clockHour <= 8.6) {
+        rayStrength = Math.sin(((clockHour - 5.5) / 3.1) * Math.PI);
+      } else if (clockHour >= 15.8 && clockHour <= 19.2) {
+        rayStrength = Math.sin(((clockHour - 15.8) / 3.4) * Math.PI);
+      }
+      if (rayStrength > 0.06) {
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+        const rayCount = vw < 640 ? 2 : 3;
+        for (let i = 0; i < rayCount; i++) {
+          const sway = isReducedMotion ? 0 : Math.sin(tSec * 0.42 + i * 2.15) * 24;
+          const topX = vw * (0.48 + i * 0.22) + sway;
+          const topY = -24;
+          const beamW = (vw < 640 ? 48 : 66) + i * 18;
+          const slantX = vh * 0.44;
+          const rayGrad = ctx.createLinearGradient(topX, topY, topX - slantX * 0.85, vh * 0.86);
+          const peakA = (0.048 + (i % 2) * 0.018) * rayStrength;
+          rayGrad.addColorStop(0, `rgba(255, 226, 158, ${peakA.toFixed(3)})`);
+          rayGrad.addColorStop(0.62, `rgba(251, 191, 96, ${(peakA * 0.36).toFixed(3)})`);
+          rayGrad.addColorStop(1, 'rgba(251, 191, 96, 0)');
+          ctx.fillStyle = rayGrad;
+          ctx.beginPath();
+          ctx.moveTo(topX, topY);
+          ctx.lineTo(topX + beamW, topY);
+          ctx.lineTo(topX + beamW - slantX, vh * 0.92);
+          ctx.lineTo(topX - slantX - beamW * 0.35, vh * 0.92);
+          ctx.closePath();
+          ctx.fill();
         }
         ctx.restore();
       }

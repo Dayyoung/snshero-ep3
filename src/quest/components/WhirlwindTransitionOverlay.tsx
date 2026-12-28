@@ -207,7 +207,7 @@ export const WhirlwindTransitionOverlay: React.FC<WhirlwindTransitionOverlayProp
     >
       <canvas ref={canvasRef} aria-hidden="true" className="block h-full w-full" />
       <div className="pointer-events-none absolute inset-x-4 text-center font-mono">
-        <div className="inline-block border border-amber-300/80 bg-[#0b101d]/90 px-4 py-2 text-xs font-black tracking-widest text-amber-200 uppercase shadow-2xl sm:text-sm">
+        <div className="inline-block rounded-sm border border-[#9c7432] bg-[#faf7f0]/95 px-4 py-2 text-xs font-black tracking-widest text-[#241c17] uppercase shadow-[0_12px_28px_rgba(36,28,23,0.34),inset_0_0_0_1px_#ded3c7] sm:text-sm">
           {bannerLabel}
         </div>
       </div>
