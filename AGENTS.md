@@ -5,12 +5,17 @@
    - 코드 수정, 문서 편집, 빌드, 스킬 실행 등 **어떠한 작업을 시작하기 전에도 반드시 먼저 원격 저장소에서 최신 소스를 받아와(`git pull --rebase --autostash origin main` 또는 `git pull origin main`) 로컬 작업 트리를 최신 상태로 유지**한다.
    - 충돌(conflict)이 발생하면 임의로 덮어쓰지 않고 최신 원격 변경사항을 보존한 상태로 안전하게 병합·해결한 뒤 작업을 진행한다.
 
-## Git 브랜치 작업 및 `main` 배포 전용 필수 원칙 (Mandatory Branch-First Workflow)
-1. **모든 작업은 반드시 새 작업 브랜치에서 수행**:
-   - 코드 수정, 기능 개발, UI/UX 개선, 문서 편집 등 모든 작업은 `main` 브랜치에서 직접 작업하지 않고, 반드시 작업용 브랜치(예: `feat/...`, `fix/...`, `style/...`, `docs/...`)를 생성해 진행한다.
-2. **`main` 브랜치 병합 및 커밋은 배포 시점에만 수행**:
-   - `main` 브랜치에는 중간 작업이나 미검증 커밋을 직접 남기지 않는다.
-   - 테스트와 빌드가 완료되어 실제 배포할 준비가 끝난 시점에만 작업 브랜치를 `main`에 병합하고 커밋한다(`launchd` 자동 동기화가 `main`의 새 커밋을 감지해 자동 푸시한다).
+## Git 브랜치 작업 및 `main` 배포 전용 필수 원칙 (Mandatory Branch-First Workflow — 모든 채팅 세션 필수)
+1. **작업 시작 시 첫 명령으로 반드시 작업 브랜치 생성 (Check Branch Before Any Edit)**:
+   - 코드 수정, 기능 개발, UI/UX 개선, 버그 수정, 문서 편집 등 **어떠한 파일 수정도 `main` 브랜치에서 직접 진행·커밋하는 것을 엄격히 금지**한다.
+   - 새 채팅 세션이나 새 작업을 시작할 때는 최신 소스를 받은 직후 **파일 수정 전에 먼저** 현재 브랜치를 확인하고 작업용 브랜치를 생성한다:
+     ```bash
+     git pull --rebase --autostash origin main && git checkout -b feat/<작업명>   # 또는 fix/<작업명>, style/<작업명>, docs/<작업명>
+     ```
+   - 이미 다른 작업 브랜치 위에 있고 동일 작업을 이어가는 경우에만 해당 브랜치에서 계속 커밋한다.
+2. **`main` 브랜치 병합 및 푸시는 배포(`/git-push`) 시점에만 수행**:
+   - `main` 브랜치에는 중간 작업이나 미검증 커밋을 직접 남기지 않는다. (`launchd` 자동 동기화가 `main`의 새 커밋을 감지해 자동 푸시하므로, 작업 브랜치에서 로컬 커밋해야 의도치 않은 자동 푸시를 방지할 수 있다.)
+   - 테스트와 빌드가 완료되어 실제 배포할 준비가 끝난 뒤 사용자가 `/git-push` 또는 명시적 푸시를 요청할 때만, **현재 작업 브랜치가 `main`이 아니라면 `git checkout main && git pull --rebase --autostash origin main && git merge <작업브랜치>`로 병합 후 `git push origin main`을 실행**한다.
 
 ## 이미지 생성 시 Google Flow + Nano Banana 3 의무 사용 원칙 (Mandatory Google Flow Nano Banana 3 Image Generation)
 1. **모든 게임 이미지·스프라이트·에셋 생성은 Google Flow `Nano Banana 3` 전담**:
@@ -138,7 +143,7 @@
 - **`/report-ex`**: 구글 스프레드시트 (`1nX6BFBJR4fTrv3PMqG8UamwSbqY2tJt_VvJoGAPItu8`)의 작업대기 항목들을 확인하여 작업하고 `WORK_LOGS.md`에 기록하는 스킬
 - **`/imp-mission`**: 3D 복셀 미션 게임들을 엄격한 기준으로 심사하여 모바일 적합도/재미/보상이 미달되는 게임을 즉시 폐기하고, 배틀/아케이드/퍼즐/캐주얼 등 다양한 장르의 고품질 신규 게임으로 새로 개발·대체하는 스킬 (매 10분 주기 수행)
 - **`/rsi`**: snshero.com 모바일 게임의 기획/디자인/개발을 전면 검토하고 12대 핵심 화면을 1회 1화면씩 순차 개선하며, 엑셀 대신 `docs/screen_audits/`에 신규 md 분석 문서를 생성하고 코드 구현/빌드를 자동 수행하는 스킬 (매 1시간 주기 수행)
-- **`/git-push`**: 모든 작업은 로컬 커밋(`git commit`)만 수행하며, 오직 사용자가 `/git-push`를 호출하거나 명시적으로 푸시를 요청할 때만 원격 저장소(`origin main`)로 푸시하는 스킬
+- **`/git-push`**: 모든 작업은 새 작업 브랜치에서 로컬 커밋(`git commit`)만 수행하며, 오직 사용자가 `/git-push`를 호출하거나 명시적으로 푸시를 요청할 때만(현재 작업 브랜치가 `main`이 아니면 `main`에 병합한 뒤) 원격 저장소(`origin main`)로 푸시하는 스킬
 - **`/git-push-pre`**: 운영 저장소(`origin`)는 건드리지 않고 현재 로컬 커밋을 전용 프리뷰 저장소(`preview`, `Dayyoung/snshero-preview`)로 푸시하여 `https://dayyoung.github.io/snshero-preview/game.html`에서 외부(PC/모바일) 사전 확인이 가능하도록 배포하는 스킬
 - **`/git-merge-pre`**: 프리뷰 저장소(`preview/main`, `Dayyoung/snshero-preview`)에서 검증 완료된 소스를 메인 운영 저장소(`origin/main`, `Dayyoung/snshero-ep3`)로 병합 및 푸시하여 운영(`snshero.com`)에 반영하는 스킬
 - **`/start-server`**: 포트 3000에서 최신 프로덕션 정적 번들을 초고속으로 서빙(`vite preview`)하고, 소스 변경 시 백그라운드에서 실시간 자동 빌드 갱신(`watch-build`)을 수행하는 고속 프리뷰 및 라이브 워처 가동 스킬

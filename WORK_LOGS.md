@@ -9082,3 +9082,11 @@
      - 게임플레이 중 `#google_vignette`·`aria-hidden="true"`·무허가 `aswift_`/고정 광고 오버레이를 실시간 감시(`MutationObserver` + `hashchange`)해 즉시 제거하는 `dismissUnwantedGameplayVignettes()` 적용.
      - `public/sw.js` `v67-20261228-ad-close-rescue` 갱신.
 - **검증**: `./node_modules/.bin/tsc --noEmit` 0 errors, `npm run build` 성공(13.40s), Playwright 모바일(`390×844` KO) E2E 검증(수동 사망 6.2s 무광고 유지, 닫기 버튼 없는 모의 전체 광고에서 `44px` `[× 광고 닫기]` 노출 및 터치 복구·부활 정상화, 강제 `#google_vignette` + `aswift_99` 주입 즉시 자동 제거, 콘솔/페이지 오류 `0`건) 및 스크린샷 육안 검수 완료. 로컬 커밋 전용(`git push` 미실행).
+
+
+## 2026-12-28 16:20 — 전 세션 브랜치 우선 작업 지침(`AGENTS.md`·`GEMINI.md`) 강화 및 `/git-push` 조건부 `main` 병합 절차 추가
+- **작업 내용 (`docs/branch-workflow-git-push` 브랜치)**:
+  1. `skills/git-push/SKILL.md` (`.agents/skills/git-push/SKILL.md` 심볼릭 링크 공유): `/git-push` 실행 시 `CURRENT_BRANCH != "main"`이면 `git checkout main && git pull --rebase --autostash origin main && git merge "$CURRENT_BRANCH"`로 먼저 `main`에 안전 병합(및 필요 시 브랜치 정리)한 뒤 `git push origin main`을 수행하도록 조건부 병합 절차를 명시.
+  2. `GEMINI.md`: `1. 브랜치 우선 작업 · 커밋 및 푸시 정책 (모든 세션 의무)`으로 개편해 작업 시작 전 새 작업 브랜치 생성(`git checkout -b ...`)과 `main` 직접 커밋 금지, `/git-push` 시 `main` 병합 후 푸시 원칙을 명문화해 모든 채팅 세션 규칙에 동시 노출되도록 통일.
+  3. `AGENTS.md`: `Mandatory Branch-First Workflow — 모든 채팅 세션 필수` 항목에 작업 착수 직후 실행 명령(`git pull --rebase --autostash origin main && git checkout -b ...`), `launchd` 자동 푸시 회피 이유, `/git-push` 요약 설명을 보강.
+- **검증**: `git diff --check` 및 브랜치 상태(`docs/branch-workflow-git-push`) 확인 완료. 로컬 브랜치 커밋 전용(`git push` 미실행, `/git-push` 호출 시 `0ba285df` 및 본 브랜치가 `main`에 병합·푸시됨).
