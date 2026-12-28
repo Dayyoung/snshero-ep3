@@ -1721,7 +1721,44 @@ export const QUEST_SKILL_SYNERGIES: QuestSkillSynergyDef[] = [
     summaryEn: 'Lifesteal +5% · ATK SPD +0.25 · Move +12',
     bonuses: { lifesteal: 5, attackSpeed: 0.25, moveSpeed: 12 },
   },
+  {
+    id: 'syn_solar_comet',
+    activeSkillId: 'skill_star_beam',
+    passiveSkillId: 'pas_swiftness',
+    nameKo: '유성 광선',
+    nameEn: 'Solar Comet',
+    summaryKo: '공격력 +14% · 이속 +16 · 쿨감 +10% · 치명피해 +30%',
+    summaryEn: 'ATK +14% · Move +16 · CDR +10% · CRIT DMG +30%',
+    bonuses: { moveSpeed: 16, cooldownReduction: 10, critDamage: 30 },
+    multipliers: { attackPower: 1.14 },
+  },
+  {
+    id: 'syn_cataclysm_nova',
+    activeSkillId: 'skill_ignis_meteor',
+    passiveSkillId: 'pas_atk_surge',
+    nameKo: '종말의 운석',
+    nameEn: 'Cataclysm Nova',
+    summaryKo: '공격력 +18% · 치명타 +10% · 매직 발견 +20%',
+    summaryEn: 'ATK +18% · CRIT +10% · Magic Find +20%',
+    bonuses: { critChance: 10, magicFind: 20 },
+    multipliers: { attackPower: 1.18 },
+  },
 ];
+
+export const SYNERGY_AWAKEN_ACTIVE_LV = 3;
+export const SYNERGY_AWAKEN_PASSIVE_LV = 2;
+
+export function isSynergyAwakened(
+  syn: QuestSkillSynergyDef,
+  activeSkills: Record<string, number> | undefined,
+  passiveSkills: Record<string, number> | undefined,
+): boolean {
+  if (!activeSkills || !passiveSkills) return false;
+  return (
+    (activeSkills[syn.activeSkillId] || 0) >= SYNERGY_AWAKEN_ACTIVE_LV &&
+    (passiveSkills[syn.passiveSkillId] || 0) >= SYNERGY_AWAKEN_PASSIVE_LV
+  );
+}
 
 export function getActiveSkillSynergies(
   activeSkills: Record<string, number> | undefined,
@@ -1744,7 +1781,7 @@ export function pickLevelUpSkillChoices(
   _arenaLevel = 1,
   episode = 1,
 ): ChoiceOption[] {
-  const pool: Array<{ opt: ChoiceOption; priority: number; unlocksSynergy: boolean }> = [];
+  const pool: Array<{ opt: ChoiceOption; priority: number; unlocksSynergy: boolean; score: number }> = [];
 
   for (const sk of QUEST_ACTIVE_SKILLS) {
     const lv = activeSkills[sk.id] || 0;
@@ -1759,17 +1796,47 @@ export function pickLevelUpSkillChoices(
             (syn) => syn.activeSkillId === sk.id && (passiveSkills[syn.passiveSkillId] || 0) > 0,
           )
         : undefined;
+    const awakeningSyn =
+      nextLv === SYNERGY_AWAKEN_ACTIVE_LV
+        ? QUEST_SKILL_SYNERGIES.find(
+            (syn) =>
+              syn.activeSkillId === sk.id &&
+              (passiveSkills[syn.passiveSkillId] || 0) >= SYNERGY_AWAKEN_PASSIVE_LV,
+          )
+        : undefined;
+    const priority = awakeningSyn ? 2.15 : pendingSyn ? 1.85 : lv > 0 ? 1.35 : sk.tier === 3 ? 1.15 : 1.0;
     pool.push({
-      priority: pendingSyn ? 1.85 : lv > 0 ? 1.35 : sk.tier === 3 ? 1.15 : 1.0,
-      unlocksSynergy: Boolean(pendingSyn),
+      priority,
+      unlocksSynergy: Boolean(awakeningSyn || pendingSyn),
+      score: Math.random() * priority,
       opt: {
         id: `active:${sk.id}`,
-        badgeKo: pendingSyn ? '시너지 해금' : lv > 0 ? `${tierBadgeKo} Lv.${nextLv}` : `신규 ${tierBadgeKo}`,
-        badgeEn: pendingSyn ? 'SYNERGY' : lv > 0 ? `${tierBadgeEn} Lv.${nextLv}` : `NEW ${tierBadgeEn}`,
+        badgeKo: awakeningSyn
+          ? '초월 공명'
+          : pendingSyn
+            ? '시너지 해금'
+            : lv > 0
+              ? `${tierBadgeKo} Lv.${nextLv}`
+              : `신규 ${tierBadgeKo}`,
+        badgeEn: awakeningSyn
+          ? 'AWAKEN'
+          : pendingSyn
+            ? 'SYNERGY'
+            : lv > 0
+              ? `${tierBadgeEn} Lv.${nextLv}`
+              : `NEW ${tierBadgeEn}`,
         titleKo: sk.nameKo,
         titleEn: sk.nameEn,
-        descKo: pendingSyn ? `${sk.descKo} · [${pendingSyn.nameKo}] 공명 발동` : sk.descKo,
-        descEn: pendingSyn ? `${sk.descEn} · Unlocks [${pendingSyn.nameEn}]` : sk.descEn,
+        descKo: awakeningSyn
+          ? `${sk.descKo} · [${awakeningSyn.nameKo}] 초월 공명(효과 1.5배)`
+          : pendingSyn
+            ? `${sk.descKo} · [${pendingSyn.nameKo}] 공명 발동`
+            : sk.descKo,
+        descEn: awakeningSyn
+          ? `${sk.descEn} · Awakens [${awakeningSyn.nameEn}] (1.5x)`
+          : pendingSyn
+            ? `${sk.descEn} · Unlocks [${pendingSyn.nameEn}]`
+            : sk.descEn,
         recommended: false,
       },
     });
@@ -1785,24 +1852,54 @@ export function pickLevelUpSkillChoices(
             (syn) => syn.passiveSkillId === ps.id && (activeSkills[syn.activeSkillId] || 0) > 0,
           )
         : undefined;
+    const awakeningSyn =
+      nextLv === SYNERGY_AWAKEN_PASSIVE_LV
+        ? QUEST_SKILL_SYNERGIES.find(
+            (syn) =>
+              syn.passiveSkillId === ps.id &&
+              (activeSkills[syn.activeSkillId] || 0) >= SYNERGY_AWAKEN_ACTIVE_LV,
+          )
+        : undefined;
+    const priority = awakeningSyn ? 2.15 : pendingSyn ? 1.85 : 1.0;
     pool.push({
-      priority: pendingSyn ? 1.85 : 1.0,
-      unlocksSynergy: Boolean(pendingSyn),
+      priority,
+      unlocksSynergy: Boolean(awakeningSyn || pendingSyn),
+      score: Math.random() * priority,
       opt: {
         id: `passive:${ps.id}`,
-        badgeKo: pendingSyn ? '시너지 해금' : lv > 0 ? `패시브 Lv.${nextLv}` : '신규 패시브',
-        badgeEn: pendingSyn ? 'SYNERGY' : lv > 0 ? `PASSIVE Lv.${nextLv}` : 'NEW PASSIVE',
+        badgeKo: awakeningSyn
+          ? '초월 공명'
+          : pendingSyn
+            ? '시너지 해금'
+            : lv > 0
+              ? `패시브 Lv.${nextLv}`
+              : '신규 패시브',
+        badgeEn: awakeningSyn
+          ? 'AWAKEN'
+          : pendingSyn
+            ? 'SYNERGY'
+            : lv > 0
+              ? `PASSIVE Lv.${nextLv}`
+              : 'NEW PASSIVE',
         titleKo: ps.nameKo,
         titleEn: ps.nameEn,
-        descKo: pendingSyn ? `${ps.descKo} · [${pendingSyn.nameKo}] 공명 발동` : ps.descKo,
-        descEn: pendingSyn ? `${ps.descEn} · Unlocks [${pendingSyn.nameEn}]` : ps.descEn,
+        descKo: awakeningSyn
+          ? `${ps.descKo} · [${awakeningSyn.nameKo}] 초월 공명(효과 1.5배)`
+          : pendingSyn
+            ? `${ps.descKo} · [${pendingSyn.nameKo}] 공명 발동`
+            : ps.descKo,
+        descEn: awakeningSyn
+          ? `${ps.descEn} · Awakens [${awakeningSyn.nameEn}] (1.5x)`
+          : pendingSyn
+            ? `${ps.descEn} · Unlocks [${pendingSyn.nameEn}]`
+            : ps.descEn,
         recommended: false,
       },
     });
   }
 
-  // Weighted shuffle prioritizing synergy unlocks and existing active skill upgrades
-  const shuffled = [...pool].sort((a, b) => Math.random() * b.priority - Math.random() * a.priority);
+  // Deterministic-key weighted shuffle prioritizing awakened/base synergy unlocks and active upgrades
+  const shuffled = [...pool].sort((a, b) => b.score - a.score);
   const selected = shuffled.slice(0, count);
   const recIdx = selected.findIndex((p) => p.unlocksSynergy);
   const topRecIndex = recIdx >= 0 ? recIdx : 0;
@@ -1953,15 +2050,21 @@ export function computeHeroTotalStats(save: QuestSaveData): ComputedHeroStats {
     }
   }
 
-  // Elemental Skill Synergies (Active + Passive build resonance)
+  // Elemental Skill Synergies (Base Lv.1+1 -> Awakened Resonance Lv.3+2 at 1.5x potency)
   const activeSynergies = getActiveSkillSynergies(save.activeSkills, save.passiveSkills);
   stats.activeSynergies = activeSynergies;
   for (const syn of activeSynergies) {
+    const awakened = isSynergyAwakened(syn, save.activeSkills, save.passiveSkills);
+    const scale = awakened ? 1.5 : 1;
     for (const [k, v] of Object.entries(syn.bonuses)) {
-      if (typeof v === 'number') applyStat(k as QuestStatKey, v);
+      if (typeof v === 'number') applyStat(k as QuestStatKey, v * scale);
     }
-    if (syn.multipliers?.attackPower) stats.attackPower *= syn.multipliers.attackPower;
-    if (syn.multipliers?.maxHp) stats.maxHp *= syn.multipliers.maxHp;
+    if (syn.multipliers?.attackPower) {
+      stats.attackPower *= 1 + (syn.multipliers.attackPower - 1) * scale;
+    }
+    if (syn.multipliers?.maxHp) {
+      stats.maxHp *= 1 + (syn.multipliers.maxHp - 1) * scale;
+    }
   }
 
   // Active Siege Victory temporary combat buff (20 min: ATK +25%, DEF +15%, MoveSpeed +12)

@@ -13,6 +13,7 @@ import {
   computeHeroTotalStats,
   createEnigmaMythicArmor,
   getActiveSkillSynergies,
+  isSynergyAwakened,
   getEquippedMythicEffects,
   getQuestHeroDef,
   getQuestXpToNextLevel,
@@ -510,6 +511,7 @@ export class QuestArenaEngine {
   private actBossEntranceSec = 0;
   private arenaRunLevel = 1;
   private pendingLevelUpPicks = 0;
+  private runBonusAtkStacks = 0;
   private mythicDeathPreventCd = 0;
   private mythicStealthTimer = 0;
   private mythicStealthCd = 0;
@@ -895,7 +897,11 @@ export class QuestArenaEngine {
   }
 
   private refreshCachedStats(): void {
-    this.cachedStats = computeHeroTotalStats(this.saveSnapshot);
+    const computed = computeHeroTotalStats(this.saveSnapshot);
+    if (this.runBonusAtkStacks > 0) {
+      computed.attackPower = Math.round(computed.attackPower * (1 + this.runBonusAtkStacks * 0.08));
+    }
+    this.cachedStats = computed;
   }
 
   public setAutoPlay(enabled: boolean): void {
@@ -1378,8 +1384,12 @@ export class QuestArenaEngine {
 
   public resolveLevelUpChoice(optionId: string): void {
     if (!this.levelUpChoices) return;
-    const prevSynergyIds = new Set(
-      getActiveSkillSynergies(this.activeSkills, this.passiveSkills).map((s) => s.id),
+    const prevSynergies = getActiveSkillSynergies(this.activeSkills, this.passiveSkills);
+    const prevSynergyIds = new Set(prevSynergies.map((s) => s.id));
+    const prevAwakenedIds = new Set(
+      prevSynergies
+        .filter((s) => isSynergyAwakened(s, this.activeSkills, this.passiveSkills))
+        .map((s) => s.id),
     );
     if (optionId.startsWith('active:')) {
       const id = optionId.slice('active:'.length);
@@ -1390,7 +1400,7 @@ export class QuestArenaEngine {
       this.passiveSkills[id] = (this.passiveSkills[id] || 0) + 1;
       this.saveSnapshot.passiveSkills = { ...this.passiveSkills };
     } else if (optionId === 'bonus:atk') {
-      this.slotAtkBuffTimer = Math.max(this.slotAtkBuffTimer, 18);
+      this.runBonusAtkStacks += 1;
       this.hp = Math.min(this.maxHp, this.hp + Math.round(this.maxHp * 0.35));
     } else if (optionId === 'bonus:hp') {
       this.maxHp = Math.round(this.maxHp * 1.1);
@@ -1407,8 +1417,46 @@ export class QuestArenaEngine {
     this.hp = Math.min(this.maxHp, this.hp + 25);
     this.mp = Math.min(this.maxMp, this.mp + 20);
     this.levelUpChoices = null;
+    const newlyAwakened = stats.activeSynergies.filter(
+      (s) => isSynergyAwakened(s, this.activeSkills, this.passiveSkills) && !prevAwakenedIds.has(s.id),
+    );
     const newlyUnlockedSynergies = stats.activeSynergies.filter((s) => !prevSynergyIds.has(s.id));
-    if (newlyUnlockedSynergies.length > 0) {
+    if (newlyAwakened.length > 0) {
+      const awakened = newlyAwakened[0];
+      this.audio.playCombatFoley('level_up');
+      this.triggerShake(5.5, 0.28, true);
+      this.pulseMobileHaptic(28);
+      this.spawnParticles(this.playerX, this.playerY, '#fde047', 24);
+      this.effects.push({
+        x: this.playerX,
+        y: this.playerY,
+        radius: 168,
+        color: '#fde047',
+        life: 0.62,
+        maxLife: 0.62,
+        kind: 'ring',
+      });
+      this.effects.push({
+        x: this.playerX,
+        y: this.playerY,
+        radius: 112,
+        color: '#f97316',
+        life: 0.48,
+        maxLife: 0.48,
+        kind: 'ring',
+      });
+      this.pushFloatingNum({
+        x: this.playerX,
+        y: this.playerY - 48,
+        text:
+          this.lang === 'ko'
+            ? `초월 공명: ${awakened.nameKo} (1.5x)`
+            : `AWAKENED: ${awakened.nameEn} (1.5x)`,
+        color: '#fde047',
+        life: 1.75,
+        isCrit: true,
+      });
+    } else if (newlyUnlockedSynergies.length > 0) {
       const unlocked = newlyUnlockedSynergies[0];
       this.audio.playCombatFoley('level_up');
       this.triggerShake(4.2, 0.22, true);

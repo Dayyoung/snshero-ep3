@@ -283,3 +283,21 @@
   - `src/quest/townManagement.ts`: 4개 마을 구역 이모지(`🏛️`, `⛏️`, `🌾`, `⛵`)를 시맨틱 키(`hall`, `mine`, `farm`, `trade`)로 교체하고 보상 수령·무역선 귀환 토스트의 이모지를 제거(`[구역명]` 포맷 통일).
   - `src/quest/services/h5RewardedAds.ts`: 리워드 광고 닫기 버튼의 `✕` 기호를 제거해 깔끔한 한/영 텍스트(`광고 닫기` / `Close Ad`)로 정비.
 - **빌드 검증 결과**: `npx tsc --noEmit` 통과(에러 0건), `npm run build` 성공(`vite build` + `post-build.js`), `public/version.json` 원복 완료.
+
+## AAA-011
+- **일시**: 2026-12-29 01:33 KST
+- **작업 브랜치**: `dev`
+- **선정 축**: (3) 기획·성장·콘텐츠 루프 (Systems & Progression)
+- **핵심 테마**: 전 액티브 8종·패시브 7종 완전 공명(Synergy) 확장 + 2단계 초월 공명(Awakened Resonance 1.5x) 성장 곡선 & 레벨업 빌드 추천 정교화
+- **안티-클러터 설계 원칙 준수**: 신규 HUD 버튼·모달·배지·텍스트 설명 0개. 기존 레벨업 선택지 카드의 배지(`초월 공명` / `AWAKEN`)와 1줄 설명 및 기존 다이에제틱 캔버스 공명 연출 내부에만 자연스럽게 통합. 기존 `localStorage` 세이브 구조 100% 하위 호환.
+- **수정 파일**:
+  - `src/quest/rpgData.ts`
+    - **Tier 3 액티브 스킬 공명 2종 추가 (총 6종 → 8종 완전 매트릭스)**: 기존 시너지가 없던 `skill_star_beam`·`skill_ignis_meteor` 및 패시브 `pas_swiftness`를 연결해 모든 액티브(8종)·패시브(7종)가 빌드에 참여하도록 확장:
+      - `syn_solar_comet` (유성 광선 / Solar Comet, `skill_star_beam` + `pas_swiftness`): 공격력 +14% · 이속 +16 · 쿨감 +10% · 치명피해 +30%
+      - `syn_cataclysm_nova` (종말의 운석 / Cataclysm Nova, `skill_ignis_meteor` + `pas_atk_surge`): 공격력 +18% · 치명타 +10% · 매직 발견 +20%
+    - **2단계 초월 공명 (`isSynergyAwakened`, 액티브 Lv.3 + 패시브 Lv.2)**: 기본 공명(Lv.1+1) 이후 핵심 빌드에 집중 투자하면 초월 공명이 활성화되어 `computeHeroTotalStats`에서 플랫 보너스 및 곱연산 증폭량을 **1.5배**로 강화.
+    - **레벨업 선택지 생성기 정교화 (`pickLevelUpSkillChoices`)**: 비추이적 `.sort()` 랜덤 셔플 버그를 사전 계산 가중치 키(`score = Math.random() * priority`)로 수정하고, 초월 공명 직전 선택지에 최우선 가중치(`2.15`)와 `초월 공명`/`AWAKEN` 안내를 부여.
+  - `src/quest/arenaEngine.ts`
+    - **초월 공명 발동 연출**: `resolveLevelUpChoice`에서 신규 초월 공명 달성 시 이중 충격파 링(황금/주황), 24개 파티클, 카메라 쉐이크(5.5), 햅틱(28ms), `초월 공명: [이름] (1.5x)` / `AWAKENED: [Name] (1.5x)` 플로팅 연출 발동.
+    - **초월 각성(`bonus:atk`) 보상 정합성 수정**: 설명(`전투 공격력 +8%`)과 달리 18초 임시 버프만 주던 문제를 `runBonusAtkStacks` 런 영구 누적 곱연산(`refreshCachedStats`)으로 수정.
+- **빌드 검증 결과**: `npx tsc --noEmit` 통과(에러 0건), `npm run build` 성공(`vite build` + `post-build.js`), `public/version.json` 원복 완료.
