@@ -566,19 +566,22 @@
   box-shadow: none;
 }
 
-.bq-stone-hud { background: var(--quest-ink); border-radius: 0; color: var(--quest-paper); }
-.bq-stone-slot, .bq-btn-stone, .bq-close-btn { background: var(--quest-ink-control); color: var(--quest-paper); }
+.bq-stone-hud { background: var(--quest-paper); border: 1.5px solid #9c7432; border-radius: 4px; color: var(--quest-ink); }
+.bq-stone-slot { background: var(--quest-paper-inset); border: 1px solid var(--quest-line); color: var(--quest-ink); }
+.bq-btn-stone { background: var(--quest-paper); border: 1.5px solid #9c7432; color: var(--quest-ink); }
+.bq-btn-stone:hover { background: #efe4cf; border-color: #704c24; }
+.bq-close-btn { background: var(--quest-red); border-color: #85262c; color: var(--quest-paper); }
 .bq-btn-red { background: var(--quest-red); border-color: #85262c; color: var(--quest-paper); }
 .bq-btn-emerald { background: #365f4d; border-color: #71917a; }
 .bq-hp-fill, .bq-hp-fill-firefox { box-shadow: none; }
 .bq-hp-fill { background: #be494d; }
 .bq-hp-fill-firefox { background: #dc863a; }
 .bq-npc-bust-frame {
-  background: radial-gradient(circle at 50% 35%, #2b211a 0%, #15100c 100%);
-  border: 2px solid #8a6a3b;
+  background: radial-gradient(circle at 50% 35%, #faf7f0 0%, #e9dfc9 100%);
+  border: 2px solid #9c7432;
   box-shadow:
-    inset 0 0 0 1px rgba(253, 224, 71, 0.25),
-    0 6px 14px rgba(18, 12, 8, 0.45);
+    inset 0 0 0 1px rgba(244, 212, 131, 0.55),
+    0 4px 12px rgba(36, 28, 23, 0.22);
 }
 .bq-play-crest { padding: 0; border: 0; background: none; box-shadow: none; }
 .bq-text-gold, .bq-text-white { text-shadow: 0 1px 2px #241c17; }

@@ -68,7 +68,7 @@ export const FarmAltarModal: React.FC<FarmAltarModalProps> = ({
   return (
     <div
       data-testid="quest-farm-altar-modal"
-      className="fixed inset-0 z-[75] flex items-center justify-center bg-[#18120e]/75 p-2.5 sm:p-4 font-mono"
+      className="fixed inset-0 z-[75] flex items-center justify-center bg-[#241c17]/60 p-2.5 sm:p-4 font-mono"
     >
       <QuestOverlayPanel
         labelledBy={titleId}
@@ -86,7 +86,7 @@ export const FarmAltarModal: React.FC<FarmAltarModalProps> = ({
           <img
             src="/quest-assets/buildings/fac_farm_altar.webp"
             alt=""
-            className="h-12 w-12 shrink-0 border border-[#b25b1d]/40 bg-[#201d1d] object-contain p-0.5"
+            className="h-12 w-12 shrink-0 border border-[#9c7432]/60 bg-[#f5eee3] object-contain p-0.5"
           />
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
@@ -275,7 +275,7 @@ export const FarmAltarModal: React.FC<FarmAltarModalProps> = ({
                     onClick={() => setSelectedEp(st.episode)}
                     className={`flex min-h-11 flex-col items-start justify-between gap-0.5 rounded-sm border p-2 text-left transition-colors ${
                       isSelected
-                        ? 'border-[#241c17] bg-[#241c17] text-[#faf7f0]'
+                        ? 'border-[#365f4d] bg-[#365f4d] text-[#faf7f0]'
                         : actBoss
                           ? 'border-[#b25b1d] bg-[#faf0e6] text-[#241c17] hover:bg-[#f3e2cf]'
                           : 'border-[#cfc3b5] bg-[#faf7f0] text-[#241c17] hover:bg-[#efe5d8]'

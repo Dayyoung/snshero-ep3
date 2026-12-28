@@ -551,10 +551,10 @@ export const ElwinLibrary3DModal: React.FC<ElwinLibrary3DModalProps> = ({ lang, 
       role="dialog"
       aria-modal="true"
       aria-labelledby={titleId}
-      className="fixed inset-0 z-50 flex flex-col bg-[#09080f] font-mono text-[#fdfcfc]"
+      className="fixed inset-0 z-50 flex flex-col bg-[#e9dfc9] font-mono text-[#241c17]"
     >
       {/* Top Header */}
-      <header className="flex shrink-0 items-center justify-between border-b border-white/10 bg-[#12101c] px-3 py-2.5 sm:px-4">
+      <header className="flex shrink-0 items-center justify-between border-b border-[#ded3c7] bg-[#f5eee3] px-3 py-2.5 sm:px-4">
         <div className="flex items-center gap-2">
           {stage !== 'lobby' && (
             <button
@@ -565,18 +565,18 @@ export const ElwinLibrary3DModal: React.FC<ElwinLibrary3DModalProps> = ({ lang, 
                 if (stage === 'reading' || stage === 'opening') setStage('shelf');
                 else setStage('lobby');
               }}
-              className="flex min-h-[44px] items-center gap-1 rounded-sm border border-white/15 bg-[#1b1829] px-2.5 text-xs font-black text-slate-200"
+              className="flex min-h-[44px] items-center gap-1 rounded-sm border border-[#cfc3b5] bg-[#faf7f0] px-2.5 text-xs font-black text-[#241c17] hover:bg-[#e9dfc9]"
             >
               <ArrowLeft className="h-4 w-4" aria-hidden="true" />
               <span>{isKo ? '뒤로' : 'Back'}</span>
             </button>
           )}
-          <BookOpen className="h-5 w-5 text-violet-300" aria-hidden="true" />
+          <BookOpen className="h-5 w-5 text-[#704c24]" aria-hidden="true" />
           <div>
-            <h2 id={titleId} className="text-xs font-black text-violet-200 sm:text-sm">
+            <h2 id={titleId} className="text-xs font-black text-[#241c17] sm:text-sm">
               {isKo ? '엘윈 Three.js 3D VR 도서관' : 'Elwin Three.js 3D VR Library'}
             </h2>
-            <p className="text-[10px] text-slate-400">
+            <p className="text-[10px] text-[#574b42]">
               {stage === 'lobby'
                 ? isKo
                   ? '좌·우 서재를 선택해 40권의 책을 탐색하세요'
@@ -598,8 +598,8 @@ export const ElwinLibrary3DModal: React.FC<ElwinLibrary3DModalProps> = ({ lang, 
             onClick={handleToggleVr}
             className={`flex min-h-[44px] items-center gap-1 rounded-sm border px-2.5 text-[11px] font-black ${
               vrMode
-                ? 'border-emerald-400 bg-emerald-900 text-emerald-100'
-                : 'border-white/15 bg-[#1b1829] text-slate-300'
+                ? 'border-[#365f4d] bg-[#365f4d] text-[#faf7f0]'
+                : 'border-[#cfc3b5] bg-[#faf7f0] text-[#241c17] hover:bg-[#e9dfc9]'
             }`}
           >
             <Glasses className="h-4 w-4" aria-hidden="true" />
@@ -610,7 +610,7 @@ export const ElwinLibrary3DModal: React.FC<ElwinLibrary3DModalProps> = ({ lang, 
             data-testid="library-close-btn"
             aria-label={isKo ? '도서관 닫기' : 'Close Library'}
             onClick={onClose}
-            className="flex h-11 w-11 items-center justify-center rounded-sm border border-white/15 bg-[#1b1829] text-slate-200 hover:bg-slate-700"
+            className="flex h-11 w-11 items-center justify-center rounded-sm border border-[#cfc3b5] bg-[#faf7f0] text-[#241c17] hover:bg-[#e9dfc9]"
           >
             <X className="h-5 w-5" aria-hidden="true" />
           </button>
@@ -643,7 +643,7 @@ export const ElwinLibrary3DModal: React.FC<ElwinLibrary3DModalProps> = ({ lang, 
             />
 
             {!webglReady && (
-              <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-[#1a1428] via-[#100d1b] to-[#08060c]" />
+              <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-[#faf7f0] via-[#f5eee3] to-[#e9dfc9]" />
             )}
 
             {/* Lobby Overlay: ONLY Left Shelf & Right Shelf */}
@@ -659,13 +659,13 @@ export const ElwinLibrary3DModal: React.FC<ElwinLibrary3DModalProps> = ({ lang, 
                       setSelectedEp(1);
                       setStage('shelf');
                     }}
-                    className="flex min-h-[180px] flex-col items-center justify-center gap-2 border-2 border-sky-400/75 bg-[#0f1628]/88 p-4 text-center shadow-2xl transition hover:border-sky-300 hover:bg-[#16203a]/95"
+                    className="flex min-h-[180px] flex-col items-center justify-center gap-2 rounded-sm border-2 border-[#9c7432] bg-[#faf7f0]/95 p-4 text-center shadow-xl transition hover:border-[#2563eb] hover:bg-[#f5eee3]"
                   >
-                    <BookOpen className="h-10 w-10 text-sky-300" aria-hidden="true" />
-                    <span className="text-sm font-black text-sky-200 sm:text-base">
+                    <BookOpen className="h-10 w-10 text-[#1d4ed8]" aria-hidden="true" />
+                    <span className="text-sm font-black text-[#241c17] sm:text-base">
                       {isKo ? '좌측 서재 · 웹소설' : 'Left Shelf · Web Novel'}
                     </span>
-                    <span className="text-[11px] text-slate-300">
+                    <span className="text-[11px] text-[#574b42]">
                       {isKo ? '총 40권 (1~40화) 전권 소장' : '40 Hardcover Volumes (EP 1–40)'}
                     </span>
                   </button>
@@ -679,13 +679,13 @@ export const ElwinLibrary3DModal: React.FC<ElwinLibrary3DModalProps> = ({ lang, 
                       setSelectedEp(1);
                       setStage('shelf');
                     }}
-                    className="flex min-h-[180px] flex-col items-center justify-center gap-2 border-2 border-violet-400/75 bg-[#191129]/88 p-4 text-center shadow-2xl transition hover:border-violet-300 hover:bg-[#23183b]/95"
+                    className="flex min-h-[180px] flex-col items-center justify-center gap-2 rounded-sm border-2 border-[#9c7432] bg-[#faf7f0]/95 p-4 text-center shadow-xl transition hover:border-[#a12f35] hover:bg-[#f5eee3]"
                   >
-                    <Eye className="h-10 w-10 text-violet-300" aria-hidden="true" />
-                    <span className="text-sm font-black text-violet-200 sm:text-base">
+                    <Eye className="h-10 w-10 text-[#a12f35]" aria-hidden="true" />
+                    <span className="text-sm font-black text-[#241c17] sm:text-base">
                       {isKo ? '우측 서재 · 웹툰' : 'Right Shelf · Webtoon'}
                     </span>
-                    <span className="text-[11px] text-slate-300">
+                    <span className="text-[11px] text-[#574b42]">
                       {isKo ? '총 40권 (1~40화) 컬러 화보집' : '40 Color Comic Volumes (EP 1–40)'}
                     </span>
                   </button>
@@ -696,20 +696,20 @@ export const ElwinLibrary3DModal: React.FC<ElwinLibrary3DModalProps> = ({ lang, 
             {/* Bookshelf Overlay: 10 Books at a Time + Left/Right Slide across 40 Books */}
             {stage === 'shelf' && (
               <div className="pointer-events-none relative z-10 flex h-full flex-col justify-end p-3 sm:p-4">
-                <div className="pointer-events-auto border border-amber-400/45 bg-[#0c0a14]/92 p-3 shadow-2xl">
+                <div className="pointer-events-auto rounded-sm border-2 border-[#9c7432] bg-[#faf7f0]/96 p-3 shadow-xl">
                   <div className="mb-2 flex items-center justify-between gap-2">
                     <button
                       type="button"
                       data-testid="library-slide-prev"
                       disabled={slideStart === 0}
                       onClick={() => setSlideStart((s) => Math.max(0, s - 10))}
-                      className="flex min-h-[44px] items-center gap-1 rounded-sm border border-amber-400/60 bg-[#1a1524] px-3 text-xs font-black text-amber-200 disabled:opacity-35"
+                      className="flex min-h-[44px] items-center gap-1 rounded-sm border border-[#cfc3b5] bg-[#f5eee3] px-3 text-xs font-black text-[#241c17] hover:bg-[#e9dfc9] disabled:opacity-45"
                     >
                       <ChevronLeft className="h-4 w-4" aria-hidden="true" />
                       <span>{isKo ? '이전 10권' : 'Prev 10'}</span>
                     </button>
 
-                    <div className="text-center text-xs font-black tabular-nums text-amber-200">
+                    <div className="text-center text-xs font-black tabular-nums text-[#704c24]">
                       {isKo
                         ? `${slideStart + 1}권 ~ ${slideStart + 10}권 / 총 40권 (좌우 슬라이드)`
                         : `Books ${slideStart + 1}–${slideStart + 10} of 40`}
@@ -720,7 +720,7 @@ export const ElwinLibrary3DModal: React.FC<ElwinLibrary3DModalProps> = ({ lang, 
                       data-testid="library-slide-next"
                       disabled={slideStart >= 30}
                       onClick={() => setSlideStart((s) => Math.min(30, s + 10))}
-                      className="flex min-h-[44px] items-center gap-1 rounded-sm border border-amber-400/60 bg-[#1a1524] px-3 text-xs font-black text-amber-200 disabled:opacity-35"
+                      className="flex min-h-[44px] items-center gap-1 rounded-sm border border-[#cfc3b5] bg-[#f5eee3] px-3 text-xs font-black text-[#241c17] hover:bg-[#e9dfc9] disabled:opacity-45"
                     >
                       <span>{isKo ? '다음 10권' : 'Next 10'}</span>
                       <ChevronRight className="h-4 w-4" aria-hidden="true" />
@@ -738,11 +738,11 @@ export const ElwinLibrary3DModal: React.FC<ElwinLibrary3DModalProps> = ({ lang, 
                         onMouseEnter={() => setSelectedEp(b.ep)}
                         className={`flex min-h-[54px] flex-col justify-center rounded-sm border px-2 py-1.5 text-left transition ${
                           selectedEp === b.ep
-                            ? 'border-amber-300 bg-amber-950/60 text-amber-100'
-                            : 'border-white/15 bg-[#151221] text-slate-200 hover:border-violet-400'
+                            ? 'border-[#9c7432] bg-[#efe3ce] text-[#241c17]'
+                            : 'border-[#cfc3b5] bg-[#f5eee3] text-[#241c17] hover:border-[#9c7432]'
                         }`}
                       >
-                        <span className="text-[10px] font-black text-amber-300">
+                        <span className="text-[10px] font-black text-[#704c24]">
                           EP {String(b.ep).padStart(2, '0')}
                         </span>
                         <span className="truncate text-[11px] font-bold">
@@ -761,7 +761,7 @@ export const ElwinLibrary3DModal: React.FC<ElwinLibrary3DModalProps> = ({ lang, 
                 <div
                   role="status"
                   aria-live="polite"
-                  className="border border-amber-400/70 bg-[#0d0a16]/90 px-5 py-2.5 text-xs font-black text-amber-200"
+                  className="rounded-sm border-2 border-[#9c7432] bg-[#faf7f0]/96 px-5 py-2.5 text-xs font-black text-[#704c24] shadow-lg"
                 >
                   {isKo ? '책을 꺼내어 펼치는 중...' : 'Pulling book from shelf & opening...'}
                 </div>
@@ -773,7 +773,7 @@ export const ElwinLibrary3DModal: React.FC<ElwinLibrary3DModalProps> = ({ lang, 
           <div
             key="book-reader-view"
             data-testid="library-book-reader"
-            className="relative z-20 flex h-full flex-col items-center justify-between bg-[#14101d] p-2 sm:p-4"
+            className="relative z-20 flex h-full flex-col items-center justify-between bg-[#e9dfc9] p-2 sm:p-4"
             onWheel={(e) => {
               e.preventDefault();
               setZoom((z) => Math.max(0.8, Math.min(2.6, Number((z + (e.deltaY < 0 ? 0.12 : -0.12)).toFixed(2)))));
@@ -810,23 +810,23 @@ export const ElwinLibrary3DModal: React.FC<ElwinLibrary3DModalProps> = ({ lang, 
             }}
           >
             {/* Controls Bar */}
-            <div className="flex w-full max-w-4xl flex-wrap items-center justify-between gap-2 border border-white/10 bg-[#0d0a14] px-3 py-1.5">
+            <div className="flex w-full max-w-4xl flex-wrap items-center justify-between gap-2 rounded-sm border border-[#cfc3b5] bg-[#f5eee3] px-3 py-1.5">
               <div className="flex items-center gap-1.5">
                 <button
                   type="button"
                   onClick={() => setZoom((z) => Math.max(0.8, Number((z - 0.2).toFixed(2))))}
-                  className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-sm border border-white/15 bg-[#1b1728]"
+                  className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-sm border border-[#cfc3b5] bg-[#faf7f0] text-[#241c17] hover:bg-[#e9dfc9]"
                   aria-label={isKo ? '축소' : 'Zoom Out'}
                 >
                   <Minus className="h-4 w-4" aria-hidden="true" />
                 </button>
-                <span data-testid="library-zoom-val" className="min-w-[46px] text-center text-xs font-black tabular-nums text-amber-200">
+                <span data-testid="library-zoom-val" className="min-w-[46px] text-center text-xs font-black tabular-nums text-[#704c24]">
                   {Math.round(zoom * 100)}%
                 </span>
                 <button
                   type="button"
                   onClick={() => setZoom((z) => Math.min(2.6, Number((z + 0.2).toFixed(2))))}
-                  className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-sm border border-white/15 bg-[#1b1728]"
+                  className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-sm border border-[#cfc3b5] bg-[#faf7f0] text-[#241c17] hover:bg-[#e9dfc9]"
                   aria-label={isKo ? '확대' : 'Zoom In'}
                 >
                   <Plus className="h-4 w-4" aria-hidden="true" />
@@ -838,7 +838,7 @@ export const ElwinLibrary3DModal: React.FC<ElwinLibrary3DModalProps> = ({ lang, 
                       vrBaselineRef.current = null;
                       setVrTilt({ rx: 0, ry: 0 });
                     }}
-                    className="flex min-h-[44px] items-center gap-1 rounded-sm border border-emerald-400/60 bg-emerald-950 px-2.5 text-[11px] font-bold text-emerald-200"
+                    className="flex min-h-[44px] items-center gap-1 rounded-sm border border-[#365f4d] bg-[#e6efe8] px-2.5 text-[11px] font-bold text-[#2f5846]"
                   >
                     <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
                     <span>{isKo ? '시야 재정렬' : 'Recenter'}</span>
@@ -846,7 +846,7 @@ export const ElwinLibrary3DModal: React.FC<ElwinLibrary3DModalProps> = ({ lang, 
                 )}
               </div>
 
-              <div className="text-[11px] font-bold text-slate-300">
+              <div className="text-[11px] font-bold text-[#574b42]">
                 {isKo
                   ? '좌우 터치: 페이지 넘기기 · 핀치/휠: 확대'
                   : 'Tap Left/Right: Turn Page · Pinch/Wheel: Zoom'}

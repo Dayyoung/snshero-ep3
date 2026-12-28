@@ -708,7 +708,7 @@ export const ElwinFacilityModal: React.FC<ElwinFacilityModalProps> = ({
                         className={`${overlaySection} flex items-center justify-between gap-2 p-2.5`}
                       >
                         <div className="flex min-w-0 items-center gap-2.5">
-                          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-sm border border-[#cfc3b5] bg-[#1e1915]">
+                          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-sm border border-[#cfc3b5] bg-[#f5eee3]">
                             <img
                               src={pot.iconUrl}
                               alt={isKo ? pot.nameKo : pot.nameEn}
@@ -776,7 +776,7 @@ export const ElwinFacilityModal: React.FC<ElwinFacilityModalProps> = ({
                         className={`flex items-center justify-between gap-2.5 border p-2.5 ${getDiaPaperBorder(item.rarity)}`}
                       >
                         <div className="flex min-w-0 items-center gap-2.5">
-                          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-sm border border-[#bfb29d] bg-[#1b1714]">
+                          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-sm border border-[#cfc3b5] bg-[#f5eee3]">
                             <img
                               src={item.iconUrl || '/dia-assets/items/wpn_short_sword.png'}
                               alt={isKo ? item.nameKo : item.nameEn}
@@ -792,7 +792,7 @@ export const ElwinFacilityModal: React.FC<ElwinFacilityModalProps> = ({
                                 {isKo ? rs.labelKo : rs.labelEn} · Req {item.reqLevel}
                               </span>
                               {(item.maxSockets || 0) > 0 && (
-                                <span className="rounded-sm bg-[#2d3748] px-1.5 py-0.5 text-[10px] font-bold text-slate-200">
+                                <span className="rounded-sm border border-[#cfc3b5] bg-[#efe3ce] px-1.5 py-0.5 text-[10px] font-bold text-[#574b42]">
                                   {item.maxSockets}os
                                 </span>
                               )}
@@ -850,7 +850,7 @@ export const ElwinFacilityModal: React.FC<ElwinFacilityModalProps> = ({
                             <img
                               src={item.iconUrl || '/dia-assets/items/wpn_short_sword.png'}
                               alt={isKo ? item.nameKo : item.nameEn}
-                              className="h-8 w-8 shrink-0 rounded-sm bg-[#1b1714] object-contain p-0.5"
+                              className="h-8 w-8 shrink-0 rounded-sm border border-[#cfc3b5] bg-[#f5eee3] object-contain p-0.5"
                             />
                             <span className="break-words text-xs font-bold leading-snug text-[#241c17]">
                               {isKo ? item.nameKo : item.nameEn}

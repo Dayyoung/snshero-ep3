@@ -710,7 +710,7 @@ export const QuestSiegeOverlay: React.FC<QuestSiegeOverlayProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-[65] flex items-center justify-center bg-black/80 p-2 sm:p-4 font-mono"
+      className="fixed inset-0 z-[65] flex items-center justify-center bg-[#241c17]/65 p-2 sm:p-4 font-mono"
       data-testid="quest-siege-overlay"
       role="dialog"
       aria-modal="true"
@@ -755,7 +755,7 @@ export const QuestSiegeOverlay: React.FC<QuestSiegeOverlayProps> = ({
         </div>
 
         {/* Siege Canvas Arena */}
-        <div className="relative mt-2.5 overflow-hidden rounded border-2 border-[#231e19] bg-[#1c1917]">
+        <div className="relative mt-2.5 overflow-hidden rounded border-2 border-[#9c7432] bg-[#292524]">
           <canvas
             ref={canvasRef}
             width={WORLD_W}
@@ -768,7 +768,7 @@ export const QuestSiegeOverlay: React.FC<QuestSiegeOverlayProps> = ({
 
           {/* Victory / Defeat Result Overlay */}
           {phase !== 'fighting' && (
-            <div className="absolute inset-0 flex items-center justify-center bg-black/70 p-4">
+            <div className="absolute inset-0 flex items-center justify-center bg-[#241c17]/60 p-4">
               <div className="bq-parchment-sheet max-w-md w-full p-4 text-center">
                 <img
                   src={getDiaUiVfxUrl(phase === 'victory' ? 'ui_victory_crest' : 'ui_defeat_crest')}
@@ -832,7 +832,7 @@ export const QuestSiegeOverlay: React.FC<QuestSiegeOverlayProps> = ({
               aria-valuemin={0}
               aria-valuemax={hudState.maxHp}
               aria-valuenow={hudState.hp}
-              className="mt-1 h-3 w-full overflow-hidden rounded-sm border border-[#231e19] bg-[#3f3a34]"
+              className="mt-1 h-3 w-full overflow-hidden rounded-sm border border-[#cfc3b5] bg-[#e9dfc9]"
             >
               <div
                 className="h-full bg-red-600 transition-all"
@@ -845,7 +845,7 @@ export const QuestSiegeOverlay: React.FC<QuestSiegeOverlayProps> = ({
             <button
               type="button"
               onClick={triggerPlayerAttack}
-              className="bq-btn-stone flex min-h-[44px] items-center gap-1.5 px-4 py-2 text-xs font-black text-white"
+              className="bq-btn-stone flex min-h-[44px] items-center gap-1.5 px-4 py-2 text-xs font-black text-[#241c17]"
               data-testid="siege-attack-btn"
             >
               <Swords className="h-4 w-4" aria-hidden="true" />

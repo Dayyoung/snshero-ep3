@@ -773,7 +773,7 @@ export const DiaRpgOverlay: React.FC = () => {
                                       src={getDiaSkillIconUrl(preset.iconSkillId)}
                                       alt=""
                                       decoding="async"
-                                      className="h-8 w-8 shrink-0 rounded-sm border border-[#cfc3b5] bg-[#241c17] object-cover"
+                                      className="h-8 w-8 shrink-0 rounded-sm border border-[#cfc3b5] bg-[#f5eee3] object-cover"
                                     />
                                     <div className="min-w-0 flex-1">
                                       <div className="truncate text-xs font-black text-[#241c17]">
@@ -1570,7 +1570,7 @@ export const DiaRpgOverlay: React.FC = () => {
                                     src={getDiaSkillIconUrl(preset.iconSkillId)}
                                     alt=""
                                     decoding="async"
-                                    className="h-7 w-7 shrink-0 rounded-sm border border-[#cfc3b5] bg-[#241c17] object-cover"
+                                    className="h-7 w-7 shrink-0 rounded-sm border border-[#cfc3b5] bg-[#f5eee3] object-cover"
                                   />
                                   <div className="min-w-0">
                                     <div className="truncate text-xs font-black text-[#241c17]">
@@ -1808,7 +1808,7 @@ export const DiaRpgOverlay: React.FC = () => {
                     onClick={() => setTestCatTab(tab)}
                     className={`min-h-[44px] rounded-sm border px-3 text-xs font-black ${
                       testCatTab === tab
-                        ? 'border-[#201d1d] bg-[#201d1d] text-[#fdfcfc]'
+                        ? 'border-[#365f4d] bg-[#365f4d] text-[#faf7f0]'
                         : 'border-[#c6b9ab] bg-[#fdfcfc] text-[#3a3028]'
                     }`}
                   >
@@ -1840,7 +1840,7 @@ export const DiaRpgOverlay: React.FC = () => {
                   >
                     <div className="min-w-0 flex-1">
                       <div className="flex flex-wrap items-center gap-1.5">
-                        <span className="rounded-sm bg-[#201d1d] px-1.5 py-0.5 text-[11px] font-black text-[#fdfcfc]">
+                        <span className="rounded-sm border border-[#9c7432] bg-[#efe3ce] px-1.5 py-0.5 text-[11px] font-black text-[#704c24]">
                           #{entry.numId}
                         </span>
                         <span className={`rounded-sm border px-1.5 py-0.5 text-[10px] font-black ${catBadge.cls}`}>
@@ -1858,7 +1858,7 @@ export const DiaRpgOverlay: React.FC = () => {
                       type="button"
                       data-testid={`dia-test-get-item-${entry.numId}`}
                       onClick={() => handleDiaSlashCommand(`/test item ${entry.numId}`)}
-                      className="min-h-[44px] shrink-0 rounded-sm border border-[#201d1d] bg-[#201d1d] px-3 text-xs font-black text-[#fdfcfc]"
+                      className="min-h-[44px] shrink-0 rounded-sm border border-[#365f4d] bg-[#365f4d] px-3 text-xs font-black text-[#faf7f0] hover:bg-[#2c4f40]"
                     >
                       {lang === 'ko' ? '획득' : 'Get'}
                     </button>

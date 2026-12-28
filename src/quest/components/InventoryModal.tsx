@@ -535,7 +535,7 @@ export const InventoryModal: React.FC<InventoryModalProps> = ({
                     >
                       <div className="flex items-center gap-2.5">
                         <div
-                          className="flex h-9 w-9 shrink-0 items-center justify-center bg-[#241c17]"
+                          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-sm border border-[#cfc3b5] bg-[#f5eee3]"
                           style={{ color: rune.color }}
                         >
                           <Gem className="h-5 w-5" aria-hidden="true" />

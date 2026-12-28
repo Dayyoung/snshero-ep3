@@ -233,7 +233,7 @@ export const PwaPushSetupModal: React.FC<PwaPushSetupModalProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-[120] flex items-center justify-center bg-[#231e19]/65 p-3 sm:p-5"
+      className="fixed inset-0 z-[120] flex items-center justify-center bg-[#241c17]/60 p-3 sm:p-5"
       onClick={(event) => {
         if (event.target === event.currentTarget) onClose();
       }}
@@ -243,11 +243,11 @@ export const PwaPushSetupModal: React.FC<PwaPushSetupModalProps> = ({
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
-        className="relative flex max-h-[90dvh] w-full max-w-lg flex-col overflow-hidden rounded-sm border-2 border-[#231e19] bg-[#faf7f0] font-mono text-[#231e19] shadow-[6px_6px_0_#231e19]"
+        className="relative flex max-h-[90dvh] w-full max-w-lg flex-col overflow-hidden rounded-sm border-2 border-[#9c7432] bg-[#faf7f0] font-mono text-[#241c17] shadow-[0_18px_40px_rgba(36,28,23,0.28)]"
         onClick={(event) => event.stopPropagation()}
       >
         {/* Header */}
-        <div className="flex items-start justify-between gap-3 border-b-2 border-[#231e19] bg-[#efe8d6] px-4 py-3 sm:px-5">
+        <div className="flex items-start justify-between gap-3 border-b border-[#ded3c7] bg-[#f5eee3] px-4 py-3 sm:px-5">
           <div className="min-w-0">
             <div className="flex items-center gap-1.5 text-[11px] font-black uppercase tracking-[0.12em] text-[#9f1d20]">
               <Bell className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
@@ -262,7 +262,7 @@ export const PwaPushSetupModal: React.FC<PwaPushSetupModalProps> = ({
             onClick={onClose}
             data-testid="pwa-push-modal-close"
             aria-label={isKo ? '닫기' : 'Close'}
-            className="flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-sm border-2 border-[#231e19] bg-[#fdfcfc] text-[#231e19] transition hover:bg-[#ddd7c2]"
+            className="flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-sm border border-[#cfc3b5] bg-[#faf7f0] text-[#241c17] transition hover:bg-[#ebe1d0]"
           >
             <X className="h-5 w-5" aria-hidden="true" />
           </button>
@@ -291,7 +291,7 @@ export const PwaPushSetupModal: React.FC<PwaPushSetupModalProps> = ({
           )}
 
           {/* Step 1: PWA App Install Guide */}
-          <section className="space-y-2.5 rounded-sm border-2 border-[#231e19] bg-[#fdfcfc] p-3">
+          <section className="space-y-2.5 rounded-sm border border-[#cfc3b5] bg-[#f5eee3] p-3">
             <div className="flex items-center justify-between gap-2">
               <h3 className="flex items-center gap-1.5 text-xs font-black text-[#231e19] sm:text-sm">
                 <Smartphone className="h-4 w-4 text-[#9f1d20]" aria-hidden="true" />
@@ -328,7 +328,7 @@ export const PwaPushSetupModal: React.FC<PwaPushSetupModalProps> = ({
                     disabled={busy}
                     data-testid="pwa-push-install-app-btn"
                     onClick={() => void handleInstallThenPromptPush()}
-                    className="flex min-h-[48px] w-full cursor-pointer items-center justify-center gap-2 rounded-sm border-2 border-[#231e19] bg-[#f5d27a] px-4 text-xs font-black text-[#231e19] shadow-[3px_3px_0_#231e19] transition hover:bg-[#f7dc92] disabled:opacity-60 sm:text-sm"
+                    className="flex min-h-[48px] w-full cursor-pointer items-center justify-center gap-2 rounded-sm border border-[#9c7432] bg-[#f4d483] px-4 text-xs font-black text-[#241c17] shadow-sm transition hover:bg-[#ebd07b] disabled:opacity-60 sm:text-sm"
                   >
                     <Smartphone className="h-4 w-4 text-[#9f1d20]" aria-hidden="true" />
                     <span>
@@ -340,7 +340,7 @@ export const PwaPushSetupModal: React.FC<PwaPushSetupModalProps> = ({
                 )}
 
                 {/* OS Tabs */}
-                <div className="grid grid-cols-3 gap-1 rounded-sm border border-[#231e19] bg-[#e9dfc9] p-1">
+                <div className="grid grid-cols-3 gap-1 rounded-sm border border-[#cfc3b5] bg-[#e9dfc9] p-1">
                   {(
                     [
                       { id: 'ios' as const, label: 'iOS (Safari)' },
@@ -358,8 +358,8 @@ export const PwaPushSetupModal: React.FC<PwaPushSetupModalProps> = ({
                         aria-pressed={active}
                         className={`flex min-h-[44px] cursor-pointer items-center justify-center gap-1 rounded-sm px-1.5 text-[11px] font-black transition ${
                           active
-                            ? 'bg-[#231e19] text-[#f5d27a]'
-                            : 'text-[#231e19] hover:bg-[#faf7f0]/70'
+                            ? 'bg-[#365f4d] text-[#faf7f0]'
+                            : 'text-[#241c17] hover:bg-[#faf7f0]/80'
                         }`}
                       >
                         {item.id === 'desktop' ? (
@@ -377,9 +377,9 @@ export const PwaPushSetupModal: React.FC<PwaPushSetupModalProps> = ({
                   {steps.map((s) => (
                     <div
                       key={s.step}
-                      className="flex items-start gap-2.5 rounded-sm border border-[#231e19]/25 bg-[#faf7f0] p-2.5"
+                      className="flex items-start gap-2.5 rounded-sm border border-[#cfc3b5] bg-[#faf7f0] p-2.5"
                     >
-                      <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-sm border border-[#231e19] bg-[#f5d27a] text-[11px] font-black text-[#231e19]">
+                      <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-sm border border-[#9c7432] bg-[#efe3ce] text-[11px] font-black text-[#704c24]">
                         {s.step}
                       </span>
                       <div className="min-w-0">
@@ -396,7 +396,7 @@ export const PwaPushSetupModal: React.FC<PwaPushSetupModalProps> = ({
           </section>
 
           {/* Step 2: Notification Permission & Server Token Registration */}
-          <section className="space-y-2.5 rounded-sm border-2 border-[#231e19] bg-[#fdfcfc] p-3">
+          <section className="space-y-2.5 rounded-sm border border-[#cfc3b5] bg-[#f5eee3] p-3">
             <div className="flex items-center justify-between gap-2">
               <h3 className="flex items-center gap-1.5 text-xs font-black text-[#231e19] sm:text-sm">
                 <BellRing className="h-4 w-4 text-[#9f1d20]" aria-hidden="true" />
@@ -439,17 +439,20 @@ export const PwaPushSetupModal: React.FC<PwaPushSetupModalProps> = ({
             {storedToken && (
               <div
                 data-testid="pwa-push-token-status"
-                className="rounded-sm border border-[#231e19]/25 bg-[#f4efe2] px-2.5 py-2 text-[11px] text-[#3d342b]"
+                className="rounded-sm border border-[#cfc3b5] bg-[#faf7f0] px-2.5 py-2 text-[11px] text-[#3d342b]"
               >
-                <div className="font-black">
-                  {isVapidToken
-                    ? isKo
-                      ? '✓ W3C VAPID 푸시 구독 토큰 발급됨'
-                      : '✓ W3C VAPID Push Token Active'
-                    : isKo
-                      ? '✓ 기기 식별 토큰 등록됨'
-                      : '✓ Device Push Token Saved'}
-                  {isRegistered ? (isKo ? ' · 구독자 목록 등록 완료' : ' · Registered') : ''}
+                <div className="flex items-center gap-1.5 font-black text-[#241c17]">
+                  <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-[#365f4d]" aria-hidden="true" />
+                  <span>
+                    {isVapidToken
+                      ? isKo
+                        ? 'W3C VAPID 푸시 구독 토큰 발급됨'
+                        : 'W3C VAPID Push Token Active'
+                      : isKo
+                        ? '기기 식별 토큰 등록됨'
+                        : 'Device Push Token Saved'}
+                    {isRegistered ? (isKo ? ' · 구독자 목록 등록 완료' : ' · Registered') : ''}
+                  </span>
                 </div>
                 <div className="mt-0.5 truncate opacity-80">
                   Token: {storedToken.slice(0, 44)}...
@@ -462,7 +465,7 @@ export const PwaPushSetupModal: React.FC<PwaPushSetupModalProps> = ({
               disabled={busy}
               data-testid="pwa-push-allow-btn"
               onClick={() => void handleEnablePush()}
-              className="flex min-h-[48px] w-full cursor-pointer items-center justify-center gap-2 rounded-sm border-2 border-[#231e19] bg-[#9f1d20] px-4 text-xs font-black text-[#fdfcfc] shadow-[3px_3px_0_#231e19] transition hover:bg-[#b4252a] disabled:opacity-60 sm:text-sm"
+              className="flex min-h-[48px] w-full cursor-pointer items-center justify-center gap-2 rounded-sm border border-[#7b2328] bg-[#a12f35] px-4 text-xs font-black text-[#faf7f0] shadow-sm transition hover:bg-[#8a262c] disabled:opacity-60 sm:text-sm"
             >
               <Bell className="h-4 w-4" aria-hidden="true" />
               <span>
@@ -499,12 +502,12 @@ export const PwaPushSetupModal: React.FC<PwaPushSetupModalProps> = ({
         </div>
 
         {/* Footer */}
-        <div className="flex justify-end border-t-2 border-[#231e19] bg-[#efe8d6] px-4 py-3 sm:px-5">
+        <div className="flex justify-end border-t border-[#ded3c7] bg-[#f5eee3] px-4 py-3 sm:px-5">
           <button
             type="button"
             onClick={onClose}
             data-testid="pwa-push-modal-confirm"
-            className="min-h-[44px] w-full cursor-pointer rounded-sm border-2 border-[#231e19] bg-[#231e19] px-5 text-xs font-black text-[#f5d27a] transition hover:bg-[#3a322c] sm:w-auto sm:text-sm"
+            className="min-h-[44px] w-full cursor-pointer rounded-sm border border-[#cfc3b5] bg-[#faf7f0] px-5 text-xs font-black text-[#241c17] transition hover:bg-[#ebe1d0] sm:w-auto sm:text-sm"
           >
             {isKo ? '닫기' : 'Close'}
           </button>

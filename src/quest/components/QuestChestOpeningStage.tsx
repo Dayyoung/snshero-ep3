@@ -390,7 +390,7 @@ export const QuestChestOpeningStage: React.FC<QuestChestOpeningStageProps> = ({
       role="dialog"
       aria-modal="true"
       aria-label={isKo ? `${meta.ko} 개봉 의식` : `${meta.en} Opening Ritual`}
-      className={`fixed inset-0 z-[95] flex flex-col items-center justify-center overflow-hidden bg-[#0b0806]/95 p-3 sm:p-6 font-mono text-white ${shakeClass}`}
+      className={`fixed inset-0 z-[95] flex flex-col items-center justify-center overflow-hidden bg-[#e9dfc9]/95 p-3 sm:p-6 font-mono text-[#241c17] ${shakeClass}`}
       data-testid="quest-chest-opening-stage"
     >
       {/* Full-Screen Ultimate Canvas VFX Layer */}
@@ -417,7 +417,7 @@ export const QuestChestOpeningStage: React.FC<QuestChestOpeningStageProps> = ({
           aria-live="polite"
           className="pointer-events-none fixed inset-x-0 top-14 z-40 flex justify-center px-4"
         >
-          <div className="inline-flex items-center gap-2 rounded-sm border-2 border-yellow-300 bg-[#1a0b06]/95 px-6 py-2.5 text-center text-sm font-black tracking-wider text-yellow-200 shadow-[0_0_45px_rgba(250,204,21,0.9)] sm:text-lg">
+          <div className="inline-flex items-center gap-2 rounded-sm border-2 border-[#9c7432] bg-[#faf7f0] px-6 py-2.5 text-center text-sm font-black tracking-wider text-[#a12f35] shadow-[0_12px_32px_rgba(156,116,50,0.45)] sm:text-lg">
             <Sparkles className="h-4 w-4 shrink-0 text-yellow-300" aria-hidden="true" />
             <span>{isKo ? bannerText.ko : bannerText.en}</span>
           </div>
@@ -437,8 +437,8 @@ export const QuestChestOpeningStage: React.FC<QuestChestOpeningStageProps> = ({
       {/* STAGE 1 & 2: Full-Screen Altar Chest -> 360° Sprite Spin & Lid-Open Detonation */}
       {stage !== 'dealt' && (
         <div className="relative z-20 flex flex-col items-center justify-center text-center">
-          <div className="mb-12 inline-flex items-center gap-1.5 rounded-sm border border-amber-300/60 bg-black/75 px-4 py-1 text-xs font-black tracking-widest uppercase text-amber-300">
-            <Sparkles className="h-3.5 w-3.5 shrink-0 text-amber-300" aria-hidden="true" />
+          <div className="mb-12 inline-flex items-center gap-1.5 rounded-sm border border-[#9c7432] bg-[#faf7f0] px-4 py-1 text-xs font-black tracking-widest uppercase text-[#704c24] shadow-sm">
+            <Sparkles className="h-3.5 w-3.5 shrink-0 text-[#9c7432]" aria-hidden="true" />
             <span>{isKo ? `${meta.ko} 봉인 해방 제단` : `${meta.en} Awakening Altar`}</span>
           </div>
 
@@ -446,7 +446,7 @@ export const QuestChestOpeningStage: React.FC<QuestChestOpeningStageProps> = ({
             type="button"
             onClick={handleOpenChest}
             data-testid="quest-chest-burst-trigger"
-            className={`relative flex h-52 w-52 sm:h-60 sm:w-60 cursor-pointer flex-col items-center justify-center rounded-full border-2 border-amber-300/75 bg-radial from-amber-500/30 via-[#1c130a]/92 to-black/95 transition-transform ${
+            className={`relative flex h-52 w-52 sm:h-60 sm:w-60 cursor-pointer flex-col items-center justify-center rounded-full border-2 border-[#9c7432] bg-radial from-[#fff8e7] via-[#f5eee3] to-[#e9dfc9] transition-transform ${
               stage === 'opening'
                 ? 'quest-chest-tremble scale-105'
                 : stage === 'spinning'
@@ -483,12 +483,12 @@ export const QuestChestOpeningStage: React.FC<QuestChestOpeningStageProps> = ({
                 spriteReady={spriteReady}
               />
             </div>
-            <span className="relative z-10 mt-1 rounded-sm border border-amber-300 bg-[#1c1917]/95 px-3 py-0.5 text-xs font-black text-amber-200">
+            <span className="relative z-10 mt-1 rounded-sm border border-[#9c7432] bg-[#faf7f0] px-3 py-0.5 text-xs font-black text-[#704c24] shadow-sm">
               {isKo ? meta.ko : meta.en}
             </span>
           </button>
 
-          <p className="mt-7 px-4 text-center text-sm font-black text-amber-100 drop-shadow-[0_2px_8px_rgba(0,0,0,0.95)]">
+          <p className="mt-7 rounded-sm border border-[#cfc3b5] bg-[#faf7f0]/95 px-4 py-1.5 text-center text-sm font-black text-[#241c17] shadow-sm">
             {stage === 'spinning' ? (
               isKo ? '상자가 고속 회전하며 봉인을 풀고 있습니다!' : 'CHEST SPINNING — UNLOCKING SEAL!'
             ) : stage === 'opening' ? (
@@ -526,7 +526,7 @@ export const QuestChestOpeningStage: React.FC<QuestChestOpeningStageProps> = ({
                 {isKo ? `(${items.length}개)` : `(${items.length} Items)`}
               </span>
             </h2>
-            <p className="text-xs font-bold text-amber-100/90">
+            <p className="text-xs font-bold text-[#574b42]">
               {isKo
                 ? '디아블로 II 전리품이 D2 가방에 즉시 지급되었습니다!'
                 : 'All Diablo II spoils added to your D2 Bag!'}
@@ -547,7 +547,7 @@ export const QuestChestOpeningStage: React.FC<QuestChestOpeningStageProps> = ({
                   data-testid={`quest-chest-card-${idx}`}
                   data-chest-item-revealed="true"
                   aria-label={`${isKo ? item.nameKo : item.nameEn} (${rc?.[lang] ?? item.rarity}, Lv.${item.level})`}
-                  className="relative flex min-h-[192px] w-[calc(50%-0.375rem)] max-w-[208px] flex-col items-center justify-between overflow-hidden rounded-sm border-2 bg-[#ddd7c2] p-3 text-center text-[#231f1a] sm:w-[196px] md:w-[204px]"
+                  className="relative flex min-h-[192px] w-[calc(50%-0.375rem)] max-w-[208px] flex-col items-center justify-between overflow-hidden rounded-sm border-2 bg-[#faf7f0] p-3 text-center text-[#241c17] sm:w-[196px] md:w-[204px]"
                   style={{
                     borderColor: hex,
                     boxShadow: isHighRarity ? `0 0 34px ${hex}` : `0 0 16px ${hex}66`,

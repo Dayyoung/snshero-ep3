@@ -643,7 +643,7 @@ export const RelicsModal: React.FC<RelicsModalProps> = ({ lang, strings, hud, on
             </div>
             <div
               data-testid="chronicle-total-progress"
-              className="flex items-center gap-2 rounded border border-[#8f8468] bg-[#241e17] px-2.5 py-1 font-mono text-xs font-black tabular-nums text-amber-300"
+              className="flex items-center gap-2 rounded border border-[#9c7432] bg-[#efe3ce] px-2.5 py-1 font-mono text-xs font-black tabular-nums text-[#704c24]"
             >
               <span>{totalPct}%</span>
               <span className="text-stone-300">
@@ -653,7 +653,7 @@ export const RelicsModal: React.FC<RelicsModalProps> = ({ lang, strings, hud, on
           </div>
 
           {/* Progress Bar */}
-          <div className="mt-2 h-2 w-full overflow-hidden rounded-sm border border-[#6e644c] bg-[#2a241b] sm:h-2.5">
+          <div className="mt-2 h-2 w-full overflow-hidden rounded-sm border border-[#cfc3b5] bg-[#e9dfc9] sm:h-2.5">
             <div
               className="h-full bg-gradient-to-r from-amber-600 via-yellow-400 to-amber-300 transition-all duration-300"
               style={{ width: `${pctNum}%` }}
@@ -715,7 +715,7 @@ export const RelicsModal: React.FC<RelicsModalProps> = ({ lang, strings, hud, on
                 onClick={() => setCategory(tab.id)}
                 className={`flex min-h-[44px] min-w-0 flex-col items-center justify-center rounded-sm border px-1 py-1 text-[11px] font-extrabold leading-tight transition sm:flex-row sm:gap-1 sm:px-3 sm:py-1.5 sm:text-xs ${
                   category === tab.id
-                    ? 'border-[#5c4820] bg-[#3b2d18] text-amber-200'
+                    ? 'border-[#365f4d] bg-[#365f4d] text-[#faf7f0]'
                     : 'border-[#9c9278] bg-[#ebe4cd] text-[#3a3429] hover:bg-[#dfd5b6]'
                 }`}
               >
@@ -1256,7 +1256,7 @@ export const CampaignMapModal: React.FC<CampaignMapModalProps> = ({
                         <div
                           data-map-control="true"
                           data-testid="quest-world-map-zoom-controls"
-                          className="absolute right-2 top-2 z-20 flex items-center gap-1 rounded-sm border border-[#95877a] bg-[#241c17]/90 p-1 text-[#faf7f0]"
+                          className="absolute right-2 top-2 z-20 flex items-center gap-1 rounded-sm border border-[#9c7432] bg-[#faf7f0]/95 p-1 text-[#241c17] shadow-sm"
                         >
                           <button
                             type="button"
@@ -1264,7 +1264,7 @@ export const CampaignMapModal: React.FC<CampaignMapModalProps> = ({
                             aria-label={lang === 'ko' ? '지도 축소' : 'Zoom out'}
                             onClick={() => applyMapZoom(mapZoom - 0.5)}
                             disabled={mapZoom <= 1}
-                            className="grid h-11 w-11 place-items-center rounded-sm border border-[#6e6256] bg-[#362c25] text-sm font-black enabled:hover:bg-[#4b3e35] disabled:opacity-40"
+                            className="grid h-11 w-11 place-items-center rounded-sm border border-[#cfc3b5] bg-[#f5eee3] text-sm font-black text-[#241c17] enabled:hover:bg-[#e9dfc9] disabled:opacity-40"
                           >
                             −
                           </button>
@@ -1280,7 +1280,7 @@ export const CampaignMapModal: React.FC<CampaignMapModalProps> = ({
                             aria-label={lang === 'ko' ? '지도 확대' : 'Zoom in'}
                             onClick={() => applyMapZoom(mapZoom + 0.5)}
                             disabled={mapZoom >= 3.5}
-                            className="grid h-11 w-11 place-items-center rounded-sm border border-[#6e6256] bg-[#362c25] text-sm font-black enabled:hover:bg-[#4b3e35] disabled:opacity-40"
+                            className="grid h-11 w-11 place-items-center rounded-sm border border-[#cfc3b5] bg-[#f5eee3] text-sm font-black text-[#241c17] enabled:hover:bg-[#e9dfc9] disabled:opacity-40"
                           >
                             +
                           </button>
@@ -1289,7 +1289,7 @@ export const CampaignMapModal: React.FC<CampaignMapModalProps> = ({
                             data-testid="quest-world-map-zoom-reset"
                             aria-label={lang === 'ko' ? '배율 초기화' : 'Reset zoom'}
                             onClick={resetMapView}
-                            className="grid h-11 w-11 place-items-center rounded-sm border border-[#6e6256] bg-[#362c25] text-xs font-black hover:bg-[#4b3e35]"
+                            className="grid h-11 w-11 place-items-center rounded-sm border border-[#cfc3b5] bg-[#f5eee3] text-xs font-black text-[#241c17] hover:bg-[#e9dfc9]"
                           >
                             <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
                           </button>
@@ -1450,7 +1450,7 @@ export const CampaignMapModal: React.FC<CampaignMapModalProps> = ({
                         className="rounded-sm border border-[#95877a] bg-[#faf7f0] px-3 py-2 flex flex-wrap items-center justify-between gap-2"
                       >
                         <div className="min-w-0 flex items-center gap-2">
-                          <span className="rounded-sm bg-[#241c17] px-1.5 py-0.5 text-[10px] font-black text-[#fde047]">
+                          <span className="rounded-sm border border-[#9c7432] bg-[#efe3ce] px-1.5 py-0.5 text-[10px] font-black text-[#704c24]">
                             {activePin.epBadge}
                           </span>
                           <span className="text-xs sm:text-sm font-black text-[#241c17] truncate">
@@ -1907,7 +1907,7 @@ export const StageClearModal: React.FC<StageClearModalProps> = ({
           <X className="h-5 w-5 stroke-[3]" aria-hidden="true" />
         </button>
         <div className="relative mx-auto flex h-16 w-16 items-center justify-center">
-          <div className="h-16 w-16 overflow-hidden rounded-md border-2 border-[#a87922] bg-[#1a140f] shadow-[0_6px_18px_rgba(0,0,0,0.45)]">
+          <div className="h-16 w-16 overflow-hidden rounded-md border-2 border-[#9c7432] bg-[#f5eee3] shadow-md">
             <img
               src={banner.portraitUrl}
               alt={title}
@@ -1924,7 +1924,7 @@ export const StageClearModal: React.FC<StageClearModalProps> = ({
           />
         </div>
 
-        <div className="mt-2.5 inline-flex items-center gap-1 rounded-sm border border-amber-400/70 bg-[#24180d] px-2.5 py-0.5 text-[10px] font-black tracking-wide text-amber-200 shadow-sm">
+        <div className="mt-2.5 inline-flex items-center gap-1 rounded-sm border border-[#9c7432] bg-[#efe3ce] px-2.5 py-0.5 text-[10px] font-black tracking-wide text-[#704c24] shadow-sm">
           <Trophy className="h-3 w-3 text-amber-300" aria-hidden="true" />
           <span>EP {banner.episode} · {strings.stageClearTitle}</span>
         </div>

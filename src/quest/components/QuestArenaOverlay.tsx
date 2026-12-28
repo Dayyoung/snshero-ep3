@@ -94,10 +94,10 @@ function getArenaComboRank(count: number): ComboRankMeta {
       rank: 'SSS',
       labelKo: '신화 강림',
       labelEn: 'GODLIKE',
-      rankColor: '#fef08a',
-      borderClass: 'border-amber-300 quest-combo-prismatic',
-      barColor: 'linear-gradient(90deg, #f43f5e, #fbbf24, #38bdf8)',
-      bgStyle: 'linear-gradient(135deg, rgba(56, 12, 26, 0.95) 0%, rgba(22, 13, 10, 0.95) 100%)',
+      rankColor: '#a12f35',
+      borderClass: 'border-[#9c7432] quest-combo-prismatic',
+      barColor: 'linear-gradient(90deg, #a12f35, #d97706, #2563eb)',
+      bgStyle: 'linear-gradient(135deg, rgba(250, 247, 240, 0.96) 0%, rgba(245, 238, 227, 0.96) 100%)',
       showCrest: true,
       prismatic: true,
     };
@@ -107,10 +107,10 @@ function getArenaComboRank(count: number): ComboRankMeta {
       rank: 'SS',
       labelKo: '무쌍',
       labelEn: 'UNSTOPPABLE',
-      rankColor: '#fda4af',
-      borderClass: 'border-rose-400/90 shadow-[0_0_14px_rgba(244,63,94,0.45)]',
-      barColor: 'linear-gradient(90deg, #e11d48, #fb923c)',
-      bgStyle: 'linear-gradient(135deg, rgba(44, 12, 18, 0.94) 0%, rgba(18, 12, 10, 0.94) 100%)',
+      rankColor: '#a12f35',
+      borderClass: 'border-[#a12f35] shadow-md',
+      barColor: 'linear-gradient(90deg, #a12f35, #d97706)',
+      bgStyle: 'linear-gradient(135deg, rgba(250, 247, 240, 0.96) 0%, rgba(245, 238, 227, 0.96) 100%)',
       showCrest: true,
     };
   }
@@ -119,10 +119,10 @@ function getArenaComboRank(count: number): ComboRankMeta {
       rank: 'S',
       labelKo: '학살',
       labelEn: 'RAMPAGE',
-      rankColor: '#fde047',
-      borderClass: 'border-amber-400/90 shadow-[0_0_12px_rgba(251,191,36,0.38)]',
-      barColor: 'linear-gradient(90deg, #f59e0b, #fef08a)',
-      bgStyle: 'linear-gradient(135deg, rgba(38, 22, 10, 0.94) 0%, rgba(16, 12, 9, 0.94) 100%)',
+      rankColor: '#704c24',
+      borderClass: 'border-[#9c7432] shadow-md',
+      barColor: 'linear-gradient(90deg, #9c7432, #d97706)',
+      bgStyle: 'linear-gradient(135deg, rgba(250, 247, 240, 0.96) 0%, rgba(245, 238, 227, 0.96) 100%)',
       showCrest: true,
     };
   }
@@ -131,10 +131,10 @@ function getArenaComboRank(count: number): ComboRankMeta {
       rank: 'A',
       labelKo: '광란',
       labelEn: 'FRENZY',
-      rankColor: '#fcd34d',
-      borderClass: 'border-amber-500/80',
-      barColor: '#f59e0b',
-      bgStyle: 'linear-gradient(135deg, rgba(32, 22, 12, 0.94) 0%, rgba(15, 12, 9, 0.94) 100%)',
+      rankColor: '#704c24',
+      borderClass: 'border-[#9c7432]',
+      barColor: '#9c7432',
+      bgStyle: 'linear-gradient(135deg, rgba(250, 247, 240, 0.96) 0%, rgba(245, 238, 227, 0.96) 100%)',
       showCrest: false,
     };
   }
@@ -143,10 +143,10 @@ function getArenaComboRank(count: number): ComboRankMeta {
       rank: 'B',
       labelKo: '맹공',
       labelEn: 'ONSLAUGHT',
-      rankColor: '#e2e8f0',
-      borderClass: 'border-slate-300/75',
-      barColor: '#cbd5e1',
-      bgStyle: 'linear-gradient(135deg, rgba(26, 28, 34, 0.94) 0%, rgba(14, 15, 18, 0.94) 100%)',
+      rankColor: '#365f4d',
+      borderClass: 'border-[#365f4d]',
+      barColor: '#365f4d',
+      bgStyle: 'linear-gradient(135deg, rgba(250, 247, 240, 0.96) 0%, rgba(245, 238, 227, 0.96) 100%)',
       showCrest: false,
     };
   }
@@ -154,10 +154,10 @@ function getArenaComboRank(count: number): ComboRankMeta {
     rank: 'C',
     labelKo: '연쇄 처치',
     labelEn: 'COMBO',
-    rankColor: '#fdba74',
-    borderClass: 'border-amber-700/80',
-    barColor: '#d97706',
-    bgStyle: 'linear-gradient(135deg, rgba(28, 20, 15, 0.94) 0%, rgba(15, 12, 10, 0.94) 100%)',
+    rankColor: '#704c24',
+    borderClass: 'border-[#cfc3b5]',
+    barColor: '#9c7432',
+    bgStyle: 'linear-gradient(135deg, rgba(250, 247, 240, 0.96) 0%, rgba(245, 238, 227, 0.96) 100%)',
     showCrest: false,
   };
 }
@@ -868,8 +868,8 @@ export const QuestArenaOverlay: React.FC<QuestArenaOverlayProps> = ({
             aria-label={isKo ? '타워 필살기 발동 (5)' : 'Activate Tower Ultimate (5)'}
             className={`${overlayControl} fixed right-3 top-1/2 z-20 flex h-12 w-12 -translate-y-1/2 flex-col items-center justify-center gap-0.5 px-0 transition-colors ${
               isSlotCircular
-                ? '!rounded-full border-[#241c17] bg-[#241c17] text-[#faf7f0] shadow-lg disabled:opacity-100'
-                : 'rounded-sm border-[#95877a] bg-[#241c17] text-[#faf7f0] enabled:hover:bg-[#42352c]'
+                ? '!rounded-full border-[#7b2328] bg-[#a12f35] text-[#faf7f0] shadow-lg disabled:opacity-100'
+                : 'rounded-sm border-[#9c7432] bg-[#faf7f0] text-[#241c17] shadow-md enabled:hover:bg-[#f5eee3]'
             }`}
           >
             {isSlotCircular && (
@@ -881,7 +881,7 @@ export const QuestArenaOverlay: React.FC<QuestArenaOverlayProps> = ({
               />
             )}
             {!isSlotCircular && (
-              <span className="absolute right-1 top-0.5 hidden text-[9px] font-bold leading-none text-amber-200/85 sm:inline" aria-hidden="true">
+              <span className="absolute right-1 top-0.5 hidden text-[9px] font-bold leading-none text-[#704c24] sm:inline" aria-hidden="true">
                 5
               </span>
             )}
@@ -1069,9 +1069,9 @@ export const QuestArenaOverlay: React.FC<QuestArenaOverlayProps> = ({
         {farmRepeatEpisode != null && (
           <div
             data-testid="arena-farm-repeat-pill"
-            className="pointer-events-auto mx-auto flex items-center gap-1.5 border border-[#b25b1d] bg-[#201d1d]/92 px-2 py-0.5 text-[10px] font-bold text-[#faf7f0] shadow-md sm:gap-2 sm:px-2.5 sm:py-1 sm:text-[11px]"
+            className="pointer-events-auto mx-auto flex items-center gap-1.5 rounded-sm border border-[#9c7432] bg-[#faf7f0]/95 px-2 py-0.5 text-[10px] font-bold text-[#241c17] shadow-md sm:gap-2 sm:px-2.5 sm:py-1 sm:text-[11px]"
           >
-            <Repeat className="h-3 w-3 shrink-0 text-[#fbbf24] sm:h-3.5 sm:w-3.5" aria-hidden="true" />
+            <Repeat className="h-3 w-3 shrink-0 text-[#9c7432] sm:h-3.5 sm:w-3.5" aria-hidden="true" />
             <span className="tabular-nums">
               {isKo
                 ? `앵벌 반복: EP ${farmRepeatEpisode} (${farmRepeatCount}회)`
@@ -1099,7 +1099,7 @@ export const QuestArenaOverlay: React.FC<QuestArenaOverlayProps> = ({
           return (
             <div
               data-testid="arena-act-boss-hp-bar"
-              className="mx-auto w-full max-w-[330px] border bg-[#161012]/92 px-2 py-1 text-[#faf7f0] shadow-lg sm:max-w-lg sm:border-2 sm:px-3 sm:py-2"
+              className="mx-auto w-full max-w-[330px] rounded-sm border bg-[#faf7f0]/96 px-2 py-1 text-[#241c17] shadow-lg sm:max-w-lg sm:border-2 sm:px-3 sm:py-2"
               style={{ borderColor: accent }}
             >
               <div className="mb-0.5 flex items-center justify-between gap-1.5 sm:mb-1 sm:gap-2">
@@ -1137,13 +1137,13 @@ export const QuestArenaOverlay: React.FC<QuestArenaOverlayProps> = ({
                       </span>
                     </div>
                     {archetype && (
-                      <div className="hidden truncate text-[10px] font-bold text-[#e5d8cb]/85 sm:block">
+                      <div className="hidden truncate text-[10px] font-bold text-[#574b42] sm:block">
                         {archetype}
                       </div>
                     )}
                   </div>
                 </div>
-                <span className="shrink-0 text-[10px] font-black tabular-nums text-[#fde68a] sm:text-xs">
+                <span className="shrink-0 text-[10px] font-black tabular-nums text-[#704c24] sm:text-xs">
                   <span className="sm:hidden">{arenaHud.bossHp.toLocaleString()}</span>
                   <span className="hidden sm:inline">
                     {arenaHud.bossHp.toLocaleString()} / {arenaHud.bossMaxHp.toLocaleString()}
@@ -1156,7 +1156,7 @@ export const QuestArenaOverlay: React.FC<QuestArenaOverlayProps> = ({
                 aria-valuemin={0}
                 aria-valuemax={Math.max(1, arenaHud.bossMaxHp)}
                 aria-valuenow={Math.max(0, Math.min(arenaHud.bossHp, arenaHud.bossMaxHp))}
-                className="relative h-2 w-full overflow-hidden border border-white/25 bg-black/65 sm:h-3.5"
+                className="relative h-2 w-full overflow-hidden border border-[#cfc3b5] bg-[#e9dfc9] sm:h-3.5"
               >
                 {/* Ghost-Damage Trailing Bar */}
                 <div
@@ -1284,7 +1284,7 @@ export const QuestArenaOverlay: React.FC<QuestArenaOverlayProps> = ({
                 {tier.rank}
               </span>
               <div className="min-w-0 flex-1 text-right leading-tight">
-                <div className="text-[11px] font-black text-[#faf5ea] tabular-nums sm:text-xs">
+                <div className="text-[11px] font-black text-[#241c17] tabular-nums sm:text-xs">
                   {comboCount} {isKo ? '연쇄' : 'HIT'}
                 </div>
                 <div
@@ -1297,7 +1297,7 @@ export const QuestArenaOverlay: React.FC<QuestArenaOverlayProps> = ({
               {/* Thin Bottom Decay Timer Bar */}
               <div
                 aria-hidden="true"
-                className="pointer-events-none absolute inset-x-0 bottom-0 h-[2.5px] bg-black/55"
+                className="pointer-events-none absolute inset-x-0 bottom-0 h-[2.5px] bg-[#e9dfc9]"
               >
                 <div
                   className="h-full transition-[width] duration-100 ease-linear motion-reduce:transition-none"
@@ -1323,7 +1323,7 @@ export const QuestArenaOverlay: React.FC<QuestArenaOverlayProps> = ({
               role="status"
               data-testid="arena-act-boss-entrance"
               onClick={() => setActBossPopupOpen(false)}
-              className="quest-boss-cutin-enter pointer-events-auto relative w-full max-w-[310px] cursor-pointer overflow-hidden border-2 bg-[#140e10]/96 p-3.5 text-center shadow-[0_16px_42px_rgba(0,0,0,0.88)] sm:max-w-md sm:p-4"
+              className="quest-boss-cutin-enter pointer-events-auto relative w-full max-w-[310px] cursor-pointer overflow-hidden rounded-sm border-2 bg-[#faf7f0]/96 p-3.5 text-center text-[#241c17] shadow-[0_16px_42px_rgba(36,28,23,0.34)] sm:max-w-md sm:p-4"
               style={{ borderColor: accent }}
             >
               {/* Top & Bottom Cinema Accent Lines */}
@@ -1356,7 +1356,7 @@ export const QuestArenaOverlay: React.FC<QuestArenaOverlayProps> = ({
                   e.stopPropagation();
                   setActBossPopupOpen(false);
                 }}
-                className="absolute right-1.5 top-1.5 z-10 grid h-11 w-11 place-items-center rounded-sm border border-white/25 bg-black/55 text-[#faf7f0] hover:bg-black/80"
+                className="absolute right-1.5 top-1.5 z-10 grid h-11 w-11 place-items-center rounded-sm border border-[#cfc3b5] bg-[#f5eee3] text-[#241c17] hover:bg-[#e9dfc9]"
               >
                 <X className="h-4 w-4" aria-hidden="true" />
               </button>
@@ -1383,7 +1383,7 @@ export const QuestArenaOverlay: React.FC<QuestArenaOverlayProps> = ({
                 <Crown className="h-3 w-3 shrink-0" aria-hidden="true" />
                 <span>{isKo ? `ACT ${arenaHud.actBossAct} 스페셜 보스` : `ACT ${arenaHud.actBossAct} SPECIAL BOSS`}</span>
               </div>
-              <div className="relative z-10 mt-1 text-base font-black text-[#faf7f0] sm:text-lg">
+              <div className="relative z-10 mt-1 text-base font-black text-[#241c17] sm:text-lg">
                 {arenaHud.bossName}
               </div>
               <img
@@ -1397,12 +1397,12 @@ export const QuestArenaOverlay: React.FC<QuestArenaOverlayProps> = ({
                 className="relative z-10 mx-auto my-1 h-2.5 w-36 object-contain opacity-90 sm:h-3 sm:w-44"
               />
               {archetype && (
-                <div className="relative z-10 text-[10px] font-bold text-[#fde68a]/90 sm:text-xs">
+                <div className="relative z-10 text-[10px] font-bold text-[#704c24] sm:text-xs">
                   {archetype}
                 </div>
               )}
               {quote && (
-                <div className="relative z-10 mt-1.5 border-t border-white/15 pt-1.5 text-[11px] italic text-[#e5d8cb]">
+                <div className="relative z-10 mt-1.5 border-t border-[#ded3c7] pt-1.5 text-[11px] italic text-[#574b42]">
                   “{quote}”
                 </div>
               )}
@@ -1418,7 +1418,7 @@ export const QuestArenaOverlay: React.FC<QuestArenaOverlayProps> = ({
             role="status"
             data-testid="arena-boss-cutin"
             onClick={() => setStdBossCutinOpen(false)}
-            className="quest-boss-cutin-enter pointer-events-auto relative flex w-full max-w-[320px] cursor-pointer items-center gap-2.5 overflow-hidden rounded-sm border border-rose-500/85 bg-[#150d10]/95 px-3 py-2 shadow-[0_12px_32px_rgba(0,0,0,0.85),0_0_20px_rgba(225,29,72,0.3)] sm:max-w-[400px] sm:gap-3 sm:px-4 sm:py-2.5"
+            className="quest-boss-cutin-enter pointer-events-auto relative flex w-full max-w-[320px] cursor-pointer items-center gap-2.5 overflow-hidden rounded-sm border-2 border-[#a12f35] bg-[#faf7f0]/96 px-3 py-2 text-[#241c17] shadow-[0_12px_32px_rgba(36,28,23,0.32)] sm:max-w-[400px] sm:gap-3 sm:px-4 sm:py-2.5"
           >
             {/* Top & Bottom Cinema Accent Lines */}
             <div
@@ -1445,7 +1445,7 @@ export const QuestArenaOverlay: React.FC<QuestArenaOverlayProps> = ({
                 src={arenaHud.bossCutoutUrl || getDiaUiVfxUrl('ui_boss_skull_crest')}
                 alt=""
                 decoding="async"
-                className="h-full w-full border border-rose-400/85 bg-[#200d12] object-cover object-top"
+                className="h-full w-full border border-[#a12f35] bg-[#f5eee3] object-cover object-top"
               />
               <img
                 src={getDiaUiVfxUrl('ui_boss_skull_crest')}
@@ -1461,11 +1461,11 @@ export const QuestArenaOverlay: React.FC<QuestArenaOverlayProps> = ({
                   <Skull className="h-2.5 w-2.5 shrink-0" aria-hidden="true" />
                   <span>{isKo ? '보스 출현' : 'BOSS ENCOUNTER'}</span>
                 </span>
-                <span className="truncate text-[9px] font-bold text-stone-400">
+                <span className="truncate text-[9px] font-bold text-[#6c5e50]">
                   {isKo ? '터치하여 닫기' : 'Tap to dismiss'}
                 </span>
               </div>
-              <div className="mt-0.5 truncate text-sm font-black text-[#faf5ea] sm:text-base">
+              <div className="mt-0.5 truncate text-sm font-black text-[#241c17] sm:text-base">
                 {arenaHud.bossName}
               </div>
               <img
@@ -1619,7 +1619,7 @@ export const QuestArenaOverlay: React.FC<QuestArenaOverlayProps> = ({
                           </span>
                           <span
                             className="shrink-0 rounded-sm px-1.5 py-0.5 text-[10px] font-black uppercase"
-                            style={{ color: rc?.hex || '#574b42', backgroundColor: 'rgba(20,16,13,0.88)' }}
+                            style={{ color: rc?.hex || '#574b42', backgroundColor: '#f5eee3', border: '1px solid #cfc3b5' }}
                           >
                             {isKo ? rc?.ko || eq.rarity : rc?.en || eq.rarity}
                           </span>
@@ -1839,7 +1839,7 @@ export const QuestArenaOverlay: React.FC<QuestArenaOverlayProps> = ({
                               )}
                             </div>
                             <div className="flex items-center gap-2.5">
-                              <div className="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-sm border border-[#95877a] bg-[#241c17]">
+                              <div className="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-sm border border-[#cfc3b5] bg-[#f5eee3]">
                                 <img
                                   src={getDiaSkillIconUrl(preset.iconSkillId)}
                                   alt=""
@@ -1893,7 +1893,7 @@ export const QuestArenaOverlay: React.FC<QuestArenaOverlayProps> = ({
                         }`}
                       >
                         <div
-                          className="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden border border-[#95877a] bg-[#241c17]"
+                          className="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden border border-[#cfc3b5] bg-[#f5eee3]"
                         >
                           {iconMeta.iconUrl ? (
                             <img src={iconMeta.iconUrl} alt="" decoding="async" className="h-full w-full object-cover" />

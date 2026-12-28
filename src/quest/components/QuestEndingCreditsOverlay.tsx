@@ -178,7 +178,7 @@ export const QuestEndingCreditsOverlay: React.FC<QuestEndingCreditsOverlayProps>
     >
       {phase === 'CREDITS' ? (
         <div className="relative flex w-full max-w-2xl flex-col items-center gap-3 font-mono">
-          <div className="w-full overflow-hidden rounded-sm border-2 border-amber-400/60 bg-[#0d101b] shadow-2xl">
+          <div className="w-full overflow-hidden rounded-sm border-2 border-[#9c7432] bg-[#faf7f0] shadow-[0_18px_40px_rgba(36,28,23,0.32)]">
             <div className="relative aspect-[16/9] w-full overflow-hidden bg-black">
               {cutscenes.map((src, idx) =>
                 idx <= slideIdx + 1 ? (
@@ -212,7 +212,7 @@ export const QuestEndingCreditsOverlay: React.FC<QuestEndingCreditsOverlayProps>
               </div>
             </div>
             {/* Dedicated dark cinema caption letterbox below the 16:9 cutscene so artwork stays 100% unobstructed */}
-            <div aria-live="polite" className="border-t border-amber-400/35 bg-[#0c0e17] px-4 py-3.5 text-left sm:px-5 sm:py-4">
+            <div aria-live="polite" className="border-t border-[#ded3c7] bg-[#f5eee3] px-4 py-3.5 text-left text-[#241c17] sm:px-5 sm:py-4">
               <div className="text-[10px] font-black tracking-widest text-amber-400 uppercase sm:text-[11px]">
                 {isKo ? activeCredit.labelKo : activeCredit.labelEn}
               </div>

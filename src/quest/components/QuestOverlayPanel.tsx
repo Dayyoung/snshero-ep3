@@ -7,7 +7,7 @@ export const overlayFocus = 'focus-visible:outline-2 focus-visible:outline-offse
 export const overlayControl = `min-h-11 min-w-11 rounded-sm border px-3 text-xs font-bold disabled:cursor-not-allowed ${overlayFocus}`;
 export const overlaySecondary = `${overlayControl} border-[#95877a] bg-[#faf7f0] text-[#241c17] enabled:hover:bg-[#efe5d8] disabled:border-[#cfc3b5] disabled:bg-[#efe8df] disabled:text-[#6e6256]`;
 export const overlayPrimary = `${overlayControl} border-[#a12f35] bg-[#a12f35] text-[#faf7f0] enabled:hover:bg-[#852229] disabled:border-[#c9bdb0] disabled:bg-[#e8dfd4] disabled:text-[#6a5e52]`;
-export const overlaySelected = `${overlayControl} border-[#241c17] bg-[#241c17] text-[#faf7f0] disabled:opacity-75`;
+export const overlaySelected = `${overlayControl} border-[#365f4d] bg-[#365f4d] text-[#faf7f0] enabled:hover:bg-[#2c4f40] disabled:opacity-75`;
 
 interface QuestOverlayPanelProps {
   children: React.ReactNode;

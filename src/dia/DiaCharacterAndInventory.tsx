@@ -1261,7 +1261,7 @@ export const DiaInventoryPanel: React.FC<DiaInventoryPanelProps> = ({
                   >
                     <div className="dia-d2-icon-well relative h-9 w-9 shrink-0">
                       {pDef && <img src={pDef.iconUrl} alt="" loading="eager" decoding="async" className="dia-d2-icon-img" />}
-                      <span className="absolute -right-1 -top-1 flex h-4 min-w-[16px] items-center justify-center rounded-sm bg-[#241c17] px-1 text-[9px] font-black text-[#faf7f0] dia-tabular">
+                      <span className="absolute -right-1 -top-1 flex h-4 min-w-[16px] items-center justify-center rounded-sm border border-[#9c7432] bg-[#efe3ce] px-1 text-[9px] font-black text-[#704c24] dia-tabular">
                         {idx + 1}
                       </span>
                     </div>
@@ -2159,7 +2159,7 @@ export const DiaInventoryPanel: React.FC<DiaInventoryPanelProps> = ({
                           <span>
                             #{r.num} {ko ? r.nameKo : r.nameEn}
                           </span>
-                          <span className="rounded-sm bg-[#241c17] px-1.5 py-0.5 text-[10px] text-[#faf7f0]">
+                          <span className="rounded-sm border border-[#9c7432] bg-[#efe3ce] px-1.5 py-0.5 text-[10px] font-bold text-[#704c24]">
                             x{count}
                           </span>
                         </div>
@@ -2325,7 +2325,7 @@ export const DiaInventoryPanel: React.FC<DiaInventoryPanelProps> = ({
                           <span className="truncate text-xs font-black text-[#241c17]">
                             {ko ? pot.nameKo : pot.nameEn}
                           </span>
-                          <span className="rounded-sm bg-[#241c17] px-1.5 py-0.5 text-[10px] font-black text-[#faf7f0] dia-tabular">
+                          <span className="rounded-sm border border-[#9c7432] bg-[#efe3ce] px-1.5 py-0.5 text-[10px] font-black text-[#704c24] dia-tabular">
                             x{cnt}
                           </span>
                         </div>

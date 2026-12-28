@@ -486,7 +486,7 @@ export const QuestSupplyShopModal: React.FC<QuestSupplyShopModalProps> = ({
                     setStep('BUY_CATALOG');
                   }}
                   data-testid="supply-buy-btn"
-                  className={`bq-btn-stone flex min-h-[50px] cursor-pointer items-center justify-center gap-2 rounded-sm px-4 py-3 text-sm font-black text-white ${overlayFocus}`}
+                  className={`bq-btn-stone flex min-h-[50px] cursor-pointer items-center justify-center gap-2 rounded-sm px-4 py-3 text-sm font-black text-[#241c17] ${overlayFocus}`}
                 >
                   <ShoppingBag className="h-5 w-5" aria-hidden="true" />
                   {isKo ? '구매' : 'Buy'}
@@ -688,7 +688,7 @@ export const QuestSupplyShopModal: React.FC<QuestSupplyShopModalProps> = ({
                         <div className="mt-0.5 text-[11px] font-bold leading-snug text-[#524b3e]">
                           {getPkgDesc(pkg, isKo)}
                         </div>
-                        <div className="mt-2 rounded-sm bg-[#231e19] px-2.5 py-1 text-xs font-black tabular-nums text-[#f5d042]">
+                        <div className="mt-2 rounded-sm border border-[#9c7432] bg-[#efe3ce] px-2.5 py-1 text-xs font-black tabular-nums text-[#704c24]">
                           {isKo ? `₩${pkg.priceKrw.toLocaleString()}` : `$${pkg.priceUsd.toFixed(2)}`}
                         </div>
                       </button>
@@ -712,7 +712,7 @@ export const QuestSupplyShopModal: React.FC<QuestSupplyShopModalProps> = ({
                             : '/quest-assets/minigames/slot/sym_kadan.webp?v=2';
                     return (
                       <div key={pkg.id} className="bq-row flex items-center justify-between gap-2.5 p-2.5 sm:p-3">
-                        <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-sm border border-[#c7b89c] bg-[#1e1814] p-0.5 shadow-inner">
+                        <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-sm border border-[#cfc3b5] bg-[#f5eee3] p-0.5 shadow-inner">
                           {isAdPkg ? (
                             <img
                               src={getDiaUiVfxUrl('ui_levelup_crown_crest')}
@@ -753,7 +753,7 @@ export const QuestSupplyShopModal: React.FC<QuestSupplyShopModalProps> = ({
                             <button
                               type="button"
                               onClick={() => handleSelectSkinEquip(equipped ? 'default' : skinId)}
-                              className="bq-btn-stone min-h-[44px] shrink-0 px-3 py-1 text-xs font-black text-white"
+                              className="bq-btn-stone min-h-[44px] shrink-0 px-3 py-1 text-xs font-black text-[#241c17]"
                             >
                               {equipped ? (isKo ? '장착중' : 'Equipped') : (isKo ? '장착' : 'Equip')}
                             </button>
@@ -824,7 +824,7 @@ export const QuestSupplyShopModal: React.FC<QuestSupplyShopModalProps> = ({
                           </div>
                         )}
                       </div>
-                      <span className="shrink-0 rounded-sm bg-[#231e19] px-2 py-0.5 text-[10px] font-black tabular-nums text-[#f5d042]">
+                      <span className="shrink-0 rounded-sm border border-[#9c7432] bg-[#efe3ce] px-2 py-0.5 text-[10px] font-black tabular-nums text-[#704c24]">
                         {c.code === 'ko'
                           ? `₩${selectedPkg.priceKrw.toLocaleString()}`
                           : `$${selectedPkg.priceUsd.toFixed(2)}`}
@@ -874,9 +874,9 @@ export const QuestSupplyShopModal: React.FC<QuestSupplyShopModalProps> = ({
                   type="button"
                   onClick={() => handleStartCheckout('paypal')}
                   data-testid="supply-pay-paypal-btn"
-                  className="bq-btn-stone flex min-h-[48px] cursor-pointer items-center justify-center gap-2 px-4 py-2.5 text-xs font-black text-white"
+                  className="bq-btn-stone flex min-h-[48px] cursor-pointer items-center justify-center gap-2 px-4 py-2.5 text-xs font-black text-[#241c17]"
                 >
-                  <Sparkles className="h-4 w-4 text-sky-300" aria-hidden="true" />
+                  <Sparkles className="h-4 w-4 text-[#2563eb]" aria-hidden="true" />
                   PayPal
                 </button>
                 {isKrw && (

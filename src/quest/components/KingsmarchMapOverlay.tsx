@@ -236,10 +236,10 @@ export const KingsmarchMapOverlay: React.FC<KingsmarchMapOverlayProps> = ({
         className="relative mt-2 w-full"
       >
         <div
-          className="pointer-events-auto relative w-full rounded-sm border border-[#d6c79c]/75 bg-[#232f22]/90 px-2 py-2 font-mono shadow-[0_6px_20px_rgba(0,0,0,0.55)] backdrop-blur-[2px] sm:px-3"
+          className="pointer-events-auto relative w-full rounded-sm border border-[#9c7432] bg-[#f5eee3]/96 px-2 py-2 font-mono shadow-md sm:px-3"
         >
           {/* Compact Plot Header */}
-          <div className="mb-4 flex items-center justify-between gap-2 text-[10px] font-extrabold text-[#f3e7c9] sm:mb-4 sm:text-[11px]">
+          <div className="mb-4 flex items-center justify-between gap-2 text-[10px] font-extrabold text-[#241c17] sm:mb-4 sm:text-[11px]">
             <span className="flex items-center gap-1.5 truncate">
               <span className="inline-block h-2 w-2 shrink-0 rounded-full bg-[#4ade80]" aria-hidden="true" />
               <span className="truncate">
@@ -248,7 +248,7 @@ export const KingsmarchMapOverlay: React.FC<KingsmarchMapOverlayProps> = ({
             </span>
             <span
               data-testid="kingsmarch-gold-display"
-              className="flex shrink-0 items-center gap-1 rounded-sm border border-[#eab308]/50 bg-[#1a140f]/85 px-1.5 py-0.5 text-[10px] font-black text-[#fde047] tabular-nums"
+              className="flex shrink-0 items-center gap-1 rounded-sm border border-[#9c7432] bg-[#faf7f0] px-1.5 py-0.5 text-[10px] font-black text-[#704c24] tabular-nums"
             >
               <Coins className="h-3 w-3" aria-hidden="true" />
               {heroGold.toLocaleString()}G
@@ -307,10 +307,10 @@ export const KingsmarchMapOverlay: React.FC<KingsmarchMapOverlayProps> = ({
                     onClick={(e) => handleBuildingClick(id, e)}
                     className={`group relative flex min-h-[64px] w-full flex-col items-center justify-between rounded-sm border px-1 py-1.5 text-center transition-colors sm:min-h-[70px] sm:px-2 ${
                       isSelected
-                        ? 'border-[#fde047] bg-[#364932] ring-1 ring-[#fde047]/70'
+                        ? 'border-[#9c7432] bg-[#efe3ce] ring-1 ring-[#9c7432]'
                         : ready
-                          ? 'border-[#4ade80] bg-[#2c3f29] hover:bg-[#344b30]'
-                          : 'border-[#8c7b60]/65 bg-[#1f291e]/95 hover:border-[#d6c79c] hover:bg-[#2a3829]'
+                          ? 'border-[#365f4d] bg-[#e6efe8] hover:bg-[#dce8df]'
+                          : 'border-[#cfc3b5] bg-[#faf7f0] hover:border-[#9c7432] hover:bg-[#f5eee3]'
                     }`}
                   >
                     {/* Building Roof Accent Strip */}
@@ -337,14 +337,14 @@ export const KingsmarchMapOverlay: React.FC<KingsmarchMapOverlayProps> = ({
                         className="h-10 w-10 object-contain drop-shadow-[0_2px_3px_rgba(0,0,0,0.65)] sm:h-12 sm:w-12"
                         loading="lazy"
                       />
-                      <span className="text-[11px] font-black text-[#faf7f0] sm:text-xs">
+                      <span className="text-[11px] font-black text-[#241c17] sm:text-xs">
                         {isKo ? def.shortKo : def.shortEn}
                       </span>
                     </div>
 
                     {/* Level & Worker Count */}
-                    <div className="flex items-center gap-1 text-[9px] font-bold text-[#d6ccb6] tabular-nums sm:text-[10px]">
-                      <span className="text-[#fde047]">Lv.{dist.level}</span>
+                    <div className="flex items-center gap-1 text-[9px] font-bold text-[#574b42] tabular-nums sm:text-[10px]">
+                      <span className="text-[#704c24]">Lv.{dist.level}</span>
                       <span>·</span>
                       <span className="inline-flex items-center gap-0.5">
                         <Users className="h-2.5 w-2.5 text-sky-300" aria-hidden="true" />
@@ -360,7 +360,7 @@ export const KingsmarchMapOverlay: React.FC<KingsmarchMapOverlayProps> = ({
                         aria-valuemin={0}
                         aria-valuemax={100}
                         aria-valuenow={pct}
-                        className="h-1.5 w-full overflow-hidden rounded-sm bg-[#111611]"
+                        className="h-1.5 w-full overflow-hidden rounded-sm bg-[#e9dfc9]"
                       >
                         <div
                           className="h-full transition-all duration-500"
@@ -393,7 +393,7 @@ export const KingsmarchMapOverlay: React.FC<KingsmarchMapOverlayProps> = ({
               : 'mt-2 flex justify-end'
           }
         >
-          <div className="flex w-full flex-wrap items-center justify-between gap-2 rounded-sm border border-[#e5d4b3]/50 bg-[#1a1512]/90 px-2.5 py-2 font-mono text-[#faf7f0] shadow-[0_8px_24px_rgba(0,0,0,0.65)] backdrop-blur-md sm:w-auto sm:flex-nowrap sm:gap-3 sm:px-3">
+          <div className="flex w-full flex-wrap items-center justify-between gap-2 rounded-sm border-2 border-[#9c7432] bg-[#faf7f0]/98 px-2.5 py-2 font-mono text-[#241c17] shadow-[0_12px_28px_rgba(36,28,23,0.28)] sm:w-auto sm:flex-nowrap sm:gap-3 sm:px-3">
             {/* Building Compact Summary */}
             <div className="flex min-w-0 items-center gap-2">
               <img
@@ -412,13 +412,13 @@ export const KingsmarchMapOverlay: React.FC<KingsmarchMapOverlayProps> = ({
                 className="h-8 w-8 shrink-0 object-contain drop-shadow-[0_2px_3px_rgba(0,0,0,0.65)]"
               />
               <div className="min-w-0 leading-tight">
-                <div className="flex items-center gap-1.5 text-xs font-black text-[#fef08a]">
+                <div className="flex items-center gap-1.5 text-xs font-black text-[#241c17]">
                   <span className="truncate">{isKo ? selectedDef.nameKo : selectedDef.nameEn}</span>
-                  <span className="rounded-sm bg-white/10 px-1 py-0.5 text-[10px] text-white">
+                  <span className="rounded-sm border border-[#9c7432] bg-[#efe3ce] px-1 py-0.5 text-[10px] text-[#704c24]">
                     Lv.{selectedDist.level}/{MAX_DISTRICT_LEVEL}
                   </span>
                 </div>
-                <div className="flex items-center gap-1 text-[10px] text-[#d6ccb6] tabular-nums">
+                <div className="flex items-center gap-1 text-[10px] text-[#574b42] tabular-nums">
                   <span>
                     +{selectedRate}G/{isKo ? '분' : 'm'} · {Math.floor(selectedDist.pendingGold)}/{selectedCap}G ·
                   </span>
@@ -439,10 +439,10 @@ export const KingsmarchMapOverlay: React.FC<KingsmarchMapOverlayProps> = ({
                 onClick={() => handleUpgrade(selectedDef.id)}
                 className={`flex min-h-[44px] items-center gap-1 rounded-sm border px-2.5 text-[11px] font-black transition-colors ${
                   selectedUpgradeCost === null
-                    ? 'cursor-not-allowed border-white/15 bg-white/5 text-white/40'
+                    ? 'cursor-not-allowed border-[#cfc3b5] bg-[#e9dfc9] text-[#8a7d6f]'
                     : heroGold >= selectedUpgradeCost
-                      ? 'border-[#eab308]/70 bg-[#854d0e] text-[#fef9c3] hover:bg-[#a16207]'
-                      : 'border-white/20 bg-white/10 text-white/65 hover:bg-white/15'
+                      ? 'border-[#9c7432] bg-[#f4d483] text-[#241c17] hover:bg-[#ebd07b]'
+                      : 'border-[#cfc3b5] bg-[#f5eee3] text-[#6c5e50] hover:bg-[#e9dfc9]'
                 }`}
               >
                 <ArrowUpCircle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
@@ -462,10 +462,10 @@ export const KingsmarchMapOverlay: React.FC<KingsmarchMapOverlayProps> = ({
                 onClick={() => handleAssignWorker(selectedDef.id)}
                 className={`flex min-h-[44px] items-center gap-1 rounded-sm border px-2.5 text-[11px] font-black transition-colors ${
                   selectedWorkerCost === null
-                    ? 'cursor-not-allowed border-white/15 bg-white/5 text-white/40'
+                    ? 'cursor-not-allowed border-[#cfc3b5] bg-[#e9dfc9] text-[#8a7d6f]'
                     : heroGold >= selectedWorkerCost
-                      ? 'border-[#38bdf8]/70 bg-[#075985] text-[#e0f2fe] hover:bg-[#0369a1]'
-                      : 'border-white/20 bg-white/10 text-white/65 hover:bg-white/15'
+                      ? 'border-[#365f4d] bg-[#365f4d] text-[#faf7f0] hover:bg-[#2c4f40]'
+                      : 'border-[#cfc3b5] bg-[#f5eee3] text-[#6c5e50] hover:bg-[#e9dfc9]'
                 }`}
               >
                 <UserPlus className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
@@ -485,7 +485,7 @@ export const KingsmarchMapOverlay: React.FC<KingsmarchMapOverlayProps> = ({
                 data-testid="kingsmarch-mini-bar-close"
                 aria-label={isKo ? '미니 바 닫기' : 'Close mini bar'}
                 onClick={() => setSelectedId(null)}
-                className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-sm border border-white/20 bg-white/10 text-white/80 hover:bg-white/20"
+                className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-sm border border-[#cfc3b5] bg-[#f5eee3] text-[#241c17] hover:bg-[#e9dfc9]"
               >
                 <X className="h-4 w-4" aria-hidden="true" />
               </button>

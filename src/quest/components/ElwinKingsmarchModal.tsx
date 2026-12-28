@@ -226,7 +226,7 @@ export const ElwinKingsmarchModal: React.FC<ElwinKingsmarchModalProps> = ({
             <button
               type="button"
               onClick={() => handleSellResources(sector === 'farming' ? 'crops' : 'ore')}
-              className="bq-btn-stone min-h-[44px] px-3 py-1.5 text-xs font-black text-white cursor-pointer"
+              className="bq-btn-stone min-h-[44px] px-3 py-1.5 text-xs font-black text-[#241c17] cursor-pointer"
             >
               {sector === 'farming'
                 ? isKo
@@ -259,7 +259,7 @@ export const ElwinKingsmarchModal: React.FC<ElwinKingsmarchModalProps> = ({
                       {isKo ? `숙련 ${w.rank}등급` : `Rank ${w.rank}`}
                     </div>
                   </div>
-                  <span className="rounded-sm bg-[#231e19] px-2 py-0.5 text-[10px] font-black text-[#f5d042]">
+                  <span className="rounded-sm border border-[#9c7432] bg-[#efe3ce] px-2 py-0.5 text-[10px] font-black text-[#704c24]">
                     +{w.outputPerMin}/{isKo ? '분' : 'm'}
                   </span>
                 </div>
@@ -464,7 +464,7 @@ export const ElwinKingsmarchModal: React.FC<ElwinKingsmarchModalProps> = ({
                   <button
                     type="button"
                     onClick={() => setTab('farming')}
-                    className="bq-btn-stone min-h-[44px] w-full cursor-pointer text-xs font-black text-white"
+                    className="bq-btn-stone min-h-[44px] w-full cursor-pointer text-xs font-black text-[#241c17]"
                   >
                     {isKo ? '농사 · 농부 고용 관리' : 'Manage Farm & Workers'}
                   </button>
@@ -483,7 +483,7 @@ export const ElwinKingsmarchModal: React.FC<ElwinKingsmarchModalProps> = ({
                   <button
                     type="button"
                     onClick={() => setTab('mining')}
-                    className="bq-btn-stone min-h-[44px] w-full cursor-pointer text-xs font-black text-white"
+                    className="bq-btn-stone min-h-[44px] w-full cursor-pointer text-xs font-black text-[#241c17]"
                   >
                     {isKo ? '채광 · 광부 고용 관리' : 'Manage Mine & Workers'}
                   </button>

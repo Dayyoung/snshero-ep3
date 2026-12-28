@@ -56,7 +56,7 @@ function renderArcadeSlotCell(sym: SlotSym, isKo: boolean) {
           alt={isKo ? '카단' : 'Kadan'}
           className="h-8 w-8 rounded-sm border border-sky-400/70 object-cover"
         />
-        <span className="inline-flex items-center gap-0.5 text-[9px] font-black text-sky-300">
+        <span className="inline-flex items-center gap-0.5 text-[9px] font-black text-[#1d4ed8]">
           <Snowflake className="h-2.5 w-2.5" aria-hidden="true" />
           {isKo ? '카단' : 'KADAN'}
         </span>
@@ -71,7 +71,7 @@ function renderArcadeSlotCell(sym: SlotSym, isKo: boolean) {
           alt={isKo ? '이그니스' : 'Ignis'}
           className="h-8 w-8 rounded-sm border border-amber-300/70 object-cover"
         />
-        <span className="inline-flex items-center gap-0.5 text-[9px] font-black text-amber-200">
+        <span className="inline-flex items-center gap-0.5 text-[9px] font-black text-[#704c24]">
           <Flame className="h-2.5 w-2.5" aria-hidden="true" />
           {isKo ? '이그니스' : 'IGNIS'}
         </span>
@@ -82,22 +82,22 @@ function renderArcadeSlotCell(sym: SlotSym, isKo: boolean) {
     return (
       <div className="flex flex-col items-center gap-0.5">
         <Heart className="h-6 w-6 text-emerald-400" aria-hidden="true" />
-        <span className="text-[9px] font-black text-emerald-300">{isKo ? '회복' : 'HEAL'}</span>
+        <span className="text-[9px] font-black text-[#365f4d]">{isKo ? '회복' : 'HEAL'}</span>
       </div>
     );
   }
   if (sym === 'atk') {
     return (
       <div className="flex flex-col items-center gap-0.5">
-        <Swords className="h-6 w-6 text-amber-300" aria-hidden="true" />
-        <span className="text-[9px] font-black text-amber-300">{isKo ? '공격' : 'ATK'}</span>
+        <Swords className="h-6 w-6 text-[#9c7432]" aria-hidden="true" />
+        <span className="text-[9px] font-black text-[#704c24]">{isKo ? '공격' : 'ATK'}</span>
       </div>
     );
   }
   return (
     <div className="flex flex-col items-center gap-0.5">
-      <ShieldAlert className="h-6 w-6 text-slate-400" aria-hidden="true" />
-      <span className="text-[9px] font-black text-slate-400">{isKo ? '꽝' : 'MISS'}</span>
+      <ShieldAlert className="h-6 w-6 text-[#6c5e50]" aria-hidden="true" />
+      <span className="text-[9px] font-black text-[#6c5e50]">{isKo ? '꽝' : 'MISS'}</span>
     </div>
   );
 }
@@ -622,21 +622,21 @@ export const ElwinArcadeModal: React.FC<ElwinArcadeModalProps> = ({
       role="dialog"
       aria-modal="true"
       aria-labelledby={titleId}
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-2.5 font-mono text-[#fdfcfc]"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-[#241c17]/60 p-2.5 font-mono text-[#241c17]"
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="flex max-h-[92dvh] w-full max-w-xl flex-col border border-pink-400/65 bg-[#090d16] shadow-2xl">
+      <div className="flex max-h-[92dvh] w-full max-w-xl flex-col rounded-sm border-2 border-[#9c7432] bg-[#faf7f0] shadow-[0_18px_40px_rgba(36,28,23,0.3)]">
         {/* Header */}
-        <div className="flex items-center justify-between border-b border-white/10 bg-[#111622] px-4 py-3">
+        <div className="flex items-center justify-between border-b border-[#ded3c7] bg-[#f5eee3] px-4 py-3">
           <div className="flex items-center gap-2">
             <Gamepad2 className="h-5 w-5 text-pink-300" aria-hidden="true" />
             <div>
               <h2 id={titleId} className="text-sm font-black text-pink-200">
                 {isKo ? '엘윈 마을 오락실' : 'Elwin Village Arcade'}
               </h2>
-              <p className="text-[10px] text-amber-300 tabular-nums">
+              <p className="text-[10px] font-bold text-[#704c24] tabular-nums">
                 <Coins className="mr-1 inline h-3 w-3" aria-hidden="true" />
                 {isKo ? '보유 골드' : 'Pocket Gold'}: {gold.toLocaleString()} G
               </p>
@@ -657,7 +657,7 @@ export const ElwinArcadeModal: React.FC<ElwinArcadeModalProps> = ({
         <div
           role="tablist"
           aria-label={isKo ? '오락실 게임 선택' : 'Arcade game tabs'}
-          className="grid grid-cols-3 border-b border-white/10 bg-[#0d121d]"
+          className="grid grid-cols-3 border-b border-[#ded3c7] bg-[#e9dfc9]"
         >
           <button
             type="button"
@@ -667,8 +667,8 @@ export const ElwinArcadeModal: React.FC<ElwinArcadeModalProps> = ({
             onClick={() => setTab('slot')}
             className={`flex min-h-[44px] items-center justify-center gap-1 border-b-2 px-2 text-[11px] font-black ${
               tab === 'slot'
-                ? 'border-[#fcd34d] bg-[#19160d] text-[#fcd34d]'
-                : 'border-transparent text-slate-400 hover:text-slate-200'
+                ? 'border-[#9c7432] bg-[#faf7f0] text-[#704c24]'
+                : 'border-transparent text-[#574b42] hover:text-[#241c17]'
             }`}
           >
             <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
@@ -682,8 +682,8 @@ export const ElwinArcadeModal: React.FC<ElwinArcadeModalProps> = ({
             onClick={() => setTab('lastwar')}
             className={`flex min-h-[44px] items-center justify-center gap-1 border-b-2 px-2 text-[11px] font-black ${
               tab === 'lastwar'
-                ? 'border-sky-400 bg-[#0f1927] text-sky-300'
-                : 'border-transparent text-slate-400 hover:text-slate-200'
+                ? 'border-[#2563eb] bg-[#faf7f0] text-[#1d4ed8]'
+                : 'border-transparent text-[#574b42] hover:text-[#241c17]'
             }`}
           >
             <Swords className="h-3.5 w-3.5" aria-hidden="true" />
@@ -697,8 +697,8 @@ export const ElwinArcadeModal: React.FC<ElwinArcadeModalProps> = ({
             onClick={() => setTab('slime')}
             className={`flex min-h-[44px] items-center justify-center gap-1 border-b-2 px-2 text-[11px] font-black ${
               tab === 'slime'
-                ? 'border-emerald-400 bg-[#0e1d16] text-emerald-300'
-                : 'border-transparent text-slate-400 hover:text-slate-200'
+                ? 'border-[#365f4d] bg-[#faf7f0] text-[#365f4d]'
+                : 'border-transparent text-[#574b42] hover:text-[#241c17]'
             }`}
           >
             <Flag className="h-3.5 w-3.5" aria-hidden="true" />
@@ -710,17 +710,17 @@ export const ElwinArcadeModal: React.FC<ElwinArcadeModalProps> = ({
         <div className="flex-1 overflow-y-auto p-3 sm:p-4">
           {tab === 'slot' && (
             <div className="flex flex-col items-center gap-3">
-              <div className="w-full max-w-[340px] border border-amber-400/50 bg-[#111622] p-3">
+              <div className="w-full max-w-[340px] rounded-sm border-2 border-[#9c7432] bg-[#f5eee3] p-3">
                 <div className="grid grid-cols-3 gap-2">
                   {[0, 1, 2].map((col) => (
-                    <div key={col} className="flex flex-col gap-1.5 border border-white/10 bg-[#090d16] p-1">
+                    <div key={col} className="flex flex-col gap-1.5 rounded-sm border border-[#cfc3b5] bg-[#e9dfc9] p-1">
                       {[0, 1, 2].map((row) => (
                         <div
                           key={row}
                           className={`flex h-14 items-center justify-center rounded-sm border ${
                             row === 1
-                              ? 'border-amber-400/65 bg-[#161c2e]'
-                              : 'border-white/5 bg-[#0b101b] opacity-55'
+                              ? 'border-[#9c7432] bg-[#faf7f0]'
+                              : 'border-[#ded3c7] bg-[#f5eee3] opacity-70'
                           }`}
                         >
                           {renderArcadeSlotCell(slotGrid[col][row], isKo)}
@@ -740,8 +740,8 @@ export const ElwinArcadeModal: React.FC<ElwinArcadeModalProps> = ({
                     onClick={() => setSlotBet(amt)}
                     className={`min-h-[44px] rounded-sm border px-3 text-xs font-black tabular-nums ${
                       slotBet === amt
-                        ? 'border-amber-400 bg-amber-900 text-amber-100'
-                        : 'border-white/15 bg-[#111622] text-slate-300'
+                        ? 'border-[#9c7432] bg-[#f4d483] text-[#241c17]'
+                        : 'border-[#cfc3b5] bg-[#f5eee3] text-[#574b42] hover:bg-[#e9dfc9]'
                     }`}
                   >
                     {amt}G
@@ -753,7 +753,7 @@ export const ElwinArcadeModal: React.FC<ElwinArcadeModalProps> = ({
                 data-testid="arcade-slot-message"
                 role="status"
                 aria-live="polite"
-                className="w-full max-w-[340px] border border-white/10 bg-[#111622] px-3 py-2 text-center text-xs font-bold text-amber-200"
+                className="w-full max-w-[340px] rounded-sm border border-[#cfc3b5] bg-[#f5eee3] px-3 py-2 text-center text-xs font-bold text-[#704c24]"
               >
                 {slotMessage}
               </div>
@@ -763,7 +763,7 @@ export const ElwinArcadeModal: React.FC<ElwinArcadeModalProps> = ({
                 data-testid="arcade-slot-spin-btn"
                 disabled={slotSpinning}
                 onClick={handleSpinPractice}
-                className="flex min-h-[48px] w-full max-w-[340px] items-center justify-center rounded-sm border border-amber-400 bg-amber-800 text-xs font-black text-white hover:bg-amber-700 disabled:opacity-50"
+                className="flex min-h-[48px] w-full max-w-[340px] items-center justify-center rounded-sm border border-[#7b2328] bg-[#a12f35] text-xs font-black text-[#faf7f0] hover:bg-[#8a262c] disabled:opacity-50"
               >
                 {slotSpinning
                   ? isKo
@@ -787,8 +787,8 @@ export const ElwinArcadeModal: React.FC<ElwinArcadeModalProps> = ({
                   disabled={lwRunning}
                   className={`min-h-[44px] flex-1 rounded-sm border text-xs font-black ${
                     lwHero === 'kadan'
-                      ? 'border-sky-400 bg-sky-900/90 text-white'
-                      : 'border-white/15 bg-[#111622] text-slate-300'
+                      ? 'border-[#2563eb] bg-[#2563eb] text-[#faf7f0]'
+                      : 'border-[#cfc3b5] bg-[#f5eee3] text-[#574b42] hover:bg-[#e9dfc9]'
                   }`}
                 >
                   {isKo ? '주인공: 카단' : 'Hero: Kadan'}
@@ -801,8 +801,8 @@ export const ElwinArcadeModal: React.FC<ElwinArcadeModalProps> = ({
                   disabled={lwRunning}
                   className={`min-h-[44px] flex-1 rounded-sm border text-xs font-black ${
                     lwHero === 'celia'
-                      ? 'border-cyan-400 bg-cyan-900/90 text-white'
-                      : 'border-white/15 bg-[#111622] text-slate-300'
+                      ? 'border-[#365f4d] bg-[#365f4d] text-[#faf7f0]'
+                      : 'border-[#cfc3b5] bg-[#f5eee3] text-[#574b42] hover:bg-[#e9dfc9]'
                   }`}
                 >
                   {isKo ? '주인공: 실리아' : 'Hero: Celia'}
@@ -843,7 +843,7 @@ export const ElwinArcadeModal: React.FC<ElwinArcadeModalProps> = ({
                 <div
                   role="status"
                   aria-live="polite"
-                  className="w-full max-w-[320px] border border-emerald-400/60 bg-emerald-950/80 px-3 py-1.5 text-center text-xs font-black text-emerald-200"
+                  className="w-full max-w-[320px] rounded-sm border border-[#365f4d] bg-[#e6efe8] px-3 py-1.5 text-center text-xs font-black text-[#2f5846]"
                 >
                   {lwResult}
                 </div>
@@ -870,8 +870,8 @@ export const ElwinArcadeModal: React.FC<ElwinArcadeModalProps> = ({
           {tab === 'slime' && (
             <div className="flex flex-col gap-3">
               {/* Race Track */}
-              <div className="border border-emerald-400/45 bg-[#0c1512] p-3">
-                <div className="mb-2 flex items-center justify-between text-[10px] text-emerald-300">
+              <div className="rounded-sm border border-[#cfc3b5] bg-[#f5eee3] p-3">
+                <div className="mb-2 flex items-center justify-between text-[10px] font-bold text-[#365f4d]">
                   <span>{isKo ? '리니지 클래식 슬라임 경기장' : 'Classic Slime Derby Track'}</span>
                   <Trophy className="h-3.5 w-3.5" aria-hidden="true" />
                 </div>
@@ -886,22 +886,22 @@ export const ElwinArcadeModal: React.FC<ElwinArcadeModalProps> = ({
                       onClick={() => setSlimePick(idx)}
                       className={`relative flex min-h-[44px] flex-col justify-center border px-2.5 py-1 text-left transition ${
                         slimePick === idx
-                          ? 'border-amber-400 bg-[#1a2216]'
-                          : 'border-white/10 bg-[#101914]'
+                          ? 'border-[#9c7432] bg-[#efe3ce]'
+                          : 'border-[#cfc3b5] bg-[#faf7f0]'
                       }`}
                     >
                       <div className="flex items-center justify-between text-[11px] font-black">
                         <span className="inline-flex items-center" style={{ color: s.color }}>
                           {isKo ? s.nameKo : s.nameEn}
                           {slimeWinner === idx && (
-                            <Crown className="ml-1 inline h-3.5 w-3.5 text-amber-300" aria-hidden="true" />
+                            <Crown className="ml-1 inline h-3.5 w-3.5 text-[#9c7432]" aria-hidden="true" />
                           )}
                         </span>
-                        <span className="text-[10px] tabular-nums text-amber-300">
+                        <span className="text-[10px] font-bold tabular-nums text-[#704c24]">
                           ×{s.odds.toFixed(1)} · {isKo ? s.condKo : s.condEn}
                         </span>
                       </div>
-                      <div className="relative mt-1 h-2.5 w-full bg-black/50">
+                      <div className="relative mt-1 h-2.5 w-full rounded-sm bg-[#e9dfc9]">
                         <div
                           className="h-full transition-all duration-75"
                           style={{
@@ -925,8 +925,8 @@ export const ElwinArcadeModal: React.FC<ElwinArcadeModalProps> = ({
                     onClick={() => setSlimeBet(amt)}
                     className={`min-h-[44px] rounded-sm border px-3 text-xs font-black tabular-nums ${
                       slimeBet === amt
-                        ? 'border-emerald-400 bg-emerald-900 text-emerald-100'
-                        : 'border-white/15 bg-[#111622] text-slate-300'
+                        ? 'border-[#365f4d] bg-[#365f4d] text-[#faf7f0]'
+                        : 'border-[#cfc3b5] bg-[#f5eee3] text-[#574b42] hover:bg-[#e9dfc9]'
                     }`}
                   >
                     {amt}G
@@ -939,7 +939,7 @@ export const ElwinArcadeModal: React.FC<ElwinArcadeModalProps> = ({
                   data-testid="slime-race-result"
                   role="status"
                   aria-live="polite"
-                  className="border border-amber-400/50 bg-[#111622] px-3 py-2 text-center text-xs font-bold text-amber-200"
+                  className="rounded-sm border border-[#9c7432] bg-[#efe3ce] px-3 py-2 text-center text-xs font-bold text-[#704c24]"
                 >
                   {slimeMsg}
                 </div>
@@ -950,7 +950,7 @@ export const ElwinArcadeModal: React.FC<ElwinArcadeModalProps> = ({
                 data-testid="slime-race-start-btn"
                 disabled={slimeRacing}
                 onClick={handleStartSlimeRace}
-                className="flex min-h-[48px] w-full items-center justify-center rounded-sm border border-emerald-400 bg-emerald-800 text-xs font-black text-white hover:bg-emerald-700 disabled:opacity-50"
+                className="flex min-h-[48px] w-full items-center justify-center rounded-sm border border-[#365f4d] bg-[#365f4d] text-xs font-black text-[#faf7f0] hover:bg-[#2c4f40] disabled:opacity-50"
               >
                 {slimeRacing
                   ? isKo

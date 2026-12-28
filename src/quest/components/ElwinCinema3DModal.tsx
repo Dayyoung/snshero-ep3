@@ -387,17 +387,17 @@ export const ElwinCinema3DModal: React.FC<ElwinCinema3DModalProps> = ({ lang, on
       role="dialog"
       aria-modal="true"
       aria-labelledby={titleId}
-      className="fixed inset-0 z-50 flex flex-col bg-[#06050a] font-mono text-[#fdfcfc]"
+      className="fixed inset-0 z-50 flex flex-col bg-[#e9dfc9] font-mono text-[#241c17]"
     >
       {/* Header */}
-      <header className="flex shrink-0 items-center justify-between border-b border-white/10 bg-[#120e18] px-3 py-2.5 sm:px-4">
+      <header className="flex shrink-0 items-center justify-between border-b border-[#ded3c7] bg-[#f5eee3] px-3 py-2.5 sm:px-4">
         <div className="flex items-center gap-2">
           <Film className="h-5 w-5 text-rose-400" aria-hidden="true" />
           <div>
-            <h2 id={titleId} className="text-xs font-black text-rose-200 sm:text-sm">
+            <h2 id={titleId} className="text-xs font-black text-[#a12f35] sm:text-sm">
               {isKo ? '엘윈 Three.js 3D VR 영화관' : 'Elwin Three.js 3D VR Cinema'}
             </h2>
-            <p className="text-[10px] text-slate-400">
+            <p className="text-[10px] text-[#574b42]">
               {currentSeatMeta
                 ? isKo
                   ? `좌석 ${currentSeatMeta.label} 착석 · 눈히어로 극장판 (mVP53tgfqx8) 상영 중`
@@ -419,7 +419,7 @@ export const ElwinCinema3DModal: React.FC<ElwinCinema3DModalProps> = ({ lang, on
                   setSelectedSeat(null);
                   resetView();
                 }}
-                className="flex min-h-[44px] items-center gap-1 rounded-sm border border-amber-400/60 bg-amber-950/70 px-2.5 text-[11px] font-black text-amber-200"
+                className="flex min-h-[44px] items-center gap-1 rounded-sm border border-[#9c7432] bg-[#efe3ce] px-2.5 text-[11px] font-black text-[#704c24] hover:bg-[#e6d5b8]"
               >
                 <Armchair className="h-4 w-4" aria-hidden="true" />
                 <span>{isKo ? '좌석 변경' : 'Seats'}</span>
@@ -431,8 +431,8 @@ export const ElwinCinema3DModal: React.FC<ElwinCinema3DModalProps> = ({ lang, on
                 onClick={handleToggleVr}
                 className={`flex min-h-[44px] items-center gap-1 rounded-sm border px-2.5 text-[11px] font-black ${
                   vrMode
-                    ? 'border-emerald-400 bg-emerald-900 text-emerald-100'
-                    : 'border-white/15 bg-[#1b1624] text-slate-300'
+                    ? 'border-[#365f4d] bg-[#365f4d] text-[#faf7f0]'
+                    : 'border-[#cfc3b5] bg-[#faf7f0] text-[#241c17] hover:bg-[#e9dfc9]'
                 }`}
               >
                 <Glasses className="h-4 w-4" aria-hidden="true" />
@@ -445,7 +445,7 @@ export const ElwinCinema3DModal: React.FC<ElwinCinema3DModalProps> = ({ lang, on
             data-testid="cinema-close-btn"
             aria-label={isKo ? '영화관 닫기' : 'Close Cinema'}
             onClick={onClose}
-            className="flex h-11 w-11 items-center justify-center rounded-sm border border-white/15 bg-[#1b1624] text-slate-200 hover:bg-slate-700"
+            className="flex h-11 w-11 items-center justify-center rounded-sm border border-[#cfc3b5] bg-[#faf7f0] text-[#241c17] hover:bg-[#e9dfc9]"
           >
             <X className="h-5 w-5" aria-hidden="true" />
           </button>
@@ -455,10 +455,10 @@ export const ElwinCinema3DModal: React.FC<ElwinCinema3DModalProps> = ({ lang, on
       {/* Main Content */}
       {selectedSeat === null ? (
         /* 20-Seat Theater Layout */
-        <div className="flex flex-1 flex-col items-center justify-center overflow-y-auto bg-gradient-to-b from-[#160b14] to-[#07060b] p-4">
+        <div className="flex flex-1 flex-col items-center justify-center overflow-y-auto bg-gradient-to-b from-[#faf7f0] to-[#e9dfc9] p-4">
           {/* Front Screen Indicator */}
-          <div className="mb-6 w-full max-w-xl border-b-4 border-sky-400/80 bg-[#0d1729] py-3 text-center shadow-2xl">
-            <div className="text-xs font-black tracking-widest text-sky-200">
+          <div className="mb-6 w-full max-w-xl rounded-sm border-2 border-[#9c7432] bg-[#f5eee3] py-3 text-center shadow-md">
+            <div className="text-xs font-black tracking-widest text-[#704c24]">
               {isKo ? '▲ 정면 대형 스크린 (눈히어로 극장판) ▲' : '▲ FRONT WIDE SCREEN (SNSHERO MOVIE) ▲'}
             </div>
           </div>
@@ -483,8 +483,8 @@ export const ElwinCinema3DModal: React.FC<ElwinCinema3DModalProps> = ({ lang, on
                   }}
                   className={`flex min-h-[60px] flex-col items-center justify-center gap-1 rounded-sm border p-2 transition hover:scale-105 ${
                     isOptimal
-                      ? 'border-amber-400/70 bg-[#2a1219] text-amber-200 hover:bg-[#3f1924]'
-                      : 'border-rose-500/55 bg-[#1f0d13] text-rose-200 hover:bg-[#33131d]'
+                      ? 'border-[#9c7432] bg-[#efe3ce] text-[#704c24] hover:bg-[#e6d5b8]'
+                      : 'border-[#cfc3b5] bg-[#faf7f0] text-[#241c17] hover:bg-[#f5eee3]'
                   }`}
                 >
                   <Armchair className="h-5 w-5" aria-hidden="true" />
@@ -494,7 +494,7 @@ export const ElwinCinema3DModal: React.FC<ElwinCinema3DModalProps> = ({ lang, on
             })}
           </div>
 
-          <p className="mt-5 text-center text-[11px] text-slate-400">
+          <p className="mt-5 text-center text-[11px] font-bold text-[#574b42]">
             {isKo
               ? '원하는 의자(총 20석)를 터치하면 해당 좌석의 3D 시점으로 입장합니다.'
               : 'Tap any of the 20 seats to enter that exact 3D viewing perspective.'}
@@ -559,7 +559,7 @@ export const ElwinCinema3DModal: React.FC<ElwinCinema3DModalProps> = ({ lang, on
           {/* Three.js 3D Theater Canvas */}
           <div ref={threeMountRef} className="absolute inset-0 h-full w-full" />
           {!webglReady && (
-            <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-[#170b14] via-[#0c0912] to-[#050408]" />
+            <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-[#faf7f0] via-[#f5eee3] to-[#e9dfc9]" />
           )}
 
           {/* 3D-Projected YouTube Movie Screen */}
@@ -592,13 +592,13 @@ export const ElwinCinema3DModal: React.FC<ElwinCinema3DModalProps> = ({ lang, on
             <div
               role="group"
               aria-label={isKo ? '시야 회전 조작' : 'Camera look controls'}
-              className="pointer-events-auto flex items-center gap-1 border border-white/15 bg-[#09080f]/88 p-1"
+              className="pointer-events-auto flex items-center gap-1 rounded-sm border border-[#9c7432] bg-[#faf7f0]/95 p-1 shadow-md"
             >
               <button
                 type="button"
                 data-testid="cinema-look-left"
                 onClick={() => setYaw((v) => Math.max(-42, v - 6))}
-                className="flex h-11 w-11 items-center justify-center rounded-sm border border-white/15 bg-[#191624]"
+                className="flex h-11 w-11 items-center justify-center rounded-sm border border-[#cfc3b5] bg-[#f5eee3] text-[#241c17] hover:bg-[#e9dfc9]"
                 aria-label={isKo ? '왼쪽 보기' : 'Look Left'}
               >
                 <ArrowLeft className="h-4 w-4" aria-hidden="true" />
@@ -607,7 +607,7 @@ export const ElwinCinema3DModal: React.FC<ElwinCinema3DModalProps> = ({ lang, on
                 type="button"
                 data-testid="cinema-look-up"
                 onClick={() => setPitch((v) => Math.min(28, v + 5))}
-                className="flex h-11 w-11 items-center justify-center rounded-sm border border-white/15 bg-[#191624]"
+                className="flex h-11 w-11 items-center justify-center rounded-sm border border-[#cfc3b5] bg-[#f5eee3] text-[#241c17] hover:bg-[#e9dfc9]"
                 aria-label={isKo ? '위쪽 보기' : 'Look Up'}
               >
                 <ArrowUp className="h-4 w-4" aria-hidden="true" />
@@ -616,7 +616,7 @@ export const ElwinCinema3DModal: React.FC<ElwinCinema3DModalProps> = ({ lang, on
                 type="button"
                 data-testid="cinema-look-down"
                 onClick={() => setPitch((v) => Math.max(-22, v - 5))}
-                className="flex h-11 w-11 items-center justify-center rounded-sm border border-white/15 bg-[#191624]"
+                className="flex h-11 w-11 items-center justify-center rounded-sm border border-[#cfc3b5] bg-[#f5eee3] text-[#241c17] hover:bg-[#e9dfc9]"
                 aria-label={isKo ? '아래쪽 보기' : 'Look Down'}
               >
                 <ArrowDown className="h-4 w-4" aria-hidden="true" />
@@ -625,7 +625,7 @@ export const ElwinCinema3DModal: React.FC<ElwinCinema3DModalProps> = ({ lang, on
                 type="button"
                 data-testid="cinema-look-right"
                 onClick={() => setYaw((v) => Math.min(42, v + 6))}
-                className="flex h-11 w-11 items-center justify-center rounded-sm border border-white/15 bg-[#191624]"
+                className="flex h-11 w-11 items-center justify-center rounded-sm border border-[#cfc3b5] bg-[#f5eee3] text-[#241c17] hover:bg-[#e9dfc9]"
                 aria-label={isKo ? '오른쪽 보기' : 'Look Right'}
               >
                 <ArrowRight className="h-4 w-4" aria-hidden="true" />
@@ -633,22 +633,22 @@ export const ElwinCinema3DModal: React.FC<ElwinCinema3DModalProps> = ({ lang, on
             </div>
 
             {/* Zoom & Recenter */}
-            <div className="pointer-events-auto flex items-center gap-1.5 border border-white/15 bg-[#09080f]/88 px-2 py-1">
+            <div className="pointer-events-auto flex items-center gap-1.5 rounded-sm border border-[#9c7432] bg-[#faf7f0]/95 px-2 py-1 shadow-md">
               <button
                 type="button"
                 onClick={() => setZoom((z) => Math.max(0.75, Number((z - 0.15).toFixed(2))))}
-                className="flex h-11 w-11 items-center justify-center rounded-sm border border-white/15 bg-[#191624]"
+                className="flex h-11 w-11 items-center justify-center rounded-sm border border-[#cfc3b5] bg-[#f5eee3] text-[#241c17] hover:bg-[#e9dfc9]"
                 aria-label={isKo ? '축소' : 'Zoom Out'}
               >
                 <Minus className="h-4 w-4" aria-hidden="true" />
               </button>
-              <span data-testid="cinema-zoom-val" className="min-w-[44px] text-center text-xs font-black tabular-nums text-amber-200">
+              <span data-testid="cinema-zoom-val" className="min-w-[44px] text-center text-xs font-black tabular-nums text-[#704c24]">
                 {Math.round(zoom * 100)}%
               </span>
               <button
                 type="button"
                 onClick={() => setZoom((z) => Math.min(2.4, Number((z + 0.15).toFixed(2))))}
-                className="flex h-11 w-11 items-center justify-center rounded-sm border border-white/15 bg-[#191624]"
+                className="flex h-11 w-11 items-center justify-center rounded-sm border border-[#cfc3b5] bg-[#f5eee3] text-[#241c17] hover:bg-[#e9dfc9]"
                 aria-label={isKo ? '확대' : 'Zoom In'}
               >
                 <Plus className="h-4 w-4" aria-hidden="true" />
@@ -657,7 +657,7 @@ export const ElwinCinema3DModal: React.FC<ElwinCinema3DModalProps> = ({ lang, on
                 type="button"
                 data-testid="cinema-recenter-btn"
                 onClick={resetView}
-                className="flex h-11 items-center gap-1 rounded-sm border border-emerald-400/60 bg-emerald-950 px-2.5 text-[11px] font-bold text-emerald-200"
+                className="flex h-11 items-center gap-1 rounded-sm border border-[#365f4d] bg-[#e6efe8] px-2.5 text-[11px] font-bold text-[#2f5846]"
               >
                 <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
                 <span>{isKo ? '정면' : 'Reset'}</span>

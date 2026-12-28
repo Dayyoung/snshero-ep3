@@ -96,7 +96,7 @@ export const LiveChatPanel: React.FC<LiveChatPanelProps> = React.memo(({
             aria-controls="quest-live-chat-panel"
             aria-label={isKo ? '전체창 채팅 열기' : 'Open Fullscreen Chat'}
             onClick={onToggleOpen}
-            className="bq-btn-stone relative flex min-h-[44px] min-w-[44px] items-center justify-center gap-1.5 px-2.5 font-mono text-xs font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#d1ae79]"
+            className="quest-obsidian-btn relative flex min-h-[44px] min-w-[44px] items-center justify-center gap-1.5 rounded-sm px-2.5 font-mono text-xs font-bold text-[#241c17] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#a12f35]"
           >
             <MessageSquare className="h-4 w-4" aria-hidden="true" />
             <span className="hidden lg:inline">
@@ -129,14 +129,14 @@ export const LiveChatPanel: React.FC<LiveChatPanelProps> = React.memo(({
           }}
         >
           {/* Top Header */}
-          <div className="flex shrink-0 items-center justify-between gap-2 border-b border-[#241c17]/20 bg-[#241c17] px-3 py-2 text-[#faf7f0] sm:px-5">
+          <div className="flex shrink-0 items-center justify-between gap-2 border-b border-[#cfc3b5] bg-[#f5eee3] px-3 py-2 text-[#241c17] sm:px-5">
             <div className="flex min-w-0 items-center gap-2">
-              <MessageSquare className="h-4 w-4 shrink-0 text-[#d1ae79]" aria-hidden="true" />
+              <MessageSquare className="h-4 w-4 shrink-0 text-[#9c7432]" aria-hidden="true" />
               <h2 className="truncate text-xs font-black sm:text-sm">
                 <span className="sm:hidden">{isKo ? '실시간 채팅' : 'Live Chat'}</span>
                 <span className="hidden sm:inline">{isKo ? '실시간 전체창 채팅 · 월드 이벤트 중계' : 'Fullscreen Live Chat & World Events'}</span>
               </h2>
-              <span className="inline-flex shrink-0 items-center gap-1 rounded-sm border border-emerald-400/40 bg-emerald-950/80 px-1.5 py-0.5 text-[10px] font-bold text-emerald-200 tabular-nums">
+              <span className="inline-flex shrink-0 items-center gap-1 rounded-sm border border-[#71917a] bg-[#e6efe8] px-1.5 py-0.5 text-[10px] font-bold text-[#2f5846] tabular-nums">
                 <Users className="h-3 w-3" aria-hidden="true" />
                 {isKo ? `접속 ${coopCount}명` : `${coopCount} Online`}
               </span>
@@ -146,7 +146,7 @@ export const LiveChatPanel: React.FC<LiveChatPanelProps> = React.memo(({
               data-testid="quest-chat-close-btn"
               onClick={onToggleOpen}
               aria-label={isKo ? '채팅 닫기' : 'Close Chat'}
-              className="flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center gap-1 rounded-sm border border-[#faf7f0]/20 bg-[#362c25] px-3 text-xs font-bold text-[#faf7f0] transition-colors hover:bg-[#4a3c32]"
+              className="flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center gap-1 rounded-sm border border-[#95877a] bg-[#faf7f0] px-3 text-xs font-bold text-[#241c17] transition-colors hover:bg-[#efe5d8]"
             >
               <X className="h-4 w-4" aria-hidden="true" />
               <span>{isKo ? '닫기' : 'Close'}</span>
@@ -169,7 +169,7 @@ export const LiveChatPanel: React.FC<LiveChatPanelProps> = React.memo(({
                 onClick={() => setChannel(tab.id)}
                 className={`min-h-[44px] rounded-sm border px-3 text-[11px] font-black transition-colors ${
                   channel === tab.id
-                    ? 'border-[#241c17] bg-[#241c17] text-[#faf7f0]'
+                    ? 'border-[#365f4d] bg-[#365f4d] text-[#faf7f0]'
                     : 'border-[#cfc3b5] bg-[#faf7f0] text-[#574b42] hover:bg-[#e9dfc9]'
                 }`}
               >

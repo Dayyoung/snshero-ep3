@@ -181,7 +181,7 @@ export const SantaGoblinEventModal: React.FC<SantaGoblinEventModalProps> = ({
               className="flex h-full w-full shrink-0 flex-col overflow-y-auto overscroll-contain"
             >
               {/* Hero 16:9 Nano Banana 3 Event Banner */}
-              <div className="relative w-full shrink-0 overflow-hidden border-b border-[#cfc3b5] bg-[#1b2230]">
+              <div className="relative w-full shrink-0 overflow-hidden border-b border-[#cfc3b5] bg-[#e9dfc9]">
                 <img
                   src="/quest-assets/events/santa_goblin_event_banner.webp"
                   alt={
@@ -259,22 +259,22 @@ export const SantaGoblinEventModal: React.FC<SantaGoblinEventModalProps> = ({
               className="flex h-full w-full shrink-0 flex-col overflow-y-auto overscroll-contain"
             >
               {/* Patch Notice Header Banner */}
-              <div className="relative shrink-0 border-b border-[#cfc3b5] bg-[#241c17] px-4 py-4 text-[#faf7f0] sm:px-5 sm:py-5">
-                <div className="mb-1.5 inline-flex items-center gap-1.5 rounded-sm border border-[#86efac]/60 bg-[#365f4d] px-2 py-0.5 text-[10px] font-black tracking-wider text-[#f0fdf4]">
+              <div className="relative shrink-0 border-b border-[#cfc3b5] bg-[#f5eee3] px-4 py-4 text-[#241c17] sm:px-5 sm:py-5">
+                <div className="mb-1.5 inline-flex items-center gap-1.5 rounded-sm border border-[#365f4d] bg-[#365f4d] px-2 py-0.5 text-[10px] font-black tracking-wider text-[#faf7f0]">
                   <Megaphone className="h-3 w-3 text-[#bbf7d0]" aria-hidden="true" />
                   <span>{isKo ? '공지사항 · 최신 패치노트' : 'NOTICE · LATEST PATCH'}</span>
                 </div>
                 <h2
                   id={slideIndex === 1 ? titleId : undefined}
-                  className="text-base font-black tracking-tight text-[#faf7f0] sm:text-lg"
+                  className="text-base font-black tracking-tight text-[#241c17] sm:text-lg"
                 >
                   {isKo
                     ? '최신 업데이트 변경사항 안내'
                     : 'Latest Update & Patch Highlights'}
                 </h2>
-                <p className="mt-1 text-xs leading-relaxed text-[#e6dacb]">
+                <p className="mt-1 text-xs leading-relaxed text-[#574b42]">
                   {isKo
-                    ? '전투 손맛과 디아블로 II 감성 UI·VFX가 대폭 개선되었습니다.'
+                    ? '전투 손맛과 엘윈 양피지 UI·VFX가 대폭 개선되었습니다.'
                     : 'Combat feel, Diablo II VFX polish, and quality-of-life improvements are now live.'}
                 </p>
               </div>
@@ -287,7 +287,7 @@ export const SantaGoblinEventModal: React.FC<SantaGoblinEventModalProps> = ({
                     className={`${overlaySection} rounded-sm p-2.5 space-y-1`}
                   >
                     <div className="flex flex-wrap items-center gap-1.5">
-                      <span className="rounded-sm bg-[#241c17] px-1.5 py-0.5 text-[9px] font-black tracking-wider text-[#fde68a]">
+                      <span className="rounded-sm border border-[#9c7432] bg-[#efe3ce] px-1.5 py-0.5 text-[9px] font-black tracking-wider text-[#704c24]">
                         {isKo ? item.tagKo : item.tagEn}
                       </span>
                       <span className="text-xs font-black text-[#241c17]">

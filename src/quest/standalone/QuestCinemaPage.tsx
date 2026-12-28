@@ -965,13 +965,13 @@ export const QuestCinemaPage: React.FC = () => {
             })}
           </div>
 
-          <div className="relative z-10 mt-5 flex flex-wrap items-center justify-center gap-4 rounded-sm border border-[#d5c9bb]/30 bg-[#18110e]/85 px-3.5 py-2 text-[11px] font-bold text-[#f3e6d3]">
+          <div className="relative z-10 mt-5 flex flex-wrap items-center justify-center gap-4 rounded-sm border border-[#9c7432] bg-[#faf7f0]/95 px-3.5 py-2 text-[11px] font-bold text-[#241c17] shadow-sm">
             <span className="inline-flex items-center gap-1.5">
               <span className={`inline-block h-3 w-3 border ${facilitySelected}`} />
               {isKo ? '추천 명당 (B·C열)' : 'Prime View (Rows B–C)'}
             </span>
             <span className="inline-flex items-center gap-1.5">
-              <span className="inline-block h-3 w-3 border border-[#d5c9bb] bg-[#faf7f0]" />
+              <span className="inline-block h-3 w-3 border border-[#cfc3b5] bg-[#faf7f0]" />
               {isKo ? '일반석 (A·D열)' : 'Standard (Rows A, D)'}
             </span>
           </div>
@@ -1127,14 +1127,14 @@ export const QuestCinemaPage: React.FC = () => {
             {isConcertMode && (
               <div
                 data-testid="concert-music-dock"
-                className="pointer-events-auto flex flex-wrap items-center justify-center gap-1.5 border border-amber-400/45 bg-[#09080f]/95 p-1.5"
+                className="pointer-events-auto flex flex-wrap items-center justify-center gap-1.5 rounded-sm border border-[#9c7432] bg-[#faf7f0]/95 p-1.5 text-[#241c17] shadow-md"
               >
                 <button
                   type="button"
                   data-testid="concert-prev-track"
                   onClick={() => stepConcertTrack(-1)}
                   aria-label={isKo ? '이전 곡' : 'Previous Track'}
-                  className="flex h-11 w-11 items-center justify-center rounded-sm border border-amber-400/45 bg-amber-950/80 text-amber-100 hover:bg-amber-900"
+                  className="flex h-11 w-11 items-center justify-center rounded-sm border border-[#cfc3b5] bg-[#f5eee3] text-[#241c17] hover:bg-[#e9dfc9]"
                 >
                   <SkipBack className="h-4 w-4" aria-hidden="true" />
                 </button>
@@ -1142,7 +1142,7 @@ export const QuestCinemaPage: React.FC = () => {
                   type="button"
                   data-testid="concert-play-toggle"
                   onClick={() => setConcertPlaying((p) => !p)}
-                  className="flex h-11 items-center gap-1.5 rounded-sm border border-amber-300 bg-amber-700 px-4 text-xs font-black text-white hover:bg-amber-600"
+                  className="flex h-11 items-center gap-1.5 rounded-sm border border-[#7e2228] bg-[#a12f35] px-4 text-xs font-black text-[#faf7f0] hover:bg-[#89262b]"
                 >
                   {concertPlaying ? <Pause className="h-4 w-4" aria-hidden="true" /> : <Play className="h-4 w-4" aria-hidden="true" />}
                   <span>{concertPlaying ? (isKo ? '일시정지' : 'Pause') : isKo ? '재생' : 'Play'}</span>
@@ -1152,7 +1152,7 @@ export const QuestCinemaPage: React.FC = () => {
                   data-testid="concert-next-track"
                   onClick={() => stepConcertTrack(1)}
                   aria-label={isKo ? '다음 곡' : 'Next Track'}
-                  className="flex h-11 w-11 items-center justify-center rounded-sm border border-amber-400/45 bg-amber-950/80 text-amber-100 hover:bg-amber-900"
+                  className="flex h-11 w-11 items-center justify-center rounded-sm border border-[#cfc3b5] bg-[#f5eee3] text-[#241c17] hover:bg-[#e9dfc9]"
                 >
                   <SkipForward className="h-4 w-4" aria-hidden="true" />
                 </button>
@@ -1160,20 +1160,20 @@ export const QuestCinemaPage: React.FC = () => {
                   type="button"
                   data-testid="concert-change-song-btn"
                   onClick={() => setConcertPickerOpen((p) => !p)}
-                  className="flex h-11 items-center gap-1.5 rounded-sm border border-amber-400/55 bg-[#191624] px-3 text-xs font-black text-amber-100 hover:bg-amber-950"
+                  className="flex h-11 items-center gap-1.5 rounded-sm border border-[#9c7432] bg-[#efe3ce] px-3 text-xs font-black text-[#704c24] hover:bg-[#e5d4b6]"
                 >
-                  <ListMusic className="h-4 w-4 text-amber-300" aria-hidden="true" />
+                  <ListMusic className="h-4 w-4 text-[#704c24]" aria-hidden="true" />
                   <span>{isKo ? '곡 변경' : 'Tracks'}</span>
                 </button>
               </div>
             )}
             <div className="flex w-full flex-wrap items-center justify-center gap-2 sm:justify-between">
-            <div className="pointer-events-auto flex items-center gap-1 border border-white/15 bg-[#09080f]/90 p-1">
+            <div className="pointer-events-auto flex items-center gap-1 rounded-sm border border-[#9c7432] bg-[#faf7f0]/95 p-1 text-[#241c17] shadow-md">
               <button
                 type="button"
                 data-testid="cinema-look-left"
                 onClick={() => setYaw((v) => Math.max(-48, v - 6))}
-                className="flex h-11 w-11 items-center justify-center rounded-sm border border-white/15 bg-[#191624]"
+                className="flex h-11 w-11 items-center justify-center rounded-sm border border-[#cfc3b5] bg-[#f5eee3] text-[#241c17] hover:bg-[#e9dfc9]"
                 aria-label="Look Left"
               >
                 <ArrowLeft className="h-4 w-4" />
@@ -1182,7 +1182,7 @@ export const QuestCinemaPage: React.FC = () => {
                 type="button"
                 data-testid="cinema-look-up"
                 onClick={() => setPitch((v) => Math.min(46, v + 8))}
-                className="flex h-11 w-11 items-center justify-center rounded-sm border border-white/15 bg-[#191624]"
+                className="flex h-11 w-11 items-center justify-center rounded-sm border border-[#cfc3b5] bg-[#f5eee3] text-[#241c17] hover:bg-[#e9dfc9]"
                 aria-label="Look Up"
               >
                 <ArrowUp className="h-4 w-4" />
@@ -1191,7 +1191,7 @@ export const QuestCinemaPage: React.FC = () => {
                 type="button"
                 data-testid="cinema-look-down"
                 onClick={() => setPitch((v) => Math.max(-56, v - 8))}
-                className="flex h-11 w-11 items-center justify-center rounded-sm border border-white/15 bg-[#191624]"
+                className="flex h-11 w-11 items-center justify-center rounded-sm border border-[#cfc3b5] bg-[#f5eee3] text-[#241c17] hover:bg-[#e9dfc9]"
                 aria-label="Look Down"
               >
                 <ArrowDown className="h-4 w-4" />
@@ -1200,29 +1200,29 @@ export const QuestCinemaPage: React.FC = () => {
                 type="button"
                 data-testid="cinema-look-right"
                 onClick={() => setYaw((v) => Math.min(48, v + 6))}
-                className="flex h-11 w-11 items-center justify-center rounded-sm border border-white/15 bg-[#191624]"
+                className="flex h-11 w-11 items-center justify-center rounded-sm border border-[#cfc3b5] bg-[#f5eee3] text-[#241c17] hover:bg-[#e9dfc9]"
                 aria-label="Look Right"
               >
                 <ArrowRight className="h-4 w-4" />
               </button>
             </div>
 
-            <div className="pointer-events-auto flex items-center gap-1 border border-white/15 bg-[#09080f]/90 p-1">
+            <div className="pointer-events-auto flex items-center gap-1 rounded-sm border border-[#9c7432] bg-[#faf7f0]/95 p-1 text-[#241c17] shadow-md">
               <button
                 type="button"
                 onClick={() => setZoom((z) => Math.max(0.75, Number((z - 0.15).toFixed(2))))}
-                className="flex h-11 w-11 items-center justify-center rounded-sm border border-white/15 bg-[#191624]"
+                className="flex h-11 w-11 items-center justify-center rounded-sm border border-[#cfc3b5] bg-[#f5eee3] text-[#241c17] hover:bg-[#e9dfc9]"
                 aria-label="Zoom Out"
               >
                 <Minus className="h-4 w-4" />
               </button>
-              <span data-testid="cinema-zoom-val" className="min-w-[44px] text-center text-xs font-black text-amber-200">
+              <span data-testid="cinema-zoom-val" className="min-w-[44px] text-center text-xs font-black text-[#704c24]">
                 {Math.round(zoom * 100)}%
               </span>
               <button
                 type="button"
                 onClick={() => setZoom((z) => Math.min(2.4, Number((z + 0.15).toFixed(2))))}
-                className="flex h-11 w-11 items-center justify-center rounded-sm border border-white/15 bg-[#191624]"
+                className="flex h-11 w-11 items-center justify-center rounded-sm border border-[#cfc3b5] bg-[#f5eee3] text-[#241c17] hover:bg-[#e9dfc9]"
                 aria-label="Zoom In"
               >
                 <Plus className="h-4 w-4" />
@@ -1231,7 +1231,7 @@ export const QuestCinemaPage: React.FC = () => {
                 type="button"
                 data-testid="cinema-recenter-btn"
                 onClick={resetView}
-                className="flex h-11 items-center gap-1 rounded-sm border border-emerald-400/60 bg-emerald-950 px-3 text-[11px] font-bold text-emerald-200"
+                className="flex h-11 items-center gap-1 rounded-sm border border-[#365f4d] bg-[#365f4d] px-3 text-[11px] font-bold text-[#faf7f0] hover:bg-[#2c4f40]"
               >
                 <RotateCcw className="h-3.5 w-3.5" />
                 <span>{isKo ? '정면' : 'Reset'}</span>
@@ -1246,17 +1246,17 @@ export const QuestCinemaPage: React.FC = () => {
               role="dialog"
               aria-modal="true"
               data-testid="concert-song-picker"
-              className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-3"
+              className="fixed inset-0 z-50 flex items-center justify-center bg-[#241c17]/60 p-3"
               onClick={() => setConcertPickerOpen(false)}
             >
               <div
-                className="flex max-h-[82dvh] w-full max-w-lg flex-col border border-amber-400/60 bg-[#0f0b18] p-3.5 text-left text-amber-50"
+                className="flex max-h-[82dvh] w-full max-w-lg flex-col rounded-sm border-2 border-[#9c7432] bg-[#faf7f0] p-3.5 text-left text-[#241c17] shadow-2xl"
                 onClick={(e) => e.stopPropagation()}
               >
-                <div className="mb-3 flex items-center justify-between gap-2 border-b border-white/15 pb-2.5">
+                <div className="mb-3 flex items-center justify-between gap-2 border-b border-[#ded3c7] pb-2.5">
                   <div className="flex items-center gap-2">
-                    <Music className="h-4 w-4 text-amber-300" aria-hidden="true" />
-                    <span className="text-sm font-black text-amber-200">
+                    <Music className="h-4 w-4 text-[#704c24]" aria-hidden="true" />
+                    <span className="text-sm font-black text-[#241c17]">
                       {isKo ? '연주할 카단 OST 선택' : 'Select Kadan OST Track'}
                     </span>
                   </div>
@@ -1264,7 +1264,7 @@ export const QuestCinemaPage: React.FC = () => {
                     type="button"
                     onClick={() => setConcertPickerOpen(false)}
                     aria-label={isKo ? '닫기' : 'Close'}
-                    className="flex h-11 w-11 items-center justify-center rounded-sm border border-white/20 bg-white/5 text-amber-100 hover:border-amber-400"
+                    className="flex h-11 w-11 items-center justify-center rounded-sm border border-[#cfc3b5] bg-[#f5eee3] text-[#241c17] hover:bg-[#e9dfc9]"
                   >
                     <X className="h-4 w-4" aria-hidden="true" />
                   </button>
@@ -1281,12 +1281,12 @@ export const QuestCinemaPage: React.FC = () => {
                       }}
                       className={`flex min-h-[44px] items-center justify-between rounded-sm border px-3 py-2 text-left text-xs font-bold ${
                         tr.id === concertTrackId
-                          ? 'border-amber-300 bg-amber-900/60 text-amber-100'
-                          : 'border-white/15 bg-white/5 text-slate-200 hover:border-amber-400/50'
+                          ? 'border-[#365f4d] bg-[#365f4d] text-[#faf7f0]'
+                          : 'border-[#cfc3b5] bg-[#f5eee3] text-[#241c17] hover:bg-[#e9dfc9]'
                       }`}
                     >
                       <span className="truncate">{isKo ? tr.titleKo : tr.titleEn}</span>
-                      <span className="ml-2 shrink-0 font-mono text-[11px] text-amber-300 tabular-nums">
+                      <span className={`ml-2 shrink-0 font-mono text-[11px] tabular-nums ${tr.id === concertTrackId ? 'text-[#f4d483]' : 'text-[#704c24]'}`}>
                         {`${Math.floor(tr.durationSec / 60)}:${String(tr.durationSec % 60).padStart(2, '0')}`}
                       </span>
                     </button>

@@ -306,7 +306,7 @@ export const DiaTownServicesTab: React.FC<DiaTownTabProps> = ({
                 onClick={() => setSection(s.id)}
                 className={`flex min-h-[44px] items-center justify-center gap-1 rounded-sm border px-2 text-xs font-black transition ${
                   active
-                    ? 'border-[#241c17] bg-[#241c17] text-[#faf7f0]'
+                    ? 'border-[#365f4d] bg-[#365f4d] text-[#faf7f0]'
                     : 'border-[#cfc3b5] bg-[#f5eee3] text-[#241c17]'
                 }`}
               >

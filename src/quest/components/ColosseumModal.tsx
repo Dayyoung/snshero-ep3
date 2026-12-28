@@ -248,7 +248,7 @@ export const ColosseumModal: React.FC<ColosseumModalProps> = ({
             onClick={() => setTab('ai')}
             className={`flex min-h-[44px] items-center justify-center gap-1.5 border px-3 text-xs font-black transition ${
               tab === 'ai'
-                ? 'border-[#241c17] bg-[#241c17] text-[#faf7f0]'
+                ? 'border-[#365f4d] bg-[#365f4d] text-[#faf7f0]'
                 : 'border-[#ded3c7] bg-[#f5eee3] text-[#574b42] hover:bg-[#efe6d8]'
             }`}
           >
@@ -261,7 +261,7 @@ export const ColosseumModal: React.FC<ColosseumModalProps> = ({
             onClick={() => setTab('pvp')}
             className={`flex min-h-[44px] items-center justify-center gap-1.5 border px-3 text-xs font-black transition ${
               tab === 'pvp'
-                ? 'border-[#241c17] bg-[#241c17] text-[#faf7f0]'
+                ? 'border-[#365f4d] bg-[#365f4d] text-[#faf7f0]'
                 : 'border-[#ded3c7] bg-[#f5eee3] text-[#574b42] hover:bg-[#efe6d8]'
             }`}
           >
@@ -279,7 +279,7 @@ export const ColosseumModal: React.FC<ColosseumModalProps> = ({
               <img
                 src={aiOpponent.portraitUrl}
                 alt=""
-                className="h-14 w-14 shrink-0 border border-[#9a7849] bg-[#241c17] object-cover"
+                className="h-14 w-14 shrink-0 border border-[#9c7432] bg-[#f5eee3] object-cover"
               />
               <div className="min-w-0 flex-1">
                 <div className="flex flex-wrap items-center gap-1.5">

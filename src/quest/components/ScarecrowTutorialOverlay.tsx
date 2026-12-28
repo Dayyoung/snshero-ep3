@@ -381,7 +381,7 @@ export const ScarecrowTutorialOverlay: React.FC<ScarecrowTutorialOverlayProps> =
         >
           <div className="absolute -inset-1.5 rounded-sm border border-yellow-300/75" />
           <div
-            className={`absolute rounded-sm border border-amber-300 bg-[#1a1209] px-2 py-0.5 text-[10px] font-black text-amber-200 whitespace-nowrap shadow-lg ${badgeAlignClass}`}
+            className={`absolute rounded-sm border border-[#9c7432] bg-[#faf7f0] px-2 py-0.5 text-[10px] font-black text-[#704c24] whitespace-nowrap shadow-lg ${badgeAlignClass}`}
           >
             {showBadgeBelow ? '▲ ' : '▼ '}
             {isKo ? '여기를 확인!' : 'LOOK HERE!'}

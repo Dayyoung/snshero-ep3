@@ -2173,7 +2173,7 @@ export const QuestApp: React.FC = () => {
                         ? `${hud.reincarnationTierKo || ''} · 환생 기본 저항 패널티 ${hud.reincarnationResPenalty ?? 0}%`
                         : `${hud.reincarnationTierEn || ''} · Base Res Penalty ${hud.reincarnationResPenalty ?? 0}%`
                     }
-                    className="hidden items-center gap-1 rounded-sm border border-[#a12f35]/70 bg-[#241c17]/90 px-2 py-0.5 text-[10px] font-black text-amber-200 tabular-nums sm:inline-flex"
+                    className="hidden items-center gap-1 rounded-sm border border-[#a12f35] bg-[#faf7f0]/95 px-2 py-0.5 text-[10px] font-black text-[#a12f35] tabular-nums shadow-sm sm:inline-flex"
                   >
                     <Flame className="h-3 w-3 shrink-0 text-amber-300" aria-hidden="true" />
                     <span>
@@ -2186,7 +2186,7 @@ export const QuestApp: React.FC = () => {
                 {colosseumStreak > 0 && (
                   <div
                     data-testid="quest-colosseum-streak-badge"
-                    className="hidden items-center gap-1 rounded-sm border border-[#d4af37]/80 bg-[#241c17]/90 px-2 py-0.5 text-[10px] font-black text-[#fde047] tabular-nums sm:inline-flex"
+                    className="hidden items-center gap-1 rounded-sm border border-[#9c7432] bg-[#faf7f0]/95 px-2 py-0.5 text-[10px] font-black text-[#704c24] tabular-nums shadow-sm sm:inline-flex"
                   >
                     <Swords className="h-3 w-3 shrink-0" aria-hidden="true" />
                     <span>
@@ -2197,14 +2197,14 @@ export const QuestApp: React.FC = () => {
                   </div>
                 )}
                 {hud.invincibleRemainingMs > 0 && (
-                  <div className="hidden border border-orange-400/50 bg-[#1a1009]/90 px-2 py-0.5 text-[10px] font-extrabold text-orange-300 sm:block">
+                  <div className="hidden rounded-sm border border-[#9c7432] bg-[#faf7f0]/95 px-2 py-0.5 text-[10px] font-extrabold text-[#704c24] shadow-sm sm:block">
                     {strings.invincible} ({Math.ceil(hud.invincibleRemainingMs / 1000)}s)
                   </div>
                 )}
                 {Boolean(hud.santaDropBoostUntil && hud.santaDropBoostUntil > Date.now()) && (
                   <div
                     data-testid="quest-santa-drop-boost-badge"
-                    className="hidden items-center gap-1 rounded-sm border border-rose-400/75 bg-[#1c1012]/94 px-2 py-0.5 text-[10px] font-black text-rose-200 shadow-md tabular-nums sm:inline-flex"
+                    className="hidden items-center gap-1 rounded-sm border border-[#a12f35] bg-[#faf7f0]/95 px-2 py-0.5 text-[10px] font-black text-[#a12f35] shadow-sm tabular-nums sm:inline-flex"
                   >
                     <Gift className="h-3 w-3 shrink-0 text-rose-300" aria-hidden="true" />
                     <span>
@@ -2424,7 +2424,7 @@ export const QuestApp: React.FC = () => {
                   </span>
                   <span
                     data-testid="drawer-chest-count"
-                    className="rounded-sm bg-[#231e19] px-1.5 py-0.5 text-[10px] font-black text-[#f5d042]"
+                    className="rounded-sm border border-[#9c7432] bg-[#efe3ce] px-1.5 py-0.5 text-[10px] font-black text-[#704c24]"
                   >
                     {lang === 'ko' ? `상자 ${ownedChestCount}` : `Chest ${ownedChestCount}`}
                   </span>
@@ -2469,7 +2469,7 @@ export const QuestApp: React.FC = () => {
                       setMenuOpen(false);
                       engineRef.current?.exitTavernToHub();
                     }}
-                    className="bq-btn-stone flex min-h-[44px] items-center gap-2 px-3 text-xs font-black text-white"
+                    className="bq-btn-stone flex min-h-[44px] items-center gap-2 px-3 text-xs font-black text-[#241c17]"
                   >
                     <span>← {lang === 'ko' ? '선술집 나가기' : 'Exit Tavern'}</span>
                   </button>
@@ -2482,7 +2482,7 @@ export const QuestApp: React.FC = () => {
                       setMenuOpen(false);
                       engineRef.current?.exitLibraryToHub();
                     }}
-                    className="bq-btn-stone flex min-h-[44px] items-center gap-2 px-3 text-xs font-black text-white"
+                    className="bq-btn-stone flex min-h-[44px] items-center gap-2 px-3 text-xs font-black text-[#241c17]"
                   >
                     <span>← {lang === 'ko' ? '도서관 나가기' : 'Exit Library'}</span>
                   </button>
@@ -2965,7 +2965,7 @@ export const QuestApp: React.FC = () => {
                 }
                 className={`pointer-events-auto fixed right-3 top-1/2 z-20 flex h-[54px] w-[54px] -translate-y-1/2 flex-col items-center justify-center gap-0.5 rounded-sm border px-0 shadow-lg transition ${
                   !hud.elwinHubUnlocked
-                    ? 'border-[#8c7b6b] bg-[#2a231d]/95 text-[#f5eee3] hover:bg-[#382f27]'
+                    ? 'border-[#9c7432] bg-[#faf7f0]/95 text-[#241c17] hover:bg-[#efe3ce]'
                     : hud.portalActive
                       ? 'border-rose-400 bg-rose-950/95 text-rose-100 hover:bg-rose-900'
                       : 'border-sky-400 bg-sky-950/95 text-sky-100 hover:bg-sky-900'
