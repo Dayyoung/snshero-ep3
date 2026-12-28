@@ -613,6 +613,7 @@ export class BrowserQuestEngine {
     expiresAt: number;
   } | null = null;
   private whimsyPortalImg: HTMLImageElement | null = null;
+  private cloudShadowImgs: HTMLImageElement[] | null = null;
   private fieldVillageRoamersReady = false;
   private fieldVillageRoamers: Array<{
     def: ElwinRoamingNpcDef;
@@ -9454,6 +9455,128 @@ export class BrowserQuestEngine {
     return this.whimsyPortalImg;
   }
 
+  private getCloudShadowImages(): HTMLImageElement[] | null {
+    if (typeof Image === 'undefined') return null;
+    if (!this.cloudShadowImgs) {
+      const srcs = ['/quest-assets/sky/cloud_shadow_1.png', '/quest-assets/sky/cloud_shadow_2.png'];
+      this.cloudShadowImgs = srcs.map((src) => {
+        const img = new Image();
+        img.decoding = 'async';
+        img.src = src;
+        return img;
+      });
+    }
+    return this.cloudShadowImgs;
+  }
+
+  /**
+   * Renders drifting image-based cloud shadows directly onto the field ground layer
+   * (after terrain tiles, before buildings/trees/characters) for crisp 3D depth.
+   */
+  private renderGroundCloudShadows(
+    ctx: CanvasRenderingContext2D,
+    tilePx: number,
+    camPxX: number,
+    camPxY: number,
+    sceneTime: number,
+  ): void {
+    const imgs = this.getCloudShadowImages();
+    if (!imgs || imgs.length === 0) return;
+
+    const hour = this.worldClockHour;
+    let dayWeight = 0.34; // subtle moonlit cloud drift at night
+    if (hour >= 6.0 && hour <= 19.0) {
+      const sunCurve = hour < 8.0 ? (hour - 6.0) / 2.0 : hour > 16.5 ? (19.0 - hour) / 2.5 : 1.0;
+      dayWeight = 0.34 + 0.66 * Math.max(0, Math.min(1, sunCurve));
+    }
+
+    const weatherAlpha =
+      this.weather === 'wind'
+        ? 0.27
+        : this.weather === 'clear'
+          ? 0.24
+          : 0.16;
+    const baseAlpha = weatherAlpha * dayWeight;
+    if (baseAlpha < 0.02) return;
+
+    const windSpeed =
+      this.weather === 'wind'
+        ? 0.036
+        : this.weather === 'rain' || this.weather === 'snow'
+          ? 0.024
+          : 0.017;
+    const driftX = sceneTime * windSpeed * (tilePx / 32);
+    const driftY = sceneTime * windSpeed * 0.34 * (tilePx / 32);
+
+    // World-space cloud grid so shadows glide smoothly across ground terrain
+    const cellW = Math.max(240, tilePx * 13.5);
+    const cellH = Math.max(170, tilePx * 9.5);
+    const padX = cellW * 0.9;
+    const padY = cellH * 0.9;
+
+    const viewMinX = camPxX - padX;
+    const viewMaxX = camPxX + this.viewportW + padX;
+    const viewMinY = camPxY - padY;
+    const viewMaxY = camPxY + this.viewportH + padY;
+
+    const startCol = Math.floor((viewMinX - driftX) / cellW);
+    const endCol = Math.ceil((viewMaxX - driftX) / cellW);
+    const startRow = Math.floor((viewMinY - driftY) / cellH);
+    const endRow = Math.ceil((viewMaxY - driftY) / cellH);
+
+    ctx.save();
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = 'low';
+
+    for (let row = startRow; row <= endRow; row++) {
+      for (let col = startCol; col <= endCol; col++) {
+        // Deterministic hash per world cloud cell (0..1)
+        const h1 = Math.sin(col * 127.1 + row * 311.7) * 43758.5453;
+        const r1 = h1 - Math.floor(h1);
+        // Keep natural sunlit gaps between cloud formations (~68% occupancy)
+        if (r1 > 0.68) continue;
+
+        const h2 = Math.sin(col * 269.5 + row * 183.3) * 43758.5453;
+        const r2 = h2 - Math.floor(h2);
+        const h3 = Math.sin(col * 419.2 + row * 371.9) * 43758.5453;
+        const r3 = h3 - Math.floor(h3);
+
+        const img = imgs[r2 > 0.48 ? 0 : 1];
+        if (!img.complete || img.naturalWidth === 0) continue;
+
+        const cx = (col + 0.18 + r2 * 0.64) * cellW + driftX;
+        const cy = (row + 0.18 + r3 * 0.64) * cellH + driftY;
+        const scale = 0.85 + r1 * 0.82;
+        const drawW = cellW * 0.92 * scale;
+        const drawH = drawW * (img.naturalHeight / img.naturalWidth);
+
+        // Cull against viewport bounds
+        if (
+          cx + drawW * 0.6 < camPxX ||
+          cx - drawW * 0.6 > camPxX + this.viewportW ||
+          cy + drawH * 0.6 < camPxY ||
+          cy - drawH * 0.6 > camPxY + this.viewportH
+        ) {
+          continue;
+        }
+
+        const alphaVar = 0.78 + r3 * 0.36;
+        ctx.globalAlpha = Math.min(0.36, baseAlpha * alphaVar);
+        const flipX = r2 > 0.5 ? -1 : 1;
+        const angle = (r3 - 0.5) * 0.22;
+
+        ctx.save();
+        ctx.translate(cx, cy);
+        if (angle !== 0) ctx.rotate(angle);
+        if (flipX < 0) ctx.scale(-1, 1);
+        ctx.drawImage(img, -drawW * 0.5, -drawH * 0.5, drawW, drawH);
+        ctx.restore();
+      }
+    }
+
+    ctx.restore();
+  }
+
   private getBaseVillagePois(): Array<{ kind: 'door' | 'spot'; x: number; y: number; labelKo: string; labelEn: string }> {
     const hub = this.assets.world.hubSpawn || { x: 140, y: 176 };
     const pois: Array<{ kind: 'door' | 'spot'; x: number; y: number; labelKo: string; labelEn: string }> = [];
@@ -12033,35 +12156,11 @@ export class BrowserQuestEngine {
       }
     }
 
-    // 4. AAA Living World Atmosphere (drifting cloud shadows, volumetric golden-hour sunbeams, daytime pollen & night fireflies)
+    // 4. AAA Living World Atmosphere (volumetric golden-hour sunbeams, daytime pollen & night fireflies)
+    // Note: Drifting image-based cloud shadows are rendered on the ground layer in renderGroundCloudShadows().
     if (this.reducedMotion.matches) return;
     const hour = this.worldClockHour;
     const wrapCoord = (v: number, m: number) => ((v % m) + m) % m;
-
-    // 4a. Soft drifting cloud shadows across open terrain during clear/windy daylight
-    if ((this.weather === 'clear' || this.weather === 'wind') && hour >= 6.5 && hour <= 18.2) {
-      const dayWeight = hour < 8.5 ? (hour - 6.5) / 2 : hour > 16.5 ? (18.2 - hour) / 1.7 : 1;
-      const cloudAlpha = 0.052 * Math.max(0, Math.min(1, dayWeight));
-      if (cloudAlpha > 0.008) {
-        ctx.save();
-        ctx.fillStyle = `rgba(18, 28, 48, ${cloudAlpha.toFixed(3)})`;
-        const spanX = w + 420;
-        const spanY = h + 280;
-        const driftSpeed = this.weather === 'wind' ? 0.028 : 0.013;
-        for (let i = 0; i < 4; i++) {
-          const rawX = i * 317.4 + t * driftSpeed - camX * 0.42;
-          const rawY = i * 193.2 + Math.sin(t * 0.00018 + i * 1.9) * 28 - camY * 0.42;
-          const cx = camX + wrapCoord(rawX, spanX) - 210;
-          const cy = camY + wrapCoord(rawY, spanY) - 140;
-          const rx = 115 + (i % 3) * 42;
-          const ry = 46 + (i % 2) * 18;
-          ctx.beginPath();
-          ctx.ellipse(cx, cy, rx, ry, -0.14, 0, Math.PI * 2);
-          ctx.fill();
-        }
-        ctx.restore();
-      }
-    }
 
     // 4b. Volumetric diagonal sunbeams (god rays) during dawn & golden hour
     if (this.weather === 'clear' || this.weather === 'wind') {
@@ -13148,6 +13247,7 @@ export class BrowserQuestEngine {
     } | null = null;
     if (!this.worldMapOverview) {
       cachedHighInfo = this.renderCachedFieldTerrain(ctx, tilePx, minX, minY, maxX, maxY, sceneTime, now);
+      this.renderGroundCloudShadows(ctx, tilePx, camPxX, camPxY, sceneTime);
     } else if (this.fieldBgCacheCanvas) {
       this.clearFieldTerrainCache();
     }
