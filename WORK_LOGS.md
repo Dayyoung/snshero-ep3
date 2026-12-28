@@ -9026,3 +9026,16 @@
 - **원인 2 (2D 클래식/실내 대각선 이동 & 3D 정지 공격 시 좌우 응시 소실)**: `src/quest/engine.ts`에서 상·하 대각선 이동 시 `orientation`이 `'up'`/`'down'`으로 덮어씌워져 좌측 대각선 이동 중에 캐릭터가 우측으로 뒤집히던 문제, `src/dia/quarterViewPatch.ts`에서 제자리 공격 시 목표 방향(`orientation`) 반영 누락.
   - **해결**: `src/quest/types.ts` · `src/quest/engine.ts`에 `facingLeft` 추적(`updateActorFacingFromDelta`)을 추가해 대각선/수직 이동 및 실내(마을·선술집·도서관)에서도 마지막 수평 진행 방향을 유지하고, `quarterViewPatch.ts`의 제자리 공격 응시를 보강.
 - **검증**: `./node_modules/.bin/tsc --noEmit` 0 errors, `npm run build` 성공, Playwright 모바일(`390×844`) `3D 픽셀` & `2D 클래식 픽셀` 환경(필드·엘윈 기지마을·EP 10 아레나 좌/우/좌하단 대각선 이동) 스크린샷 육안 검증 전수 통과(`errs=0`, `404=0`). 로컬 커밋 전용(`git push` 미실행).
+
+
+## 2026-12-28 10:56 — `/game?lang=ko` 캐시 초기화(최초 방문) 진행 불가 순환 데드락 수정 및 검증 완료
+- **원인**: 라운드 31(`d45ce210`)에서 추가된 `<ScarecrowTutorialOverlay>`의 `!hud?.bossCutin` 가드와 `QuestApp.tsx`의 오버레이 상호 차단 조건이 맞물려 최초 방문(캐시 초기화) 시 100% 순환 데드락이 발생:
+  1. 캐시 초기화 직후 EP 1 시작과 동시에 엔진이 `bossCutin`(아르투스 등장 배너) 및 `activeChoice`(아르투스 대사)를 세팅하고, `QuestApp`은 `tutorialMode = 'field'`를 활성화.
+  2. `<ScarecrowTutorialOverlay>`는 `!hud?.bossCutin` 조건 때문에 마운트되지 못하고(`tutorialMode` 종료 불가), `<NpcDialogueOverlay>`는 `!tutorialMode` 때문에 마운트되지 못하며(`activeChoice` 해결 불가), `<QuestBottomHud>` 역시 `!hud.activeChoice`로 숨겨짐.
+  3. 동시에 `uiOverlayPaused`(`tutorialMode !== null || activeChoice`)로 엔진 틱이 정지되어 `bossCutinTimer`가 영구히 감소하지 않으면서 화면의 모든 조작·진행이 완전 정지되던 문제.
+- **해결 (`src/quest/QuestApp.tsx`, `src/quest/engine.ts`, `public/sw.js`)**:
+  - `<ScarecrowTutorialOverlay>`에서 `!hud?.bossCutin` 차단 가드를 제거해 최초 방문 시 즉시 온보딩 스포트라이트가 표시되도록 복구(`BossBottomDialogueBox`는 이미 `!tutorialMode`로 겹침 방지됨).
+  - `<QuestBottomHud>` 조건을 `(!hud.activeChoice || Boolean(tutorialMode))`로 수정해 튜토리얼 2단계 스포트라이트 대상(`#quest-bottom-hud`)이 항상 표시되도록 수정.
+  - `SantaGoblinEventModal` 자동 노출 조건 및 `<NpcDialogueOverlay>` 가드에 `!hud.activeChoice && !hud.bossCutin && !actFloralBanner` / `!showSantaEventModal && !isActFloralBannerVisible` 상호 배제를 추가해 튜토리얼 종료 직후 팝업 충돌 차단.
+  - `engine.triggerArenaForCurrentStage()`에서 튜토리얼 완료 직행 시 잔여 `activeChoice`/`bossCutin` 정리 및 `storyNpcTalked = true` 설정. `public/sw.js` `v64-20261228-tutorial-deadlock-fix` 갱신.
+- **검증**: `./node_modules/.bin/tsc --noEmit` 0 errors, `npm run build` 성공, Playwright 완전 신규 컨텍스트(캐시·스토리지 비움) `/game?lang=ko` 및 `/game?lang=en`에서 튜토리얼 진행(1→2→3→타워 진입) 및 건너뛰기(아르투스 대사 `1/5`→`5/5`→타워 진입) 실플레이 검증 전수 통과(`errs=0`, `404=0`). 로컬 커밋 전용(`git push` 미실행).

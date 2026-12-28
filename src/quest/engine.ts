@@ -6319,6 +6319,10 @@ export class BrowserQuestEngine {
 
   public triggerArenaForCurrentStage(): void {
     if (!this.started) this.startGame();
+    this.activeChoice = null;
+    this.bossCutin = null;
+    this.bossCutinTimer = 0;
+    this.storyNpcTalked = true;
     this.pendingArenaRequest = { mode: 'episode', episode: this.currentStageDef.episode };
     this.emitHud();
   }

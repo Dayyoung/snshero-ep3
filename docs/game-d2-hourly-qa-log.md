@@ -1092,3 +1092,14 @@
   2. `src/quest/types.ts`, `src/quest/engine.ts`: `CharacterActor`/`CompanionActor`에 `facingLeft`를 도입(`updateActorFacingFromDelta`)해 2D 클래식·실내(기지마을/선술집/도서관) 대각선·수직 이동 시에도 수평 응시 방향이 어긋나지 않도록 교정.
   3. `src/dia/quarterViewPatch.ts`: 3D 쿼터뷰에서 제자리 공격(`animState === 'atk'`) 시에도 목표 방향으로 `facingLeft`를 즉시 동기화.
 - **검증**: `tsc --noEmit` 0 errors, `npm run build` 성공, Playwright `390×844` `3D 픽셀` & `2D 클래식 픽셀` 우/좌/좌하단 이동 스크린샷 시각 검증 통과(에러 0건, 404 0건). 로컬 커밋 전용(`git push` 미실행).
+
+
+---
+
+## 긴급 버그 수정 — `2026-12-28 10:56 KST` | `/game?lang=ko` 캐시 초기화(신규 방문) 순환 데드락 해제
+- **증상**: `snshero.com/game?lang=ko` 및 로컬에서 캐시·스토리지 초기화 후 첫 진입 시 하단 HUD·대사·튜토리얼이 모두 뜨지 않고 캐릭터와 게임 진행이 완전히 멈추는 현상.
+- **원인 & 조치**:
+  - `src/quest/QuestApp.tsx`: `<ScarecrowTutorialOverlay>`의 `!hud?.bossCutin` 조건 제거(기존 `!tutorialMode` 기반 `<NpcDialogueOverlay>`, `<BossBottomDialogueBox>`, `uiOverlayPaused`와의 순환 데드락 완전 해소), 튜토리얼 2단계 스포트라이트 중 `<QuestBottomHud>` 표시 유지, 튜토리얼 종료 후 `SantaGoblinEventModal`·`ActFloralTitleBanner`·`NpcDialogueOverlay` 중첩 방지 가드 보강.
+  - `src/quest/engine.ts`: `triggerArenaForCurrentStage()` 호출 시 잔여 `activeChoice`/`bossCutin` 정리 및 `storyNpcTalked = true` 동기화.
+  - `public/sw.js`: 캐시 버전 `v64-20261228-tutorial-deadlock-fix` 갱신.
+- **검증**: `tsc --noEmit` 0 errors, `npm run build` 성공, Playwright 신규(무스토리지) 컨텍스트 `390×844` KO/EN에서 튜토리얼 완주→타워 진입 및 튜토리얼 건너뛰기→대사 `1/5..5/5`→타워 자동 진행 전수 통과(`errs=0`, `404=0`). 로컬 커밋 전용(`git push` 미실행).

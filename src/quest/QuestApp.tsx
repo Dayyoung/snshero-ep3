@@ -836,7 +836,7 @@ export const QuestApp: React.FC = () => {
     }
   }, [hud?.started, hud?.worldMode, activeArenaReq, whirlwindReq]);
 
-    // Auto-trigger Santa Goblin Winter Event popup once per session on game start (unless "Don't show again" is saved)
+    // Auto-trigger Santa Goblin Winter Event popup once per session during quiet exploration (never colliding with Tutorial / Opening Dialogue / Act Banner)
   useEffect(() => {
     if (!hud?.started || santaEventShownThisSessionRef.current) return;
     if (
@@ -845,6 +845,12 @@ export const QuestApp: React.FC = () => {
       showPwaGuide ||
       activeModal !== null ||
       Boolean(hud.pendingFacilityModal) ||
+      Boolean(hud.activeChoice) ||
+      Boolean(hud.bossCutin) ||
+      Boolean(hud.stageClearBanner) ||
+      Boolean(hud.worldMapOverview) ||
+      Boolean(actFloralBanner) ||
+      Boolean(pendingActSummary) ||
       Boolean(activeArenaReq) ||
       Boolean(whirlwindReq)
     ) {
@@ -863,10 +869,16 @@ export const QuestApp: React.FC = () => {
   }, [
     hud?.started,
     hud?.pendingFacilityModal,
+    hud?.activeChoice,
+    hud?.bossCutin,
+    hud?.stageClearBanner,
+    hud?.worldMapOverview,
     tutorialMode,
     ep4ModalOpen,
     showPwaGuide,
     activeModal,
+    actFloralBanner,
+    pendingActSummary,
     activeArenaReq,
     whirlwindReq,
   ]);
@@ -3180,9 +3192,9 @@ export const QuestApp: React.FC = () => {
               </div>
             )}
 
-          {/* Combat meters, skills, and consumables. */}
+          {/* Combat meters, skills, and consumables (keep visible during Tutorial so Step 2 spotlights #quest-bottom-hud). */}
           {!hud.worldMapOverview &&
-            !hud.activeChoice &&
+            (!hud.activeChoice || Boolean(tutorialMode)) &&
             !activeArenaReq &&
             !hasBlockingOverlay && (
             <QuestBottomHud
@@ -3211,7 +3223,7 @@ export const QuestApp: React.FC = () => {
 
       <Suspense fallback={null}>
       {/* Story NPC Bust + Bottom Dialogue Box OR Loot Choice Popup (suppressed while Scarecrow Tutorial, modal, Arena, or World Map Overview is active) */}
-      {!tutorialMode && !menuOpen && !activeModal && !hud?.pendingFacilityModal && !activeArenaReq && !hud?.worldMapOverview && hud && hud.activeChoice && hud.activeChoice.kind !== 'blessing' && (
+      {!tutorialMode && !menuOpen && !activeModal && !showSantaEventModal && !isActFloralBannerVisible && !pendingActSummary && !hud?.pendingFacilityModal && !activeArenaReq && !hud?.worldMapOverview && hud && hud.activeChoice && hud.activeChoice.kind !== 'blessing' && (
         hud.activeChoice.kind === 'npc' ? (
           <NpcDialogueOverlay
             lang={lang}
@@ -4143,7 +4155,7 @@ export const QuestApp: React.FC = () => {
       )}
       </Suspense>
 
-      {/* Starter Scarecrow Spotlight Coachmark Tutorial (Field / Village) */}
+      {/* Starter Scarecrow Spotlight Coachmark Tutorial (Field / Village) — must NOT wait on hud.bossCutin or circular deadlock freezes fresh sessions */}
       {tutorialMode &&
         !activeArenaReq &&
         !hud?.worldMapOverview &&
@@ -4154,8 +4166,7 @@ export const QuestApp: React.FC = () => {
         !fishingGameOpen &&
         !othelloOpen &&
         !ep4ModalOpen &&
-        !hud?.stageClearBanner &&
-        !hud?.bossCutin && (
+        !hud?.stageClearBanner && (
         <ScarecrowTutorialOverlay
           mode={tutorialMode}
           lang={lang}
