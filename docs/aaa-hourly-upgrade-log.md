@@ -406,3 +406,15 @@
   - `game.html`
     - `description`, `og:description`, `twitter:description`, `VideoGame` JSON-LD 설명에 최신 핵심 스펙(4종 전설 세트 장비·8종 룬워드·40화 오픈월드·원소 스킬 시너지·16곡 OST) 반영.
 - **빌드 검증 결과**: `npx tsc --noEmit` 통과(에러 0건), `npm run build` 성공(`vite build` 39.50s + `post-build.js`), `public/version.json` 원복 완료.
+
+## AAA-017
+- **일시**: 2026-12-29 07:24 KST
+- **작업 브랜치**: `dev`
+- **선정 축**: (1) 전투 타격감·액션·게임플레이 깊이 (Gameplay & Juice)
+- **핵심 테마**: 보스 무력화(Stagger & Guard-Break) 전투 메커니즘 + 연속 처치 성진 피버(Starlight Fever Overdrive) 다이에제틱 전투 가속 시스템
+- **안티-클러터 설계 원칙 준수**: 신규 HUD 버튼·모달·배지·텍스트 패널 0개. 보스 무력화 게이지와 잔여 그로기 시간은 보스 발밑 단조 브래스·아이보리 원호 아크와 머리 위 회전 스턴 성광으로, 성진 피버 지속 시간은 영웅 발밑 골드 아우라 원호로 100% 캔버스 다이에제틱 렌더링 처리(`prefers-reduced-motion` 및 `perfTier === 'low'` 자동 대응, Zero-Emoji·한/영 이중 언어·`localStorage` 100% 하위 호환).
+- **수정 파일**:
+  - `src/quest/arenaEngine.ts`
+    - **보스 무력화(Stagger & Guard-Break)**: 모든 아레나·타워·액트 보스에 무력화 게이지(`maxStagger`: 일반 140 / 액트 보스 180, 회복 시 1.35배 점진 상승) 추가. 3타 콤보 피니셔(`+22`), 영웅별 대시-스트라이크(`+16~26`), 저스트 회피 별빛 반격 검기(`+42`), 치명타(`×1.4`) 등 고숙련 행동으로 게이지를 채우면 3.2초 무력화(이동·공격 정지, 반경 220px 내 보스 위험 장판 즉시 캔슬, 받는 피해 **+45% 취약**, 70ms 히트스톱·카메라 쉐이크 7.2·모바일 햅틱 32ms·이중 충격파 링·24개 파편 스파크·한/영 콜아웃) 발동.
+    - **연속 처치 성진 피버(Starlight Fever Overdrive)**: 기존 효과음 피치에만 쓰이던 연속 처치 윈도우(`killStreakCount`)를 6연킬 도달 시 6.5초 성진 피버(처치당 +1.1초 연장, 최대 8초, 종료 후 10초 쿨다운)로 승격. 피버 중 이동속도 `+14%`, 공격속도 `+18%`, 치명타 확률 `+12%`, 처치 추가 골드 보너스 적용 및 발밑 골드 원호 게이지·이중 파동·사운드·햅틱 연출 연동.
+- **빌드 검증 결과**: `npx tsc --noEmit` 통과(에러 0건), `npm run build` 성공(`vite build` 59.02s + `post-build.js`), `public/version.json` 원복 완료.

@@ -74,6 +74,10 @@ interface ArenaMob {
   bossPhase?: 1 | 2 | 3;
   bossAttackTimer: number;
   bossTelegraphTimer: number;
+  stagger?: number;
+  maxStagger?: number;
+  staggerBrokenUntil?: number;
+  staggerBreakCount?: number;
   chillUntil: number;
   slowTimer?: number;
   burnTimer?: number;
@@ -92,6 +96,7 @@ interface ArenaProjectile {
   life: number;
   pierce: number;
   fromEnemy?: boolean;
+  staggerPower?: number;
   shape?: 'arrow' | 'flame' | 'lance' | 'crescent' | 'boss_shard' | 'blade';
 }
 
@@ -375,6 +380,9 @@ export class QuestArenaEngine {
   private kills = 0;
   private killStreakCount = 0;
   private killStreakResetAt = 0;
+  private feverTimer = 0;
+  private feverMaxDuration = 6.5;
+  private feverCooldown = 0;
   private hpPotions = 3;
   private mpPotions = 3;
 
@@ -1299,6 +1307,7 @@ export class QuestArenaEngine {
             color: '#34d399',
             life: 1.05,
             pierce: 2,
+            staggerPower: 16,
             shape: 'arrow',
           });
         }
@@ -1326,7 +1335,7 @@ export class QuestArenaEngine {
           const mdy = m.y - this.playerY;
           const lim = slamR + m.radius;
           if (mdx * mdx + mdy * mdy <= lim * lim) {
-            this.damageMob(m, slamDmg, dashStats, dashNow);
+            this.damageMob(m, slamDmg, dashStats, dashNow, 26);
             dashHits += 1;
             if (this.status !== 'running') break;
           }
@@ -1354,7 +1363,7 @@ export class QuestArenaEngine {
           const lim = wakeR + m.radius;
           if (mdx * mdx + mdy * mdy <= lim * lim) {
             m.burnTimer = Math.max(m.burnTimer || 0, 2.5);
-            this.damageMob(m, wakeDmg, dashStats, dashNow);
+            this.damageMob(m, wakeDmg, dashStats, dashNow, 22);
             dashHits += 1;
             if (this.status !== 'running') break;
           }
@@ -1374,7 +1383,7 @@ export class QuestArenaEngine {
           const closestY = startY + segY * projT;
           const distToSeg = Math.hypot(m.x - closestX, m.y - closestY);
           if (distToSeg <= m.radius + 36) {
-            this.damageMob(m, chargeDmg, dashStats, dashNow);
+            this.damageMob(m, chargeDmg, dashStats, dashNow, 26);
             dashHits += 1;
             if (this.status !== 'running') break;
             if (!m.isBoss && m.hp > 0) {
@@ -1478,6 +1487,7 @@ export class QuestArenaEngine {
       life: 1.35,
       pierce: 3,
       fromEnemy: false,
+      staggerPower: 42,
       shape: 'blade',
     });
   }
@@ -2266,6 +2276,8 @@ export class QuestArenaEngine {
     if (this.perfectDodgeWindow > 0) this.perfectDodgeWindow = Math.max(0, this.perfectDodgeWindow - dt);
     if (this.perfectDodgeCd > 0) this.perfectDodgeCd = Math.max(0, this.perfectDodgeCd - dt);
     if (this.perfectDodgeBuffTimer > 0) this.perfectDodgeBuffTimer = Math.max(0, this.perfectDodgeBuffTimer - dt);
+    if (this.feverTimer > 0) this.feverTimer = Math.max(0, this.feverTimer - dt);
+    if (this.feverCooldown > 0) this.feverCooldown = Math.max(0, this.feverCooldown - dt);
     if (this.dashAfterimages.length > 0) {
       let aWrite = 0;
       for (let i = 0; i < this.dashAfterimages.length; i++) {
@@ -2404,8 +2416,9 @@ export class QuestArenaEngine {
       const ny = my / Math.max(1, mag);
       // Slightly gentler cap during dense AUTO kiting to keep camera calm & legible
       const speedFactor = isAutoSteering ? Math.min(0.88, mag) : Math.min(1, mag);
-      this.playerX += nx * stats.moveSpeed * speedFactor * dt;
-      this.playerY += ny * stats.moveSpeed * speedFactor * dt;
+      const feverMoveMult = this.feverTimer > 0 ? 1.14 : 1;
+      this.playerX += nx * stats.moveSpeed * feverMoveMult * speedFactor * dt;
+      this.playerY += ny * stats.moveSpeed * feverMoveMult * speedFactor * dt;
       if (Math.abs(nx) > 0.24 && this.facingFlipCooldown <= 0) {
         const nextLeft = nx < 0;
         if (nextLeft !== this.playerFacingLeft) {
@@ -2599,7 +2612,8 @@ export class QuestArenaEngine {
     if (this.primaryAtkTimer <= 0) {
       const target = this.findNearestMob();
       if (target) {
-        const baseCd = Math.max(0.22, heroDef.primaryAttack.cooldown / Math.max(0.5, stats.attackSpeed));
+        const effectiveAtkSpd = Math.max(0.5, stats.attackSpeed * (this.feverTimer > 0 ? 1.18 : 1));
+        const baseCd = Math.max(0.2, heroDef.primaryAttack.cooldown / effectiveAtkSpd);
         const dx = target.x - this.playerX;
         const dy = target.y - this.playerY;
         const d = Math.max(1, Math.hypot(dx, dy));
@@ -2644,6 +2658,7 @@ export class QuestArenaEngine {
               color: '#fde047',
               life: 1.35,
               pierce: 3,
+              staggerPower: 22,
               shape: 'blade',
             });
             // 2 flanking mini-bolts
@@ -2723,7 +2738,7 @@ export class QuestArenaEngine {
             const mdy = m.y - this.playerY;
             const lim = slashRange + m.radius;
             if (mdx * mdx + mdy * mdy <= lim * lim) {
-              this.damageMob(m, hitDmg, stats, now);
+              this.damageMob(m, hitDmg, stats, now, isFinisher ? 22 : 6);
               if (this.status !== 'running') return;
               if (isFinisher && !m.isBoss && m.hp > 0) {
                 const md = Math.max(1, Math.hypot(mdx, mdy));
@@ -2850,6 +2865,17 @@ export class QuestArenaEngine {
           if (this.status !== 'running') return;
           if (mob.hp <= 0) continue;
         }
+      }
+      if (mob.isBoss && (mob.staggerBrokenUntil || 0) > 0) {
+        if (now < (mob.staggerBrokenUntil || 0)) {
+          mob.vx = 0;
+          mob.vy = 0;
+          mob.isMoving = false;
+          continue;
+        }
+        mob.staggerBrokenUntil = 0;
+        mob.stagger = 0;
+        mob.maxStagger = Math.round((mob.maxStagger || 140) * 1.35);
       }
       const isSlowed = mob.chillUntil > now || (mob.slowTimer || 0) > 0;
       const chillMult = isSlowed ? 0.45 : 1.0;
@@ -3280,7 +3306,7 @@ export class QuestArenaEngine {
           const mdy = proj.y - mob.y;
           const hitR = proj.radius + mob.radius;
           if (mdx * mdx + mdy * mdy <= hitR * hitR) {
-            this.damageMob(mob, proj.dmg, stats, now);
+            this.damageMob(mob, proj.dmg, stats, now, proj.staggerPower ?? 6);
             if (this.status !== 'running') return;
             proj.pierce -= 1;
             if (proj.pierce <= 0) {
@@ -3597,10 +3623,16 @@ export class QuestArenaEngine {
     rawDmg: number,
     stats: ReturnType<typeof computeHeroTotalStats>,
     now: number,
+    staggerPower = 6,
   ): void {
     if (mob.hp <= 0) return;
-    const isCrit = Math.random() * 100 < stats.critChance;
-    const buffMult = (this.slotAtkBuffTimer > 0 ? 1.45 : 1) * (this.perfectDodgeBuffTimer > 0 ? 1.3 : 1);
+    const effectiveCritChance = stats.critChance + (this.feverTimer > 0 ? 12 : 0);
+    const isCrit = Math.random() * 100 < effectiveCritChance;
+    const isStaggered = mob.isBoss && (mob.staggerBrokenUntil || 0) > now;
+    const buffMult =
+      (this.slotAtkBuffTimer > 0 ? 1.45 : 1) *
+      (this.perfectDodgeBuffTimer > 0 ? 1.3 : 1) *
+      (isStaggered ? 1.45 : 1);
     const dmg = Math.max(1, Math.round(rawDmg * buffMult * (isCrit ? stats.critDamage / 100 : 1)));
     mob.hp -= dmg;
     mob.hitFlashUntil = now + 130;
@@ -3613,7 +3645,7 @@ export class QuestArenaEngine {
     } else {
       this.audio?.playCombatFoley('hit');
     }
-    this.spawnParticles(mob.x, mob.y, isCrit ? '#fde047' : '#f8fafc', isCrit ? 7 : 4);
+    this.spawnParticles(mob.x, mob.y, isCrit || isStaggered ? '#fde047' : '#f8fafc', isCrit ? 7 : 4);
     if (stats.lifesteal > 0) {
       const stealCap = Math.max(2, Math.round(this.maxHp * 0.06));
       const stealHeal = Math.min(stealCap, Math.max(1, Math.round((dmg * stats.lifesteal) / 100)));
@@ -3624,10 +3656,64 @@ export class QuestArenaEngine {
       x: mob.x + (Math.random() - 0.5) * 26,
       y: mob.y - mob.radius - (Math.random() * 8),
       text: isCrit ? `${formatted}!` : formatted,
-      color: isCrit ? '#fde047' : '#ffffff',
+      color: isStaggered ? '#fbbf24' : isCrit ? '#fde047' : '#ffffff',
       life: 0.78,
-      isCrit,
+      isCrit: isCrit || isStaggered,
     });
+    // Boss Stagger & Guard-Break accumulation (AAA-017)
+    if (mob.isBoss && mob.hp > 0 && !isStaggered && (mob.maxStagger || 0) > 0 && staggerPower > 0) {
+      mob.stagger = (mob.stagger || 0) + staggerPower * (isCrit ? 1.4 : 1);
+      if (mob.stagger >= (mob.maxStagger || 140)) {
+        mob.stagger = mob.maxStagger || 140;
+        mob.staggerBrokenUntil = now + 3200;
+        mob.staggerBreakCount = (mob.staggerBreakCount || 0) + 1;
+        mob.bossAttackTimer = Math.max(mob.bossAttackTimer, 1.4);
+        mob.bossTelegraphTimer = Math.max(mob.bossTelegraphTimer, 2.2);
+        // Cancel nearby active boss telegraph danger zones on Guard Break
+        for (let zi = 0; zi < this.zones.length; zi++) {
+          const z = this.zones[zi];
+          if (z.kind === 'boss_telegraph' && Math.hypot(z.x - mob.x, z.y - mob.y) <= 220) {
+            z.life = 0;
+            z.detonated = true;
+          }
+        }
+        this.audio?.playCombatFoley('boss_roar', 0.78);
+        this.audio?.playCombatFoley('crit', 0.88);
+        this.triggerHitstop(0.07, 0);
+        this.triggerShake(7.2, 0.34, true);
+        this.pulseMobileHaptic(32);
+        this.pushGroundDecal(mob.x, mob.y, 76, 'scorch', 6500);
+        this.effects.push({
+          x: mob.x,
+          y: mob.y,
+          radius: 156,
+          color: '#fde047',
+          life: 0.52,
+          maxLife: 0.52,
+          kind: 'ring',
+        });
+        this.effects.push({
+          x: mob.x,
+          y: mob.y,
+          radius: 104,
+          color: '#faf7f0',
+          life: 0.38,
+          maxLife: 0.38,
+          kind: 'ring',
+        });
+        this.spawnParticles(mob.x, mob.y, '#fde047', 16);
+        this.spawnParticles(mob.x, mob.y, '#faf7f0', 8);
+        this.floatingNums.push({
+          x: mob.x,
+          y: mob.y - mob.radius - 30,
+          text: this.lang === 'ko' ? '무력화! 피해 +45%' : 'STAGGERED! +45% DMG',
+          color: '#fde047',
+          life: 1.7,
+          maxLife: 1.7,
+          isCrit: true,
+        });
+      }
+    }
     if (mob.hp <= 0) {
       this.handleMobKilled(mob);
     }
@@ -3642,6 +3728,46 @@ export class QuestArenaEngine {
       this.killStreakCount = 1;
     }
     this.killStreakResetAt = nowMs + 2400;
+    // Diegetic Battle Momentum / Starlight Fever Overdrive (AAA-017)
+    if (this.feverTimer > 0) {
+      this.feverTimer = Math.min(8.0, this.feverTimer + 1.1);
+      this.goldEarned += Math.max(1, Math.round((mob.isBoss ? 18 : mob.isElite ? 6 : 2)));
+    } else if (this.killStreakCount >= 6 && this.feverCooldown <= 0) {
+      this.feverTimer = 6.5;
+      this.feverMaxDuration = 6.5;
+      this.feverCooldown = 16.5;
+      this.audio?.playCombatFoley('level_up', 1.18);
+      this.pulseMobileHaptic(18);
+      this.effects.push({
+        x: this.playerX,
+        y: this.playerY,
+        radius: 112,
+        color: '#fde047',
+        life: 0.44,
+        maxLife: 0.44,
+        kind: 'ring',
+      });
+      this.effects.push({
+        x: this.playerX,
+        y: this.playerY,
+        radius: 78,
+        color: '#365f4d',
+        life: 0.34,
+        maxLife: 0.34,
+        kind: 'ring',
+      });
+      this.spawnParticles(this.playerX, this.playerY, '#fde047', 12);
+      this.spawnParticles(this.playerX, this.playerY, '#fb923c', 6);
+      this.floatingNums.push({
+        x: this.playerX,
+        y: this.playerY - 52,
+        text: this.lang === 'ko' ? '성진 피버! 공속·치명↑' : 'STARLIGHT FEVER!',
+        color: '#fde047',
+        life: 1.45,
+        maxLife: 1.45,
+        isCrit: true,
+      });
+    }
     const streakPitch = mob.isBoss ? 0.86 : 1 + Math.min(6, this.killStreakCount - 1) * 0.032;
     this.audio?.playCombatFoley('kill', streakPitch);
     if (mob.isBoss || mob.isElite) {
@@ -4474,6 +4600,10 @@ export class QuestArenaEngine {
       atkUntil: 0,
       bossName: this.lang === 'ko' ? this.config.bossNameKo : this.config.bossNameEn,
       bossPhase: 1,
+      stagger: 0,
+      maxStagger: actBoss ? 180 : 140,
+      staggerBrokenUntil: 0,
+      staggerBreakCount: 0,
       bossAttackTimer:
         reinc === 0
           ? actBoss
@@ -5381,6 +5511,29 @@ export class QuestArenaEngine {
           ctx.restore();
         }
         const bossDrawSize = mob.isBoss ? Math.round(86 * (actBossSpec?.scaleMult || 1)) : 48;
+        // Diegetic Boss Stagger / Guard-Break Arc beneath feet (AAA-017)
+        if (mob.isBoss && (mob.maxStagger || 0) > 0) {
+          const isBroken = (mob.staggerBrokenUntil || 0) > now;
+          const ratio = isBroken
+            ? Math.max(0, Math.min(1, ((mob.staggerBrokenUntil || 0) - now) / 3200))
+            : Math.max(0, Math.min(1, (mob.stagger || 0) / Math.max(1, mob.maxStagger || 140)));
+          if (ratio > 0.01) {
+            const r = Math.max(36, mob.radius + 10);
+            ctx.save();
+            ctx.translate(mob.x, mob.y + 20);
+            ctx.scale(1, 0.44);
+            ctx.lineWidth = isBroken ? 5 : 3.6;
+            ctx.strokeStyle = 'rgba(36, 28, 23, 0.62)';
+            ctx.beginPath();
+            ctx.arc(0, 0, r, 0, Math.PI * 2);
+            ctx.stroke();
+            ctx.strokeStyle = isBroken ? '#faf7f0' : '#f59e0b';
+            ctx.beginPath();
+            ctx.arc(0, 0, r, -Math.PI * 0.5, -Math.PI * 0.5 + Math.PI * 2 * ratio);
+            ctx.stroke();
+            ctx.restore();
+          }
+        }
         this.drawArenaSprite(
           ctx,
           mob.spriteId,
@@ -5392,6 +5545,21 @@ export class QuestArenaEngine {
           anim,
           mob.isBoss ? (actBossSpec?.accentColor || '#f43f5e') : undefined,
         );
+        if (mob.isBoss && (mob.staggerBrokenUntil || 0) > now) {
+          const orbitBase = this.isReducedMotion() ? 0 : this.elapsedSec * 4.4;
+          const haloY = mob.y - bossDrawSize * 0.54;
+          ctx.save();
+          for (let si = 0; si < 3; si++) {
+            const a = orbitBase + (si * Math.PI * 2) / 3;
+            const sx = mob.x + Math.cos(a) * 20;
+            const sy = haloY + Math.sin(a) * 6.5;
+            ctx.fillStyle = si % 2 === 0 ? '#fde047' : '#faf7f0';
+            ctx.beginPath();
+            ctx.arc(sx, sy, 3.2, 0, Math.PI * 2);
+            ctx.fill();
+          }
+          ctx.restore();
+        }
         if ((mob.burnTimer || 0) > 0) {
           const br = mob.isBoss ? 36 : 21;
           ctx.save();
@@ -5507,13 +5675,29 @@ export class QuestArenaEngine {
         ctx.save();
         ctx.translate(this.playerX, this.playerY + 18);
         ctx.scale(1, 0.46);
-        const pFoot = ctx.createRadialGradient(0, 0, 3, 0, 0, 24);
-        pFoot.addColorStop(0, this.perfectDodgeBuffTimer > 0 ? 'rgba(56, 189, 248, 0.42)' : 'rgba(250, 204, 21, 0.24)');
+        const pFoot = ctx.createRadialGradient(0, 0, 3, 0, 0, this.feverTimer > 0 ? 30 : 24);
+        pFoot.addColorStop(
+          0,
+          this.perfectDodgeBuffTimer > 0
+            ? 'rgba(56, 189, 248, 0.42)'
+            : this.feverTimer > 0
+              ? 'rgba(250, 204, 21, 0.48)'
+              : 'rgba(250, 204, 21, 0.24)',
+        );
         pFoot.addColorStop(1, 'rgba(0, 0, 0, 0)');
         ctx.fillStyle = pFoot;
         ctx.beginPath();
-        ctx.arc(0, 0, 24, 0, Math.PI * 2);
+        ctx.arc(0, 0, this.feverTimer > 0 ? 30 : 24, 0, Math.PI * 2);
         ctx.fill();
+        if (this.feverTimer > 0 && this.perfTier !== 'low') {
+          const feverRatio = Math.max(0, Math.min(1, this.feverTimer / Math.max(1, this.feverMaxDuration)));
+          const feverPulse = this.isReducedMotion() ? 1 : 0.96 + Math.sin(this.elapsedSec * 9) * 0.04;
+          ctx.strokeStyle = 'rgba(253, 224, 71, 0.82)';
+          ctx.lineWidth = 2.8;
+          ctx.beginPath();
+          ctx.arc(0, 0, 30 * feverPulse, -Math.PI * 0.5, -Math.PI * 0.5 + Math.PI * 2 * feverRatio);
+          ctx.stroke();
+        }
         if (this.perfectDodgeBuffTimer > 0) {
           ctx.strokeStyle = 'rgba(125, 211, 252, 0.72)';
           ctx.lineWidth = 2.4;
