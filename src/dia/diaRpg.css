@@ -675,12 +675,11 @@
 }
 
 .dia-loot-toast-card {
-  background: linear-gradient(135deg, rgba(250, 247, 240, 0.98) 0%, rgba(245, 238, 227, 0.98) 100%);
-  border: 1.5px solid #704c24;
-  color: #241c17;
-  box-shadow:
-    0 8px 20px rgba(36, 28, 23, 0.2),
-    inset 0 1px 0 #ffffff;
+  background: transparent;
+  border: none;
+  color: #faf7f0;
+  box-shadow: none;
+  text-shadow: 0 2px 8px rgba(0, 0, 0, 0.95), 0 0 3px rgba(0, 0, 0, 0.98);
   animation: diaLootToastIn 300ms cubic-bezier(0.16, 1, 0.3, 1) both;
   will-change: transform, opacity;
 }

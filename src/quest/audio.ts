@@ -1608,6 +1608,161 @@ export class QuestAudioManager {
     }
   }
 
+  private lastWildlifeAt = new Map<'bird' | 'seagull' | 'sheep', number>();
+
+  /**
+   * Procedural living-world wildlife ambience:
+   * - 'bird': cheerful sunlit songbird chirp (2-3 bright melodic pitch glides)
+   * - 'seagull': airy coastal gull cry
+   * - 'sheep': warm formant-filtered vibrato bleat ("음매~")
+   */
+  public playWildlifeSound(kind: 'bird' | 'seagull' | 'sheep'): void {
+    if (this.sfxMuted || !this.unlocked || this.disposed || typeof window === 'undefined') return;
+
+    const nowMs = typeof performance !== 'undefined' ? performance.now() : Date.now();
+    const minCd = kind === 'bird' ? 4200 : kind === 'seagull' ? 5800 : 6200;
+    const prev = this.lastWildlifeAt.get(kind) ?? 0;
+    if (nowMs - prev < minCd) return;
+
+    try {
+      this.ensureAudioContext();
+      const ctx = this.audioCtx;
+      if (!ctx || ctx.state === 'closed') return;
+      if (ctx.state === 'suspended') {
+        void ctx.resume().catch(() => {});
+      }
+
+      this.lastWildlifeAt.set(kind, nowMs);
+      const t0 = ctx.currentTime + 0.01;
+
+      if (kind === 'bird') {
+        // 2-3 crisp melodic songbird chirps ("짹짹!")
+        const chirpCount = Math.random() < 0.55 ? 2 : 3;
+        const basePitch = 2350 + Math.random() * 650;
+        let offset = 0;
+        for (let i = 0; i < chirpCount; i++) {
+          const ct = t0 + offset;
+          const dur = 0.068 + Math.random() * 0.032;
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          const hp = ctx.createBiquadFilter();
+          osc.type = 'sine';
+          const p0 = basePitch * (0.94 + i * 0.07 + Math.random() * 0.06);
+          osc.frequency.setValueAtTime(p0, ct);
+          osc.frequency.exponentialRampToValueAtTime(p0 * 1.42, ct + dur * 0.45);
+          osc.frequency.exponentialRampToValueAtTime(p0 * 1.08, ct + dur);
+
+          hp.type = 'highpass';
+          hp.frequency.setValueAtTime(1400, ct);
+
+          gain.gain.setValueAtTime(0.0001, ct);
+          gain.gain.linearRampToValueAtTime(0.058, ct + 0.012);
+          gain.gain.exponentialRampToValueAtTime(0.0001, ct + dur);
+
+          osc.connect(hp);
+          hp.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(ct);
+          osc.stop(ct + dur + 0.015);
+          offset += dur + 0.055 + Math.random() * 0.045;
+        }
+      } else if (kind === 'seagull') {
+        // Breezy coastal gull call
+        const calls = Math.random() < 0.65 ? 1 : 2;
+        let offset = 0;
+        for (let i = 0; i < calls; i++) {
+          const ct = t0 + offset;
+          const dur = 0.24 + Math.random() * 0.07;
+          const osc = ctx.createOscillator();
+          const bp = ctx.createBiquadFilter();
+          const gain = ctx.createGain();
+          osc.type = 'triangle';
+          const f0 = 1280 + Math.random() * 220;
+          osc.frequency.setValueAtTime(f0, ct);
+          osc.frequency.exponentialRampToValueAtTime(f0 * 1.38, ct + dur * 0.32);
+          osc.frequency.exponentialRampToValueAtTime(f0 * 0.82, ct + dur);
+
+          bp.type = 'bandpass';
+          bp.frequency.setValueAtTime(1750, ct);
+          bp.Q.setValueAtTime(2.6, ct);
+
+          gain.gain.setValueAtTime(0.0001, ct);
+          gain.gain.linearRampToValueAtTime(0.052, ct + 0.035);
+          gain.gain.exponentialRampToValueAtTime(0.0001, ct + dur);
+
+          osc.connect(bp);
+          bp.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(ct);
+          osc.stop(ct + dur + 0.02);
+          offset += dur + 0.14;
+        }
+      } else {
+        // Warm realistic sheep bleat ("음매~") using vibrato-modulated sawtooth + vocal formants
+        const dur = 0.52 + Math.random() * 0.14;
+        const f0 = 225 + Math.random() * 38;
+
+        const osc = ctx.createOscillator();
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(f0 * 0.92, t0);
+        osc.frequency.linearRampToValueAtTime(f0 * 1.08, t0 + 0.08);
+        osc.frequency.exponentialRampToValueAtTime(f0 * 0.86, t0 + dur);
+
+        // Signature sheep vocal vibrato (~15Hz wobble)
+        const vib = ctx.createOscillator();
+        const vibGain = ctx.createGain();
+        vib.type = 'sine';
+        vib.frequency.setValueAtTime(14.5 + Math.random() * 2.5, t0);
+        vibGain.gain.setValueAtTime(17, t0);
+        vib.connect(vibGain);
+        vibGain.connect(osc.frequency);
+
+        // Parallel vocal formants ("eh / ae" vowel resonance)
+        const f1 = ctx.createBiquadFilter();
+        f1.type = 'bandpass';
+        f1.frequency.setValueAtTime(690, t0);
+        f1.Q.setValueAtTime(3.4, t0);
+
+        const f2 = ctx.createBiquadFilter();
+        f2.type = 'bandpass';
+        f2.frequency.setValueAtTime(1520, t0);
+        f2.Q.setValueAtTime(4.2, t0);
+
+        const ampMod = ctx.createGain();
+        const trem = ctx.createOscillator();
+        const tremGain = ctx.createGain();
+        trem.type = 'sine';
+        trem.frequency.setValueAtTime(15, t0);
+        tremGain.gain.setValueAtTime(0.24, t0);
+        trem.connect(tremGain);
+        tremGain.connect(ampMod.gain);
+        ampMod.gain.setValueAtTime(0.85, t0);
+
+        const env = ctx.createGain();
+        env.gain.setValueAtTime(0.0001, t0);
+        env.gain.linearRampToValueAtTime(0.095, t0 + 0.045);
+        env.gain.setValueAtTime(0.088, t0 + dur * 0.65);
+        env.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+
+        osc.connect(f1);
+        osc.connect(f2);
+        f1.connect(ampMod);
+        f2.connect(ampMod);
+        ampMod.connect(env);
+        env.connect(ctx.destination);
+
+        osc.start(t0);
+        vib.start(t0);
+        trem.start(t0);
+        osc.stop(t0 + dur + 0.02);
+        vib.stop(t0 + dur + 0.02);
+        trem.stop(t0 + dur + 0.02);
+      }
+    } catch {
+      // Ignore WebAudio transient errors
+    }
+  }
+
   public dispose(): void {
     this.disposed = true;
     if (this.unlockTimerId !== null) {

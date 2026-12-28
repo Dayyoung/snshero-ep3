@@ -161,41 +161,40 @@ export const QuestUltimateFxOverlay: React.FC<QuestUltimateFxOverlayProps> = ({
       className="pointer-events-none fixed inset-x-0 top-[106px] z-[92] flex justify-center px-3 select-none sm:top-[76px]"
     >
       <div
-        className="quest-ult-toast relative flex max-w-sm items-center gap-2.5 overflow-hidden rounded-sm border bg-[#faf7f0]/96 px-2.5 py-2 font-mono text-[#241c17] shadow-[0_10px_28px_rgba(36,28,23,0.22),inset_0_0_0_1px_rgba(244,212,131,0.55)]"
-        style={{ borderColor: preset.accentHex }}
+        className="quest-ult-toast relative flex max-w-sm items-center gap-2.5 bg-transparent px-2 py-1.5 font-mono text-[#faf7f0] [text-shadow:0_2px_8px_rgba(0,0,0,0.95),0_0_3px_rgba(0,0,0,0.98)]"
       >
         <img
           data-testid="quest-ultimate-portrait"
           src={preset.portraitUrl}
           alt={isKo ? preset.heroKo : preset.heroEn}
           decoding="async"
-          className="h-9 w-9 shrink-0 rounded-sm border border-[#cfc3b5] bg-[#f5eee3] object-contain"
+          className="h-10 w-10 shrink-0 object-contain drop-shadow-[0_2px_8px_rgba(0,0,0,0.9)]"
           draggable={false}
         />
         <div className="min-w-0 flex-1 leading-tight">
           <div className="flex items-center gap-1.5">
             <span
-              className="inline-flex items-center gap-1 rounded-sm px-1.5 py-0.5 text-[10px] font-black text-[#faf7f0]"
-              style={{ backgroundColor: preset.accentHex }}
+              className="inline-flex items-center gap-1 text-[10px] font-black uppercase"
+              style={{ color: '#fde68a' }}
             >
-              {preset.element === 'ice' && <Shield className="h-2.5 w-2.5 shrink-0" aria-hidden="true" />}
-              {preset.element === 'wind' && <Wind className="h-2.5 w-2.5 shrink-0" aria-hidden="true" />}
-              {preset.element === 'fire' && <Flame className="h-2.5 w-2.5 shrink-0" aria-hidden="true" />}
-              {preset.element === 'iron' && <Hammer className="h-2.5 w-2.5 shrink-0" aria-hidden="true" />}
-              {preset.element === 'star' && <Sparkles className="h-2.5 w-2.5 shrink-0" aria-hidden="true" />}
+              {preset.element === 'ice' && <Shield className="h-3 w-3 shrink-0" aria-hidden="true" />}
+              {preset.element === 'wind' && <Wind className="h-3 w-3 shrink-0" aria-hidden="true" />}
+              {preset.element === 'fire' && <Flame className="h-3 w-3 shrink-0" aria-hidden="true" />}
+              {preset.element === 'iron' && <Hammer className="h-3 w-3 shrink-0" aria-hidden="true" />}
+              {preset.element === 'star' && <Sparkles className="h-3 w-3 shrink-0" aria-hidden="true" />}
               <span>{isKo ? preset.heroKo : preset.heroEn}</span>
             </span>
-            <span className="truncate text-xs font-black text-[#241c17]">
+            <span className="truncate text-xs font-black text-[#faf7f0] sm:text-sm">
               {titleText}
             </span>
           </div>
-          <p className="mt-0.5 truncate text-[10px] font-bold text-[#6c5e50]">
+          <p className="mt-0.5 truncate text-[10px] font-bold text-[#f5eee3]">
             {effectText}
           </p>
         </div>
         <div
           aria-hidden="true"
-          className="quest-progress-drain pointer-events-none absolute inset-x-0 bottom-0 h-[2px]"
+          className="quest-progress-drain pointer-events-none absolute inset-x-0 bottom-0 h-[2px] drop-shadow-[0_1px_4px_rgba(0,0,0,0.9)]"
           style={{
             backgroundColor: preset.accentHex,
             animationDuration: '1500ms',

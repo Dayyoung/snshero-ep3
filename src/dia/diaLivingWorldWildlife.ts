@@ -47,6 +47,8 @@ interface LivingWorldSim {
   creatures: AmbientCreature[];
   flora: AmbientFloraSpot[];
   lastUpdateMs: number;
+  visibleAnimalIds: Set<number>;
+  lastSpeciesSoundAt: Record<'bird' | 'seagull' | 'sheep', number>;
 }
 
 export const LIVING_WORLD_ASSETS = {
@@ -298,6 +300,42 @@ function initLivingWorldSim(world: OpenWorldMapData, isWalkableFn?: (x: number, 
     seaCount++;
   }
 
+  // 2b. Dedicated Lake & Shoreline Fish Schools (~20) so inland lakes also teem with clickable fish
+  let lakeFishCount = 0;
+  attempts = 0;
+  while (lakeFishCount < 20 && attempts < 2000) {
+    attempts++;
+    const tx = 5 + Math.floor(rand() * (w - 10));
+    const ty = 5 + Math.floor(rand() * (h - 10));
+    if (!isWaterTile(world, tx, ty)) continue;
+    const hasNeighborWater =
+      isWaterTile(world, tx + 1, ty) ||
+      isWaterTile(world, tx - 1, ty) ||
+      isWaterTile(world, tx, ty + 1) ||
+      isWaterTile(world, tx, ty - 1);
+    if (!hasNeighborWater) continue;
+    const angle = rand() * Math.PI * 2;
+    creatures.push({
+      id: nextId++,
+      domain: 'sea',
+      spriteKey: 'sea_fish',
+      x: tx + 0.5,
+      y: ty + 0.5,
+      homeX: tx + 0.5,
+      homeY: ty + 0.5,
+      vx: Math.cos(angle) * 0.5,
+      vy: Math.sin(angle) * 0.5,
+      speed: 0.92,
+      phase: rand() * Math.PI * 2,
+      waitSec: 0,
+      targetX: tx + 0.5 + Math.cos(angle) * 2.4,
+      targetY: ty + 0.5 + Math.sin(angle) * 2.4,
+      facingRight: Math.cos(angle) >= 0,
+      scale: 0.96 * (0.92 + rand() * 0.16),
+    });
+    lakeFishCount++;
+  }
+
   // 3. Flora Clusters (wildflowers & mushrooms along dry grassy outdoor tiles)
   attempts = 0;
   while (flora.length < 140 && attempts < 2200) {
@@ -410,7 +448,14 @@ function initLivingWorldSim(world: OpenWorldMapData, isWalkableFn?: (x: number, 
     seagullCount++;
   }
 
-  return { worldRef: world, creatures, flora, lastUpdateMs: 0 };
+  return {
+    worldRef: world,
+    creatures,
+    flora,
+    lastUpdateMs: 0,
+    visibleAnimalIds: new Set<number>(),
+    lastSpeciesSoundAt: { bird: 0, seagull: 0, sheep: 0 },
+  };
 }
 
 function getOrUpdateSim(
@@ -612,44 +657,35 @@ export function computeIsoSkyVisibility(
     ),
   );
 
+  // Fixed upper-right sky anchor so the Sun/Moon never jump between west and east as the player moves
+  const fixedAnchorX = vw - (isMobile ? 74 : 122);
   let maxSkyY = 0;
-  let bestScore = -1;
-  let bestVisibleSkyH = 0;
-  let bestX = vw * 0.75;
-  let bestMapTopSy = 0;
-  const preferredX = vw * (isMobile ? 0.76 : 0.8);
 
   const samples = 13;
   for (let i = 0; i < samples; i++) {
     const t = i / (samples - 1);
     const sx = vw * (0.14 + t * 0.76);
     const u = (sx - proj.viewCenterX) / proj.halfW + (proj.camTx - proj.camTy);
-    let mapTopSy: number;
-    if (u >= -mapH && u <= mapW) {
-      mapTopSy = proj.viewCenterY + (Math.abs(u) - (proj.camTx + proj.camTy)) * proj.halfH;
-    } else {
-      mapTopSy = Math.max(0, fallbackCornerMaxY);
-    }
+    const mapTopSy =
+      u >= -mapH && u <= mapW
+        ? proj.viewCenterY + (Math.abs(u) - (proj.camTx + proj.camTy)) * proj.halfH
+        : Math.max(0, fallbackCornerMaxY);
     if (mapTopSy > maxSkyY) maxSkyY = mapTopSy;
-
-    const visibleSkyH = mapTopSy - hudTopSafeY;
-    // Favor wide sky clearance, breaking near-ties toward the upper-right sky
-    const rightBias = 1 - Math.abs(sx - preferredX) / Math.max(1, vw);
-    const score = visibleSkyH + rightBias * 18;
-    if (visibleSkyH > 0 && score > bestScore) {
-      bestScore = score;
-      bestVisibleSkyH = visibleSkyH;
-      bestX = sx;
-      bestMapTopSy = mapTopSy;
-    }
   }
 
+  const uFixed = (fixedAnchorX - proj.viewCenterX) / proj.halfW + (proj.camTx - proj.camTy);
+  const fixedMapTopSy =
+    uFixed >= -mapH && uFixed <= mapW
+      ? proj.viewCenterY + (Math.abs(uFixed) - (proj.camTx + proj.camTy)) * proj.halfH
+      : Math.max(0, fallbackCornerMaxY);
+  const fixedVisibleSkyH = fixedMapTopSy - hudTopSafeY;
+
   const minSkyClearance = 24;
-  if (!isParagliding && bestVisibleSkyH < minSkyClearance) {
+  if (!isParagliding && fixedVisibleSkyH < minSkyClearance) {
     return {
       visible: false,
       alpha: 0,
-      anchorX: 0,
+      anchorX: fixedAnchorX,
       anchorY: 0,
       skyBottomY: 0,
       maxSkyY,
@@ -659,18 +695,16 @@ export function computeIsoSkyVisibility(
 
   const alpha = isParagliding
     ? Math.max(0, Math.min(1, (gliderAltitude - 4) / 8))
-    : Math.max(0, Math.min(1, (bestVisibleSkyH - minSkyClearance) / 36));
+    : Math.max(0, Math.min(1, (fixedVisibleSkyH - minSkyClearance) / 36));
   const size = isMobile ? 168 : 230;
-  const anchorX = isParagliding
-    ? vw - (isMobile ? 74 : 122)
-    : Math.max(size * 0.34, Math.min(vw - size * 0.34, bestX));
+  const anchorX = fixedAnchorX;
   const anchorY = isParagliding
     ? isMobile
       ? Math.max(198, Math.round(vh * 0.25))
       : 126
     : Math.max(
         hudTopSafeY * 0.55 + size * 0.2,
-        bestMapTopSy - size * 0.14,
+        fixedMapTopSy - size * 0.14,
       );
 
   return {
@@ -678,7 +712,7 @@ export function computeIsoSkyVisibility(
     alpha,
     anchorX,
     anchorY,
-    skyBottomY: isParagliding ? vh : bestMapTopSy,
+    skyBottomY: isParagliding ? vh : fixedMapTopSy,
     maxSkyY,
     isParagliding,
   };
@@ -1070,21 +1104,82 @@ export function updateAndCollectLivingWorld3D(
     });
   }
 
+  const vw = Number(engine?.viewportW) || 800;
+  const vh = Number(engine?.viewportH) || 600;
+  const fishHitRects: Array<{ x: number; y: number; w: number; h: number; tx: number; ty: number }> = [];
+  const nowVisibleIds = new Set<number>();
+  const seenKinds: Partial<Record<'bird' | 'seagull' | 'sheep', boolean>> = {};
+  const enteredKinds: Partial<Record<'bird' | 'seagull' | 'sheep', boolean>> = {};
+
   const visibleAir: AmbientCreature[] = [];
   for (let i = 0; i < sim.creatures.length; i++) {
     const c = sim.creatures[i];
     if (c.x < minTx - 2 || c.x > maxTx + 2 || c.y < minTy - 2 || c.y > maxTy + 2) continue;
+    const { sx, sy } = proj.worldToScreen(c.x, c.y);
+    const onScreen = sx >= -24 && sx <= vw + 24 && sy >= -24 && sy <= vh + 24;
+    if (onScreen) {
+      const soundKind =
+        c.spriteKey === 'air_bluebird'
+          ? 'bird'
+          : c.spriteKey === 'air_seagull'
+            ? 'seagull'
+            : c.spriteKey === 'land_sheep'
+              ? 'sheep'
+              : null;
+      if (soundKind) {
+        nowVisibleIds.add(c.id);
+        seenKinds[soundKind] = true;
+        if (!sim.visibleAnimalIds.has(c.id)) {
+          enteredKinds[soundKind] = true;
+        }
+      }
+      if (c.spriteKey === 'sea_fish') {
+        const hitSz = Math.max(34, tilePx * c.scale * 1.25);
+        fishHitRects.push({
+          x: sx - hitSz * 0.5,
+          y: sy - hitSz * 0.65,
+          w: hitSz,
+          h: hitSz,
+          tx: c.x,
+          ty: c.y,
+        });
+      }
+    }
     if (c.domain === 'air') {
       visibleAir.push(c);
       continue;
     }
-    const { sx, sy } = proj.worldToScreen(c.x, c.y);
     drawQueue.push({
       sortKey: c.x + c.y + 0.05,
       draw: () => drawCreatureSprite(ctx, c, sx, sy, tilePx, nowMs, true),
     });
   }
+  engine.__diaFishHitRects = fishHitRects;
+  triggerVisibleWildlifeAudio(sim, engine, nowVisibleIds, seenKinds, enteredKinds, nowMs);
   return visibleAir;
+}
+
+function triggerVisibleWildlifeAudio(
+  sim: LivingWorldSim,
+  engine: any,
+  nowVisibleIds: Set<number>,
+  seenKinds: Partial<Record<'bird' | 'seagull' | 'sheep', boolean>>,
+  enteredKinds: Partial<Record<'bird' | 'seagull' | 'sheep', boolean>>,
+  nowMs: number,
+): void {
+  sim.visibleAnimalIds = nowVisibleIds;
+  if (engine?.worldMapOverview || !engine?.audio?.playWildlifeSound) return;
+  const kinds: Array<'bird' | 'seagull' | 'sheep'> = ['bird', 'seagull', 'sheep'];
+  for (let i = 0; i < kinds.length; i++) {
+    const k = kinds[i];
+    if (!seenKinds[k]) continue;
+    const elapsed = nowMs - (sim.lastSpeciesSoundAt[k] || 0);
+    const minGap = enteredKinds[k] ? (k === 'bird' ? 4500 : 6000) : (k === 'bird' ? 9500 : 12000);
+    if (elapsed >= minGap) {
+      sim.lastSpeciesSoundAt[k] = nowMs;
+      engine.audio.playWildlifeSound(k);
+    }
+  }
 }
 
 export function drawAirWildlife3D(
@@ -1143,9 +1238,52 @@ export function drawLivingWorld2D(
     }
   }
 
+  const camPxX = Math.floor((Number(engine?.cameraX) || 0) * tilePx);
+  const camPxY = Math.floor((Number(engine?.cameraY) || 0) * tilePx);
+  const vw = Number(engine?.viewportW) || 800;
+  const vh = Number(engine?.viewportH) || 600;
+  const fishHitRects: Array<{ x: number; y: number; w: number; h: number; tx: number; ty: number }> = [];
+  const nowVisibleIds = new Set<number>();
+  const seenKinds: Partial<Record<'bird' | 'seagull' | 'sheep', boolean>> = {};
+  const enteredKinds: Partial<Record<'bird' | 'seagull' | 'sheep', boolean>> = {};
+
   for (let i = 0; i < sim.creatures.length; i++) {
     const c = sim.creatures[i];
     if (c.x < minX - 2 || c.x > maxX + 2 || c.y < minY - 2 || c.y > maxY + 2) continue;
-    drawCreatureSprite(ctx, c, c.x * tilePx, c.y * tilePx, tilePx, nowMs, false);
+    const wx = c.x * tilePx;
+    const wy = c.y * tilePx;
+    const sx = wx - camPxX;
+    const sy = wy - camPxY;
+    if (sx >= -24 && sx <= vw + 24 && sy >= -24 && sy <= vh + 24) {
+      const soundKind =
+        c.spriteKey === 'air_bluebird'
+          ? 'bird'
+          : c.spriteKey === 'air_seagull'
+            ? 'seagull'
+            : c.spriteKey === 'land_sheep'
+              ? 'sheep'
+              : null;
+      if (soundKind) {
+        nowVisibleIds.add(c.id);
+        seenKinds[soundKind] = true;
+        if (!sim.visibleAnimalIds.has(c.id)) {
+          enteredKinds[soundKind] = true;
+        }
+      }
+      if (c.spriteKey === 'sea_fish') {
+        const hitSz = Math.max(34, tilePx * c.scale * 1.25);
+        fishHitRects.push({
+          x: sx - hitSz * 0.5,
+          y: sy - hitSz * 0.65,
+          w: hitSz,
+          h: hitSz,
+          tx: c.x,
+          ty: c.y,
+        });
+      }
+    }
+    drawCreatureSprite(ctx, c, wx, wy, tilePx, nowMs, false);
   }
+  engine.__diaFishHitRects = fishHitRects;
+  triggerVisibleWildlifeAudio(sim, engine, nowVisibleIds, seenKinds, enteredKinds, nowMs);
 }

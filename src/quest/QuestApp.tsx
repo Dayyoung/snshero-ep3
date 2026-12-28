@@ -383,10 +383,12 @@ export const QuestApp: React.FC = () => {
   ]);
 
   useEffect(() => {
-    if (hud?.activeVehicle !== 'ship' || activeArenaReq || siegeOpen) {
+    const canShoreFish = Boolean(engineRef.current?.isShoreFishingActive?.());
+    if ((hud?.activeVehicle !== 'ship' && !canShoreFish) || hud?.worldMode !== 'field' || activeArenaReq || siegeOpen) {
+      engineRef.current?.setShoreFishingActive?.(false);
       setFishingGameOpen(false);
     }
-  }, [hud?.activeVehicle, activeArenaReq, siegeOpen]);
+  }, [hud?.activeVehicle, hud?.worldMode, activeArenaReq, siegeOpen]);
   const [ownedChestCount, setOwnedChestCount] = useState<number>(() => ensureStarterQuestChests().length);
   const fieldShakeTimerRef = useRef<number | null>(null);
   const fieldUltSeqRef = useRef<number>(0);
@@ -815,8 +817,12 @@ export const QuestApp: React.FC = () => {
       }
       setSelectedTownDistrictId((prev) => (prev === districtId ? null : districtId));
     });
+    eng.setOnOpenFishingModal(() => {
+      setFishingGameOpen(true);
+    });
     return () => {
       eng.setOnTownDistrictClick(null);
+      eng.setOnOpenFishingModal(null);
     };
   }, [hud?.ready, hud?.worldMapOverview, townState, selectedTownDistrictId, hud?.level, lang]);
 
@@ -2825,7 +2831,7 @@ export const QuestApp: React.FC = () => {
             )}
 
             {!tutorialMode && !activeModal && !menuOpen && !fishingGameOpen && hud.toastMessage && (
-              <div className={`${overlaySurface} pointer-events-none mx-auto max-w-[calc(100%-1rem)] px-3 py-1.5 text-center font-mono text-[11px] font-bold leading-snug shadow-sm sm:max-w-sm sm:text-xs`}>
+              <div className="pointer-events-none mx-auto max-w-[calc(100%-1rem)] bg-transparent px-3 py-1 text-center font-mono text-xs font-extrabold leading-snug text-[#faf7f0] [text-shadow:0_2px_8px_rgba(0,0,0,0.95),0_0_3px_rgba(0,0,0,0.98)] sm:max-w-sm sm:text-[13px]">
                 {hud.toastMessage}
               </div>
             )}
@@ -2860,7 +2866,6 @@ export const QuestApp: React.FC = () => {
           )}
 
           {hud.worldMode === 'field' &&
-            hud.activeVehicle === 'ship' &&
             !hud.worldMapOverview &&
             !activeModal &&
             !hud.pendingFacilityModal &&
@@ -2878,7 +2883,10 @@ export const QuestApp: React.FC = () => {
                     labelEn: 'Missed',
                   }
                 }
-                onClose={() => setFishingGameOpen(false)}
+                onClose={() => {
+                  engineRef.current?.setShoreFishingActive?.(false);
+                  setFishingGameOpen(false);
+                }}
               />
             </Suspense>
           )}

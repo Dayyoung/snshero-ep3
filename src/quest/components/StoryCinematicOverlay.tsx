@@ -87,37 +87,29 @@ export const EpisodeStoryIntroCard: React.FC<EpisodeStoryIntroCardProps> = ({
       data-testid="quest-story-intro"
       className="pointer-events-none fixed inset-x-0 top-24 z-20 flex justify-center px-3 sm:top-28"
     >
-      <div
-        className={`quest-parchment-enter pointer-events-none relative flex w-full max-w-lg items-center gap-3 overflow-hidden rounded-sm border px-3 py-2.5 font-mono shadow-[0_14px_32px_-12px_rgba(36,28,23,0.32)] ring-1 ring-[#9c7432]/15 transition ${
-          brief.isActStart
-            ? 'border-[#9c7432] bg-[#faf7f0]/97 text-[#241c17]'
-            : 'border-[#cfc3b5] bg-[#faf7f0]/95 text-[#241c17]'
-        }`}
-      >
+      <div className="quest-parchment-enter pointer-events-none relative flex w-full max-w-lg items-center gap-3 bg-transparent px-2 py-2 font-mono text-[#faf7f0] transition">
         <img
           src={brief.coverUrl}
           alt={brief.title}
-          className="h-14 w-24 shrink-0 rounded-sm border border-[#9c7432]/85 object-cover shadow-sm sm:h-16 sm:w-28"
+          className="h-14 w-24 shrink-0 rounded-sm border border-[#f5c879]/90 object-cover drop-shadow-[0_4px_12px_rgba(0,0,0,0.92)] sm:h-16 sm:w-28"
         />
         <div className="min-w-0 flex-1 text-left">
           <div className="flex flex-wrap items-center gap-1.5">
             <span
-              className={`rounded-sm px-1.5 py-0.5 text-[10px] font-black ${
-                brief.isActStart
-                  ? 'bg-[#a12f35] text-[#faf7f0]'
-                  : 'border border-[#9c7432]/50 bg-[#fbf2dc] text-[#704c24]'
+              className={`text-[10px] font-black tracking-[0.08em] uppercase [text-shadow:0_2px_8px_rgba(0,0,0,0.98),0_0_3px_rgba(0,0,0,0.98)] ${
+                brief.isActStart ? 'text-[#ff9c9e]' : 'text-[#f5c879]'
               }`}
             >
               {brief.actTitle}
             </span>
-            <span className="truncate text-[10px] font-bold text-[#6c5e50]">
-              {brief.location}
+            <span className="truncate text-[10px] font-bold text-[#e6dac6] [text-shadow:0_2px_8px_rgba(0,0,0,0.95),0_0_3px_rgba(0,0,0,0.98)]">
+              · {brief.location}
             </span>
           </div>
-          <div className="mt-0.5 truncate text-xs font-black tracking-tight text-[#241c17] sm:text-sm">
+          <div className="mt-0.5 truncate text-xs font-black tracking-tight text-[#faf7f0] [text-shadow:0_2px_10px_rgba(0,0,0,0.95),0_0_3px_rgba(0,0,0,0.98)] sm:text-sm">
             {episode > 0 ? `EP ${episode} · ${brief.title}` : brief.title}
           </div>
-          <p className="mt-0.5 line-clamp-2 text-[11px] font-medium leading-snug text-[#574b42]">
+          <p className="mt-0.5 line-clamp-2 text-[11px] font-semibold leading-snug text-[#f2e8d5] [text-shadow:0_2px_8px_rgba(0,0,0,0.95),0_0_3px_rgba(0,0,0,0.98)]">
             {brief.oneLine}
           </p>
         </div>
@@ -126,14 +118,14 @@ export const EpisodeStoryIntroCard: React.FC<EpisodeStoryIntroCardProps> = ({
           data-testid="quest-story-intro-skip"
           onClick={onClose}
           aria-label={isKo ? '닫기' : 'Dismiss'}
-          className="pointer-events-auto flex h-11 w-11 shrink-0 items-center justify-center rounded-sm border border-[#cfc3b5] bg-[#f5eee3] text-[#241c17] transition-colors hover:bg-[#e9dfc9]"
+          className="pointer-events-auto flex h-11 w-11 shrink-0 items-center justify-center rounded-sm bg-transparent text-[#faf7f0] drop-shadow-[0_2px_6px_rgba(0,0,0,0.98)] transition-colors hover:text-[#f5c879] active:scale-95"
         >
-          <X className="h-4 w-4" aria-hidden="true" />
+          <X className="h-4 w-4 stroke-[2.5]" aria-hidden="true" />
         </button>
         <div
           aria-hidden="true"
           key={`${episode}-${lang}`}
-          className={`quest-progress-drain pointer-events-none absolute inset-x-0 bottom-0 h-[2px] ${brief.isActStart ? 'bg-[#a12f35]' : 'bg-[#9c7432]'}`}
+          className={`quest-progress-drain pointer-events-none absolute inset-x-2 bottom-0 h-[2px] drop-shadow-[0_1px_4px_rgba(0,0,0,0.95)] ${brief.isActStart ? 'bg-[#ff7b7e]' : 'bg-[#f5c879]'}`}
           style={{ animationDuration: `${durationMs}ms` }}
         />
       </div>
@@ -411,9 +403,9 @@ export const StoryNarrationBar: React.FC<StoryNarrationBarProps> = React.memo(({
     <div className="pointer-events-none fixed inset-x-0 bottom-[98px] z-15 flex justify-center px-3 sm:bottom-[110px]">
       <div
         data-testid="quest-story-narration"
-        className="quest-ocarina-dialog flex max-w-[calc(100vw-24px)] items-center gap-1.5 rounded-sm px-3 py-1.5 font-mono text-[11px] font-bold text-[#241c17] sm:max-w-lg sm:px-3.5"
+        className="flex max-w-[calc(100vw-24px)] items-center gap-1.5 bg-transparent px-2 py-1 font-mono text-[11px] font-bold text-[#faf7f0] [text-shadow:0_2px_10px_rgba(0,0,0,0.95),0_0_3px_rgba(0,0,0,0.98)] sm:max-w-lg sm:px-3"
       >
-        <Sparkles className="h-3 w-3 shrink-0 text-[#9c7432]" aria-hidden="true" />
+        <Sparkles className="h-3 w-3 shrink-0 text-[#f5c879] drop-shadow-[0_1px_4px_rgba(0,0,0,0.98)]" aria-hidden="true" />
         <span className="line-clamp-2 text-center leading-snug sm:line-clamp-3">{currentLine}</span>
       </div>
     </div>

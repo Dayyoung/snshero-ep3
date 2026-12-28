@@ -462,8 +462,8 @@ export const QuestBottomHud: React.FC<QuestBottomHudProps> = React.memo(({
               className="quest-levelup-pillar pointer-events-none absolute left-1/2 top-1/2 -z-10 h-[180px] w-[140px] -translate-x-1/2 -translate-y-1/2 object-contain opacity-60 sm:h-[220px] sm:w-[170px]"
             />
 
-            {/* Warm Parchment & Brass Level-Up Emblem Card */}
-            <div className="relative flex flex-col items-center rounded-sm border-2 border-[#9c7432] bg-[#faf7f0]/97 px-4 py-2 text-center text-[#241c17] shadow-[0_10px_26px_rgba(36,28,23,0.26),inset_0_0_0_1.5px_#f4d483] sm:px-6 sm:py-2.5">
+            {/* Floating Background-Free Level-Up Emblem */}
+            <div className="relative flex flex-col items-center bg-transparent px-3 py-1 text-center text-[#faf7f0] [text-shadow:0_2px_10px_rgba(0,0,0,0.95),0_0_3px_rgba(0,0,0,0.98)] sm:px-4">
               <div className="flex items-center gap-2">
                 <img
                   src={getDiaUiVfxUrl('ui_levelup_crown_crest')}
@@ -473,13 +473,13 @@ export const QuestBottomHud: React.FC<QuestBottomHudProps> = React.memo(({
                   onError={(e) => {
                     e.currentTarget.style.display = 'none';
                   }}
-                  className="quest-levelup-crown h-7 w-7 shrink-0 object-contain sm:h-9 sm:w-9"
+                  className="quest-levelup-crown h-8 w-8 shrink-0 object-contain drop-shadow-[0_2px_8px_rgba(0,0,0,0.92)] sm:h-10 sm:w-10"
                 />
                 <div className="flex flex-col items-start text-left">
-                  <span className="text-[13px] font-black tracking-[0.14em] text-[#a12f35] uppercase sm:text-base">
+                  <span className="text-sm font-black tracking-[0.16em] text-[#fde047] uppercase sm:text-lg">
                     {isKo ? '레벨 업!' : 'LEVEL UP!'}
                   </span>
-                  <span className="mt-0.5 inline-flex items-center gap-1 rounded-sm border border-[#9c7432] bg-[#fbf2dc] px-1.5 py-px text-[10px] font-black text-[#704c24] tabular-nums sm:text-xs">
+                  <span className="mt-0.5 text-xs font-black text-[#faf7f0] tabular-nums sm:text-sm">
                     Lv.{levelUpBanner.from} → Lv.{levelUpBanner.to}
                   </span>
                 </div>
@@ -492,7 +492,7 @@ export const QuestBottomHud: React.FC<QuestBottomHudProps> = React.memo(({
                 onError={(e) => {
                   e.currentTarget.style.display = 'none';
                 }}
-                className="mt-1 h-2.5 w-36 object-contain opacity-90 sm:h-3 sm:w-48"
+                className="mt-1 h-2.5 w-36 object-contain opacity-95 drop-shadow-[0_2px_6px_rgba(0,0,0,0.95)] sm:h-3 sm:w-48"
               />
             </div>
           </div>

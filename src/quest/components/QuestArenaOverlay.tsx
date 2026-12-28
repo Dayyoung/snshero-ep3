@@ -1311,8 +1311,7 @@ export const QuestArenaOverlay: React.FC<QuestArenaOverlayProps> = ({
           >
             <div
               key={comboPopSeq}
-              className={`quest-combo-pop relative flex min-w-[104px] items-center gap-1.5 overflow-hidden rounded-sm border px-2 py-1 shadow-[0_6px_18px_rgba(0,0,0,0.75)] sm:min-w-[126px] sm:gap-2 sm:px-2.5 sm:py-1.5 ${tier.borderClass}`}
-              style={{ background: tier.bgStyle }}
+              className="quest-combo-pop relative flex min-w-[104px] items-center gap-1.5 bg-transparent px-1.5 py-1 [text-shadow:0_2px_8px_rgba(0,0,0,0.95),0_0_3px_rgba(0,0,0,0.98)] sm:min-w-[126px] sm:gap-2 sm:px-2"
             >
               {tier.showCrest && (
                 <img
@@ -1323,33 +1322,33 @@ export const QuestArenaOverlay: React.FC<QuestArenaOverlayProps> = ({
                   onError={(e) => {
                     e.currentTarget.style.display = 'none';
                   }}
-                  className="h-6 w-6 shrink-0 object-contain drop-shadow-[0_0_6px_rgba(251,191,36,0.75)] sm:h-7 sm:w-7"
+                  className="h-6 w-6 shrink-0 object-contain drop-shadow-[0_0_6px_rgba(251,191,36,0.85)] sm:h-7 sm:w-7"
                 />
               )}
               <span
-                className="text-base font-black italic leading-none tracking-tighter drop-shadow-[0_1px_3px_rgba(0,0,0,0.95)] sm:text-xl"
+                className="text-lg font-black italic leading-none tracking-tighter drop-shadow-[0_2px_6px_rgba(0,0,0,0.98)] sm:text-2xl"
                 style={{ color: tier.rankColor }}
               >
                 {tier.rank}
               </span>
               <div className="min-w-0 flex-1 text-right leading-tight">
-                <div className="text-[11px] font-black text-[#241c17] tabular-nums sm:text-xs">
+                <div className="text-xs font-black text-[#faf7f0] tabular-nums sm:text-sm">
                   {comboCount} {isKo ? '연쇄' : 'HIT'}
                 </div>
                 <div
-                  className="truncate text-[9px] font-black tracking-wider uppercase"
-                  style={{ color: tier.rankColor }}
+                  className="truncate text-[10px] font-black tracking-wider uppercase"
+                  style={{ color: '#fde68a' }}
                 >
                   {isKo ? tier.labelKo : tier.labelEn}
                 </div>
               </div>
-              {/* Thin Bottom Decay Timer Bar */}
+              {/* Thin Floating Bottom Decay Timer Bar */}
               <div
                 aria-hidden="true"
-                className="pointer-events-none absolute inset-x-0 bottom-0 h-[2.5px] bg-[#e9dfc9]"
+                className="pointer-events-none absolute inset-x-0 bottom-0 h-[2px] bg-transparent"
               >
                 <div
-                  className="h-full transition-[width] duration-100 ease-linear motion-reduce:transition-none"
+                  className="h-full drop-shadow-[0_1px_4px_rgba(0,0,0,0.95)] transition-[width] duration-100 ease-linear motion-reduce:transition-none"
                   style={{
                     width: `${Math.round(comboRemainRatio * 100)}%`,
                     background: tier.barColor,
@@ -1361,7 +1360,7 @@ export const QuestArenaOverlay: React.FC<QuestArenaOverlayProps> = ({
         );
       })()}
 
-      {/* One-Shot Act Boss Entrance Cinematic Cut-In (auto-closes after 2.2s or tap to dismiss) */}
+      {/* One-Shot Act Boss Entrance Cinematic Cut-In (background-free, auto-closes after 2.2s or tap to dismiss) */}
       {actBossPopupOpen && arenaHud?.bossActive && arenaHud.actBossAct && (() => {
         const accent = arenaHud.actBossAccent || '#f43f5e';
         const archetype = isKo ? arenaHud.actBossBadgeKo : arenaHud.actBossBadgeEn;
@@ -1372,8 +1371,7 @@ export const QuestArenaOverlay: React.FC<QuestArenaOverlayProps> = ({
               role="status"
               data-testid="arena-act-boss-entrance"
               onClick={() => setActBossPopupOpen(false)}
-              className="quest-boss-cutin-enter pointer-events-auto relative w-full max-w-[310px] cursor-pointer overflow-hidden rounded-sm border-2 bg-[#faf7f0]/96 p-3.5 text-center text-[#241c17] shadow-[0_16px_42px_rgba(36,28,23,0.34)] sm:max-w-md sm:p-4"
-              style={{ borderColor: accent }}
+              className="quest-boss-cutin-enter pointer-events-auto relative w-full max-w-[310px] cursor-pointer bg-transparent p-3 text-center text-[#faf7f0] [text-shadow:0_2px_10px_rgba(0,0,0,0.95),0_0_3px_rgba(0,0,0,0.98)] sm:max-w-md sm:p-4"
             >
               {/* Top & Bottom Cinema Accent Lines */}
               <div
@@ -1395,7 +1393,7 @@ export const QuestArenaOverlay: React.FC<QuestArenaOverlayProps> = ({
                 onError={(e) => {
                   e.currentTarget.style.display = 'none';
                 }}
-                className="pointer-events-none absolute inset-x-0 top-1/2 z-0 mx-auto h-28 w-auto -translate-y-1/2 object-contain opacity-35 drop-shadow-[0_0_14px_rgba(244,63,94,0.45)]"
+                className="pointer-events-none absolute inset-x-0 top-1/2 z-0 mx-auto h-28 w-auto -translate-y-1/2 object-contain opacity-45 drop-shadow-[0_0_14px_rgba(244,63,94,0.55)]"
               />
               <button
                 type="button"
@@ -1405,16 +1403,16 @@ export const QuestArenaOverlay: React.FC<QuestArenaOverlayProps> = ({
                   e.stopPropagation();
                   setActBossPopupOpen(false);
                 }}
-                className="absolute right-1.5 top-1.5 z-10 grid h-11 w-11 place-items-center rounded-sm border border-[#cfc3b5] bg-[#f5eee3] text-[#241c17] hover:bg-[#e9dfc9]"
+                className="absolute right-0 top-0 z-10 grid h-11 w-11 place-items-center bg-transparent text-[#faf7f0] drop-shadow-[0_2px_6px_rgba(0,0,0,0.95)] hover:text-[#fde68a]"
               >
-                <X className="h-4 w-4" aria-hidden="true" />
+                <X className="h-5 w-5" aria-hidden="true" />
               </button>
               <div className="relative z-10 mx-auto mb-2 h-16 w-16 sm:h-20 sm:w-20">
                 <img
                   src={arenaHud.bossCutoutUrl || getDiaUiVfxUrl('ui_boss_skull_crest')}
                   alt=""
                   decoding="async"
-                  className="h-full w-full border-2 object-cover object-top"
+                  className="h-full w-full border-2 object-cover object-top drop-shadow-[0_4px_12px_rgba(0,0,0,0.9)]"
                   style={{ borderColor: accent }}
                 />
                 <img
@@ -1426,13 +1424,12 @@ export const QuestArenaOverlay: React.FC<QuestArenaOverlayProps> = ({
                 />
               </div>
               <div
-                className="relative z-10 inline-flex items-center gap-1 rounded-sm px-2 py-0.5 text-[10px] font-black uppercase tracking-widest text-[#18120e]"
-                style={{ backgroundColor: accent }}
+                className="relative z-10 inline-flex items-center gap-1 text-[11px] font-black uppercase tracking-widest text-[#fde68a]"
               >
-                <Crown className="h-3 w-3 shrink-0" aria-hidden="true" />
+                <Crown className="h-3.5 w-3.5 shrink-0" style={{ color: accent }} aria-hidden="true" />
                 <span>{isKo ? `ACT ${arenaHud.actBossAct} 스페셜 보스` : `ACT ${arenaHud.actBossAct} SPECIAL BOSS`}</span>
               </div>
-              <div className="relative z-10 mt-1 text-base font-black text-[#241c17] sm:text-lg">
+              <div className="relative z-10 mt-1 text-lg font-black text-[#faf7f0] sm:text-2xl">
                 {arenaHud.bossName}
               </div>
               <img
@@ -1443,15 +1440,15 @@ export const QuestArenaOverlay: React.FC<QuestArenaOverlayProps> = ({
                 onError={(e) => {
                   e.currentTarget.style.display = 'none';
                 }}
-                className="relative z-10 mx-auto my-1 h-2.5 w-36 object-contain opacity-90 sm:h-3 sm:w-44"
+                className="relative z-10 mx-auto my-1 h-2.5 w-36 object-contain opacity-95 drop-shadow-[0_2px_6px_rgba(0,0,0,0.95)] sm:h-3 sm:w-44"
               />
               {archetype && (
-                <div className="relative z-10 text-[10px] font-bold text-[#704c24] sm:text-xs">
+                <div className="relative z-10 text-[11px] font-bold text-[#fde68a] sm:text-xs">
                   {archetype}
                 </div>
               )}
               {quote && (
-                <div className="relative z-10 mt-1.5 border-t border-[#ded3c7] pt-1.5 text-[11px] italic text-[#574b42]">
+                <div className="relative z-10 mt-1.5 pt-1 text-xs font-semibold italic text-[#f5eee3]">
                   “{quote}”
                 </div>
               )}
@@ -1460,14 +1457,14 @@ export const QuestArenaOverlay: React.FC<QuestArenaOverlayProps> = ({
         );
       })()}
 
-      {/* Sleek Non-Blocking 2.1s Standard Boss Encounter Cut-In Banner (skipped on repeat farm) */}
+      {/* Sleek Non-Blocking 2.1s Standard Boss Encounter Cut-In Banner (background-free, skipped on repeat farm) */}
       {stdBossCutinOpen && arenaHud?.bossActive && !arenaHud.actBossAct && (
         <div className="pointer-events-none fixed inset-x-0 top-[118px] z-[32] flex justify-center px-3 sm:top-[128px]">
           <div
             role="status"
             data-testid="arena-boss-cutin"
             onClick={() => setStdBossCutinOpen(false)}
-            className="quest-boss-cutin-enter pointer-events-auto relative flex w-full max-w-[320px] cursor-pointer items-center gap-2.5 overflow-hidden rounded-sm border-2 border-[#a12f35] bg-[#faf7f0]/96 px-3 py-2 text-[#241c17] shadow-[0_12px_32px_rgba(36,28,23,0.32)] sm:max-w-[400px] sm:gap-3 sm:px-4 sm:py-2.5"
+            className="quest-boss-cutin-enter pointer-events-auto relative flex w-full max-w-[320px] cursor-pointer items-center gap-2.5 bg-transparent px-2.5 py-2 text-[#faf7f0] [text-shadow:0_2px_10px_rgba(0,0,0,0.95),0_0_3px_rgba(0,0,0,0.98)] sm:max-w-[400px] sm:gap-3 sm:px-3"
           >
             {/* Top & Bottom Cinema Accent Lines */}
             <div
@@ -1487,14 +1484,14 @@ export const QuestArenaOverlay: React.FC<QuestArenaOverlayProps> = ({
               onError={(e) => {
                 e.currentTarget.style.display = 'none';
               }}
-              className="pointer-events-none absolute right-2 top-1/2 h-14 w-auto -translate-y-1/2 object-contain opacity-40 drop-shadow-[0_0_10px_rgba(244,63,94,0.45)]"
+              className="pointer-events-none absolute right-2 top-1/2 h-14 w-auto -translate-y-1/2 object-contain opacity-45 drop-shadow-[0_0_10px_rgba(244,63,94,0.55)]"
             />
             <div className="relative z-10 h-11 w-11 shrink-0 sm:h-12 sm:w-12">
               <img
                 src={arenaHud.bossCutoutUrl || getDiaUiVfxUrl('ui_boss_skull_crest')}
                 alt=""
                 decoding="async"
-                className="h-full w-full border border-[#a12f35] bg-[#f5eee3] object-cover object-top"
+                className="h-full w-full border border-[#a12f35] object-cover object-top drop-shadow-[0_3px_10px_rgba(0,0,0,0.92)]"
               />
               <img
                 src={getDiaUiVfxUrl('ui_boss_skull_crest')}
@@ -1506,15 +1503,15 @@ export const QuestArenaOverlay: React.FC<QuestArenaOverlayProps> = ({
             </div>
             <div className="relative z-10 min-w-0 flex-1 text-left">
               <div className="flex items-center gap-1.5">
-                <span className="inline-flex shrink-0 items-center gap-1 rounded-sm bg-rose-600 px-1.5 py-px text-[9px] font-black tracking-widest text-[#faf5ea] uppercase">
-                  <Skull className="h-2.5 w-2.5 shrink-0" aria-hidden="true" />
+                <span className="inline-flex shrink-0 items-center gap-1 text-[10px] font-black tracking-widest text-[#fda4af] uppercase">
+                  <Skull className="h-3 w-3 shrink-0" aria-hidden="true" />
                   <span>{isKo ? '보스 출현' : 'BOSS ENCOUNTER'}</span>
                 </span>
-                <span className="truncate text-[9px] font-bold text-[#6c5e50]">
+                <span className="truncate text-[9px] font-bold text-[#e7decb]">
                   {isKo ? '터치하여 닫기' : 'Tap to dismiss'}
                 </span>
               </div>
-              <div className="mt-0.5 truncate text-sm font-black text-[#241c17] sm:text-base">
+              <div className="mt-0.5 truncate text-sm font-black text-[#faf7f0] sm:text-base">
                 {arenaHud.bossName}
               </div>
               <img
@@ -1525,7 +1522,7 @@ export const QuestArenaOverlay: React.FC<QuestArenaOverlayProps> = ({
                 onError={(e) => {
                   e.currentTarget.style.display = 'none';
                 }}
-                className="mt-0.5 h-2 w-28 object-contain object-left opacity-85 sm:w-36"
+                className="mt-0.5 h-2 w-28 object-contain object-left opacity-90 drop-shadow-[0_2px_6px_rgba(0,0,0,0.95)] sm:w-36"
               />
             </div>
           </div>

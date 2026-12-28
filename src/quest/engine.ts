@@ -505,6 +505,8 @@ export class BrowserQuestEngine {
   private townOverlayState: TownManagementState | null = null;
   private selectedTownDistrictId: TownDistrictId | null = null;
   private onTownDistrictClickCb: ((id: TownDistrictId | null) => void) | null = null;
+  private onOpenFishingModalCb: (() => void) | null = null;
+  private shoreFishingActive = false;
   private worldMapTownHouseHitRects: Array<{
     id: TownDistrictId;
     labelKo: string;
@@ -613,6 +615,7 @@ export class BrowserQuestEngine {
     expiresAt: number;
   } | null = null;
   private whimsyPortalImg: HTMLImageElement | null = null;
+  private cloudShadowImgs: HTMLImageElement[] | null = null;
   private fieldVillageRoamersReady = false;
   private fieldVillageRoamers: Array<{
     def: ElwinRoamingNpcDef;
@@ -2972,6 +2975,27 @@ export class BrowserQuestEngine {
     this.onTownDistrictClickCb = cb;
   }
 
+  public setOnOpenFishingModal(cb: (() => void) | null): void {
+    this.onOpenFishingModalCb = cb;
+  }
+
+  public setShoreFishingActive(active: boolean): void {
+    this.shoreFishingActive = active;
+  }
+
+  public isShoreFishingActive(): boolean {
+    return this.shoreFishingActive;
+  }
+
+  public triggerLakeFishing(fishTx: number, fishTy: number): void {
+    if (this.worldMode !== 'field' || this.worldMapOverview) return;
+    this.audio.unlock();
+    this.player.targetId = null;
+    this.tapMarker = { x: Math.floor(fishTx), y: Math.floor(fishTy), expiresAt: Date.now() + 900 };
+    this.shoreFishingActive = true;
+    this.onOpenFishingModalCb?.();
+  }
+
   public spawnWorldMapTownFloatingText(
     id: TownDistrictId,
     text: string,
@@ -3990,17 +4014,16 @@ export class BrowserQuestEngine {
     // Perform a 2nd paid Star Altar upgrade if the player still has plenty of gold!
     const altarRes2 = this.upgradeAltarOnceForAutoRecovery(false);
     if (altarRes2.upgraded) altarUpgrades += 1;
-    // Also purchase Class Set Imprint piece(s) at the Star Altar if gold permits
+    // Purchase all affordable Class Set Imprint pieces at the Star Altar (up to full set)
     let altarSetPiecesBought = 0;
     let lastSetRes = this.buyAltarSetPieceOnceForAutoRecovery();
     if (lastSetRes.purchased) {
       altarSetPiecesBought += 1;
-      if (altarUpgrades === 0) {
-        const secondSetRes = this.buyAltarSetPieceOnceForAutoRecovery();
-        if (secondSetRes.purchased) {
-          altarSetPiecesBought += 1;
-          lastSetRes = secondSetRes;
-        }
+      for (let step = 1; step < 6; step++) {
+        const nextSetRes = this.buyAltarSetPieceOnceForAutoRecovery();
+        if (!nextSetRes.purchased) break;
+        altarSetPiecesBought += 1;
+        lastSetRes = nextSetRes;
       }
     }
 
@@ -4145,8 +4168,9 @@ export class BrowserQuestEngine {
         if (!altRes.upgraded) break;
         altarUpgrades += 1;
       }
-      const setRes = this.buyAltarSetPieceOnceForAutoRecovery();
-      if (setRes.purchased) {
+      for (let step = 0; step < 6; step++) {
+        const setRes = this.buyAltarSetPieceOnceForAutoRecovery();
+        if (!setRes.purchased) break;
         altarUpgrades += 1;
       }
 
@@ -4759,6 +4783,19 @@ export class BrowserQuestEngine {
       if (this.selectedTownDistrictId !== null) {
         this.selectedTownDistrictId = null;
         this.onTownDistrictClickCb?.(null);
+      }
+    }
+
+    // 0a-2. Clickable lake/sea fish schools -> open boat-style fishing minigame
+    const fishRects = (this as any).__diaFishHitRects as Array<{ x: number; y: number; w: number; h: number; tx: number; ty: number }> | undefined;
+    if (this.worldMode === 'field' && Array.isArray(fishRects)) {
+      const fishPad = 16;
+      const hitFish = fishRects.find(
+        (r) => px >= r.x - fishPad && px <= r.x + r.w + fishPad && py >= r.y - fishPad && py <= r.y + r.h + fishPad,
+      );
+      if (hitFish) {
+        this.triggerLakeFishing(hitFish.tx, hitFish.ty);
+        return;
       }
     }
 
@@ -5800,9 +5837,9 @@ export class BrowserQuestEngine {
     labelEn: string;
   } {
     const now = Date.now();
-    if (this.activeVehicle !== 'ship') {
-      const labelKo = '부둣가에서 배를 타야 낚시를 할 수 있습니다!';
-      const labelEn = 'Board a ship at a coastal dock to fish!';
+    if (this.activeVehicle !== 'ship' && !this.shoreFishingActive) {
+      const labelKo = '부둣가에서 배를 타거나 호수 물고기를 클릭해 낚시할 수 있습니다!';
+      const labelEn = 'Board a ship or click a lake fish to fish!';
       this.showToast(this.lang === 'ko' ? labelKo : labelEn);
       this.emitHud();
       return { quality: 'miss', labelKo, labelEn };
@@ -9454,6 +9491,131 @@ export class BrowserQuestEngine {
     return this.whimsyPortalImg;
   }
 
+  private getCloudShadowImages(): HTMLImageElement[] | null {
+    if (typeof Image === 'undefined') return null;
+    if (!this.cloudShadowImgs) {
+      const srcs = ['/quest-assets/sky/cloud_shadow_1.png', '/quest-assets/sky/cloud_shadow_2.png'];
+      this.cloudShadowImgs = srcs.map((src) => {
+        const img = new Image();
+        img.decoding = 'async';
+        img.src = src;
+        return img;
+      });
+    }
+    return this.cloudShadowImgs;
+  }
+
+  /**
+   * Renders drifting image-based cloud shadows directly onto the field ground layer
+   * (after terrain tiles, before buildings/trees/characters) for crisp 3D depth.
+   */
+  private renderGroundCloudShadows(
+    ctx: CanvasRenderingContext2D,
+    tilePx: number,
+    camPxX: number,
+    camPxY: number,
+    sceneTime: number,
+    isOverview = false,
+  ): void {
+    const imgs = this.getCloudShadowImages();
+    if (!imgs || imgs.length === 0) return;
+
+    const hour = this.worldClockHour;
+    let dayWeight = 0.5; // gentle moonlit cloud drift at night
+    if (hour >= 5.5 && hour <= 19.5) {
+      const sunCurve = hour < 7.5 ? (hour - 5.5) / 2.0 : hour > 17.0 ? (19.5 - hour) / 2.5 : 1.0;
+      dayWeight = 0.5 + 0.5 * Math.max(0, Math.min(1, sunCurve));
+    }
+
+    const weatherAlpha =
+      this.weather === 'wind'
+        ? 0.42
+        : this.weather === 'clear'
+          ? 0.36
+          : 0.28;
+    const baseAlpha = weatherAlpha * dayWeight * (isOverview ? 0.8 : 1.0);
+    if (baseAlpha < 0.04) return;
+
+    const windSpeed =
+      this.weather === 'wind'
+        ? 0.056
+        : this.weather === 'rain' || this.weather === 'snow'
+          ? 0.038
+          : 0.028;
+    const speedScale = isOverview ? 0.75 : Math.max(0.75, Math.min(1.35, tilePx / 32));
+    const driftX = sceneTime * windSpeed * speedScale;
+    const driftY = sceneTime * windSpeed * 0.34 * speedScale;
+
+    // Sparse world-space grid so occasional passing cloud shadows drift across wide sunlit terrain
+    const cellW = isOverview ? 380 : Math.max(340, Math.min(540, tilePx * 11.5));
+    const cellH = isOverview ? 280 : Math.max(260, Math.min(400, tilePx * 8.5));
+    const padX = cellW * 0.7;
+    const padY = cellH * 0.7;
+
+    const viewMinX = camPxX - padX;
+    const viewMaxX = camPxX + this.viewportW + padX;
+    const viewMinY = camPxY - padY;
+    const viewMaxY = camPxY + this.viewportH + padY;
+
+    const startCol = Math.floor((viewMinX - driftX) / cellW);
+    const endCol = Math.ceil((viewMaxX - driftX) / cellW);
+    const startRow = Math.floor((viewMinY - driftY) / cellH);
+    const endRow = Math.ceil((viewMaxY - driftY) / cellH);
+
+    ctx.save();
+    ctx.globalCompositeOperation = 'multiply';
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = 'low';
+
+    for (let row = startRow; row <= endRow; row++) {
+      for (let col = startCol; col <= endCol; col++) {
+        // Deterministic hash per world cloud cell (0..1)
+        const h1 = Math.sin(col * 127.1 + row * 311.7) * 43758.5453;
+        const r1 = h1 - Math.floor(h1);
+        // Sparse natural frequency (~22% occupancy) so clouds pass occasionally without crowding the view
+        if (r1 > 0.22) continue;
+
+        const h2 = Math.sin(col * 269.5 + row * 183.3) * 43758.5453;
+        const r2 = h2 - Math.floor(h2);
+        const h3 = Math.sin(col * 419.2 + row * 371.9) * 43758.5453;
+        const r3 = h3 - Math.floor(h3);
+
+        const img = imgs[r2 > 0.48 ? 0 : 1];
+        if (!img.complete || img.naturalWidth === 0) continue;
+
+        const cx = (col + 0.18 + r2 * 0.64) * cellW + driftX;
+        const cy = (row + 0.18 + r3 * 0.64) * cellH + driftY;
+        const scale = 0.68 + (r1 / 0.22) * 0.36;
+        const drawW = Math.min(isOverview ? 260 : 340, cellW * 0.68 * scale);
+        const drawH = drawW * (img.naturalHeight / img.naturalWidth);
+
+        // Cull against viewport bounds
+        if (
+          cx + drawW * 0.6 < camPxX ||
+          cx - drawW * 0.6 > camPxX + this.viewportW ||
+          cy + drawH * 0.6 < camPxY ||
+          cy - drawH * 0.6 > camPxY + this.viewportH
+        ) {
+          continue;
+        }
+
+        const alphaVar = 0.82 + r3 * 0.3;
+        ctx.globalAlpha = Math.min(0.46, baseAlpha * alphaVar);
+        const flipX = r2 > 0.5 ? -1 : 1;
+        const angle = (r3 - 0.5) * 0.22;
+
+        ctx.save();
+        ctx.translate(cx, cy);
+        if (angle !== 0) ctx.rotate(angle);
+        if (flipX < 0) ctx.scale(-1, 1);
+        ctx.drawImage(img, -drawW * 0.5, -drawH * 0.5, drawW, drawH);
+        ctx.restore();
+      }
+    }
+
+    ctx.restore();
+  }
+
   private getBaseVillagePois(): Array<{ kind: 'door' | 'spot'; x: number; y: number; labelKo: string; labelEn: string }> {
     const hub = this.assets.world.hubSpawn || { x: 140, y: 176 };
     const pois: Array<{ kind: 'door' | 'spot'; x: number; y: number; labelKo: string; labelEn: string }> = [];
@@ -12033,35 +12195,11 @@ export class BrowserQuestEngine {
       }
     }
 
-    // 4. AAA Living World Atmosphere (drifting cloud shadows, volumetric golden-hour sunbeams, daytime pollen & night fireflies)
+    // 4. AAA Living World Atmosphere (volumetric golden-hour sunbeams, daytime pollen & night fireflies)
+    // Note: Drifting image-based cloud shadows are rendered on the ground layer in renderGroundCloudShadows().
     if (this.reducedMotion.matches) return;
     const hour = this.worldClockHour;
     const wrapCoord = (v: number, m: number) => ((v % m) + m) % m;
-
-    // 4a. Soft drifting cloud shadows across open terrain during clear/windy daylight
-    if ((this.weather === 'clear' || this.weather === 'wind') && hour >= 6.5 && hour <= 18.2) {
-      const dayWeight = hour < 8.5 ? (hour - 6.5) / 2 : hour > 16.5 ? (18.2 - hour) / 1.7 : 1;
-      const cloudAlpha = 0.052 * Math.max(0, Math.min(1, dayWeight));
-      if (cloudAlpha > 0.008) {
-        ctx.save();
-        ctx.fillStyle = `rgba(18, 28, 48, ${cloudAlpha.toFixed(3)})`;
-        const spanX = w + 420;
-        const spanY = h + 280;
-        const driftSpeed = this.weather === 'wind' ? 0.028 : 0.013;
-        for (let i = 0; i < 4; i++) {
-          const rawX = i * 317.4 + t * driftSpeed - camX * 0.42;
-          const rawY = i * 193.2 + Math.sin(t * 0.00018 + i * 1.9) * 28 - camY * 0.42;
-          const cx = camX + wrapCoord(rawX, spanX) - 210;
-          const cy = camY + wrapCoord(rawY, spanY) - 140;
-          const rx = 115 + (i % 3) * 42;
-          const ry = 46 + (i % 2) * 18;
-          ctx.beginPath();
-          ctx.ellipse(cx, cy, rx, ry, -0.14, 0, Math.PI * 2);
-          ctx.fill();
-        }
-        ctx.restore();
-      }
-    }
 
     // 4b. Volumetric diagonal sunbeams (god rays) during dawn & golden hour
     if (this.weather === 'clear' || this.weather === 'wind') {
@@ -13148,8 +13286,12 @@ export class BrowserQuestEngine {
     } | null = null;
     if (!this.worldMapOverview) {
       cachedHighInfo = this.renderCachedFieldTerrain(ctx, tilePx, minX, minY, maxX, maxY, sceneTime, now);
-    } else if (this.fieldBgCacheCanvas) {
-      this.clearFieldTerrainCache();
+      this.renderGroundCloudShadows(ctx, tilePx, camPxX, camPxY, sceneTime, false);
+    } else {
+      if (this.fieldBgCacheCanvas) {
+        this.clearFieldTerrainCache();
+      }
+      this.renderGroundCloudShadows(ctx, tilePx, camPxX, camPxY, sceneTime, true);
     }
 
     // Draw subtle gold Quest Route Dots from player toward Main Quest (!) goal
@@ -16794,6 +16936,10 @@ export class BrowserQuestEngine {
       facingLeft: this.player.facingLeft,
       animState: this.player.animState,
     });
+
+    if (this.worldMode === 'elwin_hub') {
+      this.renderGroundCloudShadows(ctx, tilePx, camPxX, Math.floor(this.cameraY * tilePx), sceneTime, false);
+    }
 
     drawQueue.sort((a, b) => a.sortY - b.sortY);
     for (const item of drawQueue) item.draw();
