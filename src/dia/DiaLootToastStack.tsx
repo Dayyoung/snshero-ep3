@@ -223,19 +223,18 @@ export const DiaLootToastStack: React.FC<DiaLootToastStackProps> = React.memo(({
             data-testid="dia-loot-toast-card"
             data-loot-rarity={toast.rarity}
             data-loot-kind={toast.kind}
-            className="dia-loot-toast-card relative flex items-center gap-2 overflow-hidden rounded-sm border p-1.5 sm:gap-2.5 sm:p-2"
-            style={{ borderColor: meta.borderColor }}
+            className="dia-loot-toast-card relative flex items-center gap-2 bg-transparent py-1 pr-1 pl-2 sm:gap-2.5"
           >
             {/* Left Rarity Accent Bar */}
             <span
               aria-hidden="true"
-              className="absolute inset-y-0 left-0 w-[3px]"
+              className="absolute inset-y-1 left-0 w-[3px] drop-shadow-[0_1px_4px_rgba(0,0,0,0.95)]"
               style={{ backgroundColor: meta.accentBar }}
             />
 
             {/* Prestige Icon Well */}
             <div
-              className="dia-d2-icon-well ml-0.5 h-10 w-10 sm:h-11 sm:w-11"
+              className="ml-0.5 flex h-9 w-9 shrink-0 items-center justify-center sm:h-10 sm:w-10"
               data-rarity={meta.wellRarity}
             >
               {toast.iconUrl ? (
@@ -244,51 +243,45 @@ export const DiaLootToastStack: React.FC<DiaLootToastStackProps> = React.memo(({
                   alt=""
                   aria-hidden="true"
                   decoding="async"
-                  className="dia-d2-icon-img"
+                  className="h-full w-full object-contain drop-shadow-[0_2px_6px_rgba(0,0,0,0.95)]"
                   onError={(e) => {
                     e.currentTarget.style.display = 'none';
                   }}
                 />
               ) : (
-                <Sparkles className="h-4 w-4 text-[#9c7432]" aria-hidden="true" />
+                <Sparkles className="h-4 w-4 text-[#fde68a] drop-shadow-[0_1px_4px_rgba(0,0,0,0.95)]" aria-hidden="true" />
               )}
             </div>
 
-            {/* Rarity Tag + Item Name + Up to 2 Compact Stat Pills */}
+            {/* Rarity Tag + Item Name + Up to 2 Compact Stat Lines */}
             <div className="min-w-0 flex-1">
-              <div className="flex items-center gap-1">
+              <div className="flex items-center gap-1.5">
                 <span
-                  className="inline-flex shrink-0 items-center rounded-sm border border-[#cfc3b5] px-1 py-px text-[9px] font-black leading-none tracking-wider uppercase"
-                  style={{
-                    backgroundColor: meta.badgeBg,
-                    color: meta.badgeText,
-                  }}
+                  className="inline-flex shrink-0 items-center text-[9px] font-black leading-none tracking-wider uppercase"
+                  style={{ color: '#fde68a' }}
                 >
                   {isKo ? meta.labelKo : meta.labelEn}
                 </span>
                 {toast.kind === 'charm' && toast.rarity !== 'magic' && (
-                  <span className="shrink-0 rounded-sm border border-[#365f4d]/35 bg-[#e8f3ee] px-1 py-px text-[8px] font-bold leading-none text-[#365f4d]">
+                  <span className="shrink-0 text-[8px] font-bold leading-none text-[#86efac]">
                     {isKo ? '부적' : 'CHARM'}
                   </span>
                 )}
-                <span className="ml-auto shrink-0 text-[8px] font-bold tracking-tight text-[#6c5e50]">
+                <span className="ml-auto shrink-0 text-[8px] font-bold tracking-tight text-[#e7decb]">
                   {isKo ? '획득' : 'LOOT'}
                 </span>
               </div>
 
-              <div
-                className="mt-0.5 truncate text-[11px] font-black leading-tight sm:text-xs"
-                style={{ color: meta.titleColor }}
-              >
+              <div className="mt-0.5 truncate text-[11px] font-black leading-tight text-[#faf7f0] sm:text-xs">
                 {title}
               </div>
 
               {stats.length > 0 && (
-                <div className="mt-1 flex flex-wrap gap-1">
+                <div className="mt-0.5 flex flex-wrap gap-x-2 gap-y-0.5">
                   {stats.map((stat, idx) => (
                     <span
                       key={idx}
-                      className="max-w-full truncate rounded-sm border border-[#cfc3b5] bg-[#f5eee3] px-1 py-px text-[9px] font-bold leading-tight text-[#241c17] tabular-nums"
+                      className="max-w-full truncate text-[9px] font-bold leading-tight text-[#f5eee3] tabular-nums"
                     >
                       {stat}
                     </span>
@@ -300,8 +293,8 @@ export const DiaLootToastStack: React.FC<DiaLootToastStackProps> = React.memo(({
             {/* Bottom Auto-Dismiss Progress Hairline */}
             <div
               aria-hidden="true"
-              className="dia-loot-toast-bar pointer-events-none absolute inset-x-0 bottom-0 h-[2px]"
-              style={{ backgroundColor: meta.accentBar, opacity: 0.78 }}
+              className="dia-loot-toast-bar pointer-events-none absolute inset-x-0 bottom-0 h-[2px] drop-shadow-[0_1px_4px_rgba(0,0,0,0.9)]"
+              style={{ backgroundColor: meta.accentBar, opacity: 0.85 }}
             />
           </div>
         );

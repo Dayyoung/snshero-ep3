@@ -104,7 +104,7 @@ export const ActFloralTitleBanner: React.FC<ActFloralTitleBannerProps> = ({
       className="pointer-events-none fixed inset-0 z-[72] flex items-center justify-center bg-transparent px-3 py-4 font-mono sm:p-4"
     >
       <div
-        className="pointer-events-auto relative flex w-full max-w-md cursor-pointer flex-col items-center rounded-sm border-2 border-[#9c7432] bg-[#faf7f0]/96 px-6 py-5 text-center text-[#241c17] shadow-[0_18px_40px_rgba(36,28,23,0.32)] sm:px-8 sm:py-6"
+        className="pointer-events-auto relative flex w-full max-w-md cursor-pointer flex-col items-center bg-transparent px-4 py-3 text-center text-[#faf7f0] [text-shadow:0_2px_10px_rgba(0,0,0,0.95),0_0_3px_rgba(0,0,0,0.98)] sm:px-6 sm:py-4"
       >
         {/* Bespoke Google Flow Nano Banana 3 Antique Gold Filigree Crest Divider */}
         <img
@@ -112,21 +112,21 @@ export const ActFloralTitleBanner: React.FC<ActFloralTitleBannerProps> = ({
           alt=""
           aria-hidden="true"
           decoding="async"
-          className="pointer-events-none mb-2 h-11 w-60 object-contain drop-shadow-[0_3px_10px_rgba(0,0,0,0.92)] sm:h-12 sm:w-72"
+          className="pointer-events-none mb-2 h-11 w-60 object-contain drop-shadow-[0_3px_10px_rgba(0,0,0,0.95)] sm:h-12 sm:w-72"
         />
 
-        <div className="inline-flex items-center gap-1.5 rounded-sm border border-[#9c7432] bg-[#efe3ce] px-3 py-1 text-[11px] font-black tracking-[0.2em] text-[#704c24] uppercase">
-          <Sparkles className="h-3.5 w-3.5 text-[#9c7432]" aria-hidden="true" />
+        <div className="inline-flex items-center gap-1.5 text-[11px] font-black tracking-[0.22em] text-[#fde68a] uppercase">
+          <Sparkles className="h-3.5 w-3.5 text-[#fde047] drop-shadow-[0_1px_4px_rgba(0,0,0,0.95)]" aria-hidden="true" />
           <span>{isKo ? `ACT ${act.act} 시작` : `ACT ${act.act} BEGINS`}</span>
         </div>
 
-        <h2 className="mt-2.5 text-xl font-black tracking-tight text-[#241c17] sm:text-3xl">
+        <h2 className="mt-2 text-2xl font-black tracking-tight text-[#faf7f0] sm:text-4xl">
           {isKo ? act.titleKo : act.titleEn}
         </h2>
-        <p className="mt-1.5 max-w-[30ch] text-xs font-bold leading-relaxed text-[#574b42] sm:max-w-[36ch] sm:text-sm">
+        <p className="mt-1.5 max-w-[30ch] text-xs font-bold leading-relaxed text-[#f5eee3] sm:max-w-[36ch] sm:text-sm">
           {isKo ? act.subKo : act.subEn}
         </p>
-        <div className="mt-2 text-[11px] font-extrabold tracking-wider text-[#704c24] sm:text-xs">
+        <div className="mt-2 text-[11px] font-extrabold tracking-wider text-[#fde68a] sm:text-xs">
           {isKo ? `제${act.startEp}화 ~ 제${act.endEp}화` : `Episodes ${act.startEp} – ${act.endEp}`}
         </div>
 
@@ -135,10 +135,10 @@ export const ActFloralTitleBanner: React.FC<ActFloralTitleBannerProps> = ({
           alt=""
           aria-hidden="true"
           decoding="async"
-          className="pointer-events-none mt-2 h-9 w-52 -scale-y-100 object-contain opacity-90 drop-shadow-[0_3px_10px_rgba(0,0,0,0.92)] sm:h-10 sm:w-60"
+          className="pointer-events-none mt-2 h-9 w-52 -scale-y-100 object-contain opacity-95 drop-shadow-[0_3px_10px_rgba(0,0,0,0.95)] sm:h-10 sm:w-60"
         />
 
-        <div className="mt-2 text-[10px] font-bold text-[#6c5e50] tabular-nums">
+        <div className="mt-2 text-[10px] font-bold text-[#e7decb] tabular-nums">
           {isKo
             ? `${autoPlay ? '자동 진행 중 · ' : ''}${secondsLeft}초 후 계속 (터치 시 즉시 진행)`
             : `${autoPlay ? 'AUTO · ' : ''}Continues in ${secondsLeft}s (Tap to skip)`}

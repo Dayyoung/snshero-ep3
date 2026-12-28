@@ -2825,7 +2825,7 @@ export const QuestApp: React.FC = () => {
             )}
 
             {!tutorialMode && !activeModal && !menuOpen && !fishingGameOpen && hud.toastMessage && (
-              <div className={`${overlaySurface} pointer-events-none mx-auto max-w-[calc(100%-1rem)] px-3 py-1.5 text-center font-mono text-[11px] font-bold leading-snug shadow-sm sm:max-w-sm sm:text-xs`}>
+              <div className="pointer-events-none mx-auto max-w-[calc(100%-1rem)] bg-transparent px-3 py-1 text-center font-mono text-xs font-extrabold leading-snug text-[#faf7f0] [text-shadow:0_2px_8px_rgba(0,0,0,0.95),0_0_3px_rgba(0,0,0,0.98)] sm:max-w-sm sm:text-[13px]">
                 {hud.toastMessage}
               </div>
             )}
