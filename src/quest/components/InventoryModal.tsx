@@ -1,5 +1,5 @@
 import React, { useEffect, useId, useMemo, useRef, useState } from 'react';
-import { ArrowUpDown, Gem, Hammer, Package, Shield, Sparkles, Trash2, TrendingUp, Zap } from 'lucide-react';
+import { ArrowUpDown, BookOpen, Gem, Hammer, Layers, Package, Shield, Sparkles, Trash2, TrendingUp, Zap } from 'lucide-react';
 import { QuestItemArt } from './QuestItemArt';
 import { QuestOverlayClose, QuestOverlayPanel, overlayFocus, overlayPrimary, overlaySecondary, overlaySection, overlaySelected } from './QuestOverlayPanel';
 import {
@@ -15,6 +15,7 @@ import {
   formatStatLabel,
   getCompletableRunewords,
   getItemActiveRunewords,
+  getItemEquipSet,
   getQuestHeroDef,
   getQuestRuneDef,
 } from '../rpgData';
@@ -94,6 +95,7 @@ export const InventoryModal: React.FC<InventoryModalProps> = ({
       equipped: hud.equipped,
       inventory: hud.inventory,
       runes: hud.runes,
+      discoveredItemIds: hud.discoveredItemIds,
       passiveSkills: hud.passiveSkills,
       activeSkills: hud.activeSkills,
       updatedAt: Date.now(),
@@ -302,6 +304,44 @@ export const InventoryModal: React.FC<InventoryModalProps> = ({
                       </span>
                     </div>
                   )}
+                  {totalStats.activeSets.some((s) => s.activeTiers.length > 0) && (
+                    <div
+                      data-testid="inv-active-sets-row"
+                      className="mt-1.5 flex flex-wrap items-center gap-1.5 border-t border-[#ded3c7] pt-1.5 text-[10px] font-bold text-[#365f4d] sm:text-[11px]"
+                    >
+                      <Layers className="h-3 w-3 shrink-0 text-[#365f4d]" aria-hidden="true" />
+                      <span>{isKo ? '세트:' : 'Sets:'}</span>
+                      <span>
+                        {totalStats.activeSets
+                          .filter((s) => s.activeTiers.length > 0)
+                          .map((s) => {
+                            const maxTier = s.activeTiers[s.activeTiers.length - 1].pieces;
+                            return isKo ? `${s.set.nameKo} (${maxTier}세트)` : `${s.set.nameEn} (${maxTier}pc)`;
+                          })
+                          .join(' · ')}
+                      </span>
+                    </div>
+                  )}
+                  {totalStats.discoverySummary.unlockedMilestones.length > 0 && (
+                    <div
+                      data-testid="inv-discovery-row"
+                      className="mt-1.5 flex flex-wrap items-center gap-1.5 border-t border-[#ded3c7] pt-1.5 text-[10px] font-bold tabular-nums text-[#574b42] sm:text-[11px]"
+                    >
+                      <BookOpen className="h-3 w-3 shrink-0 text-[#9c7432]" aria-hidden="true" />
+                      <span>
+                        {isKo
+                          ? `도감 Lv.${totalStats.discoverySummary.unlockedMilestones.length} (${totalStats.discoverySummary.discoveredCount}종 발견)`
+                          : `Archive Tier ${totalStats.discoverySummary.unlockedMilestones.length} (${totalStats.discoverySummary.discoveredCount} found)`}
+                      </span>
+                      {totalStats.discoverySummary.nextMilestone && (
+                        <span className="font-normal">
+                          {isKo
+                            ? `· 다음 ${totalStats.discoverySummary.nextMilestone.threshold}종`
+                            : `· Next ${totalStats.discoverySummary.nextMilestone.threshold}`}
+                        </span>
+                      )}
+                    </div>
+                  )}
                 </div>
 
                 {/* Selected Item Inspector */}
@@ -405,6 +445,39 @@ export const InventoryModal: React.FC<InventoryModalProps> = ({
                                 })}
                               </div>
                             )}
+                          </div>
+                        );
+                      })()}
+                      {(() => {
+                        const eqSet = getItemEquipSet(inspectedItem.baseId);
+                        if (!eqSet) return null;
+                        const state = totalStats.activeSets.find((s) => s.set.id === eqSet.id);
+                        const count = state?.equippedCount ?? 0;
+                        return (
+                          <div
+                            data-testid="inspector-equip-set"
+                            className="mt-2 border-t border-[#ded3c7] pt-2 text-[11px] leading-snug"
+                          >
+                            <div className="flex items-center justify-between gap-2 font-bold text-[#704c24]">
+                              <span className="inline-flex items-center gap-1">
+                                <Layers className="h-3 w-3 shrink-0 text-[#9c7432]" aria-hidden="true" />
+                                <span>{isKo ? eqSet.nameKo : eqSet.nameEn}</span>
+                              </span>
+                              <span className="tabular-nums text-[#574b42]">{count}/3</span>
+                            </div>
+                            <div className="mt-1 space-y-0.5">
+                              {eqSet.tiers.map((tier) => {
+                                const isActive = count >= tier.pieces;
+                                return (
+                                  <div
+                                    key={tier.pieces}
+                                    className={isActive ? 'font-bold text-[#365f4d]' : 'text-[#574b42]'}
+                                  >
+                                    ({tier.pieces}{isKo ? '세트' : 'pc'}) {isKo ? tier.summaryKo : tier.summaryEn}
+                                  </div>
+                                );
+                              })}
+                            </div>
                           </div>
                         );
                       })()}

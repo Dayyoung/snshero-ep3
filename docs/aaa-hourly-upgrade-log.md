@@ -364,3 +364,24 @@
   - `src/quest/quest.css`
     - `questUltToastIn`, `questOrbLowHpRing`, `questExpGainGlint` 키프레임 추가 및 `@media (prefers-reduced-motion: reduce)` 일괄 등록.
 - **빌드 검증 결과**: `npx tsc --noEmit` 통과(에러 0건), `npm run build` 성공(`vite build` 36.69s + `post-build.js`), `public/version.json` 원복 완료.
+
+## AAA-015
+- **일시**: 2026-12-29 05:32 KST
+- **작업 브랜치**: `dev`
+- **선정 축**: (3) 기획·성장·콘텐츠 루프 (Systems & Progression)
+- **핵심 테마**: 로어 기반 4대 장비 세트(2/3세트 누적 보너스), 연대기 도감 발견 영구 마일스톤(4단계 계정 스탯) & 엘윈 상점 전 8부위·확정 희귀+ 스마트 진열 고도화
+- **안티-클러터 설계 원칙 준수**: 신규 HUD 버튼·모달·탭·배지 0개. 기존 인벤토리 장착 스탯 카드 하단(활성 세트/도감 1줄 요약)과 아이템 상세 인스펙터 내부(소속 세트 진행도 `n/3` 및 2·3세트 활성 상태)에만 웜 파치먼트 톤·Zero-Emoji(`Layers`, `BookOpen` Lucide 아이콘)·한/영 이중 언어로 통합. 기존 `localStorage` 세이브(`discoveredItemIds`, `equipped`)에서 즉시 파생 계산되어 마이그레이션 없이 100% 하위 호환.
+- **수정 파일**:
+  - `src/quest/rpgData.ts`
+    - **로어 기반 4대 장비 세트 (`QUEST_EQUIP_SETS`, `getItemEquipSet`, `getActiveEquipSets`)**: 기존 20종 `EQUIP_BASE_TEMPLATES` 전부를 4개 로어 세트로 매핑하고 동일 부위 중복 카운트를 방지해 2세트/3세트 누적 효과를 `computeHeroTotalStats`에 통합(오픈월드·아레나·무한타워·공성·콜로세움 전 모드 자동 적용):
+      - **성진 수호단 (Starlight Vanguard)**: 2세트 공격력 +10% · 쿨감 +6% / 3세트 치명타 +10% · 흡혈 +3% · 최대 HP +90
+      - **백은 성기사단 (Silver Paladin Order)**: 2세트 방어력 +18 · 최대 HP +14% / 3세트 공격력 +12% · 방어력 +24 · HP 재생 +3.5
+      - **홍련의 심연 (Crimson Abyss)**: 2세트 치명피해 +35% · 최대 MP +35 / 3세트 공격력 +16% · 치명타 +8% · MP 재생 +3
+      - **엘윈 질풍단 (Elwin Gale Striders)**: 2세트 공속 +0.20 · 이동속도 +16 / 3세트 치명타 +8% · 골드 +20% · 매직 발견 +20%
+    - **연대기 도감 영구 마일스톤 (`CHRONICLE_DISCOVERY_MILESTONES`, `getDiscoveryMilestoneSummary`)**: 기존 `collectDiscoveredItemIds`로 수집되는 장비·룬·유물 발견 수에 따라 4단계(5 / 12 / 20 / 28종) 계정 영구 보너스(골드·매직 발견·공격력·최대 HP·치명타·경험치·치명피해·쿨감)를 `computeHeroTotalStats`에 자동 합산.
+    - **스마트 상점 진열 고도화 (`generateShopStock`)**: 기존 상점에서 누락되었던 `helmet`·`gloves`를 포함해 전 8부위가 순환 등장하도록 확장하고, 스테이지 비례 MF 스케일링 및 최소 1개 희귀(Rare) 이상 확정(고스테이지 전설 확률 최대 24% 스케일링) 적용.
+  - `src/quest/components/InventoryModal.tsx`
+    - `syntheticSave`에 `discoveredItemIds: hud.discoveredItemIds`를 연결해 인벤토리 프리뷰 스탯과 실전 전투 스탯 100% 일치.
+    - 장착 장비 스탯 카드 하단에 활성 세트 요약(`inv-active-sets-row`) 및 달성 도감 마일스톤(`inv-discovery-row`)을 조건부 1줄 표시.
+    - 아이템 인스펙터 하단에 해당 장비의 세트 구성 현황(`inspector-equip-set`, `n/3` 및 2/3세트 활성 에메랄드 강조) 통합.
+- **빌드 검증 결과**: `npx tsc --noEmit` 통과(에러 0건), `npm run build` 성공(`vite build` 38.25s + `post-build.js`), `public/version.json` 원복 완료.

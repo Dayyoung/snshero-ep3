@@ -948,6 +948,214 @@ export function collectDiscoveredItemIds(
   return Array.from(set);
 }
 
+// =============================================================================
+// SNSHero Lore Equipment Sets (2-Piece & 3-Piece Bonuses)
+// =============================================================================
+
+export interface QuestEquipSetTier {
+  pieces: 2 | 3;
+  summaryKo: string;
+  summaryEn: string;
+  bonuses: Partial<Record<QuestStatKey, number>>;
+  multipliers?: Partial<Record<'attackPower' | 'maxHp', number>>;
+}
+
+export interface QuestEquipSetDef {
+  id: string;
+  nameKo: string;
+  nameEn: string;
+  baseIds: string[];
+  tiers: [QuestEquipSetTier, QuestEquipSetTier];
+}
+
+export interface ActiveEquipSetState {
+  set: QuestEquipSetDef;
+  equippedCount: number;
+  activeTiers: QuestEquipSetTier[];
+}
+
+export const QUEST_EQUIP_SETS: QuestEquipSetDef[] = [
+  {
+    id: 'set_starlight_vanguard',
+    nameKo: '성진 수호단',
+    nameEn: 'Starlight Vanguard',
+    baseIds: ['elwin_blade', 'star_greatsword', 'leather_brigandine', 'oath_ring', 'star_amulet'],
+    tiers: [
+      {
+        pieces: 2,
+        summaryKo: '공격력 +10% · 쿨감 +6%',
+        summaryEn: 'ATK +10% · CDR +6%',
+        bonuses: { cooldownReduction: 6 },
+        multipliers: { attackPower: 1.1 },
+      },
+      {
+        pieces: 3,
+        summaryKo: '치명타 +10% · 흡혈 +3% · 최대 HP +90',
+        summaryEn: 'CRIT +10% · Lifesteal +3% · Max HP +90',
+        bonuses: { critChance: 10, lifesteal: 3, maxHp: 90 },
+      },
+    ],
+  },
+  {
+    id: 'set_silver_paladin',
+    nameKo: '백은 성기사단',
+    nameEn: 'Silver Paladin Order',
+    baseIds: ['golden_oath', 'silver_buckler', 'paladin_helm', 'plate_cuirass', 'royal_golden'],
+    tiers: [
+      {
+        pieces: 2,
+        summaryKo: '방어력 +18 · 최대 HP +14%',
+        summaryEn: 'DEF +18 · Max HP +14%',
+        bonuses: { armor: 18 },
+        multipliers: { maxHp: 1.14 },
+      },
+      {
+        pieces: 3,
+        summaryKo: '공격력 +12% · 방어력 +24 · HP 재생 +3.5',
+        summaryEn: 'ATK +12% · DEF +24 · HP/s +3.5',
+        bonuses: { armor: 24, hpRegen: 3.5 },
+        multipliers: { attackPower: 1.12 },
+      },
+    ],
+  },
+  {
+    id: 'set_crimson_abyss',
+    nameKo: '홍련의 심연',
+    nameEn: 'Crimson Abyss',
+    baseIds: ['crimson_fang', 'arcane_tome', 'crimson_mail', 'forge_gauntlets'],
+    tiers: [
+      {
+        pieces: 2,
+        summaryKo: '치명피해 +35% · 최대 MP +35',
+        summaryEn: 'CRIT DMG +35% · Max MP +35',
+        bonuses: { critDamage: 35, maxMp: 35 },
+      },
+      {
+        pieces: 3,
+        summaryKo: '공격력 +16% · 치명타 +8% · MP 재생 +3',
+        summaryEn: 'ATK +16% · CRIT +8% · MP/s +3',
+        bonuses: { critChance: 8, mpRegen: 3 },
+        multipliers: { attackPower: 1.16 },
+      },
+    ],
+  },
+  {
+    id: 'set_elwin_gale',
+    nameKo: '엘윈 질풍단',
+    nameEn: 'Elwin Gale Striders',
+    baseIds: ['grimli_axe', 'silver_dagger', 'scout_hood', 'mail_hauberk', 'wind_gloves', 'stride_boots'],
+    tiers: [
+      {
+        pieces: 2,
+        summaryKo: '공속 +0.20 · 이동속도 +16',
+        summaryEn: 'ATK SPD +0.20 · Move +16',
+        bonuses: { attackSpeed: 0.2, moveSpeed: 16 },
+      },
+      {
+        pieces: 3,
+        summaryKo: '치명타 +8% · 골드 +20% · 매직 발견 +20%',
+        summaryEn: 'CRIT +8% · Gold +20% · MF +20%',
+        bonuses: { critChance: 8, goldGain: 20, magicFind: 20 },
+      },
+    ],
+  },
+];
+
+export function getItemEquipSet(baseId: string | undefined): QuestEquipSetDef | null {
+  if (!baseId) return null;
+  return QUEST_EQUIP_SETS.find((s) => s.baseIds.includes(baseId)) || null;
+}
+
+export function getActiveEquipSets(
+  equipped: Partial<Record<EquipSlot, QuestEquipItem>> | undefined,
+): ActiveEquipSetState[] {
+  if (!equipped) return [];
+  const out: ActiveEquipSetState[] = [];
+  for (const setDef of QUEST_EQUIP_SETS) {
+    const matchedSlots = new Set<EquipSlot>();
+    for (const slot of EQUIP_SLOTS) {
+      const eq = equipped[slot];
+      if (eq && setDef.baseIds.includes(eq.baseId)) {
+        matchedSlots.add(slot);
+      }
+    }
+    const equippedCount = matchedSlots.size;
+    if (equippedCount > 0) {
+      const activeTiers = setDef.tiers.filter((t) => equippedCount >= t.pieces);
+      out.push({ set: setDef, equippedCount, activeTiers });
+    }
+  }
+  return out.sort((a, b) => b.activeTiers.length - a.activeTiers.length || b.equippedCount - a.equippedCount);
+}
+
+// =============================================================================
+// Chronicle Discovery Permanent Account Milestones (Zero Save Migration)
+// =============================================================================
+
+export interface ChronicleDiscoveryMilestone {
+  tier: number;
+  threshold: number;
+  nameKo: string;
+  nameEn: string;
+  summaryKo: string;
+  summaryEn: string;
+  bonuses: Partial<Record<QuestStatKey, number>>;
+}
+
+export interface DiscoveryMilestoneSummary {
+  discoveredCount: number;
+  unlockedMilestones: ChronicleDiscoveryMilestone[];
+  nextMilestone: ChronicleDiscoveryMilestone | null;
+}
+
+export const CHRONICLE_DISCOVERY_MILESTONES: ChronicleDiscoveryMilestone[] = [
+  {
+    tier: 1,
+    threshold: 5,
+    nameKo: '연대기 입문',
+    nameEn: 'Chronicle Initiate',
+    summaryKo: '골드 +10% · 매직 발견 +10%',
+    summaryEn: 'Gold +10% · MF +10%',
+    bonuses: { goldGain: 10, magicFind: 10 },
+  },
+  {
+    tier: 2,
+    threshold: 12,
+    nameKo: '유물 사냥꾼',
+    nameEn: 'Relic Hunter',
+    summaryKo: '공격력 +12 · 최대 HP +45',
+    summaryEn: 'ATK +12 · Max HP +45',
+    bonuses: { attackPower: 12, maxHp: 45 },
+  },
+  {
+    tier: 3,
+    threshold: 20,
+    nameKo: '엘윈의 기록관',
+    nameEn: 'Elwin Archivist',
+    summaryKo: '치명타 +5% · 매직 발견 +15% · 경험치 +10%',
+    summaryEn: 'CRIT +5% · MF +15% · EXP +10%',
+    bonuses: { critChance: 5, magicFind: 15, expGain: 10 },
+  },
+  {
+    tier: 4,
+    threshold: 28,
+    nameKo: '성진의 대서사',
+    nameEn: 'Starlight Grandmaster',
+    summaryKo: '공격력 +24 · 치명피해 +25% · 쿨감 +5%',
+    summaryEn: 'ATK +24 · CRIT DMG +25% · CDR +5%',
+    bonuses: { attackPower: 24, critDamage: 25, cooldownReduction: 5 },
+  },
+];
+
+export function getDiscoveryMilestoneSummary(
+  save: Pick<QuestSaveData, 'discoveredItemIds' | 'equipped' | 'inventory' | 'runes' | 'collectedRelics'>,
+): DiscoveryMilestoneSummary {
+  const discoveredCount = collectDiscoveredItemIds(save).length;
+  const unlockedMilestones = CHRONICLE_DISCOVERY_MILESTONES.filter((m) => discoveredCount >= m.threshold);
+  const nextMilestone = CHRONICLE_DISCOVERY_MILESTONES.find((m) => discoveredCount < m.threshold) || null;
+  return { discoveredCount, unlockedMilestones, nextMilestone };
+}
+
 const EXTRA_AFFIX_POOL: Array<{ stat: QuestStatKey; base: number; isPercent?: boolean }> = [
   { stat: 'maxHp', base: 24 },
   { stat: 'maxMp', base: 14 },
@@ -1232,14 +1440,20 @@ export function bulkDismantleEquipment(
 }
 
 export function generateShopStock(stageLevel: number): QuestEquipItem[] {
-  return [
-    rollEquipmentDrop(stageLevel, false, 10, 'weapon'),
-    rollEquipmentDrop(stageLevel, false, 10, 'armor'),
-    rollEquipmentDrop(stageLevel + 1, false, 12, 'offhand'),
-    rollEquipmentDrop(stageLevel + 1, false, 12, 'ring'),
-    rollEquipmentDrop(stageLevel + 2, false, 15, 'amulet'),
-    rollEquipmentDrop(stageLevel, false, 10, 'boots'),
+  const lv = Math.max(1, Math.floor(stageLevel || 1));
+  const mf = Math.min(80, 14 + lv * 2);
+  const flexPool: EquipSlot[] = ['offhand', 'helmet', 'gloves', 'boots', 'ring', 'amulet'];
+  const shuffledFlex = [...flexPool].sort(() => Math.random() - 0.5).slice(0, 4);
+  const featuredRarity: ItemRarity = Math.random() < Math.min(0.24, 0.04 + lv * 0.006) ? 'legendary' : 'rare';
+  const stock: QuestEquipItem[] = [
+    rollEquipmentDrop(lv + 1, false, mf + 15, 'weapon', featuredRarity),
+    rollEquipmentDrop(lv, false, mf, 'armor'),
+    rollEquipmentDrop(lv + 1, false, mf + 5, shuffledFlex[0]),
+    rollEquipmentDrop(lv + 1, false, mf + 5, shuffledFlex[1]),
+    rollEquipmentDrop(lv + 2, false, mf + 10, shuffledFlex[2]),
+    rollEquipmentDrop(lv, false, mf, shuffledFlex[3]),
   ];
+  return stock;
 }
 
 // =============================================================================
@@ -1969,12 +2183,15 @@ export interface ComputedHeroStats {
   lifesteal: number;
   activeRunewords: QuestRunewordDef[];
   activeSynergies: QuestSkillSynergyDef[];
+  activeSets: ActiveEquipSetState[];
+  discoverySummary: DiscoveryMilestoneSummary;
 }
 
 export function computeHeroTotalStats(save: QuestSaveData): ComputedHeroStats {
   const hero = getQuestHeroDef(save.selectedHero || 'kadan');
   const lvBonus = Math.max(0, (save.level || 1) - 1);
   const reincBonus = Math.max(0, save.reincarnation || 0);
+  const discoverySummary = getDiscoveryMilestoneSummary(save);
 
   const stats: ComputedHeroStats = {
     maxHp: hero.baseStats.maxHp + lvBonus * 8 + reincBonus * 45 + (save.blessings?.bonusMaxHp || 0),
@@ -1994,6 +2211,8 @@ export function computeHeroTotalStats(save: QuestSaveData): ComputedHeroStats {
     lifesteal: 0,
     activeRunewords: [],
     activeSynergies: [],
+    activeSets: [],
+    discoverySummary,
   };
 
   const applyStat = (key: QuestStatKey, val: number) => {
@@ -2047,6 +2266,30 @@ export function computeHeroTotalStats(save: QuestSaveData): ComputedHeroStats {
       for (const [k, v] of Object.entries(rw.bonuses)) {
         if (typeof v === 'number') applyStat(k as QuestStatKey, v);
       }
+    }
+  }
+
+  // Lore Equipment Set Bonuses (2-Piece & 3-Piece cumulative tiers)
+  const activeSets = getActiveEquipSets(equipped);
+  stats.activeSets = activeSets;
+  for (const entry of activeSets) {
+    for (const tier of entry.activeTiers) {
+      for (const [k, v] of Object.entries(tier.bonuses)) {
+        if (typeof v === 'number') applyStat(k as QuestStatKey, v);
+      }
+      if (tier.multipliers?.attackPower) {
+        stats.attackPower *= tier.multipliers.attackPower;
+      }
+      if (tier.multipliers?.maxHp) {
+        stats.maxHp *= tier.multipliers.maxHp;
+      }
+    }
+  }
+
+  // Permanent Chronicle Discovery Milestones (Account-Wide)
+  for (const milestone of discoverySummary.unlockedMilestones) {
+    for (const [k, v] of Object.entries(milestone.bonuses)) {
+      if (typeof v === 'number') applyStat(k as QuestStatKey, v);
     }
   }
 
