@@ -190,3 +190,34 @@
 ### 검증 결과
 - `npx tsc --noEmit`: 통과 (에러 0)
 - `npm run build`: 통과 (`vite build` + `scripts/post-build.js` 정상 완료)
+
+## AAA-007 — Expanded Runeword Codex, Accurate Gear Power Math & Zero-Clutter Upgrade Deltas
+- **일시 (KST)**: 2026-12-28 21:12
+- **브랜치**: `dev`
+- **분야**: Systems & Progression — 룬워드 8종 확장, 강화·룬워드 전투력 산식 정합성 수정 및 인벤토리 업그레이드 비교 델타 (`/game`)
+- **안티-클러터 검토**: 신규 탭·모달·버튼·배지 **0건**. 기존 인벤토리 가방 카드의 전투력 행과 아이템 인스펙터 상단·룬 소켓 영역 내부에만 업그레이드 델타(`+N`, 에메랄드 `TrendingUp`) 및 조합 가능한 룬워드 1줄 힌트를 자연스럽게 통합. Zero-Emoji, 한·영 이중 언어 준수.
+- **데이터 호환성**: 기존 `localStorage` 세이브 구조 변경 없음, 100% 하위 호환.
+
+### 주요 개선 내역
+1. **로어 기반 룬워드 4종 추가 (총 4종 → 8종 확장, `src/quest/rpgData.ts`)**
+   - 7종 룬(`ember`, `frost`, `star`, `gale`, `blood`, `aegis`, `abyss`)이 모두 복수의 빌드 축에 연결되도록 4종 신규 룬워드 추가:
+     - **혈염 서약 (Crimson Vow, `ember + blood`)**: 공격력 +18, 생명력 흡수 +3%, 치명타 피해 +25%
+     - **성진 질풍 (Astral Zephyr, `star + gale`)**: 공격 속도 +0.25, 치명타 확률 +7%, 치명타 피해 +30%
+     - **성광의 방패 (Astral Aegis, `aegis + star`)**: 방어력 +18, 최대 HP +55, 재사용 대기시간 -8%
+     - **심연의 불꽃 (Abyssal Flame, `ember + abyss`)**: 공격력 +26, 치명타 확률 +5%, 매직 발견 +25%
+   - 단일 진실 공급원 헬퍼 `getItemActiveRunewords`, `getCompletableRunewords` 추가 및 `computeHeroTotalStats` 연동.
+2. **강화·룬워드 전투력 산식 정합성 수정 (`src/quest/rpgData.ts`, `src/quest/components/InventoryModal.tsx`)**
+   - 실제 전투 스탯(`computeHeroTotalStats`)은 강화당 `+25%`(`0.25`)를 적용하는데, `computeEquipmentPower`와 인벤토리 인스펙터 표시가 구버전 `+12%`(`0.12`)로 어긋나 있던 버그를 `+25%`로 일치시킴.
+   - `computeEquipmentPower`에 활성화된 룬워드 보너스 스탯까지 반영해 정렬(`정렬: 전투력순`)과 자동 최적화(`자동최적화`)의 장비 평가 정확도 향상.
+3. **인벤토리 업그레이드 비교 델타 & 룬워드 조합 가이드 (`src/quest/components/InventoryModal.tsx`)**
+   - 가방 아이템 카드의 기존 전투력 행에 현재 장착 부위 대비 상승폭(`+N`, `#365f4d`)을 즉시 표시해 업그레이드 장비를 한눈에 식별 가능하게 개선.
+   - 아이템 인스펙터에 장착 부위 대비 전투력 증감(`+N` / `-N` / 빈 슬롯) 표시 및 활성 룬워드 효과·미완성 1소켓 장비의 룬워드 조합 힌트(보유 룬은 에메랄드 강조)를 자연스럽게 통합.
+
+### 수정 파일
+- `src/quest/rpgData.ts`
+- `src/quest/components/InventoryModal.tsx`
+- `docs/aaa-hourly-upgrade-log.md`
+
+### 검증 결과
+- `npx tsc --noEmit`: 통과 (에러 0)
+- `npm run build`: 통과 (`vite build` + `scripts/post-build.js` 정상 완료)
