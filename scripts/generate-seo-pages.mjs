@@ -50,7 +50,7 @@ const GLOBAL_SHOWCASE_LOCALES = [
       'ダウンロード・登録不要で今すぐブラウザで遊べる本格アクションRPG！カダンとなって40話のオープンワールド・タワーウェーブ戦闘・エルウィン拠点村を冒険。美しいキャラクターデザインと10曲のオリジナルOST、片手AUTO成長対応。',
     h1: 'SNSHero : カダンの旅 — オリジナル作品ベース・インストール不要アクションRPG',
     lead: 'カダン自身となって40話の大叙事詩を体験するブラウザアクションRPG。フィールド冒険・タワー戦闘・エルウィン拠点村、美しい7頭身イラストと10曲のオリジナルOSTを登録なしで今すぐ無料で楽しめます。',
-    playCta: '⚔️ 今すぐ無料でプレイ (/game)',
+    playCta: '今すぐ無料でプレイ (/game)',
     gameHref: '/game?lang=ja',
     guideHref: '/en/community/',
     codexHref: '/en/book/',
@@ -67,7 +67,7 @@ const GLOBAL_SHOWCASE_LOCALES = [
       '无需安装与注册，浏览器即刻畅玩原创正统动作RPG！化身卡丹体验40话开放世界、高塔波次战斗与艾尔温基地村，更有精美角色立绘、10首原创OST原声带与单手AUTO自动成长。',
     h1: 'SNSHero : 卡丹的旅程 — 原创剧情免下载正统动作RPG',
     lead: '化身主角卡丹亲历40话原创史诗！自由探索开放世界与坐骑、挑战高塔波次与Boss、畅游艾尔温基地村与10首原创OST，电脑与手机浏览器即点即玩。',
-    playCta: '⚔️ 立即免费开玩 (/game)',
+    playCta: '立即免费开玩 (/game)',
     gameHref: '/game?lang=zh-CN',
     guideHref: '/en/community/',
     codexHref: '/en/book/',
@@ -84,7 +84,7 @@ const GLOBAL_SHOWCASE_LOCALES = [
       '免安裝免註冊，瀏覽器立即暢玩原創正統動作RPG！化身卡丹體驗40話開放世界、高塔波次戰鬥與艾爾溫基地村，收錄精美角色設計、10首原創OST與單手AUTO自動成長。',
     h1: 'SNSHero : 卡丹的旅程 — 原創劇情免下載正統動作RPG',
     lead: '化身主角卡丹親歷40話原創史詩！暢玩開放世界騎乘探險、高塔波次與免費拉霸必殺技、艾爾溫基地村與10首原創OST，免下載立即遊玩。',
-    playCta: '⚔️ 立即免費暢玩 (/game)',
+    playCta: '立即免費暢玩 (/game)',
     gameHref: '/game?lang=zh-TW',
     guideHref: '/en/community/',
     codexHref: '/en/book/',
@@ -101,7 +101,7 @@ const GLOBAL_SHOWCASE_LOCALES = [
       '¡Juega gratis en tu navegador sin descargar ni registrarte! Conviértete en Kadan en un RPG de acción de 40 episodios: mundo abierto con monturas, combates de torre por oleadas, aldea base de Elwin, arte espectacular y 10 pistas OST originales.',
     h1: 'SNSHero : El Viaje de Kadan — RPG de Acción Original en Navegador',
     lead: 'Vive los 40 episodios de la historia original como Kadan junto a Silia, Ignis y Grimli. Explora el mundo abierto, conquista la torre y disfruta de 10 temas OST originales gratis y sin instalación.',
-    playCta: '⚔️ Jugar Gratis Ahora (/game)',
+    playCta: 'Jugar Gratis Ahora (/game)',
     gameHref: '/game?lang=es',
     guideHref: '/en/community/',
     codexHref: '/en/book/',
@@ -118,7 +118,7 @@ const GLOBAL_SHOWCASE_LOCALES = [
       "Jouez gratuitement dans votre navigateur sans téléchargement ni inscription ! Incarnez Kadan dans un Action-RPG original en 40 épisodes : monde ouvert, combats de tour par vagues, village d'Elwin et 10 pistes OST originales.",
     h1: 'SNSHero : Le Voyage de Kadan — Action-RPG Original sur Navigateur',
     lead: "Vivez les 40 épisodes de la saga originale dans la peau de Kadan aux côtés de Silia, Ignis et Grimli. Explorez le monde ouvert, affrontez des boss épiques et profitez de 10 pistes OST originales sans installation.",
-    playCta: '⚔️ Jouer Gratuitement (/game)',
+    playCta: 'Jouer Gratuitement (/game)',
     gameHref: '/game?lang=fr',
     guideHref: '/en/community/',
     codexHref: '/en/book/',
@@ -135,7 +135,7 @@ const GLOBAL_SHOWCASE_LOCALES = [
       'Sofort kostenlos im Browser spielen ohne Download oder Anmeldung! Erlebe als Kadan ein 40-Episoden Action-RPG mit offener Welt, Turm-Wellenkämpfen, Elwin-Basisdorf, ausdrucksstarkem Charakterdesign und 10 Original-OST-Tracks.',
     h1: 'SNSHero : Kadans Reise — Kostenloses Action-RPG im Browser',
     lead: 'Schlüpfe in die Rolle von Kadan und erlebe die 40-teilige Original-Saga mit Silia, Ignis und Grimli. Offene Welt, Turm-Action, Elwin-Dorf und 10 Original-OST-Tracks — direkt im Browser ohne Download.',
-    playCta: '⚔️ Jetzt Kostenlos Spielen (/game)',
+    playCta: 'Jetzt Kostenlos Spielen (/game)',
     gameHref: '/game?lang=de',
     guideHref: '/en/community/',
     codexHref: '/en/book/',
@@ -152,7 +152,7 @@ const GLOBAL_SHOWCASE_LOCALES = [
       'Jogue grátis direto no navegador sem download ou cadastro! Torne-se Kadan em um Action RPG de 40 episódios com mundo aberto, batalhas de torre em ondas, Vila Base de Elwin, arte marcante e 10 faixas de OST original.',
     h1: 'SNSHero : A Jornada de Kadan — Action RPG Original no Navegador',
     lead: 'Viva os 40 episódios da saga original como Kadan ao lado de Silia, Ignis e Grimli. Explore o mundo aberto, enfrente ondas e chefes na torre e curta 10 faixas de OST original sem instalação.',
-    playCta: '⚔️ Jogar Grátis Agora (/game)',
+    playCta: 'Jogar Grátis Agora (/game)',
     gameHref: '/game?lang=pt',
     guideHref: '/en/community/',
     codexHref: '/en/book/',
@@ -169,7 +169,7 @@ const GLOBAL_SHOWCASE_LOCALES = [
       'Играйте бесплатно прямо в браузере без установки и регистрации! Станьте Каданом в 40-серийной Action RPG: открытый мир с транспортом, волны башни, деревня Элвин, выразительный арт и 10 оригинальных OST-треков.',
     h1: 'SNSHero : Путь Кадана — Бесплатная браузерная Action RPG',
     lead: 'Пройдите 40 глав оригинальной саги в роли Кадана вместе с Силией, Игнисом и Гримли. Открытый мир, штурм башни, деревня Элвин и 10 оригинальных OST-треков прямо в браузере.',
-    playCta: '⚔️ Играть Бесплатно (/game)',
+    playCta: 'Играть Бесплатно (/game)',
     gameHref: '/game?lang=ru',
     guideHref: '/en/community/',
     codexHref: '/en/book/',
@@ -386,7 +386,7 @@ ${FAVICON_HEAD_SNIPPET}
     <nav class="topbar" aria-label="SNSHero Navigation">
       <div class="nav-links">
         <a class="btn" href="${isKo ? '/' : '/en/'}">${isKo ? '공식 소개' : 'Showcase'}</a>
-        <a class="btn btn-cta" href="${isKo ? '/game' : '/en/game/'}">${isKo ? '⚔️ 무설치 액션 RPG 바로 시작' : '⚔️ Play Action RPG Free Now'}</a>
+        <a class="btn btn-cta" href="${isKo ? '/game' : '/en/game/'}">${isKo ? '무설치 액션 RPG 바로 시작' : 'Play Action RPG Free Now'}</a>
         <a class="btn" href="${isKo ? '/wiki/guide/' : '/en/wiki/guide/'}">${isKo ? '액션 RPG 공략' : 'Action RPG Guide'}</a>
         <a class="btn" href="${isKo ? '/book' : '/en/book/'}">${isKo ? '웹소설 40화' : 'Web Novel'}</a>
         <a class="btn" href="${isKo ? '/webtoon' : '/en/webtoon/'}">${isKo ? '보이스 웹툰' : 'Webtoon'}</a>
@@ -772,7 +772,7 @@ ${FAVICON_HEAD_SNIPPET}
         <h1>눈히어로 : 카단의 여정 — 무설치 정통 액션 RPG 공략집</h1>
         <div class="panel">
           <p><strong>0초 무설치 즉시 실행:</strong> 별도 다운로드나 로그인 없이 <a href="/game" style="color:#fcd34d;">/game</a> 에 접속하면 바로 주인공 카단이 되어 모험을 시작할 수 있습니다. 원핸드 조작과 1터치 AUTO 자동 성장도 완벽 지원합니다.</p>
-          <p><a class="btn btn-cta" href="/game">⚔️ 무설치 액션 RPG 바로 시작하기 (/game)</a></p>
+          <p><a class="btn btn-cta" href="/game">무설치 액션 RPG 바로 시작하기 (/game)</a></p>
         </div>
         <h2>1. 필드 플레이 · 40화 오픈월드 &amp; 탈것</h2>
         <p>엘윈 마을과 제국 전역 40개 에피소드 필드를 자유롭게 누비며 말·마차·선박·패러글라이더 탈것을 해금하고, 30분 주기 월드 레이드와 성체 공성전, 실시간 접속 유저 협동/PK에 참여하세요. AUTO 사냥 중 월드 이벤트가 끝나면 원래 에피소드 맵으로 자동 복귀합니다.</p>
@@ -785,7 +785,7 @@ ${FAVICON_HEAD_SNIPPET}
         <h1>SNSHero : Kadan's Journey — Complete Browser Action RPG Guide</h1>
         <div class="panel">
           <p><strong>Zero-Install Free Play:</strong> Launch directly in any desktop or mobile browser with zero download and zero sign-up. One-handed controls and 1-tap AUTO growth are built in.</p>
-          <p><a class="btn btn-cta" href="/en/game/">⚔️ Launch Browser Action RPG Now</a></p>
+          <p><a class="btn btn-cta" href="/en/game/">Launch Browser Action RPG Now</a></p>
         </div>
         <h2>1. Field Play — 40-Episode Open World &amp; Mounts</h2>
         <p>Explore 40 seamless chapters across Lighthaven, unlock Horses, Carriages, Ships, and Paragliders, and join 30-minute World Raids, Siege Castle battles, and real-time WebSocket co-op/PK.</p>
@@ -979,7 +979,7 @@ ${FAVICON_HEAD_SNIPPET}
     <article class="reader-seo-sr">
       <h1>${escHtml(isKo ? `제${ep}화: ${epTitle} — 눈히어로 공식 웹소설 카단의 여정` : `Episode ${ep}: ${epTitle} — Kadan's Journey Web Novel`)}</h1>
       ${paras.map((p) => `<p>${escHtml(p)}</p>`).join('\n      ')}
-      <p><a href="${gameBossHref}" style="color:#fcd34d;font-weight:bold;">${isKo ? `⚔️ 제${ep}화 무설치 액션 RPG 바로 플레이하기 (/game)` : `⚔️ Play Episode ${ep} Free in Browser Action RPG`}</a></p>
+      <p><a href="${gameBossHref}" style="color:#fcd34d;font-weight:bold;">${isKo ? `제${ep}화 무설치 액션 RPG 바로 플레이하기 (/game)` : `Play Episode ${ep} Free in Browser Action RPG`}</a></p>
       <nav aria-label="Episode Navigation">
         ${prevHref ? `<a href="${prevHref}" style="color:#93c5fd;">← ${isKo ? `제${prevEp}화` : `Episode ${prevEp}`}</a> · ` : ''}
         <a href="${isKo ? '/book' : '/en/book/'}" style="color:#fcd34d;">${isKo ? '전 40화 목록' : 'All 40 Episodes'}</a>
@@ -1084,7 +1084,7 @@ ${FAVICON_HEAD_SNIPPET}
       <h1>${escHtml(isKo ? `제${ep}화: ${epTitle} — 눈히어로 공식 보이스 웹툰` : `Episode ${ep}: ${epTitle} — SNSHero Official Voice Webtoon`)}</h1>
       <img src="${coverImg}" alt="${escHtml(epTitle)}" style="max-width:100%;height:auto;border-radius:4px;" loading="eager" />
       ${lines.map((l) => `<p>${escHtml(l)}</p>`).join('\n      ')}
-      <p><a href="${gameBossHref}" style="color:#fcd34d;font-weight:bold;">${isKo ? `⚔️ 제${ep}화 보스 무설치 액션 RPG에서 직접 격파하기 (/game)` : `⚔️ Fight Episode ${ep} Boss in Free Browser Action RPG`}</a></p>
+      <p><a href="${gameBossHref}" style="color:#fcd34d;font-weight:bold;">${isKo ? `제${ep}화 보스 무설치 액션 RPG에서 직접 격파하기 (/game)` : `Fight Episode ${ep} Boss in Free Browser Action RPG`}</a></p>
       <nav aria-label="Webtoon Episode Navigation">
         ${prevHref ? `<a href="${prevHref}" style="color:#93c5fd;">← ${isKo ? `제${prevEp}화` : `Episode ${prevEp}`}</a> · ` : ''}
         <a href="${isKo ? '/webtoon' : '/en/webtoon/'}" style="color:#fcd34d;">${isKo ? '전 40화 웹툰 목록' : 'All 40 Webtoon Episodes'}</a> ·
@@ -1358,7 +1358,7 @@ ${FAVICON_HEAD_SNIPPET}
           <div class="panel">
             <p style="margin-top:0;font-size:15px;color:#f1f5f9;">${escHtml(isKo ? item.leadKo : item.leadEn)}</p>
             <div class="nav-links" style="margin-top:14px;">
-              <a class="btn btn-cta" href="${gameCtaHref}">${isKo ? '⚔️ 설치 없이 바로 액션 RPG 시작 (/game)' : '⚔️ Play Browser Action RPG Free Now'}</a>
+              <a class="btn btn-cta" href="${gameCtaHref}">${isKo ? '설치 없이 바로 액션 RPG 시작 (/game)' : 'Play Browser Action RPG Free Now'}</a>
               <a class="btn" href="${isKo ? '/book' : '/en/book/'}">${isKo ? '📖 40화 공식 웹소설' : '📖 40-EP Official Web Novel'}</a>
             </div>
           </div>
@@ -1418,7 +1418,7 @@ ${FAVICON_HEAD_SNIPPET}
             .join('')}
           <div class="panel" style="text-align:center;">
             <p style="margin-top:0;">${isKo ? '지금 브라우저에서 설치·로그인 없이 카단과 4인 파티의 모험을 시작하세요.' : 'Jump straight into Kadan’s 40-episode open world and Tower battles right in your browser.'}</p>
-            <a class="btn btn-cta" href="${gameCtaHref}">${isKo ? '⚔️ 지금 바로 SNSHero 액션 RPG 시작하기' : '⚔️ Launch SNSHero Action RPG Free'}</a>
+            <a class="btn btn-cta" href="${gameCtaHref}">${isKo ? '지금 바로 SNSHero 액션 RPG 시작하기' : 'Launch SNSHero Action RPG Free'}</a>
           </div>`,
         }),
       );

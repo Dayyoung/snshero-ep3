@@ -7,6 +7,7 @@ export interface QuestDeepLinkIntent {
   episode: number | null;
   towerFloor: number | null;
   mode: string | null;
+  style: 'defense' | 'awakening' | null;
   challenge: boolean;
   fromHero: string | null;
   kills: number | null;
@@ -15,13 +16,14 @@ export interface QuestDeepLinkIntent {
 
 export interface VictoryShareParams {
   lang: QuestLang;
-  mode: ArenaLaunchRequest['mode'] | 'stage_clear';
+  mode: ArenaLaunchRequest['mode'] | 'stage_clear' | 'finale_ending';
   episode: number;
   stageTitle: string;
   heroName: string;
   kills?: number;
   towerFloor?: number;
   reincarnation?: number;
+  level?: number;
 }
 
 export type VictoryShareStatus = 'shared' | 'copied' | 'cancelled' | 'failed';
@@ -64,6 +66,9 @@ export function parseQuestDeepLink(search: string): QuestDeepLinkIntent | null {
   const episode = parsePositiveInt(sp.get('ep'), 1, 40);
   const towerFloor = parsePositiveInt(sp.get('tower'), 1, 999);
   const mode = sanitizeShortLabel(sp.get('mode'), 24)?.toLowerCase() ?? null;
+  const rawStyle = sanitizeShortLabel(sp.get('style'), 16)?.toLowerCase() ?? null;
+  const style: 'defense' | 'awakening' | null =
+    rawStyle === 'defense' || rawStyle === 'awakening' ? rawStyle : null;
   const challengeFlag = sp.get('challenge') === '1' || sp.get('challenge') === 'true';
   const fromHero = sanitizeShortLabel(sp.get('from_hero'), 16);
   const kills = parsePositiveInt(sp.get('kills'), 1, 999999);
@@ -87,10 +92,25 @@ export function parseQuestDeepLink(search: string): QuestDeepLinkIntent | null {
     episode,
     towerFloor,
     mode,
+    style,
     challenge: challengeFlag || Boolean(fromHero),
     fromHero,
     kills,
     utmSource,
+  };
+}
+
+export function buildStoryCompanionLinks(episode: number, lang: QuestLang): {
+  novelUrl: string;
+  webtoonUrl: string;
+} {
+  const safeEp = Math.max(1, Math.min(40, Math.round(episode || 1)));
+  const langSuffix = lang === 'en' ? '&lang=en' : '';
+  const novelBase = lang === 'en' ? '/en/book/' : '/book';
+  const webtoonBase = lang === 'en' ? '/en/webtoon/' : '/webtoon';
+  return {
+    novelUrl: `${novelBase}?ep=${safeEp}${langSuffix}&utm_source=game_clear`,
+    webtoonUrl: `${webtoonBase}?ep=${safeEp}${langSuffix}&utm_source=game_clear`,
   };
 }
 
@@ -139,6 +159,16 @@ export function buildDeepLinkEntryToast(intent: QuestDeepLinkIntent, lang: Quest
       : `Entered EP ${ep} straight from the Webtoon!`;
   }
   if (intent.kind === 'novel') {
+    if (intent.style === 'defense') {
+      return isKo
+        ? `웹소설 EP ${ep} [수호의 결의] 선택으로 무대에 입장했습니다!`
+        : `Entered EP ${ep} from the Webnovel with [Guard's Resolve]!`;
+    }
+    if (intent.style === 'awakening') {
+      return isKo
+        ? `웹소설 EP ${ep} [각성의 길] 선택으로 무대에 입장했습니다!`
+        : `Entered EP ${ep} from the Webnovel with [Path of Awakening]!`;
+    }
     return isKo
       ? `웹소설 EP ${ep} 무대에 바로 입장했습니다!`
       : `Entered EP ${ep} straight from the Webnovel!`;
@@ -170,7 +200,7 @@ export function buildVictorySharePayload(params: VictoryShareParams): {
     u.searchParams.set('tower', String(Math.round(params.towerFloor)));
   }
   u.searchParams.set('lang', params.lang);
-  u.searchParams.set('utm_source', 'victory_share');
+  u.searchParams.set('utm_source', params.mode === 'finale_ending' ? 'finale_share' : 'victory_share');
 
   const url = u.toString();
   const ngBadge =
@@ -179,6 +209,19 @@ export function buildVictorySharePayload(params: VictoryShareParams): {
         ? ` [환생 ${params.reincarnation}회차]`
         : ` [NG+${params.reincarnation}]`
       : '';
+
+  if (params.mode === 'finale_ending') {
+    const lvTag = params.level && params.level > 0 ? ` Lv.${params.level}` : '';
+    return {
+      url,
+      title: isKo
+        ? `눈히어로 — 전 40화 완결 & 최종 보스 루시안 토벌!`
+        : `SNSHero — All 40 Episodes Cleared & Final Boss Lucian Defeated!`,
+      text: isKo
+        ? `${cleanHero}${lvTag}${ngBadge} · 카단의 여정 전 40화 완결! 설치·로그인 없이 브라우저에서 바로 도전해 보세요.`
+        : `${cleanHero}${lvTag}${ngBadge} completed all 40 episodes of Kadan's Journey! Challenge the campaign in your browser with zero install.`,
+    };
+  }
 
   if (params.mode === 'infinite_tower' && params.towerFloor) {
     return {

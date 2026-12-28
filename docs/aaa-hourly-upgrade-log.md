@@ -221,3 +221,33 @@
 ### 검증 결과
 - `npx tsc --noEmit`: 통과 (에러 0)
 - `npm run build`: 통과 (`vite build` + `scripts/post-build.js` 정상 완료)
+
+## AAA-008 — Finale Victory Share, Bidirectional Story/Webtoon Clear Bridge & Zero-Emoji Multilingual SEO
+- **일시 (KST)**: 2026-12-28 22:13
+- **브랜치**: `dev`
+- **분야**: Growth & Marketing — 40화 완결 엔딩 공유 루프, 스테이지 클리어 원작(웹소설·웹툰) 양방향 브릿지, CYOA 딥링크 연속성 및 다국어 SEO Zero-Emoji 정비 (`/game`)
+- **안티-클러터 검토**: 상시 HUD 버튼·신규 모달·플로팅 위젯 **0건**. 40화 완결 환생 팝업과 에피소드 클리어 모달의 기존 하단 영역에만 `44×44px+` 웜 파치먼트 공유 CTA 및 1줄 원작 링크(`원작 웹소설 EP N · 공식 웹툰 EP N`)를 절제된 위계로 통합. Zero-Emoji 및 한·영 이중 언어 준수.
+- **데이터 호환성**: 기존 `localStorage` 세이브 구조 변경 없음, 100% 하위 호환.
+
+### 주요 개선 내역
+1. **40화 완결 엔딩 도전장 공유 & CYOA 딥링크 연속성 (`src/quest/shareBridge.ts`, `src/quest/components/QuestEndingCreditsOverlay.tsx`, `src/quest/QuestApp.tsx`)**
+   - `VictoryShareParams`에 `'finale_ending'` 모드를 추가해 전 40화 완결·최종 보스 루시안 토벌 시 영웅명·레벨·환생 회차가 포함된 명예의 전당 공유 카드(`?ep=40&challenge=1&utm_source=finale_share`) 생성 지원.
+   - `QuestEndingCreditsOverlay`의 환생 확인 팝업에 `40화 완결 기록 공유` (`Share 40-Episode Clear`) 버튼 통합 — 클릭 시 5초 자동 환생 카운트다운을 안전하게 일시정지하고 Web Share/클립보드 폴백 및 완료 피드백 표시.
+   - `parseQuestDeepLink`에 `style` (`defense` | `awakening`) 파싱을 추가해 웹소설(`/book`) CYOA 선택지 링크로 유입된 독자에게 `[수호의 결의]` / `[각성의 길]` 맞춤 환영 토스트 제공.
+2. **에피소드 클리어 → 원작 웹소설·웹툰 양방향 브릿지 (`src/quest/shareBridge.ts`, `src/quest/components/QuestModals.tsx`)**
+   - `buildStoryCompanionLinks(episode, lang)` 헬퍼를 추가해 한·영 언어에 맞는 캐노니컬 `/book`·`/en/book/` 및 `/webtoon`·`/en/webtoon/` UTM 링크(`?ep=N&utm_source=game_clear`) 생성.
+   - `StageClearModal` 하단에 `44px` 터치 영역을 갖춘 1줄 원작 텍스트 링크(`원작 웹소설 EP N · 공식 웹툰 EP N`)를 배치하고 클릭 시 자동 진행 일시정지 및 GA4 `quest_cross_media_click` 이벤트 전송.
+3. **다국어 SEO 페이지 Zero-Emoji 정비 (`scripts/generate-seo-pages.mjs`)**
+   - 10개 언어(한·영·일·중간·중번·스페인·프랑스·독일·포르투갈·러시아) SEO 랜딩·에피소드 CTA에 남아 있던 `⚔️` 이모지 20건을 전량 제거해 브랜드 디자인 가이드(Zero-Emoji) 통일.
+
+### 수정 파일
+- `src/quest/shareBridge.ts`
+- `src/quest/components/QuestEndingCreditsOverlay.tsx`
+- `src/quest/QuestApp.tsx`
+- `src/quest/components/QuestModals.tsx`
+- `scripts/generate-seo-pages.mjs`
+- `docs/aaa-hourly-upgrade-log.md`
+
+### 검증 결과
+- `npx tsc --noEmit`: 통과 (에러 0)
+- `npm run build`: 통과 (`vite build` + `scripts/post-build.js` + 190개 다국어 SEO 페이지 재생성 정상 완료)

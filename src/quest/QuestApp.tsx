@@ -3406,6 +3406,7 @@ export const QuestApp: React.FC = () => {
           lang={lang}
           banner={hud.stageClearBanner}
           level={hud.level}
+          playerName={hud.playerName}
           autoPlay={autoPlay}
           onConfirmReincarnation={() => engineRef.current?.confirmReincarnation()}
         />
