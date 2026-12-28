@@ -339,3 +339,28 @@
   - `src/quest/components/QuestStartScreen.tsx`: 타이틀 진입 화면 상단 헤더에 `data-testid="quest-start-version"` 버전 라벨 표시.
   - `src/quest/QuestApp.tsx`: 햄버거 메뉴(`#quest-game-menu`) 상단 헤더 `메뉴` / `Menu` 옆에 `data-testid="quest-menu-version"` 버전 라벨 표시.
 - **빌드 검증 결과**: `npx tsc --noEmit` 통과(에러 0건), `npm run build` 성공(`vite build` + `post-build.js`), `dist/game.html`에 `v2026.12.29.03` 정상 주입 확인, `public/version.json` 원복 완료.
+
+## AAA-014
+- **일시**: 2026-12-29 04:22 KST
+- **작업 브랜치**: `dev`
+- **선정 축**: (2) 비주얼·UI/UX·아트 완성도 (Design & Polish)
+- **핵심 테마**: 웜 파치먼트 전역 모달 입체감·촉각 인터랙션 통일 + 전투 HUD 액체 오브 피격/소모 잔상 트레일·일반 스킬 핫바 리플/글린트·모바일 조이스틱 팔레트 통합
+- **안티-클러터 설계 원칙 준수**: 신규 HUD 버튼·모달·배지·텍스트 설명 0개. 기존 전투 HUD 오브·스킬 슬롯·경험치 바, 공용 모달 패널(`QuestOverlayPanel`), 궁극기 배너, 모바일 조이스틱 내부의 시각 완성도와 촉각 피드백만 정교하게 끌어올렸으며 `prefers-reduced-motion` 및 Zero-Emoji 원칙을 100% 준수.
+- **수정 파일**:
+  - `src/quest/components/QuestBottomHud.tsx`
+    - **HP·MP 크리스탈 오브 지연 잔상 트레일**: 피격(HP 감소) 및 마나 소모(MP 감소) 시 실제 액체 수위는 즉시 내려가고 140ms 뒤 웜 골드/아이스 시안 잔상 레이어가 `500ms ease-out`으로 부드럽게 따라 내려오도록 구현해 전투 타격·소모 가독성 강화.
+    - **저체력 오브 심박 링(`quest-orb-low-hp-ring`)**: 체력 30% 이하 시 루비 오브 테두리 자체에도 은은한 크림슨 심박 발광 적용.
+    - **일반 `/game` 스킬 슬롯 시전 리플 & 쿨다운 완료 글린트**: 기존 Dia 모드 전용이던 황금 시전 리플(`quest-skill-cast-ripple`)과 재사용 대기 완료 스페큘러 글린트(`quest-skill-ready-gleam`)를 일반 `/game` 스킬 핫바에도 zero-idle-RAF 방식으로 동일 적용.
+    - **10분할 EXP 바 경험치 획득 글린트(`quest-exp-gain-glint`)**: 경험치 상승·레벨업 시 460ms 황금빛 스윕 연출 추가.
+  - `src/quest/components/QuestOverlayPanel.tsx`
+    - `/game` 전역 20여 개 모달이 공유하는 `overlaySurface`에 웜 파치먼트 다층 음영·인셋 하이라이트·`quest-parchment-enter` 등장 애니메이션 적용.
+    - `overlayControl` / `overlayPrimary` / `overlaySecondary` / `overlaySelected`에 150ms 호버·프레스(`active:scale-[0.985]`) 촉각 트랜지션 추가(`motion-reduce` 자동 억제).
+  - `src/quest/components/QuestUltimateFxOverlay.tsx`
+    - 매 시전마다 재주입되던 인라인 `<style>` 태그를 제거해 `quest.css`로 일원화하고, 웜 파치먼트 음영 및 영웅 원소 색상 `2px` 하단 진행 바(`quest-progress-drain`, `1500ms`) 추가.
+  - `src/quest/components/QuestTopLeftHudCard.tsx`
+    - 모바일 캐릭터 상세 팝오버 백드롭에 `backdrop-blur-[2px]`, 팝오버 본체에 `quest-parchment-enter` 모션 적용.
+  - `src/quest/components/FloatingJoystick.tsx`
+    - 다크 옵시디언(`#120e0a`) 조이스틱 베이스를 웜 파치먼트 잉크(`#241c17/58`)·포지드 브래스(`#f4d483`, `#9c7432`, `#704c24`, `#faf7f0`) 팔레트로 통일.
+  - `src/quest/quest.css`
+    - `questUltToastIn`, `questOrbLowHpRing`, `questExpGainGlint` 키프레임 추가 및 `@media (prefers-reduced-motion: reduce)` 일괄 등록.
+- **빌드 검증 결과**: `npx tsc --noEmit` 통과(에러 0건), `npm run build` 성공(`vite build` 36.69s + `post-build.js`), `public/version.json` 원복 완료.
