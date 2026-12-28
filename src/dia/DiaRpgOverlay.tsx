@@ -2,7 +2,6 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertTriangle,
   Backpack,
-  Check,
   GitBranch,
   RefreshCw,
   Shield,
@@ -937,9 +936,7 @@ export const DiaRpgOverlay: React.FC = () => {
                       : 'DIABLO 2 BUILD CHOICE'}
                   </p>
                   <h2 id="dia-skill-picker-title" className="text-sm sm:text-base font-black text-[#241c17] leading-snug">
-                    {lang === 'ko'
-                      ? '원하는 빌드를 선택하면 AI가 스킬을 자동 투자합니다'
-                      : 'Pick a Build — AI Auto-Invests Skills for You'}
+                    {lang === 'ko' ? '빌드 선택' : 'Select Build'}
                   </h2>
                 </div>
               </div>
@@ -1157,16 +1154,6 @@ export const DiaRpgOverlay: React.FC = () => {
                     })}
                   </div>
 
-                  {unspentSkills === 0 && (
-                    <div className="dia-paper-inset flex items-center justify-center gap-2 rounded-sm px-3 py-2.5 text-xs font-bold text-[#365f4d]">
-                      <Check size={16} aria-hidden="true" />
-                      <span>
-                        {lang === 'ko'
-                          ? '모든 스킬 포인트 투자 완료 · 세부 조정은 햄버거 메뉴의 스킬트리 창에서 가능합니다.'
-                          : 'All points invested · Fine-tune anytime in the Skill Tree from the menu.'}
-                      </span>
-                    </div>
-                  )}
                 </>
               )}
             </div>
@@ -1183,13 +1170,6 @@ export const DiaRpgOverlay: React.FC = () => {
               >
                 <GitBranch size={14} color="#a12f35" aria-hidden="true" />
                 <span>{lang === 'ko' ? '스킬트리 세부 조정 (수동)' : 'Manual Skill Tree'}</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => setActiveWindow(null)}
-                className="dia-crimson-btn min-h-[44px] px-5 text-xs font-black"
-              >
-                {lang === 'ko' ? '완료 / 닫기' : 'Done'}
               </button>
             </div>
           </div>
@@ -1454,12 +1434,10 @@ export const DiaRpgOverlay: React.FC = () => {
                 <RefreshCw size={18} color="#365f4d" className="shrink-0" aria-hidden="true" />
                 <div className="min-w-0">
                   <h2 id="dia-sanctuary-title" className="text-sm font-black leading-tight text-[#241c17] sm:text-base">
-                    {lang === 'ko' ? '전직 제단 (클래스 · 스탯 · 스킬 초기화)' : 'Class Altar (Respec Class, Stats & Skills)'}
+                    {lang === 'ko' ? '전직 제단' : 'Class Altar'}
                   </h2>
                   <p className="mt-0.5 text-[11px] leading-snug text-[#574b42] sm:text-xs">
-                    {lang === 'ko'
-                      ? '레벨·골드·장비·소지품·진행도는 100% 보존되며 투자한 포인트만 전액 환급됩니다.'
-                      : 'Level, gold, equipment, bag, and story progress are 100% preserved.'}
+                    {lang === 'ko' ? '레벨·골드·장비는 그대로 유지됩니다.' : 'Level, gold, and gear are preserved.'}
                   </p>
                 </div>
               </div>
@@ -1485,9 +1463,7 @@ export const DiaRpgOverlay: React.FC = () => {
                       {lang === 'ko' ? '1. 스탯만 초기화' : '1. Reset Stats Only'}
                     </div>
                     <p className="mt-0.5 text-xs text-[#574b42]">
-                      {lang === 'ko'
-                        ? '현재 직업과 스킬 트리는 그대로 유지하고 힘·민첩·활력·마력에 투자한 스탯 포인트만 전액 환급합니다.'
-                        : 'Keep current class and skills. Refund all invested STR/DEX/VIT/ENE points.'}
+                      {lang === 'ko' ? '스탯 포인트만 전액 환급합니다.' : 'Refund all invested stat points.'}
                     </p>
                   </div>
                   <button
@@ -1504,14 +1480,10 @@ export const DiaRpgOverlay: React.FC = () => {
               <div className="dia-paper-inset rounded-sm p-3.5 space-y-3">
                 <div>
                   <div className="text-sm font-black text-[#241c17]">
-                    {lang === 'ko'
-                      ? '2. 직업 변경 및 전체 초기화 (스킬 + 스탯 전액 환급)'
-                      : '2. Change Class & Full Reset (Refund All Skills + Stats)'}
+                    {lang === 'ko' ? '2. 직업 변경 및 초기화' : '2. Change Class & Reset'}
                   </div>
                   <p className="mt-0.5 text-xs text-[#574b42]">
-                    {lang === 'ko'
-                      ? '8개 직업 중 새로운 직업을 선택하고 투자한 스킬·스탯 포인트를 100% 환급받습니다.'
-                      : 'Pick any of the 8 classes and receive a 100% refund of all skill and stat points.'}
+                    {lang === 'ko' ? '새 직업을 선택하고 스킬·스탯 포인트를 전액 환급받습니다.' : 'Switch class and refund all skill & stat points.'}
                   </p>
                 </div>
 

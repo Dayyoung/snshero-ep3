@@ -699,7 +699,7 @@ body.snshero-h5-ad-active > iframe[id^="aswift_"] {
 /* ==========================================================================
  * Elwin Warm Parchment (docs/Design.md) + Zelda Ocarina Brass & Gem HUD Chrome (design.md)
  * - Base Card: #faf7f0 / #f5eee3 / #e9dfc9, Ink #241c17, Hairline #cfc3b5
- * - Brass Rim: #f4d483 / #9c7432 · A Sapphire · B Emerald · C Amber · Navy Glass Dialog
+ * - Brass Rim: #f4d483 / #9c7432 · A Sapphire · B Emerald · C Amber · Warm Parchment Dialog
  * ========================================================================== */
 
 .quest-obsidian-hud {
@@ -803,13 +803,13 @@ body.snshero-h5-ad-active > iframe[id^="aswift_"] {
 }
 
 .quest-ocarina-dialog {
-  background: linear-gradient(180deg, rgba(15, 32, 72, 0.94) 0%, rgba(9, 19, 46, 0.96) 100%);
-  border: 2.5px solid #f4d483;
-  color: #f8fafc;
+  background: linear-gradient(180deg, rgba(250, 247, 240, 0.98) 0%, rgba(245, 238, 227, 0.98) 100%);
+  border: 2px solid #9c7432;
+  color: #241c17;
   box-shadow:
-    0 16px 40px rgba(9, 19, 46, 0.46),
-    0 0 0 1.5px #9c7432,
-    inset 0 0 0 2px rgba(147, 197, 253, 0.28);
+    0 12px 32px rgba(36, 28, 23, 0.24),
+    0 0 0 1px rgba(207, 195, 181, 0.85),
+    inset 0 1px 0 rgba(255, 253, 248, 0.9);
 }
 
 /* ==========================================================================

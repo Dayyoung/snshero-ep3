@@ -158,10 +158,7 @@ import {
   type QuestUltimateEvent,
   type QuestUltimateKind,
 } from './components/QuestUltimateFxOverlay';
-import {
-  BossBottomDialogueBox,
-  StoryNarrationBar,
-} from './components/StoryCinematicOverlay';
+import { BossBottomDialogueBox } from './components/StoryCinematicOverlay';
 const CampaignMapModal = lazy(() =>
   import('./components/QuestModals').then((m) => ({ default: m.CampaignMapModal })),
 );
@@ -2307,11 +2304,6 @@ export const QuestApp: React.FC = () => {
                   <span className="hidden tabular-nums sm:inline">
                     {lang === 'ko' ? `접속 ${hud.coopCount}명` : `${hud.coopCount} Online`}
                   </span>
-                  {hud.coopCount > 1 && (
-                    <span className="hidden text-[11px] font-black text-[#0369a1] lg:inline">
-                      {lang === 'ko' ? '· 목록' : '· List'}
-                    </span>
-                  )}
                 </button>
 
                 <div
@@ -2459,9 +2451,6 @@ export const QuestApp: React.FC = () => {
                   <span className="flex min-w-0 items-center gap-2 text-left">
                     <Music className="h-4 w-4 shrink-0 text-[#a12f35]" aria-hidden="true" />
                     <span className="truncate">{lang === 'ko' ? `OST 앨범 (${QUEST_OST_TRACKS.length}곡)` : `OST Album (${QUEST_OST_TRACKS.length})`}</span>
-                  </span>
-                  <span className="shrink-0 rounded-sm bg-[#a12f35] px-1.5 py-0.5 text-[10px] font-black text-white">
-                    CAROL
                   </span>
                 </button>
                 <button
@@ -2802,7 +2791,7 @@ export const QuestApp: React.FC = () => {
                 className={`${overlaySurface} pointer-events-auto flex min-h-[48px] cursor-pointer items-center gap-2 rounded-sm border-[#95877a] px-5 py-2 font-mono text-sm font-bold text-[#241c17] transition-colors hover:bg-[#efe5d8]`}
               >
                 <Anchor className="h-4 w-4 shrink-0 text-[#704c24]" aria-hidden="true" />
-                <span>{lang === 'ko' ? '낚시하기 (타이밍 캐치)' : 'Go Fishing (Timing Catch)'}</span>
+                <span>{lang === 'ko' ? '낚시하기' : 'Go Fishing'}</span>
               </button>
             </div>
           )}
@@ -2830,25 +2819,6 @@ export const QuestApp: React.FC = () => {
               />
             </Suspense>
           )}
-
-          {/* Subtle bottom cinema narration subtitle while no dialogue, modal, world map, or bottom alert banner is active */}
-          {hud.worldMode === 'field' &&
-            !hud.worldMapOverview &&
-            !activeModal &&
-            !hud.pendingFacilityModal &&
-            !menuOpen &&
-            !tutorialMode &&
-            !hud.activeChoice &&
-            !hud.bossCutin &&
-            !hud.stageClearBanner &&
-            !isActFloralBannerVisible &&
-            !hud.isDead &&
-            hud.activeVehicle === 'none' &&
-            !(
-              hud.worldRaid &&
-              hud.worldRaid.status === 'active' &&
-              !(hud.worldRaid.playerNearBoss || hud.currentRegionId === hud.worldRaid.regionId)
-            ) && <StoryNarrationBar lang={lang} episode={hud.currentStage} />}
 
           {/* Unified Bottom Boss Dialogue Box (Intro / Phase 70%·35% / Defeat) */}
           {hud.worldMode === 'field' &&
@@ -3023,8 +2993,8 @@ export const QuestApp: React.FC = () => {
                   !hud.elwinHubUnlocked
                     ? 'border-[#9c7432] bg-[#faf7f0]/95 text-[#241c17] hover:bg-[#efe3ce]'
                     : hud.portalActive
-                      ? 'border-rose-400 bg-rose-950/95 text-rose-100 hover:bg-rose-900'
-                      : 'border-sky-400 bg-sky-950/95 text-sky-100 hover:bg-sky-900'
+                      ? 'border-[#a12f35] bg-[#faf7f0]/96 text-[#a12f35] hover:bg-[#f8ebe7]'
+                      : 'border-[#0369a1] bg-[#faf7f0]/96 text-[#0369a1] hover:bg-[#eff6ff]'
                 }`}
               >
                 <div className="relative flex items-center justify-center">
@@ -3070,7 +3040,7 @@ export const QuestApp: React.FC = () => {
             >
               <div className={`${overlaySurface} pointer-events-auto flex items-center gap-1.5 px-2.5 py-1.5 font-mono text-xs shadow-lg`}>
                 <span className="hidden px-1 font-bold text-[#241c17] sm:inline">
-                  {lang === 'ko' ? '전체 지도 · 드래그/확대 · 터치 이동' : 'World Map · Drag/Zoom · Tap to Travel'}
+                  {lang === 'ko' ? '전체 지도' : 'World Map'}
                 </span>
                 <button
                   type="button"
@@ -3124,7 +3094,7 @@ export const QuestApp: React.FC = () => {
                 <div className="flex items-center justify-between px-1 text-[10px] font-black text-[#704c24]">
                   <span className="inline-flex items-center gap-1">
                     <MapPin className="h-3 w-3 shrink-0 text-[#a12f35]" aria-hidden="true" />
-                    <span>{lang === 'ko' ? '빠른 지역 이동 (터치하여 즉시 이동)' : 'Quick Travel Regions (Tap to Teleport)'}</span>
+                    <span>{lang === 'ko' ? '빠른 이동' : 'Quick Travel'}</span>
                   </span>
                   <span className="text-[#574b42] tabular-nums">{NOVEL_MAP_LANDMARKS.length}</span>
                 </div>
@@ -4031,18 +4001,16 @@ export const QuestApp: React.FC = () => {
                   {lang === 'ko' ? '음악연주장 (OST 전체 듣기)' : 'Open Concert Hall (OST)'}
                 </button>
               )}
-              <button
-                type="button"
-                data-testid="tavern-npc-cancel-btn"
-                onClick={() => setTavernNpcConfirm(null)}
-                className={
-                  tavernNpcConfirm.action === 'heal' || tavernNpcConfirm.action === 'concert'
-                    ? `${overlaySecondary} px-4`
-                    : `${overlayPrimary} flex-1`
-                }
-              >
-                {strings.close}
-              </button>
+              {tavernNpcConfirm.action !== 'heal' && tavernNpcConfirm.action !== 'concert' && (
+                <button
+                  type="button"
+                  data-testid="tavern-npc-cancel-btn"
+                  onClick={() => setTavernNpcConfirm(null)}
+                  className={`${overlayPrimary} flex-1`}
+                >
+                  {strings.close}
+                </button>
+              )}
             </div>
           </QuestOverlayPanel>
         </div>

@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { Coins, Plus } from 'lucide-react';
+import { Plus } from 'lucide-react';
 import { QUEST_ACTIVE_SKILLS } from '../rpgData';
 import type { QuestLang } from '../types';
 import {
@@ -73,7 +73,7 @@ export const QuestBottomHud: React.FC<QuestBottomHudProps> = React.memo(({
   xp,
   xpToNext,
   level,
-  gold,
+  gold: _gold,
   hpPotions,
   mpPotions,
   dashCooldownPct,
@@ -881,7 +881,7 @@ export const QuestBottomHud: React.FC<QuestBottomHudProps> = React.memo(({
 
             {/* Warm Parchment & Brass 10-Segment EXP Bar + Gold */}
             <div className="flex w-full max-w-[292px] items-center gap-1.5 rounded-sm border-[1.5px] border-[#9c7432] bg-[#faf7f0]/96 px-2 py-0.5 text-[10px] text-[#241c17] shadow-[0_3px_10px_rgba(36,28,23,0.16),inset_0_0_0_1px_#f4d483]">
-              <span className="shrink-0 font-black text-[#704c24] tabular-nums">Lv.{level}</span>
+              <span className="shrink-0 font-black text-[#704c24]">EXP</span>
               <div
                 data-testid="hud-exp-bar"
                 role="progressbar"
@@ -905,12 +905,8 @@ export const QuestBottomHud: React.FC<QuestBottomHudProps> = React.memo(({
                   ))}
                 </div>
               </div>
-              <span
-                data-testid="hud-gold-value"
-                className="inline-flex shrink-0 items-center gap-0.5 font-extrabold text-[#704c24] tabular-nums"
-              >
-                <Coins className="h-3 w-3 text-[#9c7432]" aria-hidden="true" />
-                {gold.toLocaleString()}G
+              <span className="shrink-0 font-extrabold text-[#704c24] tabular-nums">
+                {Math.round(xpPct)}%
               </span>
             </div>
           </div>

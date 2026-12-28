@@ -311,25 +311,25 @@ export const BossBottomDialogueBox: React.FC<BossBottomDialogueBoxProps> = React
           />
         </div>
 
-        <div className="quest-ocarina-dialog relative rounded-sm p-3 sm:p-3.5">
+        <div className="quest-ocarina-dialog relative rounded-sm p-3 font-mono text-[#241c17] sm:p-3.5">
           <div className="flex min-h-6 flex-wrap items-center gap-x-2 gap-y-1 pl-[72px] sm:pl-[88px]">
-            <span className="min-w-0 text-xs font-extrabold break-words text-[#f4d483] sm:text-sm">
+            <span className="min-w-0 rounded-sm border border-[#c5a882] bg-[#efe3ce] px-2 py-0.5 text-xs font-extrabold break-words text-[#704c24] sm:text-sm">
               {bossCutin.name}
             </span>
             <span
-              className={`max-w-full rounded-sm border border-[#f4d483]/50 px-1.5 py-0.5 text-[10px] font-bold break-words uppercase ${
+              className={`max-w-full rounded-sm border px-1.5 py-0.5 text-[10px] font-bold break-words uppercase ${
                 variant === 'defeat'
-                  ? 'bg-[#78350f] text-[#fef08a]'
+                  ? 'border-[#c5a882] bg-[#efe3ce] text-[#704c24]'
                   : variant === 'phase'
-                    ? 'bg-[#0369a1] text-white'
-                    : 'bg-[#a12f35] text-white'
+                    ? 'border-[#365f4d] bg-[#365f4d] text-[#faf7f0]'
+                    : 'border-[#85262c] bg-[#a12f35] text-[#faf7f0]'
               }`}
             >
               {badgeText}
             </span>
           </div>
 
-          <div className="mt-2 border-t border-[#f4d483]/35 pt-2 text-xs font-bold leading-relaxed text-[#f8fafc] sm:text-sm">
+          <div className="mt-2 rounded-sm border border-[#ded3c7] bg-[#f5eee3] px-2.5 py-2 text-xs font-bold leading-relaxed text-[#241c17] sm:text-sm">
             “{bossCutin.quote}”
           </div>
         </div>
@@ -379,9 +379,9 @@ export const StoryNarrationBar: React.FC<StoryNarrationBarProps> = React.memo(({
     <div className="pointer-events-none fixed inset-x-0 bottom-[98px] z-15 flex justify-center px-3 sm:bottom-[110px]">
       <div
         data-testid="quest-story-narration"
-        className="quest-ocarina-dialog flex max-w-[calc(100vw-24px)] items-center gap-1.5 rounded-sm px-2.5 py-1 text-[11px] font-semibold text-[#f8fafc] sm:max-w-lg sm:px-3"
+        className="quest-ocarina-dialog flex max-w-[calc(100vw-24px)] items-center gap-1.5 rounded-sm px-3 py-1.5 font-mono text-[11px] font-bold text-[#241c17] sm:max-w-lg sm:px-3.5"
       >
-        <Sparkles className="h-3 w-3 shrink-0 text-[#f4d483]" aria-hidden="true" />
+        <Sparkles className="h-3 w-3 shrink-0 text-[#9c7432]" aria-hidden="true" />
         <span className="line-clamp-2 text-center leading-snug sm:line-clamp-3">{currentLine}</span>
       </div>
     </div>

@@ -1,5 +1,5 @@
 import React, { useEffect, useId, useMemo, useRef, useState } from 'react';
-import { Award, Bell, BookOpen, Bot, Check, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, Compass, ExternalLink, Globe, Info, Lock, Map as MapIcon, MessageCircle, Music, Pencil, Play, RotateCcw, Settings, Sparkles, Trash2, Trophy, Volume2, VolumeX, X } from 'lucide-react';
+import { Award, Bell, BookOpen, Bot, Check, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, Compass, ExternalLink, Globe, Info, Lock, Map as MapIcon, Music, Pencil, Play, RotateCcw, Settings, Sparkles, Trash2, Trophy, Volume2, VolumeX, X } from 'lucide-react';
 import { getStoryEpisodeEncounter } from '../../hearthstone/storyEncounterData';
 import { getDiaTestSpeedMult } from '../../dia/diaRpgState';
 import type { QuestUIStrings } from '../i18n';
@@ -314,14 +314,14 @@ export const NpcDialogueOverlay: React.FC<NpcDialogueOverlayProps> = ({
           />
         </div>
 
-        {/* Bottom Zelda Ocarina Navy Glass Dialogue Box + Brass Rim & Gem Action Buttons */}
-        <div className="quest-ocarina-dialog relative rounded-sm p-3 sm:p-4">
+        {/* Bottom Warm Parchment Dialogue Box matching Popup Design System */}
+        <div className="quest-ocarina-dialog relative rounded-sm p-3 font-mono text-[#241c17] sm:p-4">
           <div className="flex min-h-[44px] items-center justify-between gap-2 pl-[98px] sm:pl-[132px]">
             <div className="flex min-w-0 items-center gap-2">
-              <div className="flex min-w-0 items-center gap-1.5 rounded-sm border border-[#f4d483]/75 bg-[#09132e]/90 px-2.5 py-1 shadow-inner">
+              <div className="flex min-w-0 items-center gap-1.5 rounded-sm border border-[#c5a882] bg-[#efe3ce] px-2.5 py-1">
                 <span
                   data-testid="quest-npc-speaker"
-                  className="text-xs font-extrabold leading-tight break-words text-[#f4d483] sm:text-sm"
+                  className="text-xs font-extrabold leading-tight break-words text-[#704c24] sm:text-sm"
                 >
                   {speaker}
                 </span>
@@ -329,7 +329,7 @@ export const NpcDialogueOverlay: React.FC<NpcDialogueOverlayProps> = ({
               {choice.npcLineIndex !== undefined && choice.npcLineTotal !== undefined && (
                 <span
                   data-testid="quest-npc-progress"
-                  className="shrink-0 rounded-sm border border-[#f4d483]/45 bg-[#13295c] px-1.5 py-0.5 text-[11px] font-extrabold tabular-nums text-[#e0f2fe]"
+                  className="shrink-0 rounded-sm border border-[#cfc3b5] bg-[#f5eee3] px-1.5 py-0.5 text-[11px] font-extrabold tabular-nums text-[#574b42]"
                 >
                   {choice.npcLineIndex}/{choice.npcLineTotal}
                 </span>
@@ -341,31 +341,31 @@ export const NpcDialogueOverlay: React.FC<NpcDialogueOverlayProps> = ({
               onClick={() => onSelect('close')}
               data-testid="quest-npc-close"
               aria-label={strings.close}
-              className="flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-full border-2 border-[#f4d483] bg-[#a12f35] text-white shadow-md transition hover:brightness-110 active:translate-y-0.5"
+              className={`${overlaySecondary} flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center px-0`}
             >
-              <X className="h-5 w-5 stroke-[3]" aria-hidden="true" />
+              <X className="h-5 w-5" aria-hidden="true" />
             </button>
           </div>
 
           <div
             data-testid="quest-npc-line"
             onClick={() => onSelect('next')}
-            className="mt-2.5 min-h-[68px] cursor-pointer rounded-sm border border-[#f4d483]/35 bg-[#09132e]/75 px-3 py-2.5 sm:min-h-[76px] sm:px-4 sm:py-3"
+            className="mt-2.5 min-h-[68px] cursor-pointer rounded-sm border border-[#ded3c7] bg-[#f5eee3] px-3 py-2.5 transition-colors hover:bg-[#efe6d8] sm:min-h-[76px] sm:px-4 sm:py-3"
           >
-            <p className="text-sm font-bold leading-relaxed text-[#f8fafc] sm:text-base">{line}</p>
+            <p className="text-sm font-bold leading-relaxed text-[#241c17] sm:text-base">{line}</p>
           </div>
 
           {autoPlay && (
             <div data-testid="quest-auto-pick-timer" className="mt-2.5 px-0.5">
               <div className="mb-1 flex items-center justify-between text-[11px] font-bold">
-                <span className="flex items-center gap-1 text-[#6ee7b7] tabular-nums">
+                <span className="flex items-center gap-1 text-[#365f4d] tabular-nums">
                   <Bot className="h-3.5 w-3.5" aria-hidden="true" />
                   {strings.autoPickingIn.replace('{s}', (remainMs / 1000).toFixed(1))}
                 </span>
               </div>
-              <div className="h-1.5 overflow-hidden rounded-sm border border-[#f4d483]/45 bg-[#09132e]">
+              <div className="h-1.5 overflow-hidden rounded-sm border border-[#cfc3b5] bg-[#e9dfc9]">
                 <div
-                  className="h-full bg-gradient-to-r from-[#34d399] to-[#f4d483] transition-[width] duration-100 motion-reduce:transition-none"
+                  className="h-full bg-[#365f4d] transition-[width] duration-100 motion-reduce:transition-none"
                   style={{ width: `${autoPct}%` }}
                 />
               </div>
@@ -377,27 +377,10 @@ export const NpcDialogueOverlay: React.FC<NpcDialogueOverlayProps> = ({
               type="button"
               onClick={() => onSelect('next')}
               data-testid="quest-npc-next"
-              className="quest-zelda-a-btn flex min-h-[44px] flex-1 cursor-pointer items-center justify-center gap-1 rounded-sm px-3.5 py-2 text-xs font-extrabold sm:min-w-[140px] sm:flex-initial sm:text-sm"
+              className={`${overlayPrimary} flex min-h-[44px] flex-1 cursor-pointer items-center justify-center gap-1 px-3.5 py-2 text-xs font-extrabold transition-colors sm:min-w-[140px] sm:flex-initial sm:text-sm`}
             >
               <span>{nextLabel}</span>
               <ChevronRight className="h-4 w-4 shrink-0" aria-hidden="true" />
-            </button>
-            <button
-              type="button"
-              onClick={() => onSelect('wave')}
-              data-testid="quest-npc-wave"
-              className="quest-zelda-b-btn flex min-h-[44px] cursor-pointer items-center justify-center gap-1 rounded-sm px-3 py-2 text-xs font-extrabold sm:px-3.5"
-            >
-              <MessageCircle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-              <span>{strings.wave}</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => onSelect('close')}
-              data-testid="quest-npc-close-btn"
-              className="quest-zelda-c-btn flex min-h-[44px] cursor-pointer items-center justify-center rounded-sm px-3 py-2 text-xs font-extrabold sm:px-3.5"
-            >
-              <span>{strings.close}</span>
             </button>
           </div>
         </div>
@@ -2260,11 +2243,6 @@ export const QuestSettingsModal: React.FC<QuestSettingsModalProps> = ({
                 {isKo ? '2D 클래식' : '2D Classic'}
               </button>
             </div>
-            <p className="text-[11px] leading-snug text-[#574b42]">
-              {isKo
-                ? '필드와 타워 전투 시점을 3D 쿼터뷰 또는 2D 클래식으로 즉시 전환합니다.'
-                : 'Switch Field & Tower view instantly between 3D Quarter-View and 2D Classic.'}
-            </p>
           </div>
 
           {/* 1C. 그래픽 설정 (오리지널 / 픽셀) */}
@@ -2292,11 +2270,6 @@ export const QuestSettingsModal: React.FC<QuestSettingsModalProps> = ({
                 {isKo ? '픽셀' : 'Pixel'}
               </button>
             </div>
-            <p className="text-[11px] leading-snug text-[#574b42]">
-              {isKo
-                ? '오리지널 그래픽과 도트 픽셀 그래픽을 전환합니다. 변경 시 모든 이미지 리소스가 선택한 그래픽으로 새로 불러와집니다.'
-                : 'Switch between Original art and Pixel Art graphics. All game image assets reload in the selected style.'}
-            </p>
           </div>
 
           {/* 2. 언어 설정 */}
@@ -2391,7 +2364,7 @@ export const QuestSettingsModal: React.FC<QuestSettingsModalProps> = ({
               className={`${overlaySelected} flex w-full items-center justify-center gap-2`}
             >
               <Bell className="h-4 w-4" aria-hidden="true" />
-              <span>{isKo ? '푸시알림설정' : 'Push Notification Settings'}</span>
+              <span>{isKo ? '알림 설정 열기' : 'Configure Notifications'}</span>
             </button>
           </div>
 

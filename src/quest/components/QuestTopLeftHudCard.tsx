@@ -11,7 +11,6 @@ import {
   Swords,
   Users,
   X,
-  ZoomIn,
 } from 'lucide-react';
 import type { QuestLang } from '../types';
 import {
@@ -88,7 +87,7 @@ export const QuestTopLeftHudCard: React.FC<QuestTopLeftHudCardProps> = React.mem
   maxHp,
   currentMp,
   maxMp,
-  zoom,
+  zoom: _zoom,
   slotAtkBuffSec = 0,
   weatherSummary,
   statusBadges = [],
@@ -254,12 +253,14 @@ export const QuestTopLeftHudCard: React.FC<QuestTopLeftHudCardProps> = React.mem
               </span>
             </div>
           )}
-          <span
-            data-testid="quest-hud-reincarnation"
-            className="shrink-0 rounded-sm border border-[#9c7432]/60 bg-[#f5eee3] px-1.5 py-0.5 text-[10px] font-bold leading-none text-[#704c24] tabular-nums"
-          >
-            {isKo ? `${reincarnation}환생` : `NG+${reincarnation}`}
-          </span>
+          {reincarnation > 0 && (
+            <span
+              data-testid="quest-hud-reincarnation"
+              className="shrink-0 rounded-sm border border-[#9c7432]/60 bg-[#f5eee3] px-1.5 py-0.5 text-[10px] font-bold leading-none text-[#704c24] tabular-nums"
+            >
+              {isKo ? `${reincarnation}환생` : `NG+${reincarnation}`}
+            </span>
+          )}
           <span
             data-testid="quest-hud-stage"
             className="min-w-0 flex-1 truncate break-keep text-xs font-extrabold leading-tight text-[#241c17]"
@@ -267,16 +268,6 @@ export const QuestTopLeftHudCard: React.FC<QuestTopLeftHudCardProps> = React.mem
           >
             {cleanEpisodeLabel}
           </span>
-          {typeof zoom === 'number' && Number.isFinite(zoom) && (
-            <span
-              data-testid="quest-hud-zoom"
-              title={isKo ? `현재 화면 배율 ${zoom.toFixed(2)}x` : `Current Screen Zoom ${zoom.toFixed(2)}x`}
-              className="hidden shrink-0 items-center gap-0.5 rounded-sm border border-[#cfc3b5] bg-[#f5eee3] px-1.5 py-0.5 text-[10px] font-bold leading-none text-[#574b42] tabular-nums lg:inline-flex"
-            >
-              <ZoomIn className="h-2.5 w-2.5 shrink-0 opacity-80" aria-hidden="true" />
-              {zoom.toFixed(2)}x
-            </span>
-          )}
           <Backpack className="h-4 w-4 shrink-0 text-[#704c24]" aria-hidden="true" />
         </div>
 
@@ -368,9 +359,11 @@ export const QuestTopLeftHudCard: React.FC<QuestTopLeftHudCardProps> = React.mem
                   </div>
                   <div className="mt-1 flex flex-wrap items-center gap-1.5 text-[10px] font-bold">
                     <span className="font-black text-[#241c17] tabular-nums">Lv.{level}</span>
-                    <span className="rounded-sm border border-[#9c7432]/50 bg-[#f5eee3] px-1.5 py-0.5 text-[10px] leading-none text-[#704c24] tabular-nums">
-                      {isKo ? `${reincarnation}환생` : `NG+${reincarnation}`}
-                    </span>
+                    {reincarnation > 0 && (
+                      <span className="rounded-sm border border-[#9c7432]/50 bg-[#f5eee3] px-1.5 py-0.5 text-[10px] leading-none text-[#704c24] tabular-nums">
+                        {isKo ? `${reincarnation}환생` : `NG+${reincarnation}`}
+                      </span>
+                    )}
                     <span className="inline-flex items-center gap-0.5 font-extrabold text-[#704c24] tabular-nums">
                       <Coins className="h-3 w-3 text-[#9c7432]" aria-hidden="true" />
                       {Math.max(0, Math.floor(gold)).toLocaleString()}G
