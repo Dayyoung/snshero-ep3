@@ -1,7 +1,13 @@
 import { ArrowLeft, ArrowRight, Bell, BookOpen, Info, RotateCcw } from 'lucide-react';
-import { useState, type FormEvent } from 'react';
+import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { getSnsLogoUrl } from '../../hearthstone/components/SnsHeroArtKit';
 import type { QuestUIStrings } from '../i18n';
+import {
+  buildDeepLinkCtaLabel,
+  buildDeepLinkEntryToast,
+  parseQuestDeepLink,
+  trackQuestGrowthEvent,
+} from '../shareBridge';
 import type { HudSnapshot, QuestLang } from '../types';
 import { QuestSpriteIcon } from './QuestSpriteIcon';
 
@@ -24,6 +30,34 @@ export function QuestStartScreen({ hud, lang, strings, heroName, onNameChange, o
   const [confirmReset, setConfirmReset] = useState(false);
   const ko = lang === 'ko';
   const episode = String(hud.currentStage).padStart(2, '0');
+  const deepLinkIntent = useMemo(
+    () => (typeof window !== 'undefined' ? parseQuestDeepLink(window.location.search) : null),
+    [],
+  );
+
+  useEffect(() => {
+    if (!deepLinkIntent) return;
+    trackQuestGrowthEvent('quest_title_deeplink_impression', {
+      kind: deepLinkIntent.kind,
+      episode: deepLinkIntent.episode ?? undefined,
+      tower_floor: deepLinkIntent.towerFloor ?? undefined,
+      mode: deepLinkIntent.mode ?? undefined,
+      utm_source: deepLinkIntent.utmSource ?? undefined,
+      lang,
+    });
+  }, [deepLinkIntent, lang]);
+
+  const subtitleCopy = deepLinkIntent
+    ? buildDeepLinkEntryToast(deepLinkIntent, lang)
+    : ko
+      ? '동료를 만나고, 엘윈 너머의 세계를 탐험하세요.'
+      : 'Meet your companions and explore the lands beyond Elwin.';
+
+  const playButtonLabel = deepLinkIntent
+    ? buildDeepLinkCtaLabel(deepLinkIntent, lang)
+    : hud.hasSave
+      ? strings.playContinue.replace('{ep}', String(hud.currentStage))
+      : strings.playNew;
 
   return (
     <section
@@ -74,8 +108,13 @@ export function QuestStartScreen({ hud, lang, strings, heroName, onNameChange, o
             <h1 id="quest-start-heading" className="mt-1 text-[clamp(1.25rem,4vw,1.9rem)] leading-tight font-black tracking-tight text-[#241c17]">
               {ko ? '엘윈마을과 카단의 여정' : 'Kadan’s Journey'}
             </h1>
-            <p className="mt-2 max-w-[36ch] text-xs leading-relaxed text-[#5e4e3e] sm:text-sm">
-              {ko ? '동료를 만나고, 엘윈 너머의 세계를 탐험하세요.' : 'Meet your companions and explore the lands beyond Elwin.'}
+            <p
+              data-testid="quest-start-subtitle"
+              className={`mt-2 max-w-[36ch] text-xs leading-relaxed sm:text-sm ${
+                deepLinkIntent ? 'font-bold text-[#704c24]' : 'text-[#5e4e3e]'
+              }`}
+            >
+              {subtitleCopy}
             </p>
 
             <div className="mt-4 border-t border-[#ded3c7] pt-3.5 md:mt-5">
@@ -95,7 +134,7 @@ export function QuestStartScreen({ hud, lang, strings, heroName, onNameChange, o
             </div>
 
             <button type="submit" data-testid="quest-play-btn" className="bq-btn-red mt-3.5 flex min-h-[50px] w-full items-center justify-between gap-2 px-4 text-left text-sm font-black tracking-tight focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#a12f35]">
-              {hud.hasSave ? strings.playContinue.replace('{ep}', String(hud.currentStage)) : strings.playNew}
+              {playButtonLabel}
               <ArrowRight size={18} className="shrink-0" aria-hidden="true" />
             </button>
             <button type="button" data-testid="quest-title-chapters-btn" onClick={onMap} className="bq-row mt-2 flex min-h-11 items-center justify-center gap-2 px-2 text-xs font-bold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#9c7432]">

@@ -385,3 +385,24 @@
     - 장착 장비 스탯 카드 하단에 활성 세트 요약(`inv-active-sets-row`) 및 달성 도감 마일스톤(`inv-discovery-row`)을 조건부 1줄 표시.
     - 아이템 인스펙터 하단에 해당 장비의 세트 구성 현황(`inspector-equip-set`, `n/3` 및 2/3세트 활성 에메랄드 강조) 통합.
 - **빌드 검증 결과**: `npx tsc --noEmit` 통과(에러 0건), `npm run build` 성공(`vite build` 38.25s + `post-build.js`), `public/version.json` 원복 완료.
+
+## AAA-016
+- **일시**: 2026-12-29 06:21 KST
+- **작업 브랜치**: `dev`
+- **선정 축**: (4) 마케팅·바이럴·유입 전환 (Growth & Marketing)
+- **핵심 테마**: 타이틀 화면 딥링크 맞춤 진입 전환(Personalization), 엘윈 대도서관(웹소설·웹툰 40권) → `/game` 양방향 에피소드 플레이 브릿지 & 볼륨 원탭 공유, `/game` SEO·OG 메타 최신화
+- **안티-클러터 설계 원칙 준수**: 타이틀 화면에 신규 배너·모달·버튼 0개(기존 부제목과 기본 CTA 버튼 문구만 딥링크 맥락에 맞게 개인화). 엘윈 대도서관에는 독서 완결 빈 페이지(`— 제N권 완결 —` / `— 회차 끝 —`) 내부의 웜 파치먼트 게임 진입 CTA 1개와 독서 헤더의 `44px` 공유 버튼 1개만 절제 배치. Zero-Emoji(`Share2`, `Check`, `Swords` Lucide 아이콘) 및 한/영 이중 언어, `localStorage` 100% 하위 호환 준수.
+- **수정 파일**:
+  - `src/quest/shareBridge.ts`
+    - `buildDeepLinkCtaLabel(intent, lang)`: 도전장(`challenge`, `colosseum` 연승, `act`, `tower`), 웹툰, 웹소설, 에피소드 딥링크별 1줄 고전환 한/영 CTA 문구 생성.
+    - `buildLibraryToGameUrl(episode, shelfKind, lang)`: 엘윈 대도서관에서 해당 화수 `/game` 무대로 즉시 이동하는 UTM 링크(`/game?ep=N&lang=ko&utm_source=library_novel|library_webtoon` 및 `/en/game/...`) 생성.
+    - `shareLibraryVolume({ episode, shelfKind, title, lang })`: 대도서관 특정 권(`/quest-library.html?shelf=...&ep=N&lang=...&utm_source=library_share`) 원탭 공유(Web Share API → Clipboard API → 레거시 복사 폴백 및 GA4 `quest_library_share` 이벤트 전송).
+  - `src/quest/components/QuestStartScreen.tsx`
+    - `parseQuestDeepLink(window.location.search)` 연동 및 딥링크 유입 시 1회성 GA4 `quest_title_deeplink_impression` 이벤트 기록.
+    - 기존 부제목 슬롯(`data-testid="quest-start-subtitle"`)과 메인 플레이 CTA(`data-testid="quest-play-btn"`)를 유입 맥락에 맞춰 개인화해 추가 UI 없이 도전장·원작 독자 랜딩 전환율 향상.
+  - `src/quest/standalone/QuestLibraryPage.tsx`
+    - 웹소설·웹툰 독서 완결 페이지(`— 제N권 완결 —` / `— 회차 끝 —`)에 `EP N 무대 바로 플레이` / `Play EP N in Game` (`data-testid="library-play-episode-cta"`, `min-h-[44px]`, 페이지 줌 버블링 차단, GA4 `quest_library_to_game` 추적) 버튼 통합.
+    - 독서 모드(`stage === 'reading'`) 상단 `FacilityHeader`에 볼륨 공유 버튼(`data-testid="library-share-btn"`, `Share2`/`Check` 2.5초 피드백) 통합.
+  - `game.html`
+    - `description`, `og:description`, `twitter:description`, `VideoGame` JSON-LD 설명에 최신 핵심 스펙(4종 전설 세트 장비·8종 룬워드·40화 오픈월드·원소 스킬 시너지·16곡 OST) 반영.
+- **빌드 검증 결과**: `npx tsc --noEmit` 통과(에러 0건), `npm run build` 성공(`vite build` 39.50s + `post-build.js`), `public/version.json` 원복 완료.

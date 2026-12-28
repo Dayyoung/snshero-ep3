@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   ArrowLeft,
   BookOpen,
+  Check,
   ChevronLeft,
   ChevronRight,
   Eye,
@@ -10,9 +11,12 @@ import {
   Minus,
   Plus,
   RotateCcw,
+  Share2,
   Sparkles,
+  Swords,
   X,
 } from 'lucide-react';
+import { buildLibraryToGameUrl, shareLibraryVolume, trackQuestGrowthEvent } from '../shareBridge';
 import type { QuestLang } from '../types';
 import {
   getStandaloneLang,
@@ -207,6 +211,7 @@ export const QuestLibraryPage: React.FC = () => {
   const [manifest, setManifest] = useState<Record<string, WebtoonManifestEntry>>({});
   const [novelText, setNovelText] = useState<string>('');
   const [loadingContent, setLoadingContent] = useState<boolean>(false);
+  const [shareStatus, setShareStatus] = useState<'idle' | 'shared' | 'copied'>('idle');
 
   const threeMountRef = useRef<HTMLDivElement | null>(null);
   const stageRef = useRef<LibraryStage>(stage);
@@ -220,6 +225,7 @@ export const QuestLibraryPage: React.FC = () => {
   const vrBaselineRef = useRef<{ alpha: number; beta: number; gamma: number } | null>(null);
   const flipTimerRef = useRef<number | null>(null);
   const openTimerRef = useRef<number | null>(null);
+  const shareTimerRef = useRef<number | null>(null);
 
   stageRef.current = stage;
   slideStartRef.current = slideStart;
@@ -242,6 +248,7 @@ export const QuestLibraryPage: React.FC = () => {
     return () => {
       if (flipTimerRef.current) window.clearTimeout(flipTimerRef.current);
       if (openTimerRef.current) window.clearTimeout(openTimerRef.current);
+      if (shareTimerRef.current) window.clearTimeout(shareTimerRef.current);
     };
   }, []);
 
@@ -775,16 +782,35 @@ export const QuestLibraryPage: React.FC = () => {
         </div>
       );
     }
+    const playEpisodeUrl = buildLibraryToGameUrl(selectedEp, shelfKind, lang);
+    const renderEndOfVolumeBridge = (endLabel: string) => (
+      <div className="flex h-full flex-col items-center justify-center gap-3 px-3 text-center text-[#7a6445]">
+        <Sparkles className="h-4 w-4 text-[#9c7432]" aria-hidden="true" />
+        <p className="font-serif text-xs italic sm:text-sm">{endLabel}</p>
+        <a
+          href={playEpisodeUrl}
+          data-testid="library-play-episode-cta"
+          onClick={(e) => {
+            e.stopPropagation();
+            trackQuestGrowthEvent('quest_library_to_game', {
+              shelf: shelfKind,
+              episode: selectedEp,
+              lang,
+            });
+          }}
+          className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-sm border border-[#85262c] bg-[#a12f35] px-4 text-xs font-black text-[#faf7f0] shadow-sm transition-colors hover:bg-[#85262c] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#9c7432]"
+        >
+          <Swords className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+          <span>{isKo ? `EP ${selectedEp} 무대 바로 플레이` : `Play EP ${selectedEp} in Game`}</span>
+        </a>
+      </div>
+    );
+
     if (shelfKind === 'novel') {
       const txt = novelPages[pageIdx];
       if (!txt) {
-        return (
-          <div className="flex h-full flex-col items-center justify-center gap-2 text-center text-[#7a6445]">
-            <Sparkles className="h-4 w-4 text-[#9c7432]" aria-hidden="true" />
-            <p className="font-serif text-xs italic sm:text-sm">
-              {isKo ? '— 제' + selectedEp + '권 완결 —' : `— End of Volume ${selectedEp} —`}
-            </p>
-          </div>
+        return renderEndOfVolumeBridge(
+          isKo ? `— 제${selectedEp}권 완결 —` : `— End of Volume ${selectedEp} —`,
         );
       }
       return (
@@ -814,13 +840,8 @@ export const QuestLibraryPage: React.FC = () => {
 
     const panelUrl = webtoonPanels[pageIdx];
     if (!panelUrl) {
-      return (
-        <div className="flex h-full flex-col items-center justify-center gap-2 text-center text-[#7a6445]">
-          <Sparkles className="h-4 w-4 text-[#9c7432]" aria-hidden="true" />
-          <p className="font-serif text-xs italic sm:text-sm">
-            {isKo ? '— 회차 끝 —' : '— End of Episode —'}
-          </p>
-        </div>
+      return renderEndOfVolumeBridge(
+        isKo ? '— 회차 끝 —' : '— End of Episode —',
       );
     }
     return (
@@ -925,6 +946,45 @@ export const QuestLibraryPage: React.FC = () => {
           >
             <ArrowLeft aria-hidden="true" className="h-4 w-4" />
             {stage === 'shelf' ? (isKo ? '로비' : 'Lobby') : (isKo ? '서재' : 'Shelf')}
+          </button>
+        )}
+        {stage === 'reading' && (
+          <button
+            type="button"
+            data-testid="library-share-btn"
+            onClick={async () => {
+              const status = await shareLibraryVolume({
+                episode: selectedEp,
+                shelfKind,
+                title: isKo ? selectedEpMeta.titleKo : selectedEpMeta.titleEn,
+                lang,
+              });
+              if (status === 'shared' || status === 'copied') {
+                setShareStatus(status);
+                if (shareTimerRef.current) window.clearTimeout(shareTimerRef.current);
+                shareTimerRef.current = window.setTimeout(() => setShareStatus('idle'), 2500);
+              }
+            }}
+            className={facilityControl}
+          >
+            {shareStatus === 'idle' ? (
+              <Share2 aria-hidden="true" className="h-4 w-4" />
+            ) : (
+              <Check aria-hidden="true" className="h-4 w-4 text-[#365f4d]" />
+            )}
+            <span>
+              {shareStatus === 'copied'
+                ? isKo
+                  ? '복사됨'
+                  : 'Copied'
+                : shareStatus === 'shared'
+                  ? isKo
+                    ? '공유됨'
+                    : 'Shared'
+                  : isKo
+                    ? '공유'
+                    : 'Share'}
+            </span>
           </button>
         )}
         <button

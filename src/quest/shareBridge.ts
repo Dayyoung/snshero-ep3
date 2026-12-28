@@ -336,6 +336,143 @@ export function trackQuestGrowthEvent(
   }
 }
 
+export function buildDeepLinkCtaLabel(intent: QuestDeepLinkIntent, lang: QuestLang): string {
+  const isKo = lang === 'ko';
+  const ep = intent.episode ?? 1;
+  if (intent.kind === 'challenge') {
+    if (intent.mode === 'colosseum' && intent.streak) {
+      return isKo
+        ? `콜로세움 ${intent.streak}연승 도전 · 시작`
+        : `Challenge ${intent.streak}-Win Streak`;
+    }
+    if (intent.actNumber) {
+      return isKo
+        ? `ACT ${intent.actNumber} 도전장 수락 · 시작`
+        : `Accept ACT ${intent.actNumber} Challenge`;
+    }
+    if (intent.towerFloor) {
+      return isKo
+        ? `무한의 탑 ${intent.towerFloor}층 도전 · 시작`
+        : `Challenge Tower Floor ${intent.towerFloor}`;
+    }
+    return isKo
+      ? `EP ${ep} 도전장 수락 · 바로 시작`
+      : `Accept EP ${ep} Challenge`;
+  }
+  if (intent.kind === 'webtoon') {
+    return isKo ? `웹툰 EP ${ep} 무대 바로 시작` : `Play Webtoon EP ${ep} Now`;
+  }
+  if (intent.kind === 'novel') {
+    return isKo ? `웹소설 EP ${ep} 무대 바로 시작` : `Play Novel EP ${ep} Now`;
+  }
+  return isKo ? `EP ${ep} 에피소드 바로 시작` : `Play Episode ${ep} Now`;
+}
+
+export function buildLibraryToGameUrl(
+  episode: number,
+  shelfKind: 'novel' | 'webtoon',
+  lang: QuestLang,
+): string {
+  const safeEp = Math.max(1, Math.min(40, Math.round(episode || 1)));
+  const base = lang === 'en' ? '/en/game/' : '/game';
+  const utm = shelfKind === 'webtoon' ? 'library_webtoon' : 'library_novel';
+  return `${base}?ep=${safeEp}&lang=${lang}&utm_source=${utm}`;
+}
+
+export async function shareLibraryVolume(params: {
+  episode: number;
+  shelfKind: 'novel' | 'webtoon';
+  title: string;
+  lang: QuestLang;
+}): Promise<VictoryShareStatus> {
+  const isKo = params.lang === 'ko';
+  const safeEp = Math.max(1, Math.min(40, Math.round(params.episode || 1)));
+  const cleanTitle = params.title.trim() || (isKo ? `제${safeEp}화` : `Episode ${safeEp}`);
+  const origin =
+    typeof window !== 'undefined' && /^https?:\/\//i.test(window.location.origin)
+      ? window.location.origin
+      : 'https://snshero.com';
+  const u = new URL('/quest-library.html', origin);
+  u.searchParams.set('shelf', params.shelfKind);
+  u.searchParams.set('ep', String(safeEp));
+  u.searchParams.set('lang', params.lang);
+  u.searchParams.set('utm_source', 'library_share');
+  const url = u.toString();
+
+  const kindLabel =
+    params.shelfKind === 'webtoon'
+      ? isKo
+        ? '컬러 웹툰'
+        : 'Color Webtoon'
+      : isKo
+        ? '웹소설 양장본'
+        : 'Hardcover Webnovel';
+  const shareTitle = isKo
+    ? `눈히어로 ${kindLabel} 제${safeEp}권 · ${cleanTitle}`
+    : `SNSHero ${kindLabel} Vol. ${safeEp} · ${cleanTitle}`;
+  const shareText = isKo
+    ? `엘윈 대도서관에서 『${cleanTitle}』(제${safeEp}권) 무료로 읽고 /game 무대까지 바로 즐겨보세요.`
+    : `Read "${cleanTitle}" (Vol. ${safeEp}) free in Elwin Grand Library and jump straight into /game.`;
+  const fullCopyText = `${shareText}\n${url}`;
+
+  if (typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
+    try {
+      await navigator.share({ title: shareTitle, text: shareText, url });
+      trackQuestGrowthEvent('quest_library_share', {
+        method: 'web_share',
+        shelf: params.shelfKind,
+        episode: safeEp,
+        lang: params.lang,
+      });
+      return 'shared';
+    } catch (err) {
+      if (err instanceof Error && err.name === 'AbortError') return 'cancelled';
+    }
+  }
+
+  if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
+    try {
+      await navigator.clipboard.writeText(fullCopyText);
+      trackQuestGrowthEvent('quest_library_share', {
+        method: 'clipboard',
+        shelf: params.shelfKind,
+        episode: safeEp,
+        lang: params.lang,
+      });
+      return 'copied';
+    } catch {
+      // Fall through to legacy textarea copy
+    }
+  }
+
+  if (typeof document !== 'undefined') {
+    try {
+      const ta = document.createElement('textarea');
+      ta.value = fullCopyText;
+      ta.setAttribute('readonly', 'true');
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      const ok = document.execCommand('copy');
+      document.body.removeChild(ta);
+      if (ok) {
+        trackQuestGrowthEvent('quest_library_share', {
+          method: 'exec_copy',
+          shelf: params.shelfKind,
+          episode: safeEp,
+          lang: params.lang,
+        });
+        return 'copied';
+      }
+    } catch {
+      // ignore fallback errors
+    }
+  }
+
+  return 'failed';
+}
+
 export async function shareQuestVictory(params: VictoryShareParams): Promise<VictoryShareStatus> {
   const payload = buildVictorySharePayload(params);
   const fullCopyText = `${payload.text}\n${payload.url}`;
