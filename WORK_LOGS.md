@@ -9090,3 +9090,9 @@
   2. `GEMINI.md`: `1. 브랜치 우선 작업 · 커밋 및 푸시 정책 (모든 세션 의무)`으로 개편해 작업 시작 전 새 작업 브랜치 생성(`git checkout -b ...`)과 `main` 직접 커밋 금지, `/git-push` 시 `main` 병합 후 푸시 원칙을 명문화해 모든 채팅 세션 규칙에 동시 노출되도록 통일.
   3. `AGENTS.md`: `Mandatory Branch-First Workflow — 모든 채팅 세션 필수` 항목에 작업 착수 직후 실행 명령(`git pull --rebase --autostash origin main && git checkout -b ...`), `launchd` 자동 푸시 회피 이유, `/git-push` 요약 설명을 보강.
 - **검증**: `git diff --check` 및 브랜치 상태(`docs/branch-workflow-git-push`) 확인 완료. 로컬 브랜치 커밋 전용(`git push` 미실행, `/git-push` 호출 시 `0ba285df` 및 본 브랜치가 `main`에 병합·푸시됨).
+
+## 2026-12-28 16:28 (KST) — AGENTS.md 초기화 및 GEMINI.md 삭제 (docs/cleanup-agents-gemini)
+- **작업 내용**:
+  - `AGENTS.md`: 핵심 9개 섹션(`작업 시작 전 최신 소스 동기화 필수 원칙`, `Git 브랜치 작업 및 main 배포 전용 필수 원칙`, `이미지 생성 시 Google Flow + Nano Banana 3 의무 사용 원칙`, `작업 착수 전 요구사항 인터뷰 원칙`, `영문 버전 고려사항 및 한·영/다국어 언어팩 작업 필수 원칙`, `신규 기능 모바일 최적화 필수 원칙`, `YouTube 글로벌 영문 업로드 필수 원칙`, `중요 참고사항`, `금지 사항`)만 남기고 나머지 구버전·레거시 지침 전면 초기화
+  - `GEMINI.md`: `git rm GEMINI.md`로 완전 삭제
+- **검증**: `docs/cleanup-agents-gemini` 작업 브랜치 로컬 커밋 확인 (원격 `git push` 미실행, `/git-push` 대기)
