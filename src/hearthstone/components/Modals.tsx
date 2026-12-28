@@ -999,28 +999,7 @@ export const TavernShopModal: React.FC<{
   };
 
   const handleStartRewardedGoldAd = () => {
-    const currentQuota = hsStorage.getRewardedAdQuotaStatus();
-    setAdQuota(currentQuota);
-    if (currentQuota.remainingToday <= 0) {
-      hsAudio.playSfx('ui_click', 0.6);
-      showToast(
-        tr(
-          `오늘 보상형 광고 충전 한도(${currentQuota.maxDaily}회)를 모두 사용했습니다. 내일 다시 이용해 주세요!`,
-          `Daily rewarded ad limit reached (${currentQuota.maxDaily}/${currentQuota.maxDaily}). Try again tomorrow!`,
-        ),
-      );
-      return;
-    }
-    if (currentQuota.cooldownSecondsLeft > 0) {
-      hsAudio.playSfx('ui_click', 0.6);
-      showToast(
-        tr(
-          `${currentQuota.cooldownSecondsLeft}초 후 다음 보상형 광고를 시청할 수 있습니다.`,
-          `Next rewarded ad available in ${currentQuota.cooldownSecondsLeft}s.`,
-        ),
-      );
-      return;
-    }
+    setAdQuota(hsStorage.getRewardedAdQuotaStatus());
     hsAudio.playSfx('ui_click');
     setRewardAdPhase('CHECKING');
     setRewardAdActions(null);
@@ -1918,8 +1897,8 @@ export const TavernShopModal: React.FC<{
                           className="rounded-full border border-emerald-300/50 bg-emerald-950/90 px-2 py-0.5 text-[10px] font-black text-emerald-200"
                         >
                           {tr(
-                            `오늘 남은 횟수 ${adQuota.remainingToday}/${adQuota.maxDaily}`,
-                            `Left Today ${adQuota.remainingToday}/${adQuota.maxDaily}`,
+                            adQuota.usedToday > 0 ? `무제한 · 오늘 ${adQuota.usedToday}회` : '무제한',
+                            adQuota.usedToday > 0 ? `Unlimited · ${adQuota.usedToday} today` : 'Unlimited',
                           )}
                         </span>
                       </div>
@@ -1961,16 +1940,10 @@ export const TavernShopModal: React.FC<{
                     <button
                       type="button"
                       data-testid="shop-rewarded-ad-btn"
-                      disabled={
-                        rewardAdPhase !== 'IDLE' ||
-                        adQuota.remainingToday <= 0 ||
-                        adQuota.cooldownSecondsLeft > 0
-                      }
+                      disabled={rewardAdPhase !== 'IDLE'}
                       onClick={handleStartRewardedGoldAd}
                       className={`hs-mario-spring flex min-h-[46px] w-full shrink-0 items-center justify-center gap-1.5 rounded-xl px-4 py-2 text-xs font-extrabold transition sm:w-auto sm:text-sm ${
-                        rewardAdPhase === 'IDLE' &&
-                        adQuota.remainingToday > 0 &&
-                        adQuota.cooldownSecondsLeft === 0
+                        rewardAdPhase === 'IDLE'
                           ? 'hs-zelda-b-btn text-white'
                           : 'cursor-not-allowed border border-stone-700 bg-stone-900/90 text-stone-400'
                       }`}
@@ -1981,11 +1954,7 @@ export const TavernShopModal: React.FC<{
                           ? tr('광고 확인 중...', 'Checking Ad...')
                           : rewardAdPhase === 'SHOWING'
                             ? tr('광고 재생 중...', 'Playing Ad...')
-                            : adQuota.remainingToday <= 0
-                              ? tr('오늘 충전 한도 완료', 'Daily Limit Reached')
-                              : adQuota.cooldownSecondsLeft > 0
-                                ? tr(`대기 ${adQuota.cooldownSecondsLeft}초`, `Cooldown ${adQuota.cooldownSecondsLeft}s`)
-                                : tr(`광고 보고 +${adQuota.goldPerAd}G 받기`, `Watch Ad (+${adQuota.goldPerAd}G)`)}
+                            : tr(`광고 보고 +${adQuota.goldPerAd}G 받기`, `Watch Ad (+${adQuota.goldPerAd}G)`)}
                       </span>
                     </button>
                   )}

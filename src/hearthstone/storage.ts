@@ -47,7 +47,7 @@ const KEYS = {
 };
 
 export const REWARDED_AD_GOLD_AMOUNT = 150;
-export const REWARDED_AD_MAX_DAILY = 5;
+export const REWARDED_AD_MAX_DAILY = Number.POSITIVE_INFINITY;
 export const REWARDED_AD_COOLDOWN_MS = 0;
 
 export interface RewardedAdQuotaStatus {
@@ -3054,18 +3054,12 @@ class HearthstoneStorage {
       }
       const parsed = JSON.parse(raw) as { dateKey?: string; usedToday?: number; lastRewardAt?: number };
       const usedToday = parsed.dateKey === today ? Math.max(0, Math.floor(Number(parsed.usedToday) || 0)) : 0;
-      const lastRewardAt = Number(parsed.lastRewardAt) || 0;
-      const elapsedMs = Math.max(0, nowMs - lastRewardAt);
-      const cooldownSecondsLeft =
-        lastRewardAt > 0 && elapsedMs < REWARDED_AD_COOLDOWN_MS
-          ? Math.ceil((REWARDED_AD_COOLDOWN_MS - elapsedMs) / 1000)
-          : 0;
       return {
         dateKey: today,
         usedToday,
         maxDaily: REWARDED_AD_MAX_DAILY,
-        remainingToday: Math.max(0, REWARDED_AD_MAX_DAILY - usedToday),
-        cooldownSecondsLeft,
+        remainingToday: Number.POSITIVE_INFINITY,
+        cooldownSecondsLeft: 0,
         goldPerAd: REWARDED_AD_GOLD_AMOUNT,
       };
     } catch {
@@ -3073,7 +3067,7 @@ class HearthstoneStorage {
         dateKey: today,
         usedToday: 0,
         maxDaily: REWARDED_AD_MAX_DAILY,
-        remainingToday: REWARDED_AD_MAX_DAILY,
+        remainingToday: Number.POSITIVE_INFINITY,
         cooldownSecondsLeft: 0,
         goldPerAd: REWARDED_AD_GOLD_AMOUNT,
       };
@@ -3088,9 +3082,6 @@ class HearthstoneStorage {
   } {
     const current = this.getRewardedAdQuotaStatus(nowMs);
     const p = this.getProfile();
-    if (current.remainingToday <= 0 || current.cooldownSecondsLeft > 0) {
-      return { ok: false, goldAdded: 0, newGold: p.gold, quota: current };
-    }
     const nextUsed = current.usedToday + 1;
     try {
       localStorage.setItem(

@@ -58,7 +58,7 @@ declare global {
 export const QUEST_REWARDED_AD_STORAGE_KEY = 'snshero_quest_rewarded_ad_log';
 export const QUEST_REWARDED_AD_GOLD_AMOUNT = 500;
 export const QUEST_REWARDED_AD_CHEST_TIER = 'bronze' as const;
-export const QUEST_REWARDED_AD_MAX_DAILY = 5;
+export const QUEST_REWARDED_AD_MAX_DAILY = Number.POSITIVE_INFINITY;
 export const QUEST_REWARDED_AD_COOLDOWN_MS = 0;
 
 const H5_AD_ACTIVE_CLASS = 'snshero-h5-ad-active';
@@ -101,24 +101,19 @@ export function getQuestRewardedAdQuotaStatus(nowMs = Date.now()): QuestRewarded
     }
     const parsed = JSON.parse(raw) as Partial<RewardedAdLog>;
     const usedToday = parsed?.date === today && typeof parsed.used === 'number'
-      ? Math.max(0, Math.min(QUEST_REWARDED_AD_MAX_DAILY, Math.floor(parsed.used)))
+      ? Math.max(0, Math.floor(parsed.used))
       : 0;
-    const lastClaimAt = typeof parsed?.lastClaimAt === 'number' && Number.isFinite(parsed.lastClaimAt)
-      ? parsed.lastClaimAt
-      : 0;
-    const elapsed = lastClaimAt > 0 ? nowMs - lastClaimAt : QUEST_REWARDED_AD_COOLDOWN_MS;
-    const cooldownMsLeft = Math.max(0, QUEST_REWARDED_AD_COOLDOWN_MS - elapsed);
     return {
       usedToday,
-      remainingToday: Math.max(0, QUEST_REWARDED_AD_MAX_DAILY - usedToday),
+      remainingToday: Number.POSITIVE_INFINITY,
       maxDaily: QUEST_REWARDED_AD_MAX_DAILY,
-      cooldownSecondsLeft: Math.ceil(cooldownMsLeft / 1000),
+      cooldownSecondsLeft: 0,
       goldPerAd: QUEST_REWARDED_AD_GOLD_AMOUNT,
     };
   } catch {
     return {
       usedToday: 0,
-      remainingToday: QUEST_REWARDED_AD_MAX_DAILY,
+      remainingToday: Number.POSITIVE_INFINITY,
       maxDaily: QUEST_REWARDED_AD_MAX_DAILY,
       cooldownSecondsLeft: 0,
       goldPerAd: QUEST_REWARDED_AD_GOLD_AMOUNT,
@@ -132,9 +127,6 @@ export function recordQuestRewardedAdClaim(nowMs = Date.now()): {
   quota: QuestRewardedAdQuotaStatus;
 } {
   const current = getQuestRewardedAdQuotaStatus(nowMs);
-  if (current.remainingToday <= 0 || current.cooldownSecondsLeft > 0) {
-    return { ok: false, goldAdded: 0, quota: current };
-  }
   const log: RewardedAdLog = {
     date: getLocalDateKey(nowMs),
     used: current.usedToday + 1,
@@ -221,12 +213,6 @@ export interface QuestRewardedGoldCallbacks {
  * Never simulates rewards when the script or Google H5 Games inventory is unavailable.
  */
 export function requestQuestRewardedGoldAd(callbacks: QuestRewardedGoldCallbacks): void {
-  const quota = getQuestRewardedAdQuotaStatus();
-  if (quota.remainingToday <= 0 || quota.cooldownSecondsLeft > 0) {
-    callbacks.onUnavailable('quota_limit');
-    return;
-  }
-
   if (!ensureAdPlacementGlobals() || typeof window.adBreak !== 'function') {
     callbacks.onUnavailable('notReady');
     return;

@@ -248,21 +248,7 @@ export const QuestSupplyShopModal: React.FC<QuestSupplyShopModalProps> = ({
 
   const handleStartRewardedGoldAd = () => {
     if (rewardAdPhase !== 'IDLE') return;
-    const latestQuota = getQuestRewardedAdQuotaStatus();
-    setAdQuota(latestQuota);
-    if (latestQuota.remainingToday <= 0 || latestQuota.cooldownSecondsLeft > 0) {
-      setStatusMsg({
-        ko:
-          latestQuota.remainingToday <= 0
-            ? '오늘의 보상형 광고 충전 한도를 모두 사용했습니다. 내일 다시 이용하세요.'
-            : `광고 재충전 대기 중입니다. ${latestQuota.cooldownSecondsLeft}초 후 다시 시도해 주세요.`,
-        en:
-          latestQuota.remainingToday <= 0
-            ? 'Daily rewarded ad limit reached. Please come back tomorrow.'
-            : `Cooldown active. Please wait ${latestQuota.cooldownSecondsLeft}s before trying again.`,
-      });
-      return;
-    }
+    setAdQuota(getQuestRewardedAdQuotaStatus());
 
     setStatusMsg(null);
     setJustClaimedInfo(null);
@@ -322,14 +308,10 @@ export const QuestSupplyShopModal: React.FC<QuestSupplyShopModalProps> = ({
         setRewardAdPhase('IDLE');
         setRewardAdActions(null);
         setAdQuota(getQuestRewardedAdQuotaStatus());
-        if (status === 'frequencyCapped' || status === 'quota_limit') {
+        if (status === 'frequencyCapped') {
           setStatusMsg({
-            ko: status === 'frequencyCapped'
-              ? '이전 보상은 이미 지급되었습니다. 잠시 후 다음 광고를 시청할 수 있습니다.'
-              : '오늘의 보상형 광고 충전 한도를 모두 사용했습니다. 내일 다시 이용하세요.',
-            en: status === 'frequencyCapped'
-              ? 'Your previous reward is already credited. Please wait a moment for the next ad.'
-              : 'Daily rewarded ad limit reached. Please come back tomorrow.',
+            ko: '이전 보상은 이미 지급되었습니다. 잠시 후 다음 광고를 시청할 수 있습니다.',
+            en: 'Your previous reward is already credited. Please wait a moment for the next ad.',
           });
         } else if (status === 'adblocker_timeout') {
           setStatusMsg({
@@ -515,8 +497,8 @@ export const QuestSupplyShopModal: React.FC<QuestSupplyShopModalProps> = ({
                           className="rounded-sm border border-[#71917a] bg-[#e6efe8] px-1.5 py-0.5 text-[10px] font-black tabular-nums text-[#2f5846]"
                         >
                           {isKo
-                            ? `오늘 남은 횟수 ${adQuota.remainingToday}/${adQuota.maxDaily}`
-                            : `Left Today ${adQuota.remainingToday}/${adQuota.maxDaily}`}
+                            ? (adQuota.usedToday > 0 ? `무제한 · 오늘 ${adQuota.usedToday}회` : '무제한')
+                            : (adQuota.usedToday > 0 ? `Unlimited · ${adQuota.usedToday} today` : 'Unlimited')}
                         </span>
                         <span
                           data-testid="supply-current-gold"
@@ -577,16 +559,10 @@ export const QuestSupplyShopModal: React.FC<QuestSupplyShopModalProps> = ({
                     <button
                       type="button"
                       data-testid="supply-rewarded-ad-btn"
-                      disabled={
-                        rewardAdPhase !== 'IDLE' ||
-                        adQuota.remainingToday <= 0 ||
-                        adQuota.cooldownSecondsLeft > 0
-                      }
+                      disabled={rewardAdPhase !== 'IDLE'}
                       onClick={handleStartRewardedGoldAd}
                       className={`flex min-h-[46px] w-full shrink-0 items-center justify-center gap-1.5 rounded-sm px-4 py-2 text-xs font-black tabular-nums transition sm:w-auto ${overlayFocus} ${
-                        rewardAdPhase === 'IDLE' &&
-                        adQuota.remainingToday > 0 &&
-                        adQuota.cooldownSecondsLeft === 0
+                        rewardAdPhase === 'IDLE'
                           ? 'bq-btn-emerald cursor-pointer text-white'
                           : 'cursor-not-allowed border border-[#b5ad94] bg-[#d4ceba]/80 text-[#6b6252]'
                       }`}
@@ -597,15 +573,9 @@ export const QuestSupplyShopModal: React.FC<QuestSupplyShopModalProps> = ({
                           ? (isKo ? '광고 확인 중...' : 'Checking Ad...')
                           : rewardAdPhase === 'SHOWING'
                             ? (isKo ? '광고 재생 중...' : 'Playing Ad...')
-                            : adQuota.remainingToday <= 0
-                              ? (isKo ? '오늘 충전 한도 완료' : 'Daily Limit Reached')
-                              : adQuota.cooldownSecondsLeft > 0
-                                ? (isKo
-                                    ? `대기 ${adQuota.cooldownSecondsLeft}초`
-                                    : `Cooldown ${adQuota.cooldownSecondsLeft}s`)
-                                : (isKo
-                                    ? `광고 보고 +${adQuota.goldPerAd}G · 동상자`
-                                    : `Watch Ad (+${adQuota.goldPerAd}G & Chest)`)}
+                            : (isKo
+                                ? `광고 보고 +${adQuota.goldPerAd}G · 동상자`
+                                : `Watch Ad (+${adQuota.goldPerAd}G & Chest)`)}
                       </span>
                     </button>
                   )}

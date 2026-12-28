@@ -125,12 +125,6 @@ export interface RewardedGoldCallbacks {
  * Never simulates rewards when the script or Google H5 Games inventory is unavailable.
  */
 export function requestRewardedGoldAd(callbacks: RewardedGoldCallbacks): void {
-  const quota = hsStorage.getRewardedAdQuotaStatus();
-  if (quota.remainingToday <= 0 || quota.cooldownSecondsLeft > 0) {
-    callbacks.onUnavailable('quota_limit');
-    return;
-  }
-
   if (!ensureAdPlacementGlobals() || typeof window.adBreak !== 'function') {
     callbacks.onUnavailable('notReady');
     return;
