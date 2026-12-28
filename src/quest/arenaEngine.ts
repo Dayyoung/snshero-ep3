@@ -402,6 +402,11 @@ export class QuestArenaEngine {
   public __diaCamKickY = 0;
   public __diaDamageFlash = 0;
   public __diaCritFlash = 0;
+  private depthVigCacheCanvas: HTMLCanvasElement | null = null;
+  private depthVigCacheW = 0;
+  private depthVigCacheH = 0;
+  private activeBossPhase: 0 | 1 | 2 | 3 = 0;
+  private bossAtmoIntensity = 0;
   public __diaGroundDecals: Array<{
     x: number;
     y: number;
@@ -2044,6 +2049,19 @@ export class QuestArenaEngine {
     if (Math.abs(this.__diaCamKickY) < 0.05) this.__diaCamKickY = 0;
     if (this.__diaDamageFlash > 0) this.__diaDamageFlash = Math.max(0, this.__diaDamageFlash - dt * 2.8);
     if (this.__diaCritFlash > 0) this.__diaCritFlash = Math.max(0, this.__diaCritFlash - dt * 3.8);
+    let liveBossPhase: 0 | 1 | 2 | 3 = 0;
+    for (let i = 0; i < this.mobs.length; i++) {
+      const m = this.mobs[i];
+      if (m.isBoss && m.hp > 0) {
+        liveBossPhase = m.bossPhase || 1;
+        break;
+      }
+    }
+    this.activeBossPhase = liveBossPhase;
+    const targetBossAtmo =
+      liveBossPhase === 3 ? 1.0 : liveBossPhase === 2 ? 0.65 : liveBossPhase === 1 ? 0.28 : 0;
+    this.bossAtmoIntensity += (targetBossAtmo - this.bossAtmoIntensity) * Math.min(1, dt * 2.6);
+    if (Math.abs(this.bossAtmoIntensity) < 0.004 && targetBossAtmo === 0) this.bossAtmoIntensity = 0;
     if (this.__diaGroundDecals.length > 0) {
       let gdWrite = 0;
       for (let i = 0; i < this.__diaGroundDecals.length; i++) {
@@ -5719,44 +5737,163 @@ export class QuestArenaEngine {
 
     ctx.restore();
 
-    // Screen-space atmospheric embers, depth framing, low-HP heartbeat, damage vignette & crit glint
-    const arenaDepthVig = ctx.createRadialGradient(
-      w * 0.5,
-      h * 0.48,
-      Math.min(w, h) * 0.32,
-      w * 0.5,
-      h * 0.5,
-      Math.hypot(w, h) * 0.58,
-    );
-    arenaDepthVig.addColorStop(0, 'rgba(10, 8, 14, 0)');
-    arenaDepthVig.addColorStop(0.72, 'rgba(10, 8, 14, 0.06)');
-    arenaDepthVig.addColorStop(1, 'rgba(10, 8, 14, 0.22)');
-    ctx.fillStyle = arenaDepthVig;
-    ctx.fillRect(0, 0, w, h);
+    // AAA-010: Cached Zero-GC depth vignette, 8-biome volumetric rim lighting, boss phase grading & atmospheric motes
+    const cachedDepthVig = this.ensureDepthVigCache(w, h);
+    if (cachedDepthVig) {
+      ctx.drawImage(cachedDepthVig, 0, 0, w, h);
+    }
 
-    if (!this.isReducedMotion()) {
+    const atmoBiome = this.getArenaAtmosphereBiome();
+    const reducedMotion = this.isReducedMotion();
+    if (this.perfTier !== 'low') {
+      // Biome volumetric rim / sunbeam light pass
+      ctx.save();
+      if (atmoBiome === 'colosseum' || atmoBiome === 'forest') {
+        const beamGrad = ctx.createLinearGradient(0, 0, w * 0.68, h * 0.72);
+        beamGrad.addColorStop(
+          0,
+          atmoBiome === 'colosseum' ? 'rgba(253, 224, 71, 0.095)' : 'rgba(254, 243, 199, 0.085)',
+        );
+        beamGrad.addColorStop(0.55, 'rgba(254, 243, 199, 0.02)');
+        beamGrad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+        ctx.fillStyle = beamGrad;
+        ctx.fillRect(0, 0, w, h);
+      } else if (atmoBiome === 'siege' || atmoBiome === 'hellfire') {
+        const fireGrad = ctx.createLinearGradient(0, h, 0, h * 0.42);
+        fireGrad.addColorStop(
+          0,
+          atmoBiome === 'siege' ? 'rgba(234, 88, 12, 0.115)' : 'rgba(220, 38, 38, 0.11)',
+        );
+        fireGrad.addColorStop(0.55, 'rgba(245, 158, 11, 0.03)');
+        fireGrad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+        ctx.fillStyle = fireGrad;
+        ctx.fillRect(0, 0, w, h);
+      } else if (atmoBiome === 'frost') {
+        const frostGrad = ctx.createLinearGradient(0, 0, 0, h * 0.6);
+        frostGrad.addColorStop(0, 'rgba(125, 211, 252, 0.095)');
+        frostGrad.addColorStop(0.6, 'rgba(186, 230, 253, 0.025)');
+        frostGrad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+        ctx.fillStyle = frostGrad;
+        ctx.fillRect(0, 0, w, h);
+      } else if (atmoBiome === 'crypt') {
+        const cryptGrad = ctx.createLinearGradient(0, h, w * 0.35, h * 0.25);
+        cryptGrad.addColorStop(0, 'rgba(139, 92, 246, 0.095)');
+        cryptGrad.addColorStop(0.55, 'rgba(76, 29, 149, 0.03)');
+        cryptGrad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+        ctx.fillStyle = cryptGrad;
+        ctx.fillRect(0, 0, w, h);
+      } else if (atmoBiome === 'desert') {
+        const desertGrad = ctx.createLinearGradient(w, 0, w * 0.25, h * 0.78);
+        desertGrad.addColorStop(0, 'rgba(245, 158, 11, 0.09)');
+        desertGrad.addColorStop(0.6, 'rgba(251, 191, 36, 0.025)');
+        desertGrad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+        ctx.fillStyle = desertGrad;
+        ctx.fillRect(0, 0, w, h);
+      } else if (atmoBiome === 'whimsydale') {
+        const prismGrad = ctx.createLinearGradient(0, 0, w, h * 0.65);
+        prismGrad.addColorStop(0, 'rgba(244, 114, 182, 0.085)');
+        prismGrad.addColorStop(0.5, 'rgba(125, 211, 252, 0.045)');
+        prismGrad.addColorStop(1, 'rgba(253, 224, 71, 0.06)');
+        ctx.fillStyle = prismGrad;
+        ctx.fillRect(0, 0, w, h);
+      }
+      ctx.restore();
+    }
+
+    // Dynamic Boss Presence & Phase 2/3 Escalation Color Grading
+    if (this.bossAtmoIntensity > 0.02 && this.status === 'running') {
+      const bossPulse = reducedMotion ? 1 : 0.86 + 0.14 * Math.sin(now * (this.activeBossPhase === 3 ? 0.0065 : 0.0038));
+      const bossRimAlpha = Math.min(0.24, this.bossAtmoIntensity * 0.2 * bossPulse);
+      const bossVig = ctx.createRadialGradient(
+        w * 0.5,
+        h * 0.5,
+        Math.min(w, h) * 0.34,
+        w * 0.5,
+        h * 0.5,
+        Math.hypot(w, h) * 0.58,
+      );
+      bossVig.addColorStop(0, 'rgba(0, 0, 0, 0)');
+      if (this.activeBossPhase === 3) {
+        bossVig.addColorStop(0.75, `rgba(180, 83, 9, ${(bossRimAlpha * 0.42).toFixed(3)})`);
+        bossVig.addColorStop(1, `rgba(185, 28, 28, ${bossRimAlpha.toFixed(3)})`);
+      } else {
+        bossVig.addColorStop(1, `rgba(146, 64, 14, ${bossRimAlpha.toFixed(3)})`);
+      }
+      ctx.fillStyle = bossVig;
+      ctx.fillRect(0, 0, w, h);
+    }
+
+    if (!reducedMotion) {
       if (this.perfTier !== 'low' && this.status === 'running') {
-        const emberCount = this.perfTier === 'high' ? 18 : 11;
-        const isFieryMode =
-          this.config.mode === 'siege' ||
-          this.config.mode === 'infinite_tower' ||
-          this.config.mode === 'colosseum';
+        const emberCount = this.perfTier === 'high' ? 20 : 11;
+        const speedBoost = 1 + this.bossAtmoIntensity * 0.55;
         const wrapA = (v: number, m: number) => ((v % m) + m) % m;
         ctx.save();
         ctx.globalCompositeOperation = 'lighter';
         for (let i = 0; i < emberCount; i++) {
           const pulse = 0.25 + 0.55 * (0.5 + 0.5 * Math.sin(now * (0.0022 + (i % 4) * 0.0005) + i * 1.9));
-          const ex = wrapA(i * 181.3 + Math.sin(now * 0.0009 + i * 2.1) * 22 + now * 0.012, w + 32) - 16;
-          const ey = wrapA(i * 127.9 - now * (0.018 + (i % 3) * 0.007), h + 32) - 16;
-          const er = 1.15 + (i % 3) * 0.42;
-          ctx.fillStyle = isFieryMode
-            ? i % 3 === 0
-              ? `rgba(251, 146, 60, ${(pulse * 0.42).toFixed(3)})`
-              : `rgba(253, 224, 71, ${(pulse * 0.34).toFixed(3)})`
-            : `rgba(254, 243, 199, ${(pulse * 0.32).toFixed(3)})`;
+          let ex: number;
+          let ey: number;
+          if (atmoBiome === 'frost') {
+            ex = wrapA(i * 173.1 + Math.sin(now * 0.0014 + i * 1.7) * 28 - now * 0.014, w + 32) - 16;
+            ey = wrapA(i * 119.3 + now * (0.022 + (i % 3) * 0.008), h + 32) - 16;
+          } else if (atmoBiome === 'desert') {
+            ex = wrapA(i * 191.7 - now * (0.036 + (i % 3) * 0.012) * speedBoost, w + 32) - 16;
+            ey = wrapA(i * 131.5 + Math.sin(now * 0.0018 + i * 2.3) * 14, h + 32) - 16;
+          } else if (atmoBiome === 'crypt') {
+            ex = wrapA(i * 167.9 + Math.sin(now * 0.0011 + i * 2.5) * 30, w + 32) - 16;
+            ey = wrapA(i * 137.1 - now * (0.012 + (i % 3) * 0.005) * speedBoost, h + 32) - 16;
+          } else {
+            ex = wrapA(i * 181.3 + Math.sin(now * 0.0009 + i * 2.1) * 22 + now * 0.012 * speedBoost, w + 32) - 16;
+            ey = wrapA(i * 127.9 - now * (0.018 + (i % 3) * 0.007) * speedBoost, h + 32) - 16;
+          }
+          const er = atmoBiome === 'frost' ? 1.35 + (i % 3) * 0.45 : 1.15 + (i % 3) * 0.42;
+          if (atmoBiome === 'siege' || atmoBiome === 'hellfire') {
+            ctx.fillStyle =
+              i % 3 === 0
+                ? `rgba(251, 146, 60, ${(pulse * 0.44).toFixed(3)})`
+                : `rgba(253, 224, 71, ${(pulse * 0.34).toFixed(3)})`;
+          } else if (atmoBiome === 'frost') {
+            ctx.fillStyle = `rgba(224, 242, 254, ${(pulse * 0.42).toFixed(3)})`;
+          } else if (atmoBiome === 'crypt') {
+            ctx.fillStyle =
+              i % 2 === 0
+                ? `rgba(196, 181, 253, ${(pulse * 0.36).toFixed(3)})`
+                : `rgba(110, 231, 183, ${(pulse * 0.3).toFixed(3)})`;
+          } else if (atmoBiome === 'desert') {
+            ctx.fillStyle = `rgba(253, 230, 138, ${(pulse * 0.34).toFixed(3)})`;
+          } else if (atmoBiome === 'whimsydale') {
+            ctx.fillStyle =
+              i % 3 === 0
+                ? `rgba(249, 168, 212, ${(pulse * 0.42).toFixed(3)})`
+                : i % 3 === 1
+                  ? `rgba(125, 211, 252, ${(pulse * 0.4).toFixed(3)})`
+                  : `rgba(254, 240, 138, ${(pulse * 0.4).toFixed(3)})`;
+          } else {
+            ctx.fillStyle =
+              atmoBiome === 'colosseum'
+                ? `rgba(253, 224, 71, ${(pulse * 0.36).toFixed(3)})`
+                : `rgba(254, 243, 199, ${(pulse * 0.34).toFixed(3)})`;
+          }
           ctx.beginPath();
           ctx.arc(ex, ey, er, 0, Math.PI * 2);
           ctx.fill();
+        }
+        // Phase 2/3 boss escalation wind-ash streaks on high tier
+        if (this.perfTier === 'high' && this.activeBossPhase >= 2 && this.bossAtmoIntensity > 0.35) {
+          ctx.strokeStyle =
+            this.activeBossPhase === 3
+              ? `rgba(251, 146, 60, ${(0.18 * this.bossAtmoIntensity).toFixed(3)})`
+              : `rgba(253, 224, 71, ${(0.14 * this.bossAtmoIntensity).toFixed(3)})`;
+          ctx.lineWidth = 1.1;
+          for (let s = 0; s < 4; s++) {
+            const sx = wrapA(s * 277.3 - now * (0.19 + s * 0.03), w + 120) - 60;
+            const sy = wrapA(s * 163.7 + now * 0.045, h + 40) - 20;
+            ctx.beginPath();
+            ctx.moveTo(sx, sy);
+            ctx.lineTo(sx + 38, sy - 9);
+            ctx.stroke();
+          }
         }
         ctx.restore();
       }
@@ -5799,6 +5936,65 @@ export class QuestArenaEngine {
     }
 
     ctx.restore();
+  }
+
+  private getArenaAtmosphereBiome():
+    | 'colosseum'
+    | 'whimsydale'
+    | 'siege'
+    | 'hellfire'
+    | 'frost'
+    | 'crypt'
+    | 'desert'
+    | 'forest' {
+    const mode = this.config.mode;
+    if (mode === 'colosseum') return 'colosseum';
+    if (mode === 'whimsydale') return 'whimsydale';
+    if (mode === 'siege') return 'siege';
+    if (mode === 'infinite_tower') return 'hellfire';
+    const fk = (this.config.theme.floorTextureKey || '').toLowerCase();
+    if (fk.includes('snow') || fk.includes('ice') || fk.includes('frost')) return 'frost';
+    if (fk.includes('lava') || fk.includes('hell') || fk.includes('volcan')) return 'hellfire';
+    if (fk.includes('desert') || fk.includes('sand')) return 'desert';
+    if (fk.includes('crypt') || fk.includes('dungeon') || fk.includes('cave')) return 'crypt';
+    const ep = this.config.episode || 1;
+    if (ep >= 41) return 'frost';
+    if (ep >= 31) return 'hellfire';
+    if (ep >= 21) return 'crypt';
+    if (ep >= 11) return 'desert';
+    return 'forest';
+  }
+
+  private ensureDepthVigCache(w: number, h: number): HTMLCanvasElement | null {
+    if (typeof document === 'undefined' || w <= 0 || h <= 0) return null;
+    const cw = Math.max(1, Math.round(w));
+    const ch = Math.max(1, Math.round(h));
+    if (this.depthVigCacheCanvas && this.depthVigCacheW === cw && this.depthVigCacheH === ch) {
+      return this.depthVigCacheCanvas;
+    }
+    const canvas = this.depthVigCacheCanvas || document.createElement('canvas');
+    canvas.width = cw;
+    canvas.height = ch;
+    const vctx = canvas.getContext('2d');
+    if (!vctx) return null;
+    vctx.clearRect(0, 0, cw, ch);
+    const vig = vctx.createRadialGradient(
+      cw * 0.5,
+      ch * 0.48,
+      Math.min(cw, ch) * 0.32,
+      cw * 0.5,
+      ch * 0.5,
+      Math.hypot(cw, ch) * 0.58,
+    );
+    vig.addColorStop(0, 'rgba(10, 8, 14, 0)');
+    vig.addColorStop(0.72, 'rgba(10, 8, 14, 0.06)');
+    vig.addColorStop(1, 'rgba(10, 8, 14, 0.22)');
+    vctx.fillStyle = vig;
+    vctx.fillRect(0, 0, cw, ch);
+    this.depthVigCacheCanvas = canvas;
+    this.depthVigCacheW = cw;
+    this.depthVigCacheH = ch;
+    return canvas;
   }
 
   private getFloatingTextSprite(

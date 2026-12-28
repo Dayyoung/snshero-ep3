@@ -342,7 +342,7 @@ export function getTimeOfDayLighting(clockHour: number): TimeOfDayLighting {
         lampGlowAlpha: 0.25,
         labelKo: '아침',
         labelEn: 'Morning',
-        icon: '🌅',
+        icon: 'sunrise',
       };
     case 'noon':
       return {
@@ -352,7 +352,7 @@ export function getTimeOfDayLighting(clockHour: number): TimeOfDayLighting {
         lampGlowAlpha: 0,
         labelKo: '점심',
         labelEn: 'Noon',
-        icon: '☀️',
+        icon: 'sun',
       };
     case 'evening':
       return {
@@ -362,7 +362,7 @@ export function getTimeOfDayLighting(clockHour: number): TimeOfDayLighting {
         lampGlowAlpha: 0.65,
         labelKo: '저녁',
         labelEn: 'Evening',
-        icon: '🌇',
+        icon: 'sunset',
       };
     case 'night':
     default:
@@ -373,7 +373,7 @@ export function getTimeOfDayLighting(clockHour: number): TimeOfDayLighting {
         lampGlowAlpha: 1,
         labelKo: '밤',
         labelEn: 'Night',
-        icon: '🌙',
+        icon: 'moon',
       };
   }
 }
@@ -406,14 +406,14 @@ export function pickNextWeather(zone: ZoneId, prev: WeatherKind): WeatherKind {
 export function getWeatherMeta(weather: WeatherKind): { labelKo: string; labelEn: string; icon: string } {
   switch (weather) {
     case 'rain':
-      return { labelKo: '비', labelEn: 'Rain', icon: '🌧️' };
+      return { labelKo: '비', labelEn: 'Rain', icon: 'rain' };
     case 'wind':
-      return { labelKo: '바람', labelEn: 'Wind', icon: '🍃' };
+      return { labelKo: '바람', labelEn: 'Wind', icon: 'wind' };
     case 'snow':
-      return { labelKo: '눈', labelEn: 'Snow', icon: '❄️' };
+      return { labelKo: '눈', labelEn: 'Snow', icon: 'snow' };
     case 'clear':
     default:
-      return { labelKo: '맑음', labelEn: 'Clear', icon: '✨' };
+      return { labelKo: '맑음', labelEn: 'Clear', icon: 'clear' };
   }
 }
 

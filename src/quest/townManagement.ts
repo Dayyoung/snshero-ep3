@@ -93,7 +93,7 @@ export const TOWN_DISTRICT_DEFS: Record<TownDistrictId, TownDistrictDef> = {
     shortEn: 'Hall',
     descKo: '마을 세금 징수 · 레벨당 전 구역 효율 +15%',
     descEn: 'Town taxes · +15% all district output per Lv',
-    icon: '🏛️',
+    icon: 'hall',
     accent: '#eab308',
     baseGoldPerMin: 40,
     workerGoldPerMin: 26,
@@ -110,7 +110,7 @@ export const TOWN_DISTRICT_DEFS: Record<TownDistrictId, TownDistrictDef> = {
     shortEn: 'Mine',
     descKo: '미스릴·금광석 자동 채굴 및 골드 정산',
     descEn: 'Auto-mines mithril & ore into Gold',
-    icon: '⛏️',
+    icon: 'mine',
     accent: '#38bdf8',
     baseGoldPerMin: 52,
     workerGoldPerMin: 34,
@@ -127,7 +127,7 @@ export const TOWN_DISTRICT_DEFS: Record<TownDistrictId, TownDistrictDef> = {
     shortEn: 'Farm',
     descKo: '서리베리·곡물 자동 재배 및 수확 골드',
     descEn: 'Auto-grows frostberries & crops into Gold',
-    icon: '🌾',
+    icon: 'farm',
     accent: '#22c55e',
     baseGoldPerMin: 48,
     workerGoldPerMin: 32,
@@ -144,7 +144,7 @@ export const TOWN_DISTRICT_DEFS: Record<TownDistrictId, TownDistrictDef> = {
     shortEn: 'Trade',
     descKo: '원정 무역 수익 자동 정산 · 250G↑ 장비 보너스',
     descEn: 'Auto trade profits · Bonus gear at 250G+',
-    icon: '⛵',
+    icon: 'trade',
     accent: '#f97316',
     baseGoldPerMin: 60,
     workerGoldPerMin: 40,
@@ -464,8 +464,8 @@ export function collectDistrictReward(
       : '';
   const toast =
     lang === 'ko'
-      ? `${def.icon} ${name} 보상 수령: +${gold.toLocaleString()} Gold${gearSuffix}`
-      : `${def.icon} ${name} collected: +${gold.toLocaleString()} Gold${gearSuffix}`;
+      ? `[${name}] 보상 수령: +${gold.toLocaleString()} Gold${gearSuffix}`
+      : `[${name}] collected: +${gold.toLocaleString()} Gold${gearSuffix}`;
 
   return { nextState, gold, items, toast };
 }
@@ -525,7 +525,7 @@ export function resolveShipmentRewards(
   const routeName = lang === 'ko' ? route.nameKo : route.nameEn;
   const summary =
     lang === 'ko'
-      ? `⛵ ${routeName} 무역선 귀환! +${gold.toLocaleString()}G & 장비 ${items.length}종 획득`
-      : `⛵ ${routeName} returned! +${gold.toLocaleString()}G & ${items.length} gear item(s)`;
+      ? `[${routeName}] 무역선 귀환: +${gold.toLocaleString()}G & 장비 ${items.length}종 획득`
+      : `[${routeName}] ship returned: +${gold.toLocaleString()}G & ${items.length} gear item(s)`;
   return { gold, items, summary };
 }

@@ -267,3 +267,19 @@
       - `vampiric` (흡혈/VAMPIRIC): 근접 적중 시 최대 HP 8% 회복 + 사망 시 혈흔 룬 데칼 연출.
     - **엘리트 보상 & 다이에제틱 렌더링**: 어픽스 엘리트 처치 시 골드 드랍 +25% 보너스 적용. `perfTier !== 'low'` 환경에서 발밑 원소 오라 링(`prefers-reduced-motion` 존중)과 비공성전 모드 머리 위 Zero-Emoji 한/영 태그(`화염`/`MOLTEN`, `서리`/`FROST`, `질풍`/`SWIFT`, `흡혈`/`VAMPIRIC`) 렌더링.
 - **검증 결과**: `npx tsc --noEmit` 통과(에러 0건), `npm run build` 성공(`vite build` + `post-build.js`), `public/version.json` 원복 완료.
+
+## AAA-010
+- **일시**: 2026-12-29 00:31 KST
+- **작업 브랜치**: `dev`
+- **선정 축**: (2) 비주얼·UI/UX·아트 완성도 (Design & Polish)
+- **핵심 테마**: 8종 바이옴 볼류메트릭 대기 라이팅·동적 보스 페이즈 컬러 그레이딩·60fps 비네팅 캐싱 & 월드/마을 Zero-Emoji 디자인 통일
+- **안티-클러터 설계 원칙 준수**: 신규 HUD 버튼·모달·배지·텍스트 설명 0개. 매 프레임 반복 할당되던 정적 비네팅 그라디언트를 오프스크린 캔버스에 캐싱해 60fps 성능을 높이고, 바이옴 정체성과 보스 페이즈 압박감을 UI 추가 없이 전장 대기·라이팅 자체로 전달. 오픈월드·마을 관리·리워드 광고 UI에 남아 있던 유니코드 이모지 16건을 전량 제거해 Zero-Emoji 디자인 통일.
+- **수정 파일**:
+  - `src/quest/arenaEngine.ts`
+    - **정적 뎁스 비네팅 캐싱 (`ensureDepthVigCache`)**: 매 프레임 `createRadialGradient`를 생성하던 전장 뎁스 프레이밍을 리사이즈 시점에만 1회 렌더링하는 오프스크린 캔버스 캐시로 전환해 프레임 드랍 방지.
+    - **8종 바이옴 볼류메트릭 라이팅 & 대기 입자 (`getArenaAtmosphereBiome`)**: 모드(`colosseum`, `whimsydale`, `siege`, `infinite_tower`)와 에피소드 Act 1~5(`forest`, `desert`, `crypt`, `hellfire`, `frost`)에 따라 방향성 광선·림 라이트 및 Zero-GC 삼각함수 기반 입자(햇빛 먼지, 프리즘 스타더스트, 바람 불티, 화산재, 대각선 눈송이, 유령 위습, 사막 모래바람, 숲 꽃가루) 분화. `perfTier`별 입자 수 조절 및 `prefers-reduced-motion` 완전 준수.
+    - **동적 보스 페이즈 컬러 그레이딩 (`activeBossPhase`, `bossAtmoIntensity`)**: 생존 보스 페이즈(1→2→3)에 따라 대기 강도를 `dt * 2.6`으로 부드럽게 보간하고, Phase 2~3 진입 시 호박색→심홍색 림 비네팅 및 `perfTier === 'high'` 대각선 열풍·재 스트릭 연출 추가.
+  - `src/quest/openWorldData.ts`: 시간대(`getTimeOfDayLighting`) 및 날씨(`getWeatherMeta`)에 남아 있던 유니코드 이모지 8건을 시맨틱 키(`sunrise`, `sun`, `sunset`, `moon`, `rain`, `wind`, `snow`, `clear`)로 교체.
+  - `src/quest/townManagement.ts`: 4개 마을 구역 이모지(`🏛️`, `⛏️`, `🌾`, `⛵`)를 시맨틱 키(`hall`, `mine`, `farm`, `trade`)로 교체하고 보상 수령·무역선 귀환 토스트의 이모지를 제거(`[구역명]` 포맷 통일).
+  - `src/quest/services/h5RewardedAds.ts`: 리워드 광고 닫기 버튼의 `✕` 기호를 제거해 깔끔한 한/영 텍스트(`광고 닫기` / `Close Ad`)로 정비.
+- **빌드 검증 결과**: `npx tsc --noEmit` 통과(에러 0건), `npm run build` 성공(`vite build` + `post-build.js`), `public/version.json` 원복 완료.
