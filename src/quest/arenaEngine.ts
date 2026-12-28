@@ -68,6 +68,7 @@ interface ArenaMob {
   isMoving: boolean;
   atkUntil: number;
   bossName?: string;
+  bossPhase?: 1 | 2 | 3;
   bossAttackTimer: number;
   bossTelegraphTimer: number;
   chillUntil: number;
@@ -381,6 +382,10 @@ export class QuestArenaEngine {
   private primaryAtkTimer = 0;
   private dashCooldown = 0;
   private invincibleTimer = 0;
+  private perfectDodgeWindow = 0;
+  private perfectDodgeCd = 0;
+  private perfectDodgeBuffTimer = 0;
+  private dashAfterimages: Array<{ x: number; y: number; facingLeft: boolean; life: number; maxLife: number }> = [];
   private orbitAngle = 0;
   private elapsedSec = 0;
   private shakeTime = 0;
@@ -1152,12 +1157,174 @@ export class QuestArenaEngine {
     if (this.status !== 'running' || this.dashCooldown > 0) return;
     this.dashCooldown = this.getDashCooldownDuration();
     this.invincibleTimer = Math.max(this.invincibleTimer, 0.45);
-    const dir = this.playerFacingLeft ? -1 : 1;
-    this.playerX += dir * 105;
+    this.perfectDodgeWindow = 0.28;
+
+    // 8-way directional dash: keyboard -> joystick -> autoSteer -> facing fallback
+    let dx = 0;
+    let dy = 0;
+    if (this.keysDown.has('ArrowLeft') || this.keysDown.has('KeyA')) dx -= 1;
+    if (this.keysDown.has('ArrowRight') || this.keysDown.has('KeyD')) dx += 1;
+    if (this.keysDown.has('ArrowUp') || this.keysDown.has('KeyW')) dy -= 1;
+    if (this.keysDown.has('ArrowDown') || this.keysDown.has('KeyS')) dy += 1;
+    if (dx === 0 && dy === 0 && Math.hypot(this.joystickVec.x, this.joystickVec.y) > 0.12) {
+      dx = this.joystickVec.x;
+      dy = this.joystickVec.y;
+    }
+    if (dx === 0 && dy === 0 && Math.hypot(this.autoSteerX, this.autoSteerY) > 0.15) {
+      dx = this.autoSteerX;
+      dy = this.autoSteerY;
+    }
+    const mag = Math.hypot(dx, dy);
+    if (mag > 0.01) {
+      dx /= mag;
+      dy /= mag;
+    } else {
+      dx = this.playerFacingLeft ? -1 : 1;
+      dy = 0;
+    }
+    if (Math.abs(dx) > 0.2) {
+      this.playerFacingLeft = dx < 0;
+    }
+
+    const startX = this.playerX;
+    const startY = this.playerY;
+    this.playerX += dx * 108;
+    this.playerY += dy * 108;
+    if (this.config.mode === 'colosseum') {
+      const maxR = COLOSSEUM_ARENA_RADIUS - 26;
+      const distC = Math.hypot(this.playerX, this.playerY);
+      if (distC > maxR && distC > 0.01) {
+        this.playerX = (this.playerX / distC) * maxR;
+        this.playerY = (this.playerY / distC) * maxR;
+      }
+    }
+
+    // Translucent 4-step dash afterimages (Zero-clutter, capped at 8, reduced-motion aware)
+    if (!this.isReducedMotion() && this.perfTier !== 'low') {
+      const ghostSteps = 4;
+      for (let i = 0; i < ghostSteps; i++) {
+        const t = i / ghostSteps;
+        const life = 0.24 - i * 0.032;
+        if (this.dashAfterimages.length >= 8) this.dashAfterimages.shift();
+        this.dashAfterimages.push({
+          x: startX + (this.playerX - startX) * t,
+          y: startY + (this.playerY - startY) * t,
+          facingLeft: this.playerFacingLeft,
+          life,
+          maxLife: 0.24,
+        });
+      }
+    }
+
     this.audio?.playCombatFoley('dash');
-    this.spawnParticles(this.playerX, this.playerY, '#34d399', 14);
+    this.spawnParticles(startX, startY, '#34d399', 8);
+    this.spawnParticles(this.playerX, this.playerY, '#34d399', 12);
     this.effects.push({ x: this.playerX, y: this.playerY, radius: 54, color: '#34d399', life: 0.35, maxLife: 0.35, kind: 'ring' });
+
+    // Immediate perfect-dodge check when escaping an imminent boss telegraph or grazing an enemy projectile
+    if (this.perfectDodgeCd <= 0) {
+      let threatX: number | null = null;
+      let threatY: number | null = null;
+      for (let i = 0; i < this.zones.length; i++) {
+        const z = this.zones[i];
+        if (z.kind !== 'boss_telegraph' || z.detonated || z.life > 0.55) continue;
+        const wasInside = Math.hypot(startX - z.x, startY - z.y) <= z.radius + 24;
+        const isSafeNow = Math.hypot(this.playerX - z.x, this.playerY - z.y) > z.radius + 8;
+        if (wasInside && isSafeNow) {
+          threatX = z.x;
+          threatY = z.y;
+          break;
+        }
+      }
+      if (threatX === null) {
+        const midX = (startX + this.playerX) * 0.5;
+        const midY = (startY + this.playerY) * 0.5;
+        for (let i = 0; i < this.projectiles.length; i++) {
+          const p = this.projectiles[i];
+          if (!p.fromEnemy || p.life <= 0) continue;
+          const grazeR = p.radius + 36;
+          if (
+            Math.hypot(p.x - startX, p.y - startY) <= grazeR ||
+            Math.hypot(p.x - midX, p.y - midY) <= grazeR
+          ) {
+            threatX = p.x;
+            threatY = p.y;
+            break;
+          }
+        }
+      }
+      if (threatX !== null && threatY !== null) {
+        this.triggerPerfectDodge(threatX, threatY, this.simNow || Date.now());
+      }
+    }
+
     this.emitHud();
+  }
+
+  private triggerPerfectDodge(threatX: number, threatY: number, _now: number): void {
+    if (this.perfectDodgeCd > 0 || this.status !== 'running') return;
+    this.perfectDodgeWindow = 0;
+    this.perfectDodgeCd = 2.4;
+    this.perfectDodgeBuffTimer = 3.5;
+    this.dashCooldown = Math.max(0.4, this.dashCooldown - 1.0);
+    this.mp = Math.min(this.maxMp, this.mp + 18);
+
+    this.audio?.playCombatFoley('parry', 1.12);
+    this.triggerHitstop(0.036, 160);
+    this.triggerShake(2.8, 0.14);
+    this.pulseMobileHaptic(18);
+    this.__diaCritFlash = Math.max(this.__diaCritFlash, 0.45);
+
+    this.effects.push({
+      x: this.playerX,
+      y: this.playerY,
+      radius: 96,
+      color: '#38bdf8',
+      life: 0.38,
+      maxLife: 0.38,
+      kind: 'ring',
+    });
+    this.spawnParticles(this.playerX, this.playerY, '#38bdf8', 14);
+    this.spawnParticles(this.playerX, this.playerY, '#fde047', 8);
+    this.floatingNums.push({
+      x: this.playerX,
+      y: this.playerY - 46,
+      text: this.lang === 'ko' ? '저스트 회피! 반격 +30%' : 'PERFECT DODGE! COUNTER +30%',
+      color: '#7dd3fc',
+      life: 1.15,
+      maxLife: 1.15,
+      isCrit: true,
+    });
+
+    // Auto-fire a fast Starlight Counter-Crescent toward the nearest alive boss/mob (or threat origin)
+    let targetX = threatX;
+    let targetY = threatY;
+    let bestScore = Infinity;
+    for (let i = 0; i < this.mobs.length; i++) {
+      const m = this.mobs[i];
+      if (m.hp <= 0) continue;
+      const d = Math.hypot(m.x - this.playerX, m.y - this.playerY);
+      const score = m.isBoss ? d * 0.55 : d;
+      if (score < bestScore) {
+        bestScore = score;
+        targetX = m.x;
+        targetY = m.y;
+      }
+    }
+    const ang = Math.atan2(targetY - this.playerY, targetX - this.playerX);
+    this.projectiles.push({
+      x: this.playerX,
+      y: this.playerY,
+      vx: Math.cos(ang) * 560,
+      vy: Math.sin(ang) * 560,
+      dmg: Math.max(12, Math.round(this.cachedStats.attackPower * 1.85)),
+      radius: 14,
+      color: '#7dd3fc',
+      life: 1.35,
+      pierce: 3,
+      fromEnemy: false,
+      shape: 'blade',
+    });
   }
 
   public castSkillManual(skillId: string): void {
@@ -1666,6 +1833,18 @@ export class QuestArenaEngine {
     if (Math.abs(this.__diaCamKickY) < 0.05) this.__diaCamKickY = 0;
     if (this.__diaDamageFlash > 0) this.__diaDamageFlash = Math.max(0, this.__diaDamageFlash - dt * 2.8);
     if (this.__diaCritFlash > 0) this.__diaCritFlash = Math.max(0, this.__diaCritFlash - dt * 3.8);
+    if (this.perfectDodgeWindow > 0) this.perfectDodgeWindow = Math.max(0, this.perfectDodgeWindow - dt);
+    if (this.perfectDodgeCd > 0) this.perfectDodgeCd = Math.max(0, this.perfectDodgeCd - dt);
+    if (this.perfectDodgeBuffTimer > 0) this.perfectDodgeBuffTimer = Math.max(0, this.perfectDodgeBuffTimer - dt);
+    if (this.dashAfterimages.length > 0) {
+      let aWrite = 0;
+      for (let i = 0; i < this.dashAfterimages.length; i++) {
+        const a = this.dashAfterimages[i];
+        a.life -= dt;
+        if (a.life > 0) this.dashAfterimages[aWrite++] = a;
+      }
+      this.dashAfterimages.length = aWrite;
+    }
 
     let zWrite = 0;
     for (let i = 0; i < this.zones.length; i++) {
@@ -1874,6 +2053,18 @@ export class QuestArenaEngine {
     }
     if (this.dashCooldown > 0) this.dashCooldown = Math.max(0, this.dashCooldown - dt);
     if (this.invincibleTimer > 0) this.invincibleTimer = Math.max(0, this.invincibleTimer - dt);
+    if (this.perfectDodgeWindow > 0) this.perfectDodgeWindow = Math.max(0, this.perfectDodgeWindow - dt);
+    if (this.perfectDodgeCd > 0) this.perfectDodgeCd = Math.max(0, this.perfectDodgeCd - dt);
+    if (this.perfectDodgeBuffTimer > 0) this.perfectDodgeBuffTimer = Math.max(0, this.perfectDodgeBuffTimer - dt);
+    if (this.dashAfterimages.length > 0) {
+      let aWrite = 0;
+      for (let i = 0; i < this.dashAfterimages.length; i++) {
+        const a = this.dashAfterimages[i];
+        a.life -= dt;
+        if (a.life > 0) this.dashAfterimages[aWrite++] = a;
+      }
+      this.dashAfterimages.length = aWrite;
+    }
     if (this.slotAtkBuffTimer > 0) this.slotAtkBuffTimer = Math.max(0, this.slotAtkBuffTimer - dt);
     if (this.mythicDeathPreventCd > 0) this.mythicDeathPreventCd = Math.max(0, this.mythicDeathPreventCd - dt);
     if (this.mythicStealthTimer > 0) this.mythicStealthTimer = Math.max(0, this.mythicStealthTimer - dt);
@@ -2406,14 +2597,70 @@ export class QuestArenaEngine {
         const enrageStart = bossReinc === 0 ? (ep <= 3 ? 42 : 34) : bossReinc === 1 ? 28 : 20;
         const enrageRate = bossReinc >= 2 ? 0.065 : bossReinc === 1 ? 0.04 : 0.025;
         const enrageMult = 1 + Math.max(0, this.bossAliveSec - enrageStart) * enrageRate;
-        mob.speed = this.config.mobSpeedBase * 0.92 * Math.min(1.85, enrageMult);
+
+        // Multi-Phase Choreography: Phase 1 (>65%), Phase 2 (<=65% Frenzy), Phase 3 (<=30% Desperation)
+        const prevPhase = mob.bossPhase || 1;
+        const hpPct = mob.hp / Math.max(1, mob.maxHp);
+        const nextPhase: 1 | 2 | 3 = hpPct <= 0.3 ? 3 : hpPct <= 0.65 ? 2 : 1;
+        if (nextPhase > prevPhase) {
+          mob.bossPhase = nextPhase;
+          this.audio?.playCombatFoley('boss_roar', nextPhase === 3 ? 0.82 : 0.92);
+          this.triggerHitstop(0.055, 0);
+          this.triggerShake(6.5, 0.3, true);
+          this.pulseMobileHaptic(26);
+          this.pushGroundDecal(mob.x, mob.y, nextPhase === 3 ? 96 : 74, 'scorch', 7000);
+          this.effects.push({
+            x: mob.x,
+            y: mob.y,
+            radius: nextPhase === 3 ? 168 : 132,
+            color: '#f43f5e',
+            life: 0.55,
+            maxLife: 0.55,
+            kind: 'ring',
+          });
+          this.effects.push({
+            x: mob.x,
+            y: mob.y,
+            radius: nextPhase === 3 ? 118 : 90,
+            color: '#fde047',
+            life: 0.42,
+            maxLife: 0.42,
+            kind: 'ring',
+          });
+          this.spawnParticles(mob.x, mob.y, '#f43f5e', 18);
+          this.spawnParticles(mob.x, mob.y, '#fde047', 12);
+          this.floatingNums.push({
+            x: mob.x,
+            y: mob.y - mob.radius - 26,
+            text:
+              nextPhase === 3
+                ? this.lang === 'ko'
+                  ? '페이즈 3 · 최후의 발악'
+                  : 'PHASE 3 · DESPERATION'
+                : this.lang === 'ko'
+                  ? '페이즈 2 · 광폭화'
+                  : 'PHASE 2 · FRENZY',
+            color: nextPhase === 3 ? '#fda4af' : '#fde047',
+            life: 1.8,
+            maxLife: 1.8,
+            isCrit: true,
+          });
+          mob.bossAttackTimer = Math.min(mob.bossAttackTimer, 0.75);
+        }
+
+        const phase = mob.bossPhase || 1;
+        const phaseSpeedMult = phase === 3 ? 1.18 : phase === 2 ? 1.08 : 1;
+        mob.speed = this.config.mobSpeedBase * 0.92 * phaseSpeedMult * Math.min(1.85, enrageMult);
         mob.bossAttackTimer -= dt * (isSlowed ? 0.55 : 1);
         mob.bossTelegraphTimer -= dt * (isSlowed ? 0.55 : 1);
         if (mob.bossAttackTimer <= 0) {
-          mob.bossAttackTimer = ep <= 3 ? 2.3 : ep <= 12 ? 1.95 : 1.7;
+          const baseAtkCd = ep <= 3 ? 2.3 : ep <= 12 ? 1.95 : 1.7;
+          const phaseCdMult = phase === 3 ? 0.74 : phase === 2 ? 0.86 : 1;
+          mob.bossAttackTimer = baseAtkCd * phaseCdMult;
           mob.atkUntil = now + 260;
           const count = ep <= 3 ? 6 : ep <= 12 ? 9 : 12;
           const projDmgMult = ep <= 3 ? 0.7 : ep <= 12 ? 0.85 : 0.95;
+          const shardDmg = Math.round(mob.dmg * projDmgMult * enrageMult);
           for (let j = 0; j < count; j++) {
             const ang = (j / count) * Math.PI * 2 + this.orbitAngle;
             this.projectiles.push({
@@ -2421,7 +2668,7 @@ export class QuestArenaEngine {
               y: mob.y,
               vx: Math.cos(ang) * 235,
               vy: Math.sin(ang) * 235,
-              dmg: Math.round(mob.dmg * projDmgMult * enrageMult),
+              dmg: shardDmg,
               radius: 9,
               color: '#f43f5e',
               life: 2.2,
@@ -2430,13 +2677,54 @@ export class QuestArenaEngine {
               shape: 'boss_shard',
             });
           }
+          if (phase >= 2) {
+            const bonusCount = 4;
+            for (let j = 0; j < bonusCount; j++) {
+              const ang = (j / bonusCount) * Math.PI * 2 - this.orbitAngle * 1.35 + Math.PI / 4;
+              this.projectiles.push({
+                x: mob.x,
+                y: mob.y,
+                vx: Math.cos(ang) * 285,
+                vy: Math.sin(ang) * 285,
+                dmg: Math.round(shardDmg * 0.9),
+                radius: 8,
+                color: '#fb7185',
+                life: 2.0,
+                pierce: 1,
+                fromEnemy: true,
+                shape: 'boss_shard',
+              });
+            }
+          }
+          if (phase === 3) {
+            const aimAng = Math.atan2(this.playerY - mob.y, this.playerX - mob.x);
+            const spread = [-0.22, 0, 0.22];
+            for (let s = 0; s < spread.length; s++) {
+              const ang = aimAng + spread[s];
+              this.projectiles.push({
+                x: mob.x,
+                y: mob.y,
+                vx: Math.cos(ang) * 300,
+                vy: Math.sin(ang) * 300,
+                dmg: Math.round(shardDmg * 1.05),
+                radius: 9,
+                color: '#f43f5e',
+                life: 2.1,
+                pierce: 1,
+                fromEnemy: true,
+                shape: 'lance',
+              });
+            }
+          }
         }
         if (mob.bossTelegraphTimer <= 0) {
           const actSpec = (mob as unknown as { __actBossSpec?: DiaActBossSpec }).__actBossSpec;
           const baseTeleInterval = ep <= 3 ? 3.6 : ep <= 12 ? 3.1 : 2.75;
-          mob.bossTelegraphTimer = baseTeleInterval * (actSpec?.telegraphIntervalMult || 1);
+          const phaseTeleMult = phase === 3 ? 0.8 : phase === 2 ? 0.9 : 1;
+          mob.bossTelegraphTimer = baseTeleInterval * phaseTeleMult * (actSpec?.telegraphIntervalMult || 1);
           const teleRadius = ep <= 3 ? 76 : ep <= 12 ? 88 : 96;
           const teleDmgMult = ep <= 3 ? 1.35 : ep <= 12 ? 1.6 : 1.85;
+          const teleDmg = Math.round(mob.dmg * teleDmgMult * enrageMult);
           this.zones.push({
             x: this.playerX,
             y: this.playerY,
@@ -2444,11 +2732,50 @@ export class QuestArenaEngine {
             kind: 'boss_telegraph',
             life: 1.25,
             maxLife: 1.25,
-            dmg: Math.round(mob.dmg * teleDmgMult * enrageMult),
+            dmg: teleDmg,
           });
+          if (phase === 2) {
+            const mvMag = Math.hypot(this.autoSteerX, this.autoSteerY);
+            const dirX = mvMag > 0.15 ? this.autoSteerX / mvMag : this.playerFacingLeft ? -1 : 1;
+            const dirY = mvMag > 0.15 ? this.autoSteerY / mvMag : 0;
+            this.zones.push({
+              x: this.playerX + dirX * 115,
+              y: this.playerY + dirY * 115,
+              radius: Math.round(teleRadius * 0.88),
+              kind: 'boss_telegraph',
+              life: 1.45,
+              maxLife: 1.45,
+              dmg: Math.round(teleDmg * 0.9),
+            });
+          } else if (phase === 3) {
+            const aimAng = Math.atan2(this.playerY - mob.y, this.playerX - mob.x);
+            const perpX = -Math.sin(aimAng);
+            const perpY = Math.cos(aimAng);
+            this.zones.push({
+              x: this.playerX + perpX * 110,
+              y: this.playerY + perpY * 110,
+              radius: Math.round(teleRadius * 0.84),
+              kind: 'boss_telegraph',
+              life: 1.35,
+              maxLife: 1.35,
+              dmg: Math.round(teleDmg * 0.9),
+            });
+            this.zones.push({
+              x: this.playerX - perpX * 110,
+              y: this.playerY - perpY * 110,
+              radius: Math.round(teleRadius * 0.84),
+              kind: 'boss_telegraph',
+              life: 1.45,
+              maxLife: 1.45,
+              dmg: Math.round(teleDmg * 0.9),
+            });
+          }
         }
       }
 
+      if (dist <= mob.radius + 26 && this.perfectDodgeWindow > 0 && this.perfectDodgeCd <= 0) {
+        this.triggerPerfectDodge(mob.x, mob.y, now);
+      }
       if (dist <= mob.radius + 18 && this.invincibleTimer <= 0) {
         mob.atkUntil = now + 240;
         (this as any).__diaIncomingDmgKind = 'melee';
@@ -2600,11 +2927,14 @@ export class QuestArenaEngine {
       proj.x += proj.vx * dt;
       proj.y += proj.vy * dt;
       if (proj.fromEnemy) {
-        if (this.invincibleTimer <= 0) {
-          const pdx = proj.x - this.playerX;
-          const pdy = proj.y - this.playerY;
-          const pr = proj.radius + 14;
-          if (pdx * pdx + pdy * pdy <= pr * pr) {
+        const pdx = proj.x - this.playerX;
+        const pdy = proj.y - this.playerY;
+        const pr = proj.radius + 14;
+        if (pdx * pdx + pdy * pdy <= pr * pr) {
+          if (this.perfectDodgeWindow > 0 && this.perfectDodgeCd <= 0) {
+            this.triggerPerfectDodge(proj.x, proj.y, now);
+            proj.life = 0;
+          } else if (this.invincibleTimer <= 0) {
             (this as any).__diaIncomingDmgKind = 'projectile';
             (this as any).__diaIncomingAttackerMob = null;
             this.applyDamageToPlayer(proj.dmg, stats.armor);
@@ -2940,7 +3270,7 @@ export class QuestArenaEngine {
   ): void {
     if (mob.hp <= 0) return;
     const isCrit = Math.random() * 100 < stats.critChance;
-    const buffMult = this.slotAtkBuffTimer > 0 ? 1.45 : 1;
+    const buffMult = (this.slotAtkBuffTimer > 0 ? 1.45 : 1) * (this.perfectDodgeBuffTimer > 0 ? 1.3 : 1);
     const dmg = Math.max(1, Math.round(rawDmg * buffMult * (isCrit ? stats.critDamage / 100 : 1)));
     mob.hp -= dmg;
     mob.hitFlashUntil = now + 130;
@@ -3767,6 +4097,7 @@ export class QuestArenaEngine {
       isMoving: true,
       atkUntil: 0,
       bossName: this.lang === 'ko' ? this.config.bossNameKo : this.config.bossNameEn,
+      bossPhase: 1,
       bossAttackTimer:
         reinc === 0
           ? actBoss
@@ -4339,15 +4670,31 @@ export class QuestArenaEngine {
 
       if (z.kind === 'boss_telegraph') {
         const pct = 1 - Math.max(0, z.life / z.maxLife);
+        const isImminent = z.life <= 0.28;
         ctx.save();
-        ctx.fillStyle = 'rgba(239, 68, 68, 0.18)';
-        ctx.strokeStyle = 'rgba(248, 113, 113, 0.9)';
-        ctx.lineWidth = 2.5;
+        ctx.fillStyle = isImminent ? 'rgba(244, 63, 94, 0.28)' : 'rgba(239, 68, 68, 0.16)';
+        ctx.strokeStyle = isImminent ? 'rgba(254, 240, 138, 0.96)' : 'rgba(248, 113, 113, 0.9)';
+        ctx.lineWidth = isImminent ? 3.5 : 2.5;
         ctx.beginPath();
         ctx.arc(z.x, z.y, z.radius, 0, Math.PI * 2);
         ctx.fill();
         ctx.stroke();
-        ctx.fillStyle = 'rgba(239, 68, 68, 0.34)';
+
+        // Subtle 4-tick runic crosshair for spatial readability
+        const tickRot = this.isReducedMotion() ? 0 : this.elapsedSec * 0.9;
+        ctx.strokeStyle = isImminent ? 'rgba(255, 255, 255, 0.82)' : 'rgba(252, 165, 165, 0.55)';
+        ctx.lineWidth = 1.6;
+        const tickIn = z.radius * 0.78;
+        const tickOut = z.radius * 0.96;
+        ctx.beginPath();
+        for (let t = 0; t < 4; t++) {
+          const a = tickRot + (t * Math.PI) / 2;
+          ctx.moveTo(z.x + Math.cos(a) * tickIn, z.y + Math.sin(a) * tickIn);
+          ctx.lineTo(z.x + Math.cos(a) * tickOut, z.y + Math.sin(a) * tickOut);
+        }
+        ctx.stroke();
+
+        ctx.fillStyle = isImminent ? 'rgba(251, 113, 133, 0.48)' : 'rgba(239, 68, 68, 0.34)';
         ctx.beginPath();
         ctx.arc(z.x, z.y, z.radius * pct, 0, Math.PI * 2);
         ctx.fill();
@@ -4694,16 +5041,45 @@ export class QuestArenaEngine {
         ctx.fillText(cName, comp.x, comp.y - 31);
         ctx.restore();
       } else {
+        // Dash afterimage silhouettes (behind player)
+        if (this.dashAfterimages.length > 0 && !this.isReducedMotion()) {
+          for (let ai = 0; ai < this.dashAfterimages.length; ai++) {
+            const ghost = this.dashAfterimages[ai];
+            const ratio = Math.max(0, ghost.life / ghost.maxLife);
+            ctx.save();
+            ctx.globalAlpha = ratio * 0.42;
+            this.drawArenaSprite(
+              ctx,
+              playerSprite,
+              ghost.x,
+              ghost.y,
+              56,
+              ghost.facingLeft,
+              false,
+              'walk',
+              undefined,
+              0,
+            );
+            ctx.restore();
+          }
+        }
         ctx.save();
         ctx.translate(this.playerX, this.playerY + 18);
         ctx.scale(1, 0.46);
         const pFoot = ctx.createRadialGradient(0, 0, 3, 0, 0, 24);
-        pFoot.addColorStop(0, 'rgba(250, 204, 21, 0.24)');
+        pFoot.addColorStop(0, this.perfectDodgeBuffTimer > 0 ? 'rgba(56, 189, 248, 0.42)' : 'rgba(250, 204, 21, 0.24)');
         pFoot.addColorStop(1, 'rgba(0, 0, 0, 0)');
         ctx.fillStyle = pFoot;
         ctx.beginPath();
         ctx.arc(0, 0, 24, 0, Math.PI * 2);
         ctx.fill();
+        if (this.perfectDodgeBuffTimer > 0) {
+          ctx.strokeStyle = 'rgba(125, 211, 252, 0.72)';
+          ctx.lineWidth = 2.4;
+          ctx.beginPath();
+          ctx.arc(0, 0, 27, 0, Math.PI * 2);
+          ctx.stroke();
+        }
         ctx.restore();
         if (typeof (this as any).__drawDiaPlayerUnderfootAura === 'function') {
           (this as any).__drawDiaPlayerUnderfootAura(ctx, this.playerX, this.playerY + 18, 46, now);
