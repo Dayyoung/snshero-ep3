@@ -1576,6 +1576,103 @@ export function getQuestXpToNextLevel(lvl: number): number {
   return Math.round(160 * Math.pow(Math.max(1, lvl), 1.62));
 }
 
+// =============================================================================
+// Elemental Skill Synergies & Build Resonance (Active + Passive Pairings)
+// =============================================================================
+
+export interface QuestSkillSynergyDef {
+  id: string;
+  activeSkillId: string;
+  passiveSkillId: string;
+  nameKo: string;
+  nameEn: string;
+  summaryKo: string;
+  summaryEn: string;
+  bonuses: Partial<Record<QuestStatKey, number>>;
+  multipliers?: Partial<Record<'attackPower' | 'maxHp', number>>;
+}
+
+export const QUEST_SKILL_SYNERGIES: QuestSkillSynergyDef[] = [
+  {
+    id: 'syn_star_overdrive',
+    activeSkillId: 'skill_star_slash',
+    passiveSkillId: 'pas_cdr',
+    nameKo: '성진 공명',
+    nameEn: 'Astral Overdrive',
+    summaryKo: '공격력 +12% · 쿨감 +10% · MP 재생 +2.5',
+    summaryEn: 'ATK +12% · CDR +10% · MP Regen +2.5',
+    bonuses: { cooldownReduction: 10, mpRegen: 2.5 },
+    multipliers: { attackPower: 1.12 },
+  },
+  {
+    id: 'syn_tempest_barrage',
+    activeSkillId: 'skill_celia_gale',
+    passiveSkillId: 'pas_haste',
+    nameKo: '질풍 연쇄',
+    nameEn: 'Tempest Barrage',
+    summaryKo: '공속 +0.35 · 치명타 +8% · 이속 +10',
+    summaryEn: 'ATK SPD +0.35 · CRIT +8% · Move +10',
+    bonuses: { attackSpeed: 0.35, critChance: 8, moveSpeed: 10 },
+  },
+  {
+    id: 'syn_crimson_nova',
+    activeSkillId: 'skill_ember_wave',
+    passiveSkillId: 'pas_crit',
+    nameKo: '홍련 초신성',
+    nameEn: 'Crimson Supernova',
+    summaryKo: '공격력 +10% · 치명타 +8% · 치명피해 +35%',
+    summaryEn: 'ATK +10% · CRIT +8% · CRIT DMG +35%',
+    bonuses: { critChance: 8, critDamage: 35 },
+    multipliers: { attackPower: 1.1 },
+  },
+  {
+    id: 'syn_iron_juggernaut',
+    activeSkillId: 'skill_grimli_whirl',
+    passiveSkillId: 'pas_vitality',
+    nameKo: '강철의 수호자',
+    nameEn: 'Iron Juggernaut',
+    summaryKo: '최대 HP +18% · 방어 +14 · 흡혈 +3%',
+    summaryEn: 'Max HP +18% · DEF +14 · Lifesteal +3%',
+    bonuses: { armor: 14, lifesteal: 3 },
+    multipliers: { maxHp: 1.18 },
+  },
+  {
+    id: 'syn_glacial_surge',
+    activeSkillId: 'skill_frost_seal',
+    passiveSkillId: 'pas_atk_surge',
+    nameKo: '서리 폭풍',
+    nameEn: 'Glacial Surge',
+    summaryKo: '공격력 +15% · 방어 +8 · HP 재생 +2',
+    summaryEn: 'ATK +15% · DEF +8 · HP Regen +2',
+    bonuses: { armor: 8, hpRegen: 2 },
+    multipliers: { attackPower: 1.15 },
+  },
+  {
+    id: 'syn_storm_siphon',
+    activeSkillId: 'skill_thunder_chain',
+    passiveSkillId: 'pas_lifesteal',
+    nameKo: '뇌전 흡수',
+    nameEn: 'Storm Siphon',
+    summaryKo: '흡혈 +5% · 공속 +0.25 · 이속 +12',
+    summaryEn: 'Lifesteal +5% · ATK SPD +0.25 · Move +12',
+    bonuses: { lifesteal: 5, attackSpeed: 0.25, moveSpeed: 12 },
+  },
+];
+
+export function getActiveSkillSynergies(
+  activeSkills: Record<string, number> | undefined,
+  passiveSkills: Record<string, number> | undefined,
+): QuestSkillSynergyDef[] {
+  if (!activeSkills || !passiveSkills) return [];
+  const out: QuestSkillSynergyDef[] = [];
+  for (const syn of QUEST_SKILL_SYNERGIES) {
+    if ((activeSkills[syn.activeSkillId] || 0) > 0 && (passiveSkills[syn.passiveSkillId] || 0) > 0) {
+      out.push(syn);
+    }
+  }
+  return out;
+}
+
 export function pickLevelUpSkillChoices(
   activeSkills: Record<string, number>,
   passiveSkills: Record<string, number>,
@@ -1583,7 +1680,7 @@ export function pickLevelUpSkillChoices(
   _arenaLevel = 1,
   episode = 1,
 ): ChoiceOption[] {
-  const pool: Array<{ opt: ChoiceOption; priority: number }> = [];
+  const pool: Array<{ opt: ChoiceOption; priority: number; unlocksSynergy: boolean }> = [];
 
   for (const sk of QUEST_ACTIVE_SKILLS) {
     const lv = activeSkills[sk.id] || 0;
@@ -1592,17 +1689,24 @@ export function pickLevelUpSkillChoices(
     const nextLv = lv + 1;
     const tierBadgeKo = sk.tier === 3 ? '고급 광역' : sk.tier === 2 ? '중급' : '초급';
     const tierBadgeEn = sk.tier === 3 ? 'TIER 3' : sk.tier === 2 ? 'TIER 2' : 'TIER 1';
+    const pendingSyn =
+      lv === 0
+        ? QUEST_SKILL_SYNERGIES.find(
+            (syn) => syn.activeSkillId === sk.id && (passiveSkills[syn.passiveSkillId] || 0) > 0,
+          )
+        : undefined;
     pool.push({
-      priority: lv > 0 ? 1.35 : sk.tier === 3 ? 1.15 : 1.0,
+      priority: pendingSyn ? 1.85 : lv > 0 ? 1.35 : sk.tier === 3 ? 1.15 : 1.0,
+      unlocksSynergy: Boolean(pendingSyn),
       opt: {
         id: `active:${sk.id}`,
-        badgeKo: lv > 0 ? `${tierBadgeKo} Lv.${nextLv}` : `신규 ${tierBadgeKo}`,
-        badgeEn: lv > 0 ? `${tierBadgeEn} Lv.${nextLv}` : `NEW ${tierBadgeEn}`,
+        badgeKo: pendingSyn ? '시너지 해금' : lv > 0 ? `${tierBadgeKo} Lv.${nextLv}` : `신규 ${tierBadgeKo}`,
+        badgeEn: pendingSyn ? 'SYNERGY' : lv > 0 ? `${tierBadgeEn} Lv.${nextLv}` : `NEW ${tierBadgeEn}`,
         titleKo: sk.nameKo,
         titleEn: sk.nameEn,
-        descKo: sk.descKo,
-        descEn: sk.descEn,
-        recommended: lv === 0 && Object.keys(activeSkills).length < 4,
+        descKo: pendingSyn ? `${sk.descKo} · [${pendingSyn.nameKo}] 공명 발동` : sk.descKo,
+        descEn: pendingSyn ? `${sk.descEn} · Unlocks [${pendingSyn.nameEn}]` : sk.descEn,
+        recommended: false,
       },
     });
   }
@@ -1611,25 +1715,36 @@ export function pickLevelUpSkillChoices(
     const lv = passiveSkills[ps.id] || 0;
     if (lv >= ps.maxLevel) continue;
     const nextLv = lv + 1;
+    const pendingSyn =
+      lv === 0
+        ? QUEST_SKILL_SYNERGIES.find(
+            (syn) => syn.passiveSkillId === ps.id && (activeSkills[syn.activeSkillId] || 0) > 0,
+          )
+        : undefined;
     pool.push({
-      priority: 1.0,
+      priority: pendingSyn ? 1.85 : 1.0,
+      unlocksSynergy: Boolean(pendingSyn),
       opt: {
         id: `passive:${ps.id}`,
-        badgeKo: lv > 0 ? `패시브 Lv.${nextLv}` : '신규 패시브',
-        badgeEn: lv > 0 ? `PASSIVE Lv.${nextLv}` : 'NEW PASSIVE',
+        badgeKo: pendingSyn ? '시너지 해금' : lv > 0 ? `패시브 Lv.${nextLv}` : '신규 패시브',
+        badgeEn: pendingSyn ? 'SYNERGY' : lv > 0 ? `PASSIVE Lv.${nextLv}` : 'NEW PASSIVE',
         titleKo: ps.nameKo,
         titleEn: ps.nameEn,
-        descKo: ps.descKo,
-        descEn: ps.descEn,
+        descKo: pendingSyn ? `${ps.descKo} · [${pendingSyn.nameKo}] 공명 발동` : ps.descKo,
+        descEn: pendingSyn ? `${ps.descEn} · Unlocks [${pendingSyn.nameEn}]` : ps.descEn,
+        recommended: false,
       },
     });
   }
 
-  // Shuffle with light preference for active skills when player has fewer than 4
+  // Weighted shuffle prioritizing synergy unlocks and existing active skill upgrades
   const shuffled = [...pool].sort((a, b) => Math.random() * b.priority - Math.random() * a.priority);
-  const picked = shuffled.slice(0, count).map((p, idx) => ({
+  const selected = shuffled.slice(0, count);
+  const recIdx = selected.findIndex((p) => p.unlocksSynergy);
+  const topRecIndex = recIdx >= 0 ? recIdx : 0;
+  const picked = selected.map((p, idx) => ({
     ...p.opt,
-    recommended: idx === 0 || Boolean(p.opt.recommended),
+    recommended: idx === topRecIndex,
   }));
 
   // Guarantee selectable awakening fallbacks even when all active/passive skills are maxed
@@ -1665,7 +1780,7 @@ export function pickLevelUpSkillChoices(
     ];
     for (const fb of fallbacks) {
       if (picked.length >= count) break;
-      picked.push({ ...fb, recommended: false });
+      picked.push({ ...fb, recommended: picked.length === 0 });
     }
   }
   return picked;
@@ -1692,6 +1807,7 @@ export interface ComputedHeroStats {
   cooldownReduction: number;
   lifesteal: number;
   activeRunewords: QuestRunewordDef[];
+  activeSynergies: QuestSkillSynergyDef[];
 }
 
 export function computeHeroTotalStats(save: QuestSaveData): ComputedHeroStats {
@@ -1716,6 +1832,7 @@ export function computeHeroTotalStats(save: QuestSaveData): ComputedHeroStats {
     cooldownReduction: 0,
     lifesteal: 0,
     activeRunewords: [],
+    activeSynergies: [],
   };
 
   const applyStat = (key: QuestStatKey, val: number) => {
@@ -1774,6 +1891,17 @@ export function computeHeroTotalStats(save: QuestSaveData): ComputedHeroStats {
         }
       }
     }
+  }
+
+  // Elemental Skill Synergies (Active + Passive build resonance)
+  const activeSynergies = getActiveSkillSynergies(save.activeSkills, save.passiveSkills);
+  stats.activeSynergies = activeSynergies;
+  for (const syn of activeSynergies) {
+    for (const [k, v] of Object.entries(syn.bonuses)) {
+      if (typeof v === 'number') applyStat(k as QuestStatKey, v);
+    }
+    if (syn.multipliers?.attackPower) stats.attackPower *= syn.multipliers.attackPower;
+    if (syn.multipliers?.maxHp) stats.maxHp *= syn.multipliers.maxHp;
   }
 
   // Active Siege Victory temporary combat buff (20 min: ATK +25%, DEF +15%, MoveSpeed +12)

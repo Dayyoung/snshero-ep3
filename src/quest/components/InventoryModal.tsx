@@ -289,6 +289,17 @@ export const InventoryModal: React.FC<InventoryModalProps> = ({
                     <div>CDR {totalStats.cooldownReduction}%</div>
                     <div>MF {totalStats.magicFind}%</div>
                   </div>
+                  {totalStats.activeSynergies.length > 0 && (
+                    <div className="mt-2 flex flex-wrap items-center gap-1.5 border-t border-[#ded3c7] pt-2 text-[10px] font-bold text-[#704c24] sm:text-[11px]">
+                      <Sparkles className="h-3 w-3 shrink-0 text-[#9c7432]" aria-hidden="true" />
+                      <span>{isKo ? '공명:' : 'Synergy:'}</span>
+                      <span>
+                        {totalStats.activeSynergies
+                          .map((syn) => (isKo ? syn.nameKo : syn.nameEn))
+                          .join(' · ')}
+                      </span>
+                    </div>
+                  )}
                 </div>
 
                 {/* Selected Item Inspector */}

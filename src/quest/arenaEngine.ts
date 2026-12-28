@@ -12,6 +12,7 @@ import {
   QUEST_ACTIVE_SKILLS,
   computeHeroTotalStats,
   createEnigmaMythicArmor,
+  getActiveSkillSynergies,
   getEquippedMythicEffects,
   getQuestHeroDef,
   getQuestXpToNextLevel,
@@ -1202,6 +1203,9 @@ export class QuestArenaEngine {
 
   public resolveLevelUpChoice(optionId: string): void {
     if (!this.levelUpChoices) return;
+    const prevSynergyIds = new Set(
+      getActiveSkillSynergies(this.activeSkills, this.passiveSkills).map((s) => s.id),
+    );
     if (optionId.startsWith('active:')) {
       const id = optionId.slice('active:'.length);
       this.activeSkills[id] = (this.activeSkills[id] || 0) + 1;
@@ -1228,7 +1232,33 @@ export class QuestArenaEngine {
     this.hp = Math.min(this.maxHp, this.hp + 25);
     this.mp = Math.min(this.maxMp, this.mp + 20);
     this.levelUpChoices = null;
-    this.audio.play('heal');
+    const newlyUnlockedSynergies = stats.activeSynergies.filter((s) => !prevSynergyIds.has(s.id));
+    if (newlyUnlockedSynergies.length > 0) {
+      const unlocked = newlyUnlockedSynergies[0];
+      this.audio.playCombatFoley('level_up');
+      this.triggerShake(4.2, 0.22, true);
+      this.pulseMobileHaptic(22);
+      this.spawnParticles(this.playerX, this.playerY, '#fde047', 18);
+      this.effects.push({
+        x: this.playerX,
+        y: this.playerY,
+        radius: 138,
+        color: '#fde047',
+        life: 0.55,
+        maxLife: 0.55,
+        kind: 'ring',
+      });
+      this.pushFloatingNum({
+        x: this.playerX,
+        y: this.playerY - 46,
+        text: this.lang === 'ko' ? `공명 발동: ${unlocked.nameKo}` : `SYNERGY: ${unlocked.nameEn}`,
+        color: '#fde047',
+        life: 1.5,
+        isCrit: true,
+      });
+    } else {
+      this.audio.play('heal');
+    }
     this.zones.push({ x: this.playerX, y: this.playerY, radius: 95, kind: 'star_circle', life: 0.75, maxLife: 0.75 });
     if (this.pendingLevelUpPicks > 0 && this.status === 'running') {
       this.pendingLevelUpPicks -= 1;
