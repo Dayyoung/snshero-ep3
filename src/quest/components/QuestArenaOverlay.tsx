@@ -864,7 +864,7 @@ export const QuestArenaOverlay: React.FC<QuestArenaOverlayProps> = ({
     <div
       data-testid="quest-arena-overlay"
       data-screen-shaking={shakeActive ? 'true' : 'false'}
-      className="fixed inset-0 z-[60] flex flex-col overflow-hidden bg-[#0c0e14] font-mono text-[#f3efe2] select-none"
+      className="fixed inset-0 z-[60] flex flex-col overflow-hidden bg-[#241c17] font-mono text-[#faf7f0] select-none"
     >
       <canvas
         ref={canvasRef}
@@ -1118,7 +1118,7 @@ export const QuestArenaOverlay: React.FC<QuestArenaOverlayProps> = ({
                 type="button"
                 data-testid="arena-farm-stop-btn"
                 onClick={onStopFarmRepeat}
-                className="ml-0.5 flex min-h-[44px] items-center gap-1 rounded-sm border border-[#f87171]/60 bg-[#7f1d1d] px-2.5 text-[11px] font-black text-[#fef2f2] hover:bg-[#991b1b] sm:ml-1"
+                className="ml-0.5 flex min-h-[44px] items-center gap-1 rounded-sm border border-[#85262c] bg-[#a12f35] px-2.5 text-[11px] font-black text-[#faf7f0] transition-colors hover:bg-[#852229] sm:ml-1"
               >
                 <Square className="h-2.5 w-2.5 shrink-0" aria-hidden="true" />
                 <span>{isKo ? '중지' : 'Stop'}</span>
@@ -1129,14 +1129,16 @@ export const QuestArenaOverlay: React.FC<QuestArenaOverlayProps> = ({
 
         {/* Boss HP Bar (Compact Slim Bar on Mobile · Ornate Segmented Bar on Desktop) */}
         {arenaHud?.bossActive && arenaHud.actBossAct ? (() => {
-          const accent = arenaHud.actBossAccent || '#f43f5e';
-          const secondary = arenaHud.actBossSecondary || '#fb923c';
+          const accent = arenaHud.actBossAccent || '#a12f35';
+          const secondary = arenaHud.actBossSecondary || '#d97706';
           const archetype = isKo ? arenaHud.actBossBadgeKo : arenaHud.actBossBadgeEn;
+          const actBossHpPct = Math.max(0, Math.min(100, (arenaHud.bossHp / Math.max(1, arenaHud.bossMaxHp)) * 100));
+          const isPhase3 = actBossHpPct <= 30;
           return (
             <div
               data-testid="arena-act-boss-hp-bar"
-              className="mx-auto w-full max-w-[330px] rounded-sm border bg-[#faf7f0]/96 px-2 py-1 text-[#241c17] shadow-lg sm:max-w-lg sm:border-2 sm:px-3 sm:py-2"
-              style={{ borderColor: accent }}
+              className={`mx-auto w-full max-w-[330px] rounded-sm border bg-[#faf7f0]/96 px-2 py-1 text-[#241c17] shadow-lg sm:max-w-lg sm:border-2 sm:px-3 sm:py-2 ${isPhase3 ? 'quest-boss-phase3-pulse' : ''}`}
+              style={{ borderColor: isPhase3 ? '#a12f35' : accent }}
             >
               <div className="mb-0.5 flex items-center justify-between gap-1.5 sm:mb-1 sm:gap-2">
                 <div className="flex min-w-0 items-center gap-1.5 sm:gap-2">
@@ -1197,31 +1199,36 @@ export const QuestArenaOverlay: React.FC<QuestArenaOverlayProps> = ({
                 {/* Ghost-Damage Trailing Bar */}
                 <div
                   aria-hidden="true"
-                  className="pointer-events-none absolute inset-y-0 left-0 bg-amber-100/80 transition-[width] duration-500 delay-150 ease-out motion-reduce:transition-none"
-                  style={{
-                    width: `${Math.max(0, Math.min(100, (arenaHud.bossHp / Math.max(1, arenaHud.bossMaxHp)) * 100))}%`,
-                  }}
+                  className="pointer-events-none absolute inset-y-0 left-0 bg-[#f4d483]/85 transition-[width] duration-500 delay-150 ease-out motion-reduce:transition-none"
+                  style={{ width: `${actBossHpPct}%` }}
                 />
                 {/* Live Foreground Boss HP Fill */}
                 <div
                   className="relative z-[1] h-full transition-[width] duration-100 motion-reduce:transition-none"
                   style={{
-                    width: `${Math.max(0, Math.min(100, (arenaHud.bossHp / Math.max(1, arenaHud.bossMaxHp)) * 100))}%`,
+                    width: `${actBossHpPct}%`,
                     backgroundImage: `linear-gradient(90deg, ${accent}, ${secondary})`,
                   }}
                 />
-                <div className="pointer-events-none absolute inset-y-0 left-1/4 z-[2] w-px bg-black/45" />
-                <div className="pointer-events-none absolute inset-y-0 left-1/2 z-[2] w-px bg-black/45" />
-                <div className="pointer-events-none absolute inset-y-0 left-3/4 z-[2] w-px bg-black/45" />
+                {/* Diegetic Boss Phase Threshold Notches (30% Phase 3 · 65% Phase 2) */}
+                <div
+                  aria-hidden="true"
+                  className={`pointer-events-none absolute inset-y-0 left-[30%] z-[2] w-[2px] ${actBossHpPct > 30 ? 'bg-[#faf7f0]/90 shadow-[0_0_4px_rgba(36,28,23,0.7)]' : 'bg-[#241c17]/25'}`}
+                />
+                <div
+                  aria-hidden="true"
+                  className={`pointer-events-none absolute inset-y-0 left-[65%] z-[2] w-[2px] ${actBossHpPct > 65 ? 'bg-[#faf7f0]/90 shadow-[0_0_4px_rgba(36,28,23,0.7)]' : 'bg-[#241c17]/25'}`}
+                />
               </div>
             </div>
           );
         })() : arenaHud?.bossActive ? (() => {
           const bossHpPct = Math.max(0, Math.min(100, (arenaHud.bossHp / Math.max(1, arenaHud.bossMaxHp)) * 100));
+          const isPhase3 = bossHpPct <= 30;
           return (
             <div
               data-testid="arena-boss-hp-bar"
-              className="quest-obsidian-hud mx-auto flex w-full max-w-[330px] items-center gap-2 rounded-sm border-[#a12f35] px-2 py-1 text-[#241c17] sm:max-w-md sm:gap-2.5 sm:px-3 sm:py-1.5"
+              className={`quest-obsidian-hud mx-auto flex w-full max-w-[330px] items-center gap-2 rounded-sm border-[#a12f35] px-2 py-1 text-[#241c17] sm:max-w-md sm:gap-2.5 sm:px-3 sm:py-1.5 ${isPhase3 ? 'quest-boss-phase3-pulse' : ''}`}
             >
               <div className="relative h-7 w-7 shrink-0 sm:h-8 sm:w-8">
                 <img
@@ -1274,9 +1281,15 @@ export const QuestArenaOverlay: React.FC<QuestArenaOverlayProps> = ({
                     className="relative z-[1] h-full bg-gradient-to-r from-[#b91c1c] via-[#dc2626] to-[#f43f5e] transition-[width] duration-100 motion-reduce:transition-none"
                     style={{ width: `${bossHpPct}%` }}
                   />
-                  <div className="pointer-events-none absolute inset-y-0 left-1/4 z-[2] w-px bg-black/45" />
-                  <div className="pointer-events-none absolute inset-y-0 left-1/2 z-[2] w-px bg-black/45" />
-                  <div className="pointer-events-none absolute inset-y-0 left-3/4 z-[2] w-px bg-black/45" />
+                  {/* Diegetic Boss Phase Threshold Notches (30% Phase 3 · 65% Phase 2) */}
+                  <div
+                    aria-hidden="true"
+                    className={`pointer-events-none absolute inset-y-0 left-[30%] z-[2] w-[2px] ${bossHpPct > 30 ? 'bg-[#faf7f0]/90 shadow-[0_0_4px_rgba(36,28,23,0.7)]' : 'bg-[#241c17]/25'}`}
+                  />
+                  <div
+                    aria-hidden="true"
+                    className={`pointer-events-none absolute inset-y-0 left-[65%] z-[2] w-[2px] ${bossHpPct > 65 ? 'bg-[#faf7f0]/90 shadow-[0_0_4px_rgba(36,28,23,0.7)]' : 'bg-[#241c17]/25'}`}
+                  />
                 </div>
               </div>
             </div>

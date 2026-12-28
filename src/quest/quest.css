@@ -517,7 +517,10 @@
   --quest-ink: #241c17;
   --quest-ink-control: #3b2e25;
   --quest-line: #cfc3b5;
+  --quest-gold: #9c7432;
   --quest-red: #a12f35;
+  --quest-emerald: #365f4d;
+  --quest-shadow-paper: 0 12px 32px -12px rgba(36, 28, 23, 0.22), 0 2px 6px rgba(36, 28, 23, 0.08);
 }
 
 .bq-parchment-bg,
@@ -548,10 +551,12 @@
   border: 1px solid var(--quest-line);
   border-radius: 4px;
   box-shadow: none;
+  transition: background-color 140ms ease, border-color 140ms ease, transform 110ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-.bq-row:hover { background-color: #eee3d0; }
-.bq-row-active { background-color: #eee3ce; border-color: #a48149; }
+.bq-row:hover { background-color: #eee3d0; border-color: #b79c72; }
+.bq-row:active:not(:disabled) { transform: scale(0.99); }
+.bq-row-active { background-color: #eee3ce; border-color: var(--quest-gold); }
 
 .bq-stone-hud,
 .bq-stone-slot,
@@ -566,13 +571,27 @@
   box-shadow: none;
 }
 
-.bq-stone-hud { background: var(--quest-paper); border: 1.5px solid #9c7432; border-radius: 4px; color: var(--quest-ink); }
+.bq-btn-stone,
+.bq-btn-red,
+.bq-btn-emerald,
+.bq-close-btn {
+  transition: background-color 140ms ease, border-color 140ms ease, transform 110ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 140ms ease;
+}
+
+.bq-stone-hud { background: var(--quest-paper); border: 1.5px solid var(--quest-gold); border-radius: 4px; color: var(--quest-ink); }
 .bq-stone-slot { background: var(--quest-paper-inset); border: 1px solid var(--quest-line); color: var(--quest-ink); }
-.bq-btn-stone { background: var(--quest-paper); border: 1.5px solid #9c7432; color: var(--quest-ink); }
-.bq-btn-stone:hover { background: #efe4cf; border-color: #704c24; }
+.bq-btn-stone { background: var(--quest-paper); border: 1.5px solid var(--quest-gold); color: var(--quest-ink); }
+.bq-btn-stone:hover:not(:disabled) { background: #efe4cf; border-color: #704c24; }
+.bq-btn-stone:active:not(:disabled) { transform: translateY(1px); }
 .bq-close-btn { background: var(--quest-red); border-color: #85262c; color: var(--quest-paper); }
-.bq-btn-red { background: var(--quest-red); border-color: #85262c; color: var(--quest-paper); }
-.bq-btn-emerald { background: #365f4d; border-color: #71917a; }
+.bq-close-btn:hover:not(:disabled) { background: #8c262c; }
+.bq-close-btn:active:not(:disabled) { transform: scale(0.95); }
+.bq-btn-red { background: var(--quest-red); border-color: #85262c; color: var(--quest-paper); box-shadow: 0 2px 6px rgba(133, 38, 44, 0.24); }
+.bq-btn-red:hover:not(:disabled) { background: #8c262c; box-shadow: 0 4px 12px rgba(133, 38, 44, 0.3); }
+.bq-btn-red:active:not(:disabled) { transform: translateY(1px); }
+.bq-btn-emerald { background: var(--quest-emerald); border-color: #2b4d3e; color: var(--quest-paper); box-shadow: 0 2px 6px rgba(54, 95, 77, 0.22); }
+.bq-btn-emerald:hover:not(:disabled) { background: #2d5141; }
+.bq-btn-emerald:active:not(:disabled) { transform: translateY(1px); }
 .bq-hp-fill, .bq-hp-fill-firefox { box-shadow: none; }
 .bq-hp-fill { background: #be494d; }
 .bq-hp-fill-firefox { background: #dc863a; }
@@ -598,7 +617,7 @@
 }
 
 .quest-entry-utility {
-  @apply grid min-h-11 min-w-11 place-items-center rounded-sm text-xs font-bold hover:bg-[#eee3d0];
+  @apply grid min-h-11 min-w-11 place-items-center rounded-sm text-xs font-bold text-[#3b2e25] transition-colors hover:bg-[#eee3d0] hover:text-[#241c17] active:scale-95;
 }
 
 .quest-village-sun {
@@ -1170,6 +1189,49 @@ body.snshero-h5-ad-active > div[id^="google_ads_"] {
   animation: questComboPrismatic 1.6s ease-in-out infinite;
 }
 
+/* AAA-006: Warm Parchment Editorial Entrance, Reading Progress & Boss Phase-3 Pulse */
+@keyframes questParchmentEnter {
+  0% {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes questProgressDrain {
+  0% {
+    transform: scaleX(1);
+  }
+  100% {
+    transform: scaleX(0);
+  }
+}
+
+@keyframes questBossPhase3Pulse {
+  0%, 100% {
+    box-shadow: 0 6px 18px -6px rgba(161, 47, 53, 0.35), 0 0 0 1px rgba(161, 47, 53, 0.45);
+  }
+  50% {
+    box-shadow: 0 8px 24px -4px rgba(161, 47, 53, 0.58), 0 0 0 2px rgba(244, 63, 94, 0.65);
+  }
+}
+
+.quest-parchment-enter {
+  animation: questParchmentEnter 260ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.quest-progress-drain {
+  transform-origin: left center;
+  animation: questProgressDrain linear forwards;
+}
+
+.quest-boss-phase3-pulse {
+  animation: questBossPhase3Pulse 1.4s ease-in-out infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .bq-npc-bob,
   .quest-ult-shake-a,
@@ -1191,14 +1253,24 @@ body.snshero-h5-ad-active > div[id^="google_ads_"] {
   .quest-boss-cutin-enter,
   .quest-boss-cinema-line,
   .quest-combo-pop,
-  .quest-combo-prismatic {
+  .quest-combo-prismatic,
+  .quest-parchment-enter,
+  .quest-progress-drain,
+  .quest-boss-phase3-pulse {
     animation: none !important;
   }
   .quest-low-hp-vignette {
     animation: none !important;
     opacity: 0.48;
   }
-  .quest-obsidian-btn {
+  .quest-obsidian-btn,
+  .bq-row,
+  .bq-row-active,
+  .bq-btn-stone,
+  .bq-btn-red,
+  .bq-btn-emerald,
+  .bq-close-btn,
+  .quest-entry-utility {
     transition: none !important;
   }
 }

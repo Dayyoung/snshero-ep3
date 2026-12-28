@@ -157,3 +157,36 @@
 ### 검증 결과
 - `npx tsc --noEmit`: 통과 (에러 0)
 - `npm run build`: 통과 (`vite build` + `scripts/post-build.js` 정상 완료)
+
+## AAA-006 — Warm Parchment Editorial Polish, Boss Phase HP Thresholds & Cinematic Reading Rhythm
+- **일시 (KST)**: 2026-12-28 20:32
+- **브랜치**: `dev`
+- **분야**: Design & Polish — 웜 파치먼트 에디토리얼 완성도, 보스 페이즈 HP 임계선 통일 및 시네마틱 읽기 리듬 고도화 (`/game`)
+- **안티-클러터 검토**: 신규 HUD 버튼·모달·배지·설명 문구 **0건**. 보스 HP 바의 의미 없던 25/50/75% 검은 눈금 3개를 실제 AAA-005 페이즈 전환 임계점(30%·65%) 노치 2개로 대체하고, 다크 슬레이트(`#0c0e14`) 배경 및 이질적 원색 버튼을 웜 파치먼트 팔레트(`#faf7f0`, `#f5eee3`, `#241c17`, `#9c7432`, `#a12f35`, `#365f4d`)로 통일. `prefers-reduced-motion` 완전 존중, Zero-Emoji 준수.
+- **데이터 호환성**: 기존 `localStorage` 세이브 구조 변경 없음, 100% 하위 호환.
+
+### 주요 개선 내역
+1. **아레나 보스 HP 바 페이즈 임계선 & 웜 파치먼트 통일 (`src/quest/components/QuestArenaOverlay.tsx`)**
+   - 액트 보스 바(`arena-act-boss-hp-bar`)와 일반 보스 바(`arena-boss-hp-bar`)의 일반 4등분 눈금을 실제 보스 페이즈 전환선인 **30%(페이즈 3 · 최후의 발악) · 65%(페이즈 2 · 광폭화)** 아이보리-골드 임계 노치로 교체(임계 통과 후 자동 감광).
+   - 보스 체력이 30% 이하(페이즈 3)에 진입하면 기존 보스 바 테두리에 미세한 크림슨 맥동(`quest-boss-phase3-pulse`)을 부여해 별도 배지 없이 위기감을 전달.
+   - 아레나 최외곽 배경(`bg-[#0c0e14]` → `bg-[#241c17]`)과 앵벌 반복 중지 버튼(`#7f1d1d` → `#a12f35`)을 웜 파치먼트 팔레트로 통일.
+2. **타이틀 화면 에디토리얼 웜 파치먼트 & Apple HIG 위계 정돈 (`src/quest/components/QuestStartScreen.tsx`)**
+   - 메인 매뉴스크립트 카드에 다층 웜 섀도우, 골드 헤어라인 링, 키아트 내부 비네트 및 상단 헤더 톤 분리를 적용해 첫인상 완성도 강화.
+   - 킥커(`#9c7432`)·디스플레이 헤딩(`#241c17`, `tracking-tight`)·장착 무기/방어구 슬롯 베벨·입력창 인셋 음영·CTA 버튼 위계를 정돈(`data-testid` 및 모바일 `100dvh` 레이아웃 100% 유지).
+3. **스토리 시네마틱 카드 등장 연출 & 자동 닫힘 리듬 바 (`src/quest/components/StoryCinematicOverlay.tsx`)**
+   - `EpisodeStoryIntroCard`, `PrologueRecapOverlay`, `BossBottomDialogueBox`에 부드러운 파치먼트 등장 애니메이션(`quest-parchment-enter`) 적용.
+   - `EpisodeStoryIntroCard`(`2.8s`/`3.8s`)와 `PrologueRecapOverlay`(슬라이드별 `slideMs`) 하단 가장자리에 `2px` 웜 골드/크림슨 GPU 가속 진행 바(`quest-progress-drain`)를 추가해 버튼 추가 없이 읽기 템포를 직관적으로 인지 가능하게 개선.
+4. **전역 웜 파치먼트 토큰 & 촉각 마이크로 인터랙션 (`src/quest/quest.css`)**
+   - `:root`에 `--quest-gold`, `--quest-emerald`, `--quest-shadow-paper` 토큰을 완비하고 `.bq-row`, `.bq-btn-stone`, `.bq-btn-red`, `.bq-btn-emerald`, `.bq-close-btn`, `.quest-entry-utility`에 110~140ms 촉각 호버/프레스 트랜지션 적용.
+   - 모든 신규 키프레임(`questParchmentEnter`, `questProgressDrain`, `questBossPhase3Pulse`) 및 버튼 트랜지션을 `@media (prefers-reduced-motion: reduce)`에 일괄 등록.
+
+### 수정 파일
+- `src/quest/quest.css`
+- `src/quest/components/QuestStartScreen.tsx`
+- `src/quest/components/QuestArenaOverlay.tsx`
+- `src/quest/components/StoryCinematicOverlay.tsx`
+- `docs/aaa-hourly-upgrade-log.md`
+
+### 검증 결과
+- `npx tsc --noEmit`: 통과 (에러 0)
+- `npm run build`: 통과 (`vite build` + `scripts/post-build.js` 정상 완료)
