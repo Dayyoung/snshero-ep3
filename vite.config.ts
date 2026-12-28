@@ -221,6 +221,14 @@ export default defineConfig(({mode}) => {
   return {
     publicDir: 'public',
     plugins: [
+      {
+        name: 'build-version-html-plugin',
+        transformIndexHtml(html: string) {
+          const kst = new Date(Date.now() + 9 * 60 * 60 * 1000);
+          const ver = `v${kst.getUTCFullYear()}.${String(kst.getUTCMonth() + 1).padStart(2, '0')}.${String(kst.getUTCDate()).padStart(2, '0')}.${String(kst.getUTCHours()).padStart(2, '0')}`;
+          return html.replace(/%BUILD_VERSION%/g, ver);
+        },
+      },
       react(), 
       tailwindcss(),
       {
@@ -967,9 +975,15 @@ export default defineConfig(({mode}) => {
         },
       },
     },
-    define: {
-      '__BUILD_TIME__': JSON.stringify(Date.now().toString()),
-    },
+    define: (() => {
+      const nowMs = Date.now();
+      const kst = new Date(nowMs + 9 * 60 * 60 * 1000);
+      const buildVersion = `v${kst.getUTCFullYear()}.${String(kst.getUTCMonth() + 1).padStart(2, '0')}.${String(kst.getUTCDate()).padStart(2, '0')}.${String(kst.getUTCHours()).padStart(2, '0')}`;
+      return {
+        '__BUILD_TIME__': JSON.stringify(nowMs.toString()),
+        '__BUILD_VERSION__': JSON.stringify(buildVersion),
+      };
+    })(),
     resolve: {
       alias: {
         '@': path.resolve(process.cwd(), '.'),

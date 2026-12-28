@@ -319,3 +319,23 @@
     - 기존 레터박스 요약 헤더 우측에 현재 에피소드의 원작 웹툰·웹소설로 바로 이동하는 크로스미디어 링크(`buildStoryCompanionLinks`, GA4 `quest_cross_media_click` 추적) 통합.
     - 기존 하단 액션 바에 `ACT N 공유` (`min-h-[44px]`, `mode: 'act_clear'`) 버튼 추가.
 - **빌드 검증 결과**: `npx tsc --noEmit` 통과(에러 0건), `npm run build` 성공(`vite build` + `post-build.js`), `public/version.json` 원복 완료.
+
+## AAA-013
+- **일시**: 2026-12-29 03:15 KST
+- **작업 브랜치**: `dev`
+- **선정 축**: (1) 전투 타격감·액션·게임플레이 깊이 (Gameplay & Juice) + 사용자 요청 반영(빌드 버전 표시)
+- **핵심 테마**: 영웅별 고유 원소 대시-스트라이크(Hero-Unique Elemental Dash-Strike) 전투 메커니즘 & 마지막 빌드일시(KST 년월일시 `vYYYY.MM.DD.HH`) 자동 버전 표시
+- **안티-클러터 설계 원칙 준수**: 신규 HUD 버튼·모달·배지 0개. 기존 대시(Spacebar/대시 버튼)에 영웅별 전투 공격 효과를 다이에제틱 VFX·히트스톱·카메라 킥·햅틱으로 녹여냈으며, 버전 라벨은 기존 로딩 카드 하단, 타이틀 헤더, 햄버거 메뉴 상단 행 내부에 웜 파치먼트 모노스페이스 소형 라벨로만 깔끔하게 통합.
+- **수정 파일**:
+  - `src/quest/arenaEngine.ts`
+    - **영웅별 고유 대시-스트라이크 (`triggerDash`)**:
+      - **카단(`kadan`, 기본)**: 이지스 차지 — 대시 이동 선분 경로(`mob.radius + 36`)의 적을 1.15배 공격력으로 관통 베기 + 비보스 16px 밀어내기(콜로세움 반경 클램프) + 황금 슬래시 VFX.
+      - **실리아(`celia`)**: 질풍 백스텝 일제사격 — 출발 지점에서 가장 가까운 적을 향해 2관통 바람 화살 2발(0.78배 공격력, `±0.14rad`) 자동 발사.
+      - **그림리(`grimli`)**: 아이언퀘이크 슬램 — 착지 지점에 반경 80 충격파(1.25배 공격력) + 화염 데칼·파티클.
+      - **이그니스(`ignis`)**: 블레이징 웨이크 — 대시 중간 지점에 화염 크레이터(`meteor_crater`, 반경 66, 1.35s) 생성 + 1.15배 피해 및 2.5초 화상 부여.
+      - 적중 시 `slash` 피치 1.16 음향 + `0.016s` 미세 히트스톱 + 방향성 카메라 킥(2.8) + 모바일 햅틱(12ms) 발동.
+  - `vite.config.ts`, `src/vite-env.d.ts`: 빌드 시점 KST 기준 `vYYYY.MM.DD.HH` 자동 생성(`__BUILD_VERSION__` define + HTML `%BUILD_VERSION%` 치환 플러그인 `build-version-html-plugin`).
+  - `game.html`: 초기 부트 로딩 카드(`#quest-boot-card`) 하단에 `#quest-boot-version`으로 마지막 빌드 버전 즉시 표시.
+  - `src/quest/components/QuestStartScreen.tsx`: 타이틀 진입 화면 상단 헤더에 `data-testid="quest-start-version"` 버전 라벨 표시.
+  - `src/quest/QuestApp.tsx`: 햄버거 메뉴(`#quest-game-menu`) 상단 헤더 `메뉴` / `Menu` 옆에 `data-testid="quest-menu-version"` 버전 라벨 표시.
+- **빌드 검증 결과**: `npx tsc --noEmit` 통과(에러 0건), `npm run build` 성공(`vite build` + `post-build.js`), `dist/game.html`에 `v2026.12.29.03` 정상 주입 확인, `public/version.json` 원복 완료.

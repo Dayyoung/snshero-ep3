@@ -2391,9 +2391,17 @@ export const QuestApp: React.FC = () => {
                   style={{ order: 0 }}
                   className="flex shrink-0 items-center justify-between border-b border-[#cfc3b5] pb-1.5 px-1"
                 >
-                  <span className="text-xs font-black text-[#231f1a]">
-                    {lang === 'ko' ? '메뉴' : 'Menu'}
-                  </span>
+                  <div className="flex min-w-0 items-center gap-1.5">
+                    <span className="text-xs font-black text-[#231f1a]">
+                      {lang === 'ko' ? '메뉴' : 'Menu'}
+                    </span>
+                    <span
+                      data-testid="quest-menu-version"
+                      className="rounded-sm border border-[#cfc3b5] bg-[#f5eee3] px-1.5 py-0.5 font-mono text-[10px] font-bold tabular-nums text-[#704c24]"
+                    >
+                      {typeof __BUILD_VERSION__ !== 'undefined' ? __BUILD_VERSION__ : ''}
+                    </span>
+                  </div>
                   <button
                     type="button"
                     data-testid="quest-hamburger-close-btn"

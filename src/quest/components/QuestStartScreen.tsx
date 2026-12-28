@@ -36,7 +36,12 @@ export function QuestStartScreen({ hud, lang, strings, heroName, onNameChange, o
           <a href={`/?lang=${lang}`} className="flex min-h-11 items-center gap-2 rounded-sm px-1.5 text-xs font-bold text-[#3b2e25] transition-colors hover:text-[#a12f35] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#9c7432]">
             <ArrowLeft aria-hidden="true" size={15} /> {ko ? '홈페이지' : 'Homepage'}
           </a>
-          <span aria-hidden="true" className="hidden text-[11px] font-bold tracking-[.22em] text-[#704c24] sm:inline">SNSHERO / QUEST</span>
+          <span className="inline-flex items-center gap-2 text-[11px] font-bold tracking-[.16em] text-[#704c24]">
+            <span aria-hidden="true" className="hidden sm:inline">SNSHERO / QUEST</span>
+            <span data-testid="quest-start-version" className="rounded-sm border border-[#cfc3b5] bg-[#faf7f0] px-1.5 py-0.5 font-mono text-[10px] font-bold tracking-normal tabular-nums text-[#704c24]">
+              {typeof __BUILD_VERSION__ !== 'undefined' ? __BUILD_VERSION__ : ''}
+            </span>
+          </span>
           <div className="flex shrink-0 gap-1">
             <button type="button" onClick={onLanguage} data-testid="quest-lang-toggle-title" lang={ko ? 'en' : 'ko'} aria-label={ko ? 'Switch to English' : '한국어로 전환'} className="quest-entry-utility">
               {ko ? 'EN' : 'KO'}

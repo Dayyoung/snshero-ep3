@@ -1272,6 +1272,147 @@ export class QuestArenaEngine {
       }
     }
 
+    // AAA-013: Hero-Unique Elemental Dash-Strike & Dash-Through Wake
+    if (this.status === 'running') {
+      const dashNow = this.simNow || Date.now();
+      const dashStats = this.cachedStats;
+      const heroId = this.saveSnapshot.selectedHero || 'kadan';
+      const dashMidX = (startX + this.playerX) * 0.5;
+      const dashMidY = (startY + this.playerY) * 0.5;
+      const dashAng = Math.atan2(dy, dx);
+      let dashHits = 0;
+
+      if (heroId === 'celia') {
+        // Celia: Gale Backstep Volley (2 rapid wind arrows toward nearest mob)
+        const target = this.findNearestMob();
+        const aimAng = target ? Math.atan2(target.y - startY, target.x - startX) : dashAng + Math.PI;
+        const arrowDmg = Math.max(1, Math.round(dashStats.attackPower * 0.78));
+        for (const spread of [-0.14, 0.14]) {
+          const a = aimAng + spread;
+          this.projectiles.push({
+            x: startX,
+            y: startY,
+            vx: Math.cos(a) * 520,
+            vy: Math.sin(a) * 520,
+            dmg: arrowDmg,
+            radius: 9,
+            color: '#34d399',
+            life: 1.05,
+            pierce: 2,
+            shape: 'arrow',
+          });
+        }
+        this.triggerCamKick(dx, dy, 2.2);
+      } else if (heroId === 'grimli') {
+        // Grimli: Ironquake Slam at dash landing point
+        const slamR = 80;
+        const slamDmg = Math.max(1, Math.round(dashStats.attackPower * 1.25));
+        this.effects.push({
+          x: this.playerX,
+          y: this.playerY,
+          radius: slamR,
+          color: '#f59e0b',
+          life: 0.34,
+          maxLife: 0.34,
+          kind: 'ring',
+        });
+        this.pushGroundDecal(this.playerX, this.playerY, 44, 'scorch', 4200);
+        this.spawnParticles(this.playerX, this.playerY, '#fbbf24', 10);
+        const nearby = this.queryMobsInRadius(this.playerX, this.playerY, slamR + 36, this.queryBuf);
+        for (let i = 0; i < nearby.length; i++) {
+          const m = nearby[i];
+          if (m.hp <= 0) continue;
+          const mdx = m.x - this.playerX;
+          const mdy = m.y - this.playerY;
+          const lim = slamR + m.radius;
+          if (mdx * mdx + mdy * mdy <= lim * lim) {
+            this.damageMob(m, slamDmg, dashStats, dashNow);
+            dashHits += 1;
+            if (this.status !== 'running') break;
+          }
+        }
+      } else if (heroId === 'ignis') {
+        // Ignis: Blazing Wake crater & burn damage along dash path
+        const wakeR = 66;
+        const wakeDmg = Math.max(1, Math.round(dashStats.attackPower * 1.15));
+        this.zones.push({
+          x: dashMidX,
+          y: dashMidY,
+          radius: wakeR,
+          kind: 'meteor_crater',
+          life: 1.35,
+          maxLife: 1.35,
+        });
+        this.pushGroundDecal(dashMidX, dashMidY, 42, 'scorch', 4800);
+        this.spawnParticles(dashMidX, dashMidY, '#fb923c', 12);
+        const nearby = this.queryMobsInRadius(dashMidX, dashMidY, wakeR + 46, this.queryBuf);
+        for (let i = 0; i < nearby.length; i++) {
+          const m = nearby[i];
+          if (m.hp <= 0) continue;
+          const mdx = m.x - dashMidX;
+          const mdy = m.y - dashMidY;
+          const lim = wakeR + m.radius;
+          if (mdx * mdx + mdy * mdy <= lim * lim) {
+            m.burnTimer = Math.max(m.burnTimer || 0, 2.5);
+            this.damageMob(m, wakeDmg, dashStats, dashNow);
+            dashHits += 1;
+            if (this.status !== 'running') break;
+          }
+        }
+      } else {
+        // Kadan (default): Aegis Charge — piercing dash-through cleave along dash segment
+        const segX = this.playerX - startX;
+        const segY = this.playerY - startY;
+        const segLenSq = Math.max(1, segX * segX + segY * segY);
+        const chargeDmg = Math.max(1, Math.round(dashStats.attackPower * 1.15));
+        const nearby = this.queryMobsInRadius(dashMidX, dashMidY, 108, this.queryBuf);
+        for (let i = 0; i < nearby.length; i++) {
+          const m = nearby[i];
+          if (m.hp <= 0) continue;
+          const projT = Math.max(0, Math.min(1, ((m.x - startX) * segX + (m.y - startY) * segY) / segLenSq));
+          const closestX = startX + segX * projT;
+          const closestY = startY + segY * projT;
+          const distToSeg = Math.hypot(m.x - closestX, m.y - closestY);
+          if (distToSeg <= m.radius + 36) {
+            this.damageMob(m, chargeDmg, dashStats, dashNow);
+            dashHits += 1;
+            if (this.status !== 'running') break;
+            if (!m.isBoss && m.hp > 0) {
+              m.x += dx * 16;
+              m.y += dy * 16;
+              if (this.config.mode === 'colosseum') {
+                const cd = Math.hypot(m.x, m.y);
+                if (cd > COLOSSEUM_ARENA_RADIUS - 24) {
+                  const sc = (COLOSSEUM_ARENA_RADIUS - 24) / cd;
+                  m.x *= sc;
+                  m.y *= sc;
+                }
+              }
+            }
+          }
+        }
+        if (dashHits > 0) {
+          this.effects.push({
+            x: dashMidX,
+            y: dashMidY,
+            radius: 68,
+            color: '#fde047',
+            life: 0.24,
+            maxLife: 0.24,
+            kind: 'slash',
+            angle: dashAng,
+          });
+        }
+      }
+
+      if (dashHits > 0 && this.status === 'running') {
+        this.audio?.playCombatFoley('slash', 1.16);
+        this.triggerHitstop(0.016, 200);
+        this.triggerCamKick(dx, dy, 2.8);
+        this.pulseMobileHaptic(12);
+      }
+    }
+
     this.emitHud();
   }
 
