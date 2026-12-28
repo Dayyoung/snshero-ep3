@@ -28,3 +28,39 @@
 ### 검증 결과
 - `npx tsc --noEmit`: 통과 (에러 0)
 - `npm run build`: 통과 (`vite build` + `scripts/post-build.js` 정상 완료)
+
+## AAA-003 — Elemental Skill Synergies & Build Resonance System
+- **일시 (KST)**: 2026-12-28 17:24
+- **브랜치**: `feat/aaa-003-skill-synergy-progression` (참고: `AAA-002`는 미병합 브랜치 `feat/aaa-002-world-atmosphere-polish`에 커밋 `211c6a81`로 보존)
+- **분야**: Systems & Progression — 원소·스킬 공명 시너지 및 스마트 레벨업 빌드크래프트 (`/game`)
+- **안티-클러터 검토**: 신규 모달·탭·버튼·HUD 위젯 **0건**. 기존 3카드 레벨업 선택지에 시너지 해금 가중치·배지·요약을 통합하고, 여러 카드에 동시에 `recommended`가 뜨던 중복 추천 버그를 단일 추천으로 정리. 인벤토리 스탯 카드 하단에는 공명이 활성화된 경우에만 한 줄 요약 표시.
+- **데이터 호환성**: 기존 `localStorage` 세이브(`activeSkills`, `passiveSkills`)에서 실시간 파생 계산 — 마이그레이션 불필요, 100% 하위 호환.
+
+### 주요 개선 내역
+1. **6종 로어 기반 원소·스킬 공명 시너지 (`src/quest/rpgData.ts`)**
+   - `QUEST_SKILL_SYNERGIES` 및 `getActiveSkillSynergies` 추가:
+     - **성진 공명 (Astral Overdrive)**: 성진 수호구 선회 + 마나 순환 → 공격력 +12%, 쿨감 +10%, MP 재생 +2.5
+     - **질풍 연쇄 (Tempest Barrage)**: 실리아의 질풍탄 + 신속 연격 → 공속 +0.35, 치명타 +8%, 이속 +10
+     - **홍련 초신성 (Crimson Supernova)**: 타오르는 화염 고리 + 약점 간파 → 공격력 +10%, 치명타 +8%, 치명피해 +35%
+     - **강철의 수호자 (Iron Juggernaut)**: 그림리의 대지 타격 + 엘윈의 활력 → 최대 HP +18%, 방어 +14, 흡혈 +3%
+     - **서리 폭풍 (Glacial Surge)**: 엘윈 서리 고리 + 성진호흡 증폭 → 공격력 +15%, 방어 +8, HP 재생 +2
+     - **뇌전 흡수 (Storm Siphon)**: 하늘의 연쇄 낙뢰 + 전투 흡혈 → 흡혈 +5%, 공속 +0.25, 이속 +12
+   - `computeHeroTotalStats`에 `activeSynergies` 계산 및 스탯 합산 통합 (오픈월드·월드 레이드·아레나·무한타워·공성·콜로세움 전 모드 자동 적용).
+2. **스마트 시너지 추천 레벨업 선택지 (`src/quest/rpgData.ts`)**
+   - `pickLevelUpSkillChoices`에서 플레이어가 한쪽 스킬을 이미 보유한 경우 짝이 되는 시너지 스킬의 등장 가중치를 1.85배로 상향하고 `시너지 해금 / SYNERGY` 배지와 발동 공명명을 표시.
+   - 3개 카드 중 시너지 해금 카드를 최우선으로 단 1개만 `recommended`로 강조하도록 정보 위계 정리.
+3. **아레나 인게임 공명 발동 디에제틱 연출 (`src/quest/arenaEngine.ts`)**
+   - `resolveLevelUpChoice`에서 새 공명이 해금되는 순간 황금 충격파 링(반경 138px), 18개 황금 스파크, `level_up` 오디오 폴리, 마일스톤 카메라 쉐이크, 모바일 햅틱(22ms), 영웅 머리 위 플로팅 콜아웃(`공명 발동: ...` / `SYNERGY: ...`) 실행.
+4. **인벤토리 스탯 카드 한 줄 통합 (`src/quest/components/InventoryModal.tsx`)**
+   - 활성화된 시너지가 있을 때만 장착 장비 스탯 카드 하단에 `Sparkles` 아이콘과 함께 활성 공명 목록을 한 줄로 표시(Zero-Emoji, 한·영 지원).
+
+### 수정 파일
+- `src/quest/rpgData.ts`
+- `src/quest/arenaEngine.ts`
+- `src/quest/components/InventoryModal.tsx`
+- `docs/aaa-hourly-upgrade-log.md`
+
+### 검증 결과
+- `npx tsc --noEmit`: 통과 (에러 0)
+- `npm run build`: 통과 (`vite build` + `scripts/post-build.js` 정상 완료)
+
