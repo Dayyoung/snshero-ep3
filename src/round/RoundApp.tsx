@@ -29,6 +29,7 @@ const INITIAL_HUD: HudSnapshot = {
   kadanUlt: 0,
   ignisUlt: 0,
   kadanCharge: 0,
+  dragonShieldRemaining: 0,
   comboCount: 0,
   maxCombo: 0,
   matchSeconds: 0,
@@ -152,15 +153,15 @@ export const RoundApp: React.FC = () => {
       key: 'charge' as const,
       icon: Zap,
       title: tr('길게 눌렀다 떼기', 'Hold & Release'),
-      desc: tr('강력한 차지 스매시 넉백', 'Heavy Charge Smash knockback'),
-      short: tr('홀드: 차지 스매시', 'Hold: Smash'),
+      desc: tr('이지스 돌진 차지 스매시', 'Aegis Charge heavy smash'),
+      short: tr('홀드: 이지스 돌진', 'Hold: Aegis Charge'),
       accent: 'text-amber-300 border-amber-400/40 bg-amber-500/15',
     },
     {
       key: 'swipe' as const,
       icon: Wind,
       title: tr('빠르게 스와이프', 'Quick Swipe'),
-      desc: tr('방향 무적 회피 대시', 'Invulnerable Dodge Dash'),
+      desc: tr('회피 대시 (직전 회피 시 필살기 +25%)', 'Dodge Dash (Perfect Dodge +25% Ult)'),
       short: tr('스와이프: 회피', 'Swipe: Dodge'),
       accent: 'text-emerald-300 border-emerald-400/35 bg-emerald-500/15',
     },
@@ -170,8 +171,11 @@ export const RoundApp: React.FC = () => {
     if (!raw) return null;
     if (raw === 'FIGHT!') return tr('전투 시작!', 'FIGHT!');
     if (raw === 'DODGE!') return tr('회피!', 'DODGE!');
-    if (raw === 'FROST-HOLY NOVA!') return tr('서리 성광 노바!', 'FROST-HOLY NOVA!');
-    if (raw === 'IGNIS: BLAZING NOVA!') return tr('이그니스: 작열 노바!', 'IGNIS: BLAZING NOVA!');
+    if (raw === 'PERFECT DODGE! +25% ULT') return tr('퍼펙트 회피! 필살기 +25%', 'PERFECT DODGE! +25% ULT');
+    if (raw === 'AEGIS CHARGE!') return tr('이지스 돌진!', 'AEGIS CHARGE!');
+    if (raw === 'SHIELD BLOCKED!') return tr('용의 숨결 무적 방어!', 'SHIELD BLOCKED!');
+    if (raw === "DRAGON'S BREATH!") return tr('카단 · 용의 숨결 (무적 보호막!)', "KADAN · DRAGON'S BREATH!");
+    if (raw === 'IGNIS: METEOR SUMMON!') return tr('이그니스 · 운석 소환!', 'IGNIS · METEOR SUMMON!');
     if (raw === 'INFERNO HIT!') return tr('화염 강타!', 'INFERNO HIT!');
     if (raw === 'RING OUT! IGNIS KO!') return tr('링아웃! 이그니스 격파!', 'RING OUT! IGNIS KO!');
     if (raw === 'RING OUT! KADAN KO!') return tr('링아웃! 카단 추락!', 'RING OUT! KADAN KO!');
@@ -257,8 +261,15 @@ export const RoundApp: React.FC = () => {
             </div>
 
             {hud.phase === 'playing' && (
-              <div className="px-3 py-1 rounded-full bg-black/55 border border-amber-400/30 backdrop-blur-md text-xs font-bold tracking-wider text-amber-200">
-                {formatTime(hud.matchSeconds)}
+              <div className="flex items-center gap-1.5">
+                <div className="px-3 py-1 rounded-full bg-black/55 border border-amber-400/30 backdrop-blur-md text-xs font-bold tracking-wider text-amber-200">
+                  {formatTime(hud.matchSeconds)}
+                </div>
+                {hud.dragonShieldRemaining > 0 && (
+                  <div className="px-2.5 py-1 rounded-full bg-sky-950/85 border border-cyan-300/70 backdrop-blur-md text-[11px] font-black text-cyan-200 shadow-[0_0_12px_rgba(56,189,248,0.55)]">
+                    {tr(`무적 보호막 ${hud.dragonShieldRemaining.toFixed(1)}초`, `SHIELD ${hud.dragonShieldRemaining.toFixed(1)}s`)}
+                  </div>
+                )}
               </div>
             )}
 
@@ -448,11 +459,11 @@ export const RoundApp: React.FC = () => {
                   ? 'bg-gradient-to-br from-cyan-400 via-sky-500 to-indigo-700 border-cyan-100 text-white cursor-pointer ult-ready-pulse'
                   : 'bg-black/65 border-white/20 text-stone-400 backdrop-blur-md cursor-default'
               }`}
-              aria-label={tr('필살기: 서리 성광 노바', 'Ultimate: Frost-Holy Nova')}
+              aria-label={tr('필살기: 용의 숨결', "Ultimate: Dragon's Breath")}
             >
               <Sparkles className={`w-5 h-5 sm:w-6 sm:h-6 ${ultReady ? 'text-white' : 'text-sky-400/60'}`} />
               <span className="text-[10px] sm:text-[11px] font-black leading-tight mt-0.5">
-                {ultReady ? tr('필살기!', 'NOVA!') : `${hud.kadanUlt}%`}
+                {ultReady ? tr('용의숨결', 'ULT!') : `${hud.kadanUlt}%`}
               </span>
             </button>
           </div>
@@ -532,8 +543,8 @@ export const RoundApp: React.FC = () => {
                 <Sparkles className="w-4 h-4 text-cyan-300 shrink-0" />
                 <span>
                   {tr(
-                    '우하단 필살기 게이지가 100%가 되면 탭해서 서리 성광 노바를 발동하세요!',
-                    'When the bottom-right Ultimate Crest hits 100%, tap it for Frost-Holy Nova!'
+                    '우하단 필살기 100% 충전 시 탭하여 「용의 숨결」(거대 방패 꽂기 + 3.8초 무적 보호막)을 발동하세요!',
+                    "At 100% gauge, tap the bottom-right Crest for Dragon's Breath (Giant Shield Plant + 3.8s Barrier Dome)!"
                   )}
                 </span>
               </div>
@@ -658,9 +669,9 @@ export const RoundApp: React.FC = () => {
               <div className="rounded-xl border border-cyan-400/40 bg-cyan-950/40 p-3 flex items-center gap-3 text-cyan-100">
                 <Sparkles className="w-5 h-5 text-cyan-300 shrink-0" />
                 <div>
-                  <div className="text-sm font-black">{tr('서리 성광 노바 (필살기)', 'Frost-Holy Nova (Ultimate)')}</div>
+                  <div className="text-sm font-black">{tr('용의 숨결 (원작 카단 필살기)', "Dragon's Breath (Kadan Ultimate)")}</div>
                   <div className="text-xs text-cyan-100/85">
-                    {tr('게이지 100% 충전 후 우하단 문장 버튼을 탭하세요.', 'Tap the bottom-right Crest button at 100% gauge.')}
+                    {tr('100% 충전 후 탭하면 방패를 꽂아 3.8초 무적 보호막과 충격파를 발동합니다.', 'Tap at 100% to plant your shield, unleashing a shockwave and 3.8s invulnerability dome.')}
                   </div>
                 </div>
               </div>
