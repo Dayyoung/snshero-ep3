@@ -5,17 +5,17 @@
    - 코드 수정, 문서 편집, 빌드, 스킬 실행 등 **어떠한 작업을 시작하기 전에도 반드시 먼저 원격 저장소에서 최신 소스를 받아와(`git pull --rebase --autostash origin main` 또는 `git pull origin main`) 로컬 작업 트리를 최신 상태로 유지**한다.
    - 충돌(conflict)이 발생하면 임의로 덮어쓰지 않고 최신 원격 변경사항을 보존한 상태로 안전하게 병합·해결한 뒤 작업을 진행한다.
 
-## Git 브랜치 작업 및 `main` 배포 전용 필수 원칙 (Mandatory Branch-First Workflow — 모든 채팅 세션 필수)
-1. **작업 시작 시 첫 명령으로 반드시 작업 브랜치 생성 (Check Branch Before Any Edit)**:
+## Git 단일 개발 브랜치(`dev`) 및 `main` 배포 전용 필수 원칙 (Single `dev` Branch Workflow — 모든 채팅 세션 필수)
+1. **모든 개발·수정은 단일 영구 개발 브랜치(`dev`)에서만 수행 (Never Edit Directly on `main`)**:
    - 코드 수정, 기능 개발, UI/UX 개선, 버그 수정, 문서 편집 등 **어떠한 파일 수정도 `main` 브랜치에서 직접 진행·커밋하는 것을 엄격히 금지**한다.
-   - 새 채팅 세션이나 새 작업을 시작할 때는 최신 소스를 받은 직후 **파일 수정 전에 먼저** 현재 브랜치를 확인하고 작업용 브랜치를 생성한다:
+   - 매 작업마다 새 브랜치를 남발하지 않고, **단일 영구 개발 브랜치 `dev` 1개만 유지**하며 작업을 누적한다:
      ```bash
-     git pull --rebase --autostash origin main && git checkout -b feat/<작업명>   # 또는 fix/<작업명>, style/<작업명>, docs/<작업명>
+     git checkout dev || git checkout -b dev main
      ```
-   - 이미 다른 작업 브랜치 위에 있고 동일 작업을 이어가는 경우에만 해당 브랜치에서 계속 커밋한다.
-2. **`main` 브랜치 병합 및 푸시는 배포(`/git-push`) 시점에만 수행**:
-   - `main` 브랜치에는 중간 작업이나 미검증 커밋을 직접 남기지 않는다. (`launchd` 자동 동기화가 `main`의 새 커밋을 감지해 자동 푸시하므로, 작업 브랜치에서 로컬 커밋해야 의도치 않은 자동 푸시를 방지할 수 있다.)
-   - 테스트와 빌드가 완료되어 실제 배포할 준비가 끝난 뒤 사용자가 `/git-push` 또는 명시적 푸시를 요청할 때만, **현재 작업 브랜치가 `main`이 아니라면 `git checkout main && git pull --rebase --autostash origin main && git merge <작업브랜치>`로 병합 후 `git push origin main`을 실행**한다.
+   - `main`에 새 원격 커밋이 있으면 `dev`에서 `git pull --rebase --autostash origin main` 또는 `git merge main`으로 동기화한 뒤 `dev`에 로컬 커밋을 누적한다.
+2. **`main` 브랜치 일괄 병합 및 푸시는 배포(`@deploy-snshero` / `/git-push`) 시점에만 수행**:
+   - `main` 브랜치에는 중간 작업이나 미검증 커밋을 직접 남기지 않는다. (`launchd` 자동 동기화가 `main`의 새 커밋을 감지해 자동 푸시하므로, `dev`에서 로컬 커밋을 누적해야 의도치 않은 자동 푸시를 방지할 수 있다.)
+   - 테스트와 빌드가 완료되어 실제 배포할 준비가 끝난 뒤 사용자가 `@deploy-snshero` 또는 명시적 배포를 요청할 때만, `git checkout main && git merge --no-ff dev`로 한 번에 병합·커밋(자동 푸시 트리거)한 뒤 다시 `git checkout dev && git merge --ff-only main`으로 복귀한다.
 
 ## 이미지 생성 시 Google Flow + Nano Banana 3 의무 사용 원칙 (Mandatory Google Flow Nano Banana 3 Image Generation)
 1. **모든 게임 이미지·스프라이트·에셋 생성은 Google Flow `Nano Banana 3` 전담**:
