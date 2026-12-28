@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
-import { ChevronLeft, ChevronRight, FastForward, Sparkles } from 'lucide-react';
+import { BookOpen, Check, ChevronLeft, ChevronRight, FastForward, Share2, Sparkles } from 'lucide-react';
+import { buildStoryCompanionLinks, shareQuestVictory, trackQuestGrowthEvent } from '../shareBridge';
 import { getStageTitle } from '../storyCampaign';
 import { getDiaUiVfxUrl } from '../../dia/diaUiVfxAssets';
 import type { QuestLang } from '../types';
@@ -174,6 +175,7 @@ export const ActSummaryWebtoonModal: React.FC<ActSummaryWebtoonModalProps> = ({
   const onProceedRef = useRef(onProceed);
   onProceedRef.current = onProceed;
   const [slideIdx, setSlideIdx] = useState(0);
+  const [shareState, setShareState] = useState<'idle' | 'done'>('idle');
 
   const episodeCards = useMemo(
     () =>
@@ -299,10 +301,55 @@ export const ActSummaryWebtoonModal: React.FC<ActSummaryWebtoonModalProps> = ({
             <h2 id={titleId} className="mt-0.5 truncate text-base font-black text-[#241c17] sm:text-xl">
               {activeCard.title}
             </h2>
-            <div className="mt-0.5 truncate text-xs font-medium text-[#574b42] sm:text-sm">
-              {isKo
-                ? `ACT ${completedAct} · ${prevDef.titleKo}`
-                : `ACT ${completedAct} · ${prevDef.titleEn}`}
+            <div className="mt-0.5 flex flex-wrap items-center justify-between gap-2">
+              <div className="min-w-0 truncate text-xs font-medium text-[#574b42] sm:text-sm">
+                {isKo
+                  ? `ACT ${completedAct} · ${prevDef.titleKo}`
+                  : `ACT ${completedAct} · ${prevDef.titleEn}`}
+              </div>
+              {(() => {
+                const links = buildStoryCompanionLinks(activeCard.ep, lang);
+                return (
+                  <div className="flex shrink-0 items-center gap-2 text-[11px] font-bold">
+                    <a
+                      href={links.webtoonUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      onClick={() =>
+                        trackQuestGrowthEvent('quest_cross_media_click', {
+                          target: 'webtoon',
+                          source: 'act_summary',
+                          act: completedAct,
+                          episode: activeCard.ep,
+                          lang,
+                        })
+                      }
+                      className="inline-flex items-center gap-1 text-[#704c24] underline decoration-[#cfc3b5] underline-offset-2 hover:text-[#241c17]"
+                    >
+                      <BookOpen className="h-3.5 w-3.5" aria-hidden="true" />
+                      <span>{isKo ? '웹툰 보기' : 'Webtoon'}</span>
+                    </a>
+                    <span className="text-[#cfc3b5]" aria-hidden="true">|</span>
+                    <a
+                      href={links.novelUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      onClick={() =>
+                        trackQuestGrowthEvent('quest_cross_media_click', {
+                          target: 'novel',
+                          source: 'act_summary',
+                          act: completedAct,
+                          episode: activeCard.ep,
+                          lang,
+                        })
+                      }
+                      className="text-[#704c24] underline decoration-[#cfc3b5] underline-offset-2 hover:text-[#241c17]"
+                    >
+                      {isKo ? '원작 소설' : 'Webnovel'}
+                    </a>
+                  </div>
+                );
+              })()}
             </div>
           </div>
         </div>
@@ -349,12 +396,47 @@ export const ActSummaryWebtoonModal: React.FC<ActSummaryWebtoonModalProps> = ({
             </span>
           </div>
 
-          <button
-            type="button"
-            data-testid="quest-act-summary-next-btn"
-            onClick={handleFinish}
-            className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-sm border border-[#7b2328] bg-[#a12f35] px-4 text-xs font-black text-[#faf7f0] hover:bg-[#8a262c]"
-          >
+          <div className="flex items-center justify-center gap-2 sm:justify-end">
+            <button
+              type="button"
+              data-testid="quest-act-summary-share-btn"
+              onClick={async () => {
+                const res = await shareQuestVictory({
+                  lang,
+                  mode: 'act_clear',
+                  episode: prevDef.endEp,
+                  actNumber: completedAct,
+                  stageTitle: isKo ? prevDef.titleKo : prevDef.titleEn,
+                  heroName: isKo ? '카단' : 'Kadan',
+                });
+                if (res === 'shared' || res === 'copied') {
+                  setShareState('done');
+                  window.setTimeout(() => setShareState('idle'), 2400);
+                }
+              }}
+              className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-sm border border-[#cfc3b5] bg-[#faf7f0] px-3 text-xs font-black text-[#241c17] hover:bg-[#f5eee3]"
+            >
+              {shareState === 'done' ? (
+                <Check className="h-4 w-4 text-[#365f4d]" aria-hidden="true" />
+              ) : (
+                <Share2 className="h-4 w-4 text-[#704c24]" aria-hidden="true" />
+              )}
+              <span>
+                {shareState === 'done'
+                  ? isKo
+                    ? '복사됨'
+                    : 'Copied'
+                  : isKo
+                    ? `ACT ${completedAct} 공유`
+                    : `Share ACT ${completedAct}`}
+              </span>
+            </button>
+            <button
+              type="button"
+              data-testid="quest-act-summary-next-btn"
+              onClick={handleFinish}
+              className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-sm border border-[#7b2328] bg-[#a12f35] px-4 text-xs font-black text-[#faf7f0] hover:bg-[#8a262c]"
+            >
             <FastForward className="h-4 w-4" aria-hidden="true" />
             <span>
               {isKo
@@ -362,6 +444,7 @@ export const ActSummaryWebtoonModal: React.FC<ActSummaryWebtoonModalProps> = ({
                 : `Start ACT ${nextAct} (EP ${nextDef.startEp}+)`}
             </span>
           </button>
+          </div>
         </div>
       </div>
     </div>

@@ -301,3 +301,21 @@
     - **초월 공명 발동 연출**: `resolveLevelUpChoice`에서 신규 초월 공명 달성 시 이중 충격파 링(황금/주황), 24개 파티클, 카메라 쉐이크(5.5), 햅틱(28ms), `초월 공명: [이름] (1.5x)` / `AWAKENED: [Name] (1.5x)` 플로팅 연출 발동.
     - **초월 각성(`bonus:atk`) 보상 정합성 수정**: 설명(`전투 공격력 +8%`)과 달리 18초 임시 버프만 주던 문제를 `runBonusAtkStacks` 런 영구 누적 곱연산(`refreshCachedStats`)으로 수정.
 - **빌드 검증 결과**: `npx tsc --noEmit` 통과(에러 0건), `npm run build` 성공(`vite build` + `post-build.js`), `public/version.json` 원복 완료.
+
+## AAA-012
+- **일시**: 2026-12-29 02:13 KST
+- **작업 브랜치**: `dev`
+- **선정 축**: (4) 마케팅·바이럴·유입 전환 (Growth & Marketing)
+- **핵심 테마**: 콜로세움 연승·막(Act) 완주 바이럴 도전장 공유 루프 & 막 요약 원작 웹툰/웹소설 크로스미디어 브릿지
+- **안티-클러터 설계 원칙 준수**: 신규 모달·배너·HUD 버튼 0개. 콜로세움 공유 버튼은 기존 연승 요약 카드 하단 내부에 기록 보유 유저(`bestKillStreak > 0 || totalAiKills > 0`)에게만 조건부 노출하고, 막(Act) 공유·원작 링크는 기존 막 요약 모달의 하단 컨트롤 바와 레터박스 헤더 안에 44px 터치 타깃·웜 파치먼트 톤·Zero-Emoji로 자연스럽게 통합.
+- **수정 파일**:
+  - `src/quest/shareBridge.ts`
+    - `VictoryShareParams`와 `QuestDeepLinkIntent`에 `act_clear` 모드 및 `streak`, `actNumber` 파라미터(`streak`, `act` 쿼리 키) 확장.
+    - `buildDeepLinkEntryToast`에 콜로세움 연승 도전장 및 ACT 클리어 도전장 진입 전용 한/영 토스트 추가.
+    - `buildVictorySharePayload`에 `colosseum`(`utm_source=colosseum_share`) 및 `act_clear`(`utm_source=act_clear_share`) 전용 고전환 한/영 공유 문구·URL 빌더 추가.
+  - `src/quest/components/ColosseumModal.tsx`
+    - 기존 `colosseum-streak-summary` 배너 하단에 조건부 `콜로세움 N연승 도전장 공유` (`min-h-[44px]`, Web Share API + 클립보드 폴백, GA4 `quest_victory_share` 이벤트 연동) 버튼 추가.
+  - `src/quest/components/ActSummaryTransitionModal.tsx`
+    - 기존 레터박스 요약 헤더 우측에 현재 에피소드의 원작 웹툰·웹소설로 바로 이동하는 크로스미디어 링크(`buildStoryCompanionLinks`, GA4 `quest_cross_media_click` 추적) 통합.
+    - 기존 하단 액션 바에 `ACT N 공유` (`min-h-[44px]`, `mode: 'act_clear'`) 버튼 추가.
+- **빌드 검증 결과**: `npx tsc --noEmit` 통과(에러 0건), `npm run build` 성공(`vite build` + `post-build.js`), `public/version.json` 원복 완료.

@@ -1,5 +1,6 @@
 import React, { useEffect, useId, useMemo, useRef, useState } from 'react';
-import { Bot, Flame, Shield, Skull, Swords, Trophy, Users, Zap } from 'lucide-react';
+import { Bot, Check, Flame, Share2, Shield, Skull, Swords, Trophy, Users, Zap } from 'lucide-react';
+import { shareQuestVictory } from '../shareBridge';
 import {
   QuestOverlayClose,
   QuestOverlayPanel,
@@ -38,6 +39,7 @@ export const ColosseumModal: React.FC<ColosseumModalProps> = ({
   const isKo = lang === 'ko';
   const titleId = useId();
   const [tab, setTab] = useState<'ai' | 'pvp'>('ai');
+  const [shareState, setShareState] = useState<'idle' | 'done'>('idle');
   const [colState, setColState] = useState<ColosseumState>(() => loadColosseumState());
   const [duelPhase, setDuelPhase] = useState<'lobby' | 'fighting' | 'victory' | 'defeat'>('lobby');
   const [autoBattle, setAutoBattle] = useState(false);
@@ -238,6 +240,47 @@ export const ColosseumModal: React.FC<ColosseumModalProps> = ({
               {colState.totalAiKills}
             </div>
           </div>
+          {(colState.bestKillStreak > 0 || colState.totalAiKills > 0) && (
+            <div className="col-span-3 border-t border-[#ded3c7] pt-2">
+              <button
+                type="button"
+                data-testid="colosseum-share-streak-btn"
+                onClick={async () => {
+                  const res = await shareQuestVictory({
+                    lang,
+                    mode: 'colosseum',
+                    episode: hud.episode || 1,
+                    stageTitle: isKo ? '엘윈 콜로세움' : 'Elwin Colosseum',
+                    heroName: hud.playerName || (isKo ? '카단' : 'Kadan'),
+                    streak: Math.max(colState.aiKillStreak, colState.bestKillStreak, 1),
+                    kills: colState.totalAiKills,
+                    reincarnation: hud.reincarnation,
+                    level: hud.level,
+                  });
+                  if (res === 'shared' || res === 'copied') {
+                    setShareState('done');
+                    window.setTimeout(() => setShareState('idle'), 2400);
+                  }
+                }}
+                className={`${overlaySecondary} flex min-h-[44px] w-full items-center justify-center gap-1.5 px-3 text-xs font-black`}
+              >
+                {shareState === 'done' ? (
+                  <Check className="h-4 w-4 text-[#365f4d]" aria-hidden="true" />
+                ) : (
+                  <Share2 className="h-4 w-4 text-[#704c24]" aria-hidden="true" />
+                )}
+                <span>
+                  {shareState === 'done'
+                    ? isKo
+                      ? '도전장 링크가 복사되었습니다'
+                      : 'Challenge Link Copied'
+                    : isKo
+                      ? `콜로세움 ${Math.max(colState.aiKillStreak, colState.bestKillStreak, 1)}연승 도전장 공유`
+                      : `Share ${Math.max(colState.aiKillStreak, colState.bestKillStreak, 1)}-Win Challenge`}
+                </span>
+              </button>
+            </div>
+          )}
         </div>
 
         {/* Mode Tabs: AI Duel vs Online User PvP */}

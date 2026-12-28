@@ -11,17 +11,21 @@ export interface QuestDeepLinkIntent {
   challenge: boolean;
   fromHero: string | null;
   kills: number | null;
+  streak: number | null;
+  actNumber: number | null;
   utmSource: string | null;
 }
 
 export interface VictoryShareParams {
   lang: QuestLang;
-  mode: ArenaLaunchRequest['mode'] | 'stage_clear' | 'finale_ending';
+  mode: ArenaLaunchRequest['mode'] | 'stage_clear' | 'finale_ending' | 'act_clear';
   episode: number;
   stageTitle: string;
   heroName: string;
   kills?: number;
   towerFloor?: number;
+  streak?: number;
+  actNumber?: number;
   reincarnation?: number;
   level?: number;
 }
@@ -40,6 +44,8 @@ const TRANSIENT_DEEP_LINK_KEYS = [
   'from_hero',
   'kills',
   'tower',
+  'streak',
+  'act',
   'utm_source',
   'utm_medium',
   'utm_campaign',
@@ -72,9 +78,11 @@ export function parseQuestDeepLink(search: string): QuestDeepLinkIntent | null {
   const challengeFlag = sp.get('challenge') === '1' || sp.get('challenge') === 'true';
   const fromHero = sanitizeShortLabel(sp.get('from_hero'), 16);
   const kills = parsePositiveInt(sp.get('kills'), 1, 999999);
+  const streak = parsePositiveInt(sp.get('streak'), 1, 9999);
+  const actNumber = parsePositiveInt(sp.get('act'), 1, 5);
   const utmSource = sanitizeShortLabel(sp.get('utm_source'), 40)?.toLowerCase() ?? null;
 
-  if (!episode && !towerFloor && !challengeFlag) {
+  if (!episode && !towerFloor && !challengeFlag && !streak && !actNumber) {
     return null;
   }
 
@@ -96,6 +104,8 @@ export function parseQuestDeepLink(search: string): QuestDeepLinkIntent | null {
     challenge: challengeFlag || Boolean(fromHero),
     fromHero,
     kills,
+    streak,
+    actNumber,
     utmSource,
   };
 }
@@ -139,6 +149,16 @@ export function buildDeepLinkEntryToast(intent: QuestDeepLinkIntent, lang: Quest
   const ep = intent.episode ?? 1;
   if (intent.kind === 'challenge') {
     const challenger = intent.fromHero || (isKo ? '모험가' : 'Adventurer');
+    if (intent.mode === 'colosseum' && intent.streak) {
+      return isKo
+        ? `[도전장] ${challenger}님의 콜로세움 ${intent.streak}연승 기록에 도전합니다!`
+        : `[Challenge] Beat ${challenger}'s ${intent.streak}-Win Colosseum Streak!`;
+    }
+    if (intent.actNumber) {
+      return isKo
+        ? `[도전장] ${challenger}님의 ACT ${intent.actNumber} 클리어 기록에 도전합니다!`
+        : `[Challenge] Beat ${challenger}'s ACT ${intent.actNumber} clear record!`;
+    }
     if (intent.towerFloor) {
       return isKo
         ? `[도전장] ${challenger}님의 무한의 탑 ${intent.towerFloor}층 기록에 도전합니다!`
@@ -199,8 +219,25 @@ export function buildVictorySharePayload(params: VictoryShareParams): {
   if (params.mode === 'infinite_tower' && params.towerFloor) {
     u.searchParams.set('tower', String(Math.round(params.towerFloor)));
   }
+  if (params.mode === 'colosseum') {
+    u.searchParams.set('mode', 'colosseum');
+    if (params.streak && params.streak > 0) {
+      u.searchParams.set('streak', String(Math.round(params.streak)));
+    }
+  }
+  if (params.mode === 'act_clear' && params.actNumber) {
+    u.searchParams.set('act', String(Math.round(params.actNumber)));
+  }
   u.searchParams.set('lang', params.lang);
-  u.searchParams.set('utm_source', params.mode === 'finale_ending' ? 'finale_share' : 'victory_share');
+  const utmSource =
+    params.mode === 'finale_ending'
+      ? 'finale_share'
+      : params.mode === 'colosseum'
+        ? 'colosseum_share'
+        : params.mode === 'act_clear'
+          ? 'act_clear_share'
+          : 'victory_share';
+  u.searchParams.set('utm_source', utmSource);
 
   const url = u.toString();
   const ngBadge =
@@ -232,6 +269,31 @@ export function buildVictorySharePayload(params: VictoryShareParams): {
       text: isKo
         ? `${cleanHero}${ngBadge} · 무한의 탑 ${params.towerFloor}층 돌파${params.kills ? ` (${params.kills}처치)` : ''}! 설치 없이 바로 도전해 보세요.`
         : `${cleanHero}${ngBadge} cleared Infinite Tower Floor ${params.towerFloor}${params.kills ? ` (${params.kills} kills)` : ''}! Challenge this run in your browser with zero install.`,
+    };
+  }
+
+  if (params.mode === 'colosseum') {
+    const streakCount = Math.max(1, Math.round(params.streak || 1));
+    return {
+      url,
+      title: isKo
+        ? `눈히어로 — 엘윈 콜로세움 ${streakCount}연승 달성!`
+        : `SNSHero — ${streakCount}-Win Colosseum Streak!`,
+      text: isKo
+        ? `${cleanHero}${ngBadge} · 엘윈 콜로세움 ${streakCount}연승 달성${params.kills ? ` (누적 ${params.kills}처치)` : ''}! 설치·로그인 없이 투기장에서 이 기록을 깨보세요.`
+        : `${cleanHero}${ngBadge} hit a ${streakCount}-Win Streak in Elwin Colosseum${params.kills ? ` (${params.kills} total KOs)` : ''}! Beat this record in your browser with zero install.`,
+    };
+  }
+
+  if (params.mode === 'act_clear' && params.actNumber) {
+    return {
+      url,
+      title: isKo
+        ? `눈히어로 — ACT ${params.actNumber} 「${cleanTitle}」 완주!`
+        : `SNSHero — ACT ${params.actNumber} "${cleanTitle}" Cleared!`,
+      text: isKo
+        ? `${cleanHero}${ngBadge} · 카단의 여정 ACT ${params.actNumber} 「${cleanTitle}」 클리어! 브라우저에서 0초 실행으로 바로 도전해 보세요.`
+        : `${cleanHero}${ngBadge} cleared ACT ${params.actNumber} "${cleanTitle}" in Kadan's Journey! Play instantly in your browser with zero install.`,
     };
   }
 
