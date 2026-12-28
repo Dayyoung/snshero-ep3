@@ -231,7 +231,7 @@ function mountH5AdRescueCloseButton(onAbort: () => void): void {
   btn.dataset.testid = RESCUE_CLOSE_TEST_ID;
   btn.className = 'snshero-h5-rescue-close-btn';
   btn.setAttribute('aria-label', isKo ? '전체 광고 닫고 게임 계속하기' : 'Close full-screen ad and resume game');
-  btn.textContent = isKo ? '✕ 광고 닫기' : '✕ Close Ad';
+  btn.textContent = isKo ? '광고 닫기' : 'Close Ad';
 
   const triggerAbort = (e: Event) => {
     e.preventDefault();

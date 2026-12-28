@@ -282,11 +282,13 @@ export const PrologueRecapOverlay: React.FC<PrologueRecapOverlayProps> = ({
 export interface BossBottomDialogueBoxProps {
   lang: QuestLang;
   bossCutin: BossCutinBanner;
+  onDismiss?: () => void;
 }
 
 export const BossBottomDialogueBox: React.FC<BossBottomDialogueBoxProps> = React.memo(({
   lang,
   bossCutin,
+  onDismiss,
 }) => {
   const variant = bossCutin.variant || 'intro';
   const badgeText =
@@ -307,11 +309,11 @@ export const BossBottomDialogueBox: React.FC<BossBottomDialogueBoxProps> = React
     <div
       role="status"
       aria-live="polite"
-      className="pointer-events-none fixed inset-x-0 bottom-[138px] z-35 flex justify-center px-2.5 sm:bottom-[104px] sm:px-6"
+      className="pointer-events-none fixed inset-x-0 bottom-0 z-40 flex justify-center px-2.5 pb-[calc(env(safe-area-inset-bottom,0px)+12px)] pt-12 sm:px-6 sm:pb-6"
       data-testid="quest-boss-cutin"
       data-variant={variant}
     >
-      <div className="quest-parchment-enter relative w-full max-w-xl">
+      <div className="quest-parchment-enter pointer-events-auto relative w-full max-w-xl">
         <div
           className={`bq-npc-bust-frame absolute -top-8 left-3 z-10 size-16 overflow-hidden sm:-top-10 sm:left-4 sm:size-20 ${
             variant === 'defeat' ? 'grayscale-[45%] brightness-90' : ''
@@ -327,7 +329,22 @@ export const BossBottomDialogueBox: React.FC<BossBottomDialogueBoxProps> = React
         </div>
 
         <div className="quest-ocarina-dialog relative rounded-sm p-3 font-mono text-[#241c17] sm:p-3.5">
-          <div className="flex min-h-6 flex-wrap items-center gap-x-2 gap-y-1 pl-[72px] sm:pl-[88px]">
+          {onDismiss && (
+            <button
+              type="button"
+              data-testid="quest-boss-cutin-close"
+              onClick={onDismiss}
+              aria-label={lang === 'ko' ? '대화 닫기' : 'Close dialogue'}
+              className="absolute right-2.5 top-2.5 z-10 flex h-11 w-11 cursor-pointer items-center justify-center rounded-sm border border-[#cfc3b5] bg-[#faf7f0] text-[#241c17] transition-colors hover:bg-[#efe3ce] active:scale-95"
+            >
+              <X className="h-5 w-5" aria-hidden="true" />
+            </button>
+          )}
+          <div
+            className={`flex min-h-[44px] flex-wrap items-center gap-x-2 gap-y-1 pl-[72px] sm:pl-[88px] ${
+              onDismiss ? 'pr-12' : ''
+            }`}
+          >
             <span className="min-w-0 rounded-sm border border-[#c5a882] bg-[#efe3ce] px-2 py-0.5 text-xs font-extrabold break-words text-[#704c24] sm:text-sm">
               {bossCutin.name}
             </span>

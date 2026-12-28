@@ -948,6 +948,214 @@ export function collectDiscoveredItemIds(
   return Array.from(set);
 }
 
+// =============================================================================
+// SNSHero Lore Equipment Sets (2-Piece & 3-Piece Bonuses)
+// =============================================================================
+
+export interface QuestEquipSetTier {
+  pieces: 2 | 3;
+  summaryKo: string;
+  summaryEn: string;
+  bonuses: Partial<Record<QuestStatKey, number>>;
+  multipliers?: Partial<Record<'attackPower' | 'maxHp', number>>;
+}
+
+export interface QuestEquipSetDef {
+  id: string;
+  nameKo: string;
+  nameEn: string;
+  baseIds: string[];
+  tiers: [QuestEquipSetTier, QuestEquipSetTier];
+}
+
+export interface ActiveEquipSetState {
+  set: QuestEquipSetDef;
+  equippedCount: number;
+  activeTiers: QuestEquipSetTier[];
+}
+
+export const QUEST_EQUIP_SETS: QuestEquipSetDef[] = [
+  {
+    id: 'set_starlight_vanguard',
+    nameKo: '성진 수호단',
+    nameEn: 'Starlight Vanguard',
+    baseIds: ['elwin_blade', 'star_greatsword', 'leather_brigandine', 'oath_ring', 'star_amulet'],
+    tiers: [
+      {
+        pieces: 2,
+        summaryKo: '공격력 +10% · 쿨감 +6%',
+        summaryEn: 'ATK +10% · CDR +6%',
+        bonuses: { cooldownReduction: 6 },
+        multipliers: { attackPower: 1.1 },
+      },
+      {
+        pieces: 3,
+        summaryKo: '치명타 +10% · 흡혈 +3% · 최대 HP +90',
+        summaryEn: 'CRIT +10% · Lifesteal +3% · Max HP +90',
+        bonuses: { critChance: 10, lifesteal: 3, maxHp: 90 },
+      },
+    ],
+  },
+  {
+    id: 'set_silver_paladin',
+    nameKo: '백은 성기사단',
+    nameEn: 'Silver Paladin Order',
+    baseIds: ['golden_oath', 'silver_buckler', 'paladin_helm', 'plate_cuirass', 'royal_golden'],
+    tiers: [
+      {
+        pieces: 2,
+        summaryKo: '방어력 +18 · 최대 HP +14%',
+        summaryEn: 'DEF +18 · Max HP +14%',
+        bonuses: { armor: 18 },
+        multipliers: { maxHp: 1.14 },
+      },
+      {
+        pieces: 3,
+        summaryKo: '공격력 +12% · 방어력 +24 · HP 재생 +3.5',
+        summaryEn: 'ATK +12% · DEF +24 · HP/s +3.5',
+        bonuses: { armor: 24, hpRegen: 3.5 },
+        multipliers: { attackPower: 1.12 },
+      },
+    ],
+  },
+  {
+    id: 'set_crimson_abyss',
+    nameKo: '홍련의 심연',
+    nameEn: 'Crimson Abyss',
+    baseIds: ['crimson_fang', 'arcane_tome', 'crimson_mail', 'forge_gauntlets'],
+    tiers: [
+      {
+        pieces: 2,
+        summaryKo: '치명피해 +35% · 최대 MP +35',
+        summaryEn: 'CRIT DMG +35% · Max MP +35',
+        bonuses: { critDamage: 35, maxMp: 35 },
+      },
+      {
+        pieces: 3,
+        summaryKo: '공격력 +16% · 치명타 +8% · MP 재생 +3',
+        summaryEn: 'ATK +16% · CRIT +8% · MP/s +3',
+        bonuses: { critChance: 8, mpRegen: 3 },
+        multipliers: { attackPower: 1.16 },
+      },
+    ],
+  },
+  {
+    id: 'set_elwin_gale',
+    nameKo: '엘윈 질풍단',
+    nameEn: 'Elwin Gale Striders',
+    baseIds: ['grimli_axe', 'silver_dagger', 'scout_hood', 'mail_hauberk', 'wind_gloves', 'stride_boots'],
+    tiers: [
+      {
+        pieces: 2,
+        summaryKo: '공속 +0.20 · 이동속도 +16',
+        summaryEn: 'ATK SPD +0.20 · Move +16',
+        bonuses: { attackSpeed: 0.2, moveSpeed: 16 },
+      },
+      {
+        pieces: 3,
+        summaryKo: '치명타 +8% · 골드 +20% · 매직 발견 +20%',
+        summaryEn: 'CRIT +8% · Gold +20% · MF +20%',
+        bonuses: { critChance: 8, goldGain: 20, magicFind: 20 },
+      },
+    ],
+  },
+];
+
+export function getItemEquipSet(baseId: string | undefined): QuestEquipSetDef | null {
+  if (!baseId) return null;
+  return QUEST_EQUIP_SETS.find((s) => s.baseIds.includes(baseId)) || null;
+}
+
+export function getActiveEquipSets(
+  equipped: Partial<Record<EquipSlot, QuestEquipItem>> | undefined,
+): ActiveEquipSetState[] {
+  if (!equipped) return [];
+  const out: ActiveEquipSetState[] = [];
+  for (const setDef of QUEST_EQUIP_SETS) {
+    const matchedSlots = new Set<EquipSlot>();
+    for (const slot of EQUIP_SLOTS) {
+      const eq = equipped[slot];
+      if (eq && setDef.baseIds.includes(eq.baseId)) {
+        matchedSlots.add(slot);
+      }
+    }
+    const equippedCount = matchedSlots.size;
+    if (equippedCount > 0) {
+      const activeTiers = setDef.tiers.filter((t) => equippedCount >= t.pieces);
+      out.push({ set: setDef, equippedCount, activeTiers });
+    }
+  }
+  return out.sort((a, b) => b.activeTiers.length - a.activeTiers.length || b.equippedCount - a.equippedCount);
+}
+
+// =============================================================================
+// Chronicle Discovery Permanent Account Milestones (Zero Save Migration)
+// =============================================================================
+
+export interface ChronicleDiscoveryMilestone {
+  tier: number;
+  threshold: number;
+  nameKo: string;
+  nameEn: string;
+  summaryKo: string;
+  summaryEn: string;
+  bonuses: Partial<Record<QuestStatKey, number>>;
+}
+
+export interface DiscoveryMilestoneSummary {
+  discoveredCount: number;
+  unlockedMilestones: ChronicleDiscoveryMilestone[];
+  nextMilestone: ChronicleDiscoveryMilestone | null;
+}
+
+export const CHRONICLE_DISCOVERY_MILESTONES: ChronicleDiscoveryMilestone[] = [
+  {
+    tier: 1,
+    threshold: 5,
+    nameKo: '연대기 입문',
+    nameEn: 'Chronicle Initiate',
+    summaryKo: '골드 +10% · 매직 발견 +10%',
+    summaryEn: 'Gold +10% · MF +10%',
+    bonuses: { goldGain: 10, magicFind: 10 },
+  },
+  {
+    tier: 2,
+    threshold: 12,
+    nameKo: '유물 사냥꾼',
+    nameEn: 'Relic Hunter',
+    summaryKo: '공격력 +12 · 최대 HP +45',
+    summaryEn: 'ATK +12 · Max HP +45',
+    bonuses: { attackPower: 12, maxHp: 45 },
+  },
+  {
+    tier: 3,
+    threshold: 20,
+    nameKo: '엘윈의 기록관',
+    nameEn: 'Elwin Archivist',
+    summaryKo: '치명타 +5% · 매직 발견 +15% · 경험치 +10%',
+    summaryEn: 'CRIT +5% · MF +15% · EXP +10%',
+    bonuses: { critChance: 5, magicFind: 15, expGain: 10 },
+  },
+  {
+    tier: 4,
+    threshold: 28,
+    nameKo: '성진의 대서사',
+    nameEn: 'Starlight Grandmaster',
+    summaryKo: '공격력 +24 · 치명피해 +25% · 쿨감 +5%',
+    summaryEn: 'ATK +24 · CRIT DMG +25% · CDR +5%',
+    bonuses: { attackPower: 24, critDamage: 25, cooldownReduction: 5 },
+  },
+];
+
+export function getDiscoveryMilestoneSummary(
+  save: Pick<QuestSaveData, 'discoveredItemIds' | 'equipped' | 'inventory' | 'runes' | 'collectedRelics'>,
+): DiscoveryMilestoneSummary {
+  const discoveredCount = collectDiscoveredItemIds(save).length;
+  const unlockedMilestones = CHRONICLE_DISCOVERY_MILESTONES.filter((m) => discoveredCount >= m.threshold);
+  const nextMilestone = CHRONICLE_DISCOVERY_MILESTONES.find((m) => discoveredCount < m.threshold) || null;
+  return { discoveredCount, unlockedMilestones, nextMilestone };
+}
+
 const EXTRA_AFFIX_POOL: Array<{ stat: QuestStatKey; base: number; isPercent?: boolean }> = [
   { stat: 'maxHp', base: 24 },
   { stat: 'maxMp', base: 14 },
@@ -1232,14 +1440,20 @@ export function bulkDismantleEquipment(
 }
 
 export function generateShopStock(stageLevel: number): QuestEquipItem[] {
-  return [
-    rollEquipmentDrop(stageLevel, false, 10, 'weapon'),
-    rollEquipmentDrop(stageLevel, false, 10, 'armor'),
-    rollEquipmentDrop(stageLevel + 1, false, 12, 'offhand'),
-    rollEquipmentDrop(stageLevel + 1, false, 12, 'ring'),
-    rollEquipmentDrop(stageLevel + 2, false, 15, 'amulet'),
-    rollEquipmentDrop(stageLevel, false, 10, 'boots'),
+  const lv = Math.max(1, Math.floor(stageLevel || 1));
+  const mf = Math.min(80, 14 + lv * 2);
+  const flexPool: EquipSlot[] = ['offhand', 'helmet', 'gloves', 'boots', 'ring', 'amulet'];
+  const shuffledFlex = [...flexPool].sort(() => Math.random() - 0.5).slice(0, 4);
+  const featuredRarity: ItemRarity = Math.random() < Math.min(0.24, 0.04 + lv * 0.006) ? 'legendary' : 'rare';
+  const stock: QuestEquipItem[] = [
+    rollEquipmentDrop(lv + 1, false, mf + 15, 'weapon', featuredRarity),
+    rollEquipmentDrop(lv, false, mf, 'armor'),
+    rollEquipmentDrop(lv + 1, false, mf + 5, shuffledFlex[0]),
+    rollEquipmentDrop(lv + 1, false, mf + 5, shuffledFlex[1]),
+    rollEquipmentDrop(lv + 2, false, mf + 10, shuffledFlex[2]),
+    rollEquipmentDrop(lv, false, mf, shuffledFlex[3]),
   ];
+  return stock;
 }
 
 // =============================================================================
@@ -1721,7 +1935,44 @@ export const QUEST_SKILL_SYNERGIES: QuestSkillSynergyDef[] = [
     summaryEn: 'Lifesteal +5% · ATK SPD +0.25 · Move +12',
     bonuses: { lifesteal: 5, attackSpeed: 0.25, moveSpeed: 12 },
   },
+  {
+    id: 'syn_solar_comet',
+    activeSkillId: 'skill_star_beam',
+    passiveSkillId: 'pas_swiftness',
+    nameKo: '유성 광선',
+    nameEn: 'Solar Comet',
+    summaryKo: '공격력 +14% · 이속 +16 · 쿨감 +10% · 치명피해 +30%',
+    summaryEn: 'ATK +14% · Move +16 · CDR +10% · CRIT DMG +30%',
+    bonuses: { moveSpeed: 16, cooldownReduction: 10, critDamage: 30 },
+    multipliers: { attackPower: 1.14 },
+  },
+  {
+    id: 'syn_cataclysm_nova',
+    activeSkillId: 'skill_ignis_meteor',
+    passiveSkillId: 'pas_atk_surge',
+    nameKo: '종말의 운석',
+    nameEn: 'Cataclysm Nova',
+    summaryKo: '공격력 +18% · 치명타 +10% · 매직 발견 +20%',
+    summaryEn: 'ATK +18% · CRIT +10% · Magic Find +20%',
+    bonuses: { critChance: 10, magicFind: 20 },
+    multipliers: { attackPower: 1.18 },
+  },
 ];
+
+export const SYNERGY_AWAKEN_ACTIVE_LV = 3;
+export const SYNERGY_AWAKEN_PASSIVE_LV = 2;
+
+export function isSynergyAwakened(
+  syn: QuestSkillSynergyDef,
+  activeSkills: Record<string, number> | undefined,
+  passiveSkills: Record<string, number> | undefined,
+): boolean {
+  if (!activeSkills || !passiveSkills) return false;
+  return (
+    (activeSkills[syn.activeSkillId] || 0) >= SYNERGY_AWAKEN_ACTIVE_LV &&
+    (passiveSkills[syn.passiveSkillId] || 0) >= SYNERGY_AWAKEN_PASSIVE_LV
+  );
+}
 
 export function getActiveSkillSynergies(
   activeSkills: Record<string, number> | undefined,
@@ -1744,7 +1995,7 @@ export function pickLevelUpSkillChoices(
   _arenaLevel = 1,
   episode = 1,
 ): ChoiceOption[] {
-  const pool: Array<{ opt: ChoiceOption; priority: number; unlocksSynergy: boolean }> = [];
+  const pool: Array<{ opt: ChoiceOption; priority: number; unlocksSynergy: boolean; score: number }> = [];
 
   for (const sk of QUEST_ACTIVE_SKILLS) {
     const lv = activeSkills[sk.id] || 0;
@@ -1759,17 +2010,47 @@ export function pickLevelUpSkillChoices(
             (syn) => syn.activeSkillId === sk.id && (passiveSkills[syn.passiveSkillId] || 0) > 0,
           )
         : undefined;
+    const awakeningSyn =
+      nextLv === SYNERGY_AWAKEN_ACTIVE_LV
+        ? QUEST_SKILL_SYNERGIES.find(
+            (syn) =>
+              syn.activeSkillId === sk.id &&
+              (passiveSkills[syn.passiveSkillId] || 0) >= SYNERGY_AWAKEN_PASSIVE_LV,
+          )
+        : undefined;
+    const priority = awakeningSyn ? 2.15 : pendingSyn ? 1.85 : lv > 0 ? 1.35 : sk.tier === 3 ? 1.15 : 1.0;
     pool.push({
-      priority: pendingSyn ? 1.85 : lv > 0 ? 1.35 : sk.tier === 3 ? 1.15 : 1.0,
-      unlocksSynergy: Boolean(pendingSyn),
+      priority,
+      unlocksSynergy: Boolean(awakeningSyn || pendingSyn),
+      score: Math.random() * priority,
       opt: {
         id: `active:${sk.id}`,
-        badgeKo: pendingSyn ? '시너지 해금' : lv > 0 ? `${tierBadgeKo} Lv.${nextLv}` : `신규 ${tierBadgeKo}`,
-        badgeEn: pendingSyn ? 'SYNERGY' : lv > 0 ? `${tierBadgeEn} Lv.${nextLv}` : `NEW ${tierBadgeEn}`,
+        badgeKo: awakeningSyn
+          ? '초월 공명'
+          : pendingSyn
+            ? '시너지 해금'
+            : lv > 0
+              ? `${tierBadgeKo} Lv.${nextLv}`
+              : `신규 ${tierBadgeKo}`,
+        badgeEn: awakeningSyn
+          ? 'AWAKEN'
+          : pendingSyn
+            ? 'SYNERGY'
+            : lv > 0
+              ? `${tierBadgeEn} Lv.${nextLv}`
+              : `NEW ${tierBadgeEn}`,
         titleKo: sk.nameKo,
         titleEn: sk.nameEn,
-        descKo: pendingSyn ? `${sk.descKo} · [${pendingSyn.nameKo}] 공명 발동` : sk.descKo,
-        descEn: pendingSyn ? `${sk.descEn} · Unlocks [${pendingSyn.nameEn}]` : sk.descEn,
+        descKo: awakeningSyn
+          ? `${sk.descKo} · [${awakeningSyn.nameKo}] 초월 공명(효과 1.5배)`
+          : pendingSyn
+            ? `${sk.descKo} · [${pendingSyn.nameKo}] 공명 발동`
+            : sk.descKo,
+        descEn: awakeningSyn
+          ? `${sk.descEn} · Awakens [${awakeningSyn.nameEn}] (1.5x)`
+          : pendingSyn
+            ? `${sk.descEn} · Unlocks [${pendingSyn.nameEn}]`
+            : sk.descEn,
         recommended: false,
       },
     });
@@ -1785,24 +2066,54 @@ export function pickLevelUpSkillChoices(
             (syn) => syn.passiveSkillId === ps.id && (activeSkills[syn.activeSkillId] || 0) > 0,
           )
         : undefined;
+    const awakeningSyn =
+      nextLv === SYNERGY_AWAKEN_PASSIVE_LV
+        ? QUEST_SKILL_SYNERGIES.find(
+            (syn) =>
+              syn.passiveSkillId === ps.id &&
+              (activeSkills[syn.activeSkillId] || 0) >= SYNERGY_AWAKEN_ACTIVE_LV,
+          )
+        : undefined;
+    const priority = awakeningSyn ? 2.15 : pendingSyn ? 1.85 : 1.0;
     pool.push({
-      priority: pendingSyn ? 1.85 : 1.0,
-      unlocksSynergy: Boolean(pendingSyn),
+      priority,
+      unlocksSynergy: Boolean(awakeningSyn || pendingSyn),
+      score: Math.random() * priority,
       opt: {
         id: `passive:${ps.id}`,
-        badgeKo: pendingSyn ? '시너지 해금' : lv > 0 ? `패시브 Lv.${nextLv}` : '신규 패시브',
-        badgeEn: pendingSyn ? 'SYNERGY' : lv > 0 ? `PASSIVE Lv.${nextLv}` : 'NEW PASSIVE',
+        badgeKo: awakeningSyn
+          ? '초월 공명'
+          : pendingSyn
+            ? '시너지 해금'
+            : lv > 0
+              ? `패시브 Lv.${nextLv}`
+              : '신규 패시브',
+        badgeEn: awakeningSyn
+          ? 'AWAKEN'
+          : pendingSyn
+            ? 'SYNERGY'
+            : lv > 0
+              ? `PASSIVE Lv.${nextLv}`
+              : 'NEW PASSIVE',
         titleKo: ps.nameKo,
         titleEn: ps.nameEn,
-        descKo: pendingSyn ? `${ps.descKo} · [${pendingSyn.nameKo}] 공명 발동` : ps.descKo,
-        descEn: pendingSyn ? `${ps.descEn} · Unlocks [${pendingSyn.nameEn}]` : ps.descEn,
+        descKo: awakeningSyn
+          ? `${ps.descKo} · [${awakeningSyn.nameKo}] 초월 공명(효과 1.5배)`
+          : pendingSyn
+            ? `${ps.descKo} · [${pendingSyn.nameKo}] 공명 발동`
+            : ps.descKo,
+        descEn: awakeningSyn
+          ? `${ps.descEn} · Awakens [${awakeningSyn.nameEn}] (1.5x)`
+          : pendingSyn
+            ? `${ps.descEn} · Unlocks [${pendingSyn.nameEn}]`
+            : ps.descEn,
         recommended: false,
       },
     });
   }
 
-  // Weighted shuffle prioritizing synergy unlocks and existing active skill upgrades
-  const shuffled = [...pool].sort((a, b) => Math.random() * b.priority - Math.random() * a.priority);
+  // Deterministic-key weighted shuffle prioritizing awakened/base synergy unlocks and active upgrades
+  const shuffled = [...pool].sort((a, b) => b.score - a.score);
   const selected = shuffled.slice(0, count);
   const recIdx = selected.findIndex((p) => p.unlocksSynergy);
   const topRecIndex = recIdx >= 0 ? recIdx : 0;
@@ -1872,12 +2183,15 @@ export interface ComputedHeroStats {
   lifesteal: number;
   activeRunewords: QuestRunewordDef[];
   activeSynergies: QuestSkillSynergyDef[];
+  activeSets: ActiveEquipSetState[];
+  discoverySummary: DiscoveryMilestoneSummary;
 }
 
 export function computeHeroTotalStats(save: QuestSaveData): ComputedHeroStats {
   const hero = getQuestHeroDef(save.selectedHero || 'kadan');
   const lvBonus = Math.max(0, (save.level || 1) - 1);
   const reincBonus = Math.max(0, save.reincarnation || 0);
+  const discoverySummary = getDiscoveryMilestoneSummary(save);
 
   const stats: ComputedHeroStats = {
     maxHp: hero.baseStats.maxHp + lvBonus * 8 + reincBonus * 45 + (save.blessings?.bonusMaxHp || 0),
@@ -1897,6 +2211,8 @@ export function computeHeroTotalStats(save: QuestSaveData): ComputedHeroStats {
     lifesteal: 0,
     activeRunewords: [],
     activeSynergies: [],
+    activeSets: [],
+    discoverySummary,
   };
 
   const applyStat = (key: QuestStatKey, val: number) => {
@@ -1953,15 +2269,45 @@ export function computeHeroTotalStats(save: QuestSaveData): ComputedHeroStats {
     }
   }
 
-  // Elemental Skill Synergies (Active + Passive build resonance)
+  // Lore Equipment Set Bonuses (2-Piece & 3-Piece cumulative tiers)
+  const activeSets = getActiveEquipSets(equipped);
+  stats.activeSets = activeSets;
+  for (const entry of activeSets) {
+    for (const tier of entry.activeTiers) {
+      for (const [k, v] of Object.entries(tier.bonuses)) {
+        if (typeof v === 'number') applyStat(k as QuestStatKey, v);
+      }
+      if (tier.multipliers?.attackPower) {
+        stats.attackPower *= tier.multipliers.attackPower;
+      }
+      if (tier.multipliers?.maxHp) {
+        stats.maxHp *= tier.multipliers.maxHp;
+      }
+    }
+  }
+
+  // Permanent Chronicle Discovery Milestones (Account-Wide)
+  for (const milestone of discoverySummary.unlockedMilestones) {
+    for (const [k, v] of Object.entries(milestone.bonuses)) {
+      if (typeof v === 'number') applyStat(k as QuestStatKey, v);
+    }
+  }
+
+  // Elemental Skill Synergies (Base Lv.1+1 -> Awakened Resonance Lv.3+2 at 1.5x potency)
   const activeSynergies = getActiveSkillSynergies(save.activeSkills, save.passiveSkills);
   stats.activeSynergies = activeSynergies;
   for (const syn of activeSynergies) {
+    const awakened = isSynergyAwakened(syn, save.activeSkills, save.passiveSkills);
+    const scale = awakened ? 1.5 : 1;
     for (const [k, v] of Object.entries(syn.bonuses)) {
-      if (typeof v === 'number') applyStat(k as QuestStatKey, v);
+      if (typeof v === 'number') applyStat(k as QuestStatKey, v * scale);
     }
-    if (syn.multipliers?.attackPower) stats.attackPower *= syn.multipliers.attackPower;
-    if (syn.multipliers?.maxHp) stats.maxHp *= syn.multipliers.maxHp;
+    if (syn.multipliers?.attackPower) {
+      stats.attackPower *= 1 + (syn.multipliers.attackPower - 1) * scale;
+    }
+    if (syn.multipliers?.maxHp) {
+      stats.maxHp *= 1 + (syn.multipliers.maxHp - 1) * scale;
+    }
   }
 
   // Active Siege Victory temporary combat buff (20 min: ATK +25%, DEF +15%, MoveSpeed +12)

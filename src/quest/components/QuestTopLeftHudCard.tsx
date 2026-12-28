@@ -325,13 +325,13 @@ export const QuestTopLeftHudCard: React.FC<QuestTopLeftHudCardProps> = React.mem
             aria-hidden="true"
             data-testid="quest-hud-detail-backdrop"
             onClick={() => setDetailsOpen(false)}
-            className="pointer-events-auto fixed inset-0 z-40 bg-[#241c17]/35 sm:hidden"
+            className="pointer-events-auto fixed inset-0 z-40 bg-[#241c17]/35 backdrop-blur-[2px] sm:hidden"
           />
           <div
             role="dialog"
             aria-label={isKo ? '캐릭터 상세 정보' : 'Hero Detailed Status'}
             data-testid="quest-hud-detail-popover"
-            className="pointer-events-auto fixed inset-x-2 top-[54px] z-50 mx-auto flex max-h-[calc(100dvh-74px)] max-w-[360px] flex-col gap-2.5 overflow-y-auto overscroll-contain rounded-sm border-[1.5px] border-[#9c7432] bg-[#faf7f0] p-3 font-mono text-[#241c17] shadow-[0_14px_34px_rgba(36,28,23,0.28),inset_0_0_0_1px_#f4d483] sm:hidden"
+            className="quest-parchment-enter pointer-events-auto fixed inset-x-2 top-[54px] z-50 mx-auto flex max-h-[calc(100dvh-74px)] max-w-[360px] flex-col gap-2.5 overflow-y-auto overscroll-contain rounded-sm border-[1.5px] border-[#9c7432] bg-[#faf7f0] p-3 font-mono text-[#241c17] shadow-[0_14px_34px_rgba(36,28,23,0.28),inset_0_0_0_1px_#f4d483] sm:hidden"
           >
             {/* Header: Portrait + Name/Class + Level/Reincarnation + 44x44 Close */}
             <div className="flex items-center justify-between gap-2 border-b border-[#cfc3b5] pb-2">

@@ -1,6 +1,6 @@
 import React, { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { Award, Bell, BookOpen, Bot, Check, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, Compass, ExternalLink, Globe, Info, Lock, Map as MapIcon, Music, Pencil, Play, RotateCcw, Settings, Share2, Sparkles, Trash2, Trophy, Volume2, VolumeX, X } from 'lucide-react';
-import { shareQuestVictory } from '../shareBridge';
+import { buildStoryCompanionLinks, shareQuestVictory, trackQuestGrowthEvent } from '../shareBridge';
 import { getStoryEpisodeEncounter } from '../../hearthstone/storyEncounterData';
 import { getDiaTestSpeedMult } from '../../dia/diaRpgState';
 import type { QuestUIStrings } from '../i18n';
@@ -2099,6 +2099,49 @@ export const StageClearModal: React.FC<StageClearModalProps> = ({
               </span>
             </button>
           </div>
+          {banner.episode >= 1 && banner.episode <= 40 && (() => {
+            const companion = buildStoryCompanionLinks(banner.episode, lang);
+            return (
+              <div
+                data-testid="quest-clear-story-bridge"
+                className="mt-1 flex items-center justify-center gap-3 border-t border-[#ded3c7] pt-2 text-[11px] font-bold text-[#704c24]"
+              >
+                <a
+                  href={companion.novelUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  onClick={() => {
+                    setSharePausedAuto(true);
+                    trackQuestGrowthEvent('quest_cross_media_click', {
+                      target: 'book',
+                      episode: banner.episode,
+                      lang,
+                    });
+                  }}
+                  className="inline-flex min-h-[44px] items-center gap-1 underline decoration-[#9c7432]/55 underline-offset-4 transition-colors hover:text-[#a12f35]"
+                >
+                  <span>{lang === 'ko' ? `원작 웹소설 EP ${banner.episode}` : `Read Novel EP ${banner.episode}`}</span>
+                </a>
+                <span aria-hidden="true" className="text-[#b5a38a]">·</span>
+                <a
+                  href={companion.webtoonUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  onClick={() => {
+                    setSharePausedAuto(true);
+                    trackQuestGrowthEvent('quest_cross_media_click', {
+                      target: 'webtoon',
+                      episode: banner.episode,
+                      lang,
+                    });
+                  }}
+                  className="inline-flex min-h-[44px] items-center gap-1 underline decoration-[#9c7432]/55 underline-offset-4 transition-colors hover:text-[#a12f35]"
+                >
+                  <span>{lang === 'ko' ? `공식 웹툰 EP ${banner.episode}` : `Watch Webtoon EP ${banner.episode}`}</span>
+                </a>
+              </div>
+            );
+          })()}
         </div>
       </div>
     </div>

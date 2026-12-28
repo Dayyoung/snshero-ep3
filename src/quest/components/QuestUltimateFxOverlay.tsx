@@ -160,23 +160,8 @@ export const QuestUltimateFxOverlay: React.FC<QuestUltimateFxOverlayProps> = ({
       data-ultimate-kind={event.kind}
       className="pointer-events-none fixed inset-x-0 top-[106px] z-[92] flex justify-center px-3 select-none sm:top-[76px]"
     >
-      <style>{`
-        @keyframes questUltToastIn {
-          0%   { opacity: 0; transform: translate3d(0, -10px, 0); }
-          14%  { opacity: 1; transform: translate3d(0, 0, 0); }
-          84%  { opacity: 1; transform: translate3d(0, 0, 0); }
-          100% { opacity: 0; transform: translate3d(0, -8px, 0); }
-        }
-        .quest-ult-toast {
-          animation: questUltToastIn 1500ms cubic-bezier(0.16, 0.88, 0.3, 1) forwards;
-        }
-        @media (prefers-reduced-motion: reduce) {
-          .quest-ult-toast { animation: none; }
-        }
-      `}</style>
-
       <div
-        className="quest-ult-toast flex max-w-sm items-center gap-2.5 border bg-[#faf7f0]/95 px-2.5 py-1.5 font-mono text-[#241c17]"
+        className="quest-ult-toast relative flex max-w-sm items-center gap-2.5 overflow-hidden rounded-sm border bg-[#faf7f0]/96 px-2.5 py-2 font-mono text-[#241c17] shadow-[0_10px_28px_rgba(36,28,23,0.22),inset_0_0_0_1px_rgba(244,212,131,0.55)]"
         style={{ borderColor: preset.accentHex }}
       >
         <img
@@ -208,6 +193,14 @@ export const QuestUltimateFxOverlay: React.FC<QuestUltimateFxOverlayProps> = ({
             {effectText}
           </p>
         </div>
+        <div
+          aria-hidden="true"
+          className="quest-progress-drain pointer-events-none absolute inset-x-0 bottom-0 h-[2px]"
+          style={{
+            backgroundColor: preset.accentHex,
+            animationDuration: '1500ms',
+          }}
+        />
       </div>
     </div>
   );

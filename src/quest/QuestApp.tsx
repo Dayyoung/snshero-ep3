@@ -1324,6 +1324,16 @@ export const QuestApp: React.FC = () => {
           setActiveModal(null);
           return;
         }
+        if (st.hud?.activeChoice?.kind === 'npc') {
+          e.preventDefault();
+          engineRef.current?.resolveChoice('close');
+          return;
+        }
+        if (st.hud?.bossCutin) {
+          e.preventDefault();
+          engineRef.current?.dismissBossCutin();
+          return;
+        }
         if (engineRef.current?.isWorldMapOverview()) {
           e.preventDefault();
           engineRef.current.exitWorldMapOverview(zoomManualRef.current ? undefined : getViewportDefaultZoom());
@@ -1832,11 +1842,50 @@ export const QuestApp: React.FC = () => {
         ? strings.coopLiveLocal
         : strings.coopSolo;
 
-  // Hide background field HUD/AUTO/vehicle controls whenever a blocking facility, NPC, or system modal is open
+  const isNpcDialogueVisible = Boolean(
+    hud?.started &&
+      !tutorialMode &&
+      !menuOpen &&
+      !activeModal &&
+      !showSantaEventModal &&
+      !isActFloralBannerVisible &&
+      !pendingActSummary &&
+      !hud.pendingFacilityModal &&
+      !activeArenaReq &&
+      !whirlwindReq &&
+      !hud.worldMapOverview &&
+      !hud.isDead &&
+      !hud.stageClearBanner &&
+      hud.activeChoice?.kind === 'npc',
+  );
+
+  const isBossDialogueVisible = Boolean(
+    hud?.started &&
+      hud.worldMode === 'field' &&
+      hud.bossCutin &&
+      !isActFloralBannerVisible &&
+      !pendingActSummary &&
+      !hud.worldMapOverview &&
+      !activeModal &&
+      !hud.pendingFacilityModal &&
+      !menuOpen &&
+      !tutorialMode &&
+      !hud.activeChoice &&
+      !hud.isDead &&
+      !hud.stageClearBanner &&
+      !activeArenaReq &&
+      !whirlwindReq &&
+      !showSantaEventModal,
+  );
+
+  const isDialogueFocusActive = isNpcDialogueVisible || isBossDialogueVisible;
+
+  // Hide background field HUD/AUTO/vehicle controls whenever a blocking facility, NPC/Boss dialogue, or system modal is open
   // (tutorialMode stays excluded so Scarecrow spotlight coachmarks can highlight header/AUTO buttons).
   const hasBlockingOverlay =
     activeModal !== null ||
     chatOpen ||
+    isDialogueFocusActive ||
     Boolean(hud?.pendingFacilityModal) ||
     othelloOpen ||
     Boolean(libraryNpcModal) ||
@@ -2016,10 +2065,10 @@ export const QuestApp: React.FC = () => {
         }
       />
 
-      {/* One-Handed Floating Joystick (disabled during World Map; switches to drag-to-pan + tap-to-travel) */}
+      {/* One-Handed Floating Joystick (disabled during World Map & active dialogues; switches to drag-to-pan + tap-to-travel) */}
       {hud && hud.started && !activeArenaReq && (
         <FloatingJoystick
-          disabled={playfieldDisabled}
+          disabled={playfieldDisabled || isDialogueFocusActive}
           mapPanMode={Boolean(hud.worldMapOverview)}
           getZoom={() => engineRef.current?.getZoom() ?? 2.0}
           onJoystickMove={(dx, dy) => engineRef.current?.setJoystickVector(dx, dy)}
@@ -2391,9 +2440,17 @@ export const QuestApp: React.FC = () => {
                   style={{ order: 0 }}
                   className="flex shrink-0 items-center justify-between border-b border-[#cfc3b5] pb-1.5 px-1"
                 >
-                  <span className="text-xs font-black text-[#231f1a]">
-                    {lang === 'ko' ? '메뉴' : 'Menu'}
-                  </span>
+                  <div className="flex min-w-0 items-center gap-1.5">
+                    <span className="text-xs font-black text-[#231f1a]">
+                      {lang === 'ko' ? '메뉴' : 'Menu'}
+                    </span>
+                    <span
+                      data-testid="quest-menu-version"
+                      className="rounded-sm border border-[#cfc3b5] bg-[#f5eee3] px-1.5 py-0.5 font-mono text-[10px] font-bold tabular-nums text-[#704c24]"
+                    >
+                      {typeof __BUILD_VERSION__ !== 'undefined' ? __BUILD_VERSION__ : ''}
+                    </span>
+                  </div>
                   <button
                     type="button"
                     data-testid="quest-hamburger-close-btn"
@@ -2781,6 +2838,7 @@ export const QuestApp: React.FC = () => {
           {hud.worldMode === 'field' &&
             hud.activeVehicle === 'ship' &&
             !hud.worldMapOverview &&
+            !hasBlockingOverlay &&
             !activeModal &&
             !hud.pendingFacilityModal &&
             !isActFloralBannerVisible &&
@@ -2826,20 +2884,17 @@ export const QuestApp: React.FC = () => {
           )}
 
           {/* Unified Bottom Boss Dialogue Box (Intro / Phase 70%·35% / Defeat) */}
-          {hud.worldMode === 'field' &&
-            hud.bossCutin &&
-            !isActFloralBannerVisible &&
-            !hud.worldMapOverview &&
-            !activeModal &&
-            !hud.pendingFacilityModal &&
-            !menuOpen &&
-            !tutorialMode &&
-            !hud.activeChoice && (
-              <BossBottomDialogueBox lang={lang} bossCutin={hud.bossCutin} />
-            )}
+          {isBossDialogueVisible && hud.bossCutin && (
+            <BossBottomDialogueBox
+              lang={lang}
+              bossCutin={hud.bossCutin}
+              onDismiss={() => engineRef.current?.dismissBossCutin()}
+            />
+          )}
 
           {/* Toggleable Live WebSocket Chat Panel (hidden when modals, world map, menu, tutorial, or bottom dialogue is open) */}
           {!hud.worldMapOverview &&
+            !isDialogueFocusActive &&
             !activeModal &&
             !hud.pendingFacilityModal &&
             !menuOpen &&
@@ -3140,7 +3195,7 @@ export const QuestApp: React.FC = () => {
           )}
 
           {/* Compact Semi-Transparent Bottom-Corner Mini Control Bar (only in Base Village district inspection, NOT fullscreen map) */}
-          {!hud.worldMapOverview && selectedTownDistrictId !== null && !hud.isDead && (
+          {!hud.worldMapOverview && selectedTownDistrictId !== null && !hud.isDead && !isDialogueFocusActive && (
             <KingsmarchMapOverlay
               lang={lang}
               heroGold={hud.gold || 0}
@@ -3406,6 +3461,7 @@ export const QuestApp: React.FC = () => {
           lang={lang}
           banner={hud.stageClearBanner}
           level={hud.level}
+          playerName={hud.playerName}
           autoPlay={autoPlay}
           onConfirmReincarnation={() => engineRef.current?.confirmReincarnation()}
         />

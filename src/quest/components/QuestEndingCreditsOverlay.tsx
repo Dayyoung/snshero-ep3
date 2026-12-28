@@ -1,7 +1,8 @@
 import React, { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
-import { FastForward, RotateCcw, Sparkles } from 'lucide-react';
+import { Check, FastForward, RotateCcw, Share2, Sparkles } from 'lucide-react';
 import { getDiaReincarnationDifficulty } from '../../dia/diaRpgState';
 import { getDiaUiVfxUrl } from '../../dia/diaUiVfxAssets';
+import { shareQuestVictory } from '../shareBridge';
 import type { QuestLang, StageClearBanner } from '../types';
 
 const EP40_CLEAN_CUTSCENES = [
@@ -19,6 +20,7 @@ export interface QuestEndingCreditsOverlayProps {
   lang: QuestLang;
   banner: StageClearBanner;
   level: number;
+  playerName?: string;
   autoPlay: boolean;
   onConfirmReincarnation: () => void;
 }
@@ -27,6 +29,7 @@ export const QuestEndingCreditsOverlay: React.FC<QuestEndingCreditsOverlayProps>
   lang,
   banner,
   level,
+  playerName,
   autoPlay,
   onConfirmReincarnation,
 }) => {
@@ -35,6 +38,9 @@ export const QuestEndingCreditsOverlay: React.FC<QuestEndingCreditsOverlayProps>
   const [phase, setPhase] = useState<'CREDITS' | 'REINCARNATION_POPUP'>('CREDITS');
   const [slideIdx, setSlideIdx] = useState(0);
   const [remainingMs, setRemainingMs] = useState(5000);
+  const [sharePausedAuto, setSharePausedAuto] = useState(false);
+  const [shareState, setShareState] = useState<'idle' | 'copied' | 'shared'>('idle');
+  const shareTimerRef = useRef<number | null>(null);
   const firedRef = useRef(false);
   const onConfirmRef = useRef(onConfirmReincarnation);
   onConfirmRef.current = onConfirmReincarnation;
@@ -133,9 +139,15 @@ export const QuestEndingCreditsOverlay: React.FC<QuestEndingCreditsOverlayProps>
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [phase, handleSkipCredits]);
 
-  // Auto-reincarnate 5s countdown once REINCARNATION_POPUP opens (pauses while tab is hidden)
   useEffect(() => {
-    if (phase !== 'REINCARNATION_POPUP') return;
+    return () => {
+      if (shareTimerRef.current) window.clearTimeout(shareTimerRef.current);
+    };
+  }, []);
+
+  // Auto-reincarnate 5s countdown once REINCARNATION_POPUP opens (pauses while tab is hidden or sharing)
+  useEffect(() => {
+    if (phase !== 'REINCARNATION_POPUP' || sharePausedAuto) return;
     let elapsedMs = 0;
     let lastTickAt = Date.now();
     const id = window.setInterval(() => {
@@ -154,7 +166,25 @@ export const QuestEndingCreditsOverlay: React.FC<QuestEndingCreditsOverlayProps>
       }
     }, 100);
     return () => window.clearInterval(id);
-  }, [phase, handleConfirm]);
+  }, [phase, sharePausedAuto, handleConfirm]);
+
+  const handleShareFinale = useCallback(async () => {
+    setSharePausedAuto(true);
+    const status = await shareQuestVictory({
+      lang,
+      mode: 'finale_ending',
+      episode: 40,
+      stageTitle: isKo ? banner.titleKo : banner.titleEn,
+      heroName: playerName || (isKo ? '카단' : 'Kadan'),
+      reincarnation: Math.max(0, (banner.nextReincarnation || 1) - 1),
+      level,
+    });
+    if (status === 'copied' || status === 'shared') {
+      setShareState(status);
+      if (shareTimerRef.current) window.clearTimeout(shareTimerRef.current);
+      shareTimerRef.current = window.setTimeout(() => setShareState('idle'), 2600);
+    }
+  }, [lang, isKo, banner.titleKo, banner.titleEn, banner.nextReincarnation, playerName, level]);
 
   const nextReinc = Math.max(1, banner.nextReincarnation || 1);
   const nextDiff = getDiaReincarnationDifficulty(nextReinc);
@@ -291,11 +321,13 @@ export const QuestEndingCreditsOverlay: React.FC<QuestEndingCreditsOverlayProps>
             </div>
           </div>
 
-          <div role="timer" className="mt-3 text-[11px] font-bold text-[#615643] tabular-nums">
-            {isKo
-              ? `${(remainingMs / 1000).toFixed(1)}초 후 ${autoPlay ? '자동(AUTO)으로 ' : ''}환생 1화부터 다시 시작합니다...`
-              : `Restarting from Episode 1${autoPlay ? ' in AUTO mode' : ''} in ${(remainingMs / 1000).toFixed(1)}s...`}
-          </div>
+          {!sharePausedAuto && (
+            <div role="timer" className="mt-3 text-[11px] font-bold text-[#615643] tabular-nums">
+              {isKo
+                ? `${(remainingMs / 1000).toFixed(1)}초 후 ${autoPlay ? '자동(AUTO)으로 ' : ''}환생 1화부터 다시 시작합니다...`
+                : `Restarting from Episode 1${autoPlay ? ' in AUTO mode' : ''} in ${(remainingMs / 1000).toFixed(1)}s...`}
+            </div>
+          )}
 
           <button
             type="button"
@@ -308,6 +340,34 @@ export const QuestEndingCreditsOverlay: React.FC<QuestEndingCreditsOverlayProps>
               {isKo
                 ? `환생 ${nextReinc}회차 시작하기 (1화~)`
                 : `Reincarnate & Start Run #${nextReinc}`}
+            </span>
+          </button>
+
+          <button
+            type="button"
+            data-testid="quest-ending-share-btn"
+            onClick={() => {
+              void handleShareFinale();
+            }}
+            className="bq-btn-stone mt-2 flex min-h-[44px] w-full items-center justify-center gap-1.5 px-4 text-xs font-extrabold"
+          >
+            {shareState !== 'idle' ? (
+              <Check className="h-4 w-4 shrink-0 text-[#365f4d]" aria-hidden="true" />
+            ) : (
+              <Share2 className="h-4 w-4 shrink-0 text-[#704c24]" aria-hidden="true" />
+            )}
+            <span>
+              {shareState === 'copied'
+                ? isKo
+                  ? '40화 완결 도전장 링크 복사됨!'
+                  : '40-EP Challenge Link Copied!'
+                : shareState === 'shared'
+                  ? isKo
+                    ? '엔딩 기록 공유 완료!'
+                    : 'Finale Record Shared!'
+                  : isKo
+                    ? '40화 완결 기록 공유'
+                    : 'Share 40-Episode Clear'}
             </span>
           </button>
         </div>

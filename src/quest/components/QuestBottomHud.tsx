@@ -308,6 +308,123 @@ export const QuestBottomHud: React.FC<QuestBottomHudProps> = React.memo(({
   const dashElapsedDeg = Math.round((1 - Math.max(0, Math.min(1, dashCooldownPct))) * 360);
 
   const learnedSkills = QUEST_ACTIVE_SKILLS.filter((sk) => (activeSkills[sk.id] || 0) > 0).slice(0, 4);
+
+  // AAA-014: Delayed damage/spend ghost-drain trails inside HP & MP crystal orbs
+  const [hpTrailPct, setHpTrailPct] = useState<number>(hpPct);
+  const [mpTrailPct, setMpTrailPct] = useState<number>(mpPct);
+  const hpTrailTimerRef = useRef<number | null>(null);
+  const mpTrailTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    if (hpTrailTimerRef.current !== null) {
+      window.clearTimeout(hpTrailTimerRef.current);
+      hpTrailTimerRef.current = null;
+    }
+    setHpTrailPct((prev) => {
+      if (hpPct >= prev) return hpPct;
+      hpTrailTimerRef.current = window.setTimeout(() => {
+        hpTrailTimerRef.current = null;
+        setHpTrailPct(hpPct);
+      }, 140);
+      return prev;
+    });
+  }, [hpPct]);
+
+  useEffect(() => {
+    if (mpTrailTimerRef.current !== null) {
+      window.clearTimeout(mpTrailTimerRef.current);
+      mpTrailTimerRef.current = null;
+    }
+    setMpTrailPct((prev) => {
+      if (mpPct >= prev) return mpPct;
+      mpTrailTimerRef.current = window.setTimeout(() => {
+        mpTrailTimerRef.current = null;
+        setMpTrailPct(mpPct);
+      }, 140);
+      return prev;
+    });
+  }, [mpPct]);
+
+  // AAA-014: Subtle golden shimmer sweep across 10-segment EXP bar on XP gain
+  const prevXpRef = useRef<number>(xp);
+  const prevXpLevelRef = useRef<number>(level);
+  const expGlintTimerRef = useRef<number | null>(null);
+  const [expGlintSeq, setExpGlintSeq] = useState(0);
+  const [expGlintActive, setExpGlintActive] = useState(false);
+
+  useEffect(() => {
+    const gained =
+      (level === prevXpLevelRef.current && xp > prevXpRef.current) ||
+      (prevXpLevelRef.current > 0 && level > prevXpLevelRef.current);
+    prevXpRef.current = xp;
+    prevXpLevelRef.current = level;
+    if (gained) {
+      setExpGlintSeq((s) => s + 1);
+      setExpGlintActive(true);
+      if (expGlintTimerRef.current !== null) window.clearTimeout(expGlintTimerRef.current);
+      expGlintTimerRef.current = window.setTimeout(() => {
+        expGlintTimerRef.current = null;
+        setExpGlintActive(false);
+      }, 460);
+    }
+  }, [xp, level]);
+
+  // AAA-014: Cast ripple & cooldown-ready gleam parity for standard /game skill hotbar
+  const prevLegacyOnCdRef = useRef<Record<string, boolean>>({});
+  const legacyTimersRef = useRef<Record<string, number>>({});
+  const [legacyCastSeq, setLegacyCastSeq] = useState<Record<string, number>>({});
+  const [legacyReadySeq, setLegacyReadySeq] = useState<Record<string, number>>({});
+
+  const triggerLegacyCastRipple = useCallback((skillId: string) => {
+    setLegacyCastSeq((prev) => ({ ...prev, [skillId]: (prev[skillId] || 0) + 1 }));
+    const timerKey = `cast:${skillId}`;
+    if (legacyTimersRef.current[timerKey]) window.clearTimeout(legacyTimersRef.current[timerKey]);
+    legacyTimersRef.current[timerKey] = window.setTimeout(() => {
+      delete legacyTimersRef.current[timerKey];
+      setLegacyCastSeq((prev) => {
+        if (!(skillId in prev)) return prev;
+        const next = { ...prev };
+        delete next[skillId];
+        return next;
+      });
+    }, CAST_RIPPLE_MS);
+  }, []);
+
+  useEffect(() => {
+    if (isDiaMode) return;
+    const ts = Date.now();
+    for (const sk of QUEST_ACTIVE_SKILLS) {
+      const isOnCd = (skillCooldowns[sk.id] || 0) > ts;
+      const wasOnCd = Boolean(prevLegacyOnCdRef.current[sk.id]);
+      if (wasOnCd && !isOnCd) {
+        setLegacyReadySeq((prev) => ({ ...prev, [sk.id]: (prev[sk.id] || 0) + 1 }));
+        const timerKey = `ready:${sk.id}`;
+        if (legacyTimersRef.current[timerKey]) window.clearTimeout(legacyTimersRef.current[timerKey]);
+        legacyTimersRef.current[timerKey] = window.setTimeout(() => {
+          delete legacyTimersRef.current[timerKey];
+          setLegacyReadySeq((prev) => {
+            if (!(sk.id in prev)) return prev;
+            const next = { ...prev };
+            delete next[sk.id];
+            return next;
+          });
+        }, READY_GLEAM_MS);
+      }
+      prevLegacyOnCdRef.current[sk.id] = isOnCd;
+    }
+  }, [skillCooldowns, isDiaMode]);
+
+  useEffect(() => {
+    return () => {
+      if (hpTrailTimerRef.current !== null) window.clearTimeout(hpTrailTimerRef.current);
+      if (mpTrailTimerRef.current !== null) window.clearTimeout(mpTrailTimerRef.current);
+      if (expGlintTimerRef.current !== null) window.clearTimeout(expGlintTimerRef.current);
+      for (const key of Object.keys(legacyTimersRef.current)) {
+        window.clearTimeout(legacyTimersRef.current[key]);
+      }
+      legacyTimersRef.current = {};
+    };
+  }, []);
   const dashMoveSkill =
     isDiaMode && diaState
       ? getActiveDiaMovementSkill(diaState.profile, diaState.derived)
@@ -430,7 +547,7 @@ export const QuestBottomHud: React.FC<QuestBottomHudProps> = React.memo(({
               aria-hidden="true"
               className={`relative flex h-[50px] w-[50px] min-[390px]:h-[54px] min-[390px]:w-[54px] shrink-0 items-center justify-center rounded-full border-[2.5px] border-[#f4d483] bg-[#e9dfc9] shadow-[0_6px_16px_rgba(36,28,23,0.28),0_0_0_1px_#9c7432] transition group-hover:border-[#a12f35] sm:h-[74px] sm:w-[74px] ${
                 hpFlashActive ? 'quest-orb-potion-pop' : ''
-              }`}
+              } ${isLowHp ? 'quest-orb-low-hp-ring' : ''}`}
             >
               {hpFlashActive && (
                 <span
@@ -453,6 +570,15 @@ export const QuestBottomHud: React.FC<QuestBottomHudProps> = React.memo(({
 
               {/* Inner Ruby Crystal Sphere */}
               <div className="relative h-full w-full overflow-hidden rounded-full bg-[radial-gradient(circle_at_35%_30%,#6e2630_0%,#4b151d_68%,#350c12_100%)]">
+                {/* Delayed damage ghost-drain trail */}
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-x-0 bottom-0 transition-[height] duration-500 ease-out motion-reduce:transition-none"
+                  style={{
+                    height: `${Math.max(hpPct, hpTrailPct)}%`,
+                    background: 'linear-gradient(180deg, rgba(254, 243, 199, 0.78) 0%, rgba(251, 191, 36, 0.42) 100%)',
+                  }}
+                />
                 <div
                   className="absolute inset-x-0 bottom-0 transition-[height] duration-150 motion-reduce:transition-none"
                   style={{
@@ -737,7 +863,10 @@ export const QuestBottomHud: React.FC<QuestBottomHudProps> = React.memo(({
                     key={sk.id}
                     type="button"
                     data-testid={`hud-skill-slot-${idx}`}
-                    onClick={() => onCastSkill(sk.id)}
+                    onClick={() => {
+                      if (!onCd) triggerLegacyCastRipple(sk.id);
+                      onCastSkill(sk.id);
+                    }}
                     aria-disabled={onCd || undefined}
                     aria-label={
                       isKo
@@ -745,7 +874,7 @@ export const QuestBottomHud: React.FC<QuestBottomHudProps> = React.memo(({
                         : `Skill ${idx + 1} ${sk.nameEn} Level ${activeSkills[sk.id]}, MP ${sk.mpCost}${onCd ? `, cooldown ${cdSec}s` : ''}`
                     }
                     title={`${isKo ? sk.nameKo : sk.nameEn} (MP ${sk.mpCost})`}
-                    className={`quest-skill-socket-filled relative flex h-11 w-full min-w-[44px] items-center justify-center overflow-hidden rounded-[3px] hover:border-[#704c24] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#a12f35] sm:h-12 ${isPrimaryGem ? 'ring-1 ring-[#0284c7]/55' : 'ring-1 ring-[#d97706]/45'}`}
+                    className={`quest-skill-socket-filled relative flex h-11 w-full min-w-[44px] items-center justify-center overflow-hidden rounded-[3px] transition-transform duration-100 active:scale-95 motion-reduce:transition-none motion-reduce:active:scale-100 hover:border-[#704c24] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#a12f35] sm:h-12 ${isPrimaryGem ? 'ring-1 ring-[#0284c7]/55' : 'ring-1 ring-[#d97706]/45'}`}
                   >
                     <img
                       src={sk.iconUrl}
@@ -769,6 +898,20 @@ export const QuestBottomHud: React.FC<QuestBottomHudProps> = React.memo(({
                       >
                         {cdSec}s
                       </div>
+                    )}
+                    {legacyCastSeq[sk.id] !== undefined && (
+                      <span
+                        key={`legacy-cast-${legacyCastSeq[sk.id]}`}
+                        aria-hidden="true"
+                        className="quest-skill-cast-ripple pointer-events-none absolute inset-0 z-[5] border border-[#f4d483]"
+                      />
+                    )}
+                    {legacyReadySeq[sk.id] !== undefined && (
+                      <span
+                        key={`legacy-ready-${legacyReadySeq[sk.id]}`}
+                        aria-hidden="true"
+                        className="quest-skill-ready-gleam pointer-events-none absolute inset-y-0 left-0 z-[5] w-[62%]"
+                      />
                     )}
                   </button>
                 );
@@ -895,6 +1038,13 @@ export const QuestBottomHud: React.FC<QuestBottomHudProps> = React.memo(({
                   className="h-full bg-gradient-to-r from-[#365f4d] via-[#059669] to-[#d97706] transition-[width] duration-150 motion-reduce:transition-none"
                   style={{ width: `${xpPct}%` }}
                 />
+                {expGlintActive && (
+                  <span
+                    key={`exp-glint-${expGlintSeq}`}
+                    aria-hidden="true"
+                    className="quest-exp-gain-glint pointer-events-none absolute inset-y-0 left-0 w-[44%]"
+                  />
+                )}
                 {/* 10-Segment Tick Dividers */}
                 <div className="pointer-events-none absolute inset-0 grid grid-cols-10">
                   {EXP_SEGMENTS.map((idx) => (
@@ -977,6 +1127,15 @@ export const QuestBottomHud: React.FC<QuestBottomHudProps> = React.memo(({
 
               {/* Inner Sapphire Crystal Sphere */}
               <div className="relative h-full w-full overflow-hidden rounded-full bg-[radial-gradient(circle_at_35%_30%,#1e4b8f_0%,#153468_68%,#0f224a_100%)]">
+                {/* Delayed mana spend ghost-drain trail */}
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-x-0 bottom-0 transition-[height] duration-500 ease-out motion-reduce:transition-none"
+                  style={{
+                    height: `${Math.max(mpPct, mpTrailPct)}%`,
+                    background: 'linear-gradient(180deg, rgba(224, 242, 254, 0.72) 0%, rgba(125, 211, 252, 0.36) 100%)',
+                  }}
+                />
                 <div
                   className="absolute inset-x-0 bottom-0 transition-[height] duration-150 motion-reduce:transition-none"
                   style={{

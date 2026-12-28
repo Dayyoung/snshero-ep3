@@ -194,18 +194,18 @@ export const FloatingJoystick: React.FC<FloatingJoystickProps> = React.memo(({
         <div
           aria-hidden="true"
           data-testid="floating-joystick"
-          className="pointer-events-none fixed z-20 -ml-[52px] -mt-[52px] h-[104px] w-[104px] rounded-full border-2 border-amber-300/75 bg-[#120e0a]/55 shadow-[0_8px_24px_rgba(0,0,0,0.65),inset_0_0_14px_rgba(251,191,36,0.2)] backdrop-blur-[2px]"
+          className="pointer-events-none fixed z-20 -ml-[52px] -mt-[52px] h-[104px] w-[104px] rounded-full border-2 border-[#f4d483]/85 bg-[#241c17]/58 shadow-[0_8px_24px_rgba(36,28,23,0.52),0_0_0_1px_rgba(156,116,50,0.65),inset_0_0_14px_rgba(244,212,131,0.22)] backdrop-blur-[2px]"
           style={{ left: knob.ox, top: knob.oy }}
         >
-          {/* Inner compass ring + 4 cardinal direction pips */}
-          <div className="absolute inset-2.5 rounded-full border border-amber-200/30" />
-          <span className="absolute top-1.5 left-1/2 h-1.5 w-1.5 -translate-x-1/2 rotate-45 bg-amber-300/70" />
-          <span className="absolute bottom-1.5 left-1/2 h-1.5 w-1.5 -translate-x-1/2 rotate-45 bg-amber-300/70" />
-          <span className="absolute left-1.5 top-1/2 h-1.5 w-1.5 -translate-y-1/2 rotate-45 bg-amber-300/70" />
-          <span className="absolute right-1.5 top-1/2 h-1.5 w-1.5 -translate-y-1/2 rotate-45 bg-amber-300/70" />
+          {/* Inner brass compass ring + 4 cardinal direction pips */}
+          <div className="absolute inset-2.5 rounded-full border border-[#f4d483]/35" />
+          <span className="absolute top-1.5 left-1/2 h-1.5 w-1.5 -translate-x-1/2 rotate-45 bg-[#f4d483]/80" />
+          <span className="absolute bottom-1.5 left-1/2 h-1.5 w-1.5 -translate-x-1/2 rotate-45 bg-[#f4d483]/80" />
+          <span className="absolute left-1.5 top-1/2 h-1.5 w-1.5 -translate-y-1/2 rotate-45 bg-[#f4d483]/80" />
+          <span className="absolute right-1.5 top-1/2 h-1.5 w-1.5 -translate-y-1/2 rotate-45 bg-[#f4d483]/80" />
           <div
             data-testid="floating-joystick-knob"
-            className="absolute -ml-[21px] -mt-[21px] h-[42px] w-[42px] rounded-full border-2 border-[#fef3c7] bg-[radial-gradient(circle_at_35%_30%,#fef08a_0%,#d97706_65%,#78350f_100%)] shadow-[0_4px_14px_rgba(251,191,36,0.75)]"
+            className="absolute -ml-[21px] -mt-[21px] h-[42px] w-[42px] rounded-full border-2 border-[#faf7f0] bg-[radial-gradient(circle_at_35%_30%,#fef3c7_0%,#d49d20_58%,#704c24_100%)] shadow-[0_4px_14px_rgba(36,28,23,0.55),0_0_0_1px_#9c7432]"
             style={{ left: 52 + knob.dx, top: 52 + knob.dy }}
           />
         </div>

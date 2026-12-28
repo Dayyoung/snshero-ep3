@@ -13,6 +13,7 @@ import {
   computeHeroTotalStats,
   createEnigmaMythicArmor,
   getActiveSkillSynergies,
+  isSynergyAwakened,
   getEquippedMythicEffects,
   getQuestHeroDef,
   getQuestXpToNextLevel,
@@ -61,6 +62,8 @@ interface ArenaMob {
   radius: number;
   isBoss: boolean;
   isElite?: boolean;
+  eliteAffix?: 'molten' | 'frost' | 'haste' | 'vampiric';
+  eliteAffixTimer?: number;
   isRanged?: boolean;
   rangedTimer?: number;
   hitFlashUntil: number;
@@ -71,6 +74,10 @@ interface ArenaMob {
   bossPhase?: 1 | 2 | 3;
   bossAttackTimer: number;
   bossTelegraphTimer: number;
+  stagger?: number;
+  maxStagger?: number;
+  staggerBrokenUntil?: number;
+  staggerBreakCount?: number;
   chillUntil: number;
   slowTimer?: number;
   burnTimer?: number;
@@ -89,6 +96,7 @@ interface ArenaProjectile {
   life: number;
   pierce: number;
   fromEnemy?: boolean;
+  staggerPower?: number;
   shape?: 'arrow' | 'flame' | 'lance' | 'crescent' | 'boss_shard' | 'blade';
 }
 
@@ -372,6 +380,9 @@ export class QuestArenaEngine {
   private kills = 0;
   private killStreakCount = 0;
   private killStreakResetAt = 0;
+  private feverTimer = 0;
+  private feverMaxDuration = 6.5;
+  private feverCooldown = 0;
   private hpPotions = 3;
   private mpPotions = 3;
 
@@ -380,6 +391,7 @@ export class QuestArenaEngine {
   private skillTimers: Record<string, number> = {};
   private skillCooldowns: Record<string, number> = {};
   private primaryAtkTimer = 0;
+  private primaryComboStep = 0;
   private dashCooldown = 0;
   private invincibleTimer = 0;
   private perfectDodgeWindow = 0;
@@ -399,6 +411,11 @@ export class QuestArenaEngine {
   public __diaCamKickY = 0;
   public __diaDamageFlash = 0;
   public __diaCritFlash = 0;
+  private depthVigCacheCanvas: HTMLCanvasElement | null = null;
+  private depthVigCacheW = 0;
+  private depthVigCacheH = 0;
+  private activeBossPhase: 0 | 1 | 2 | 3 = 0;
+  private bossAtmoIntensity = 0;
   public __diaGroundDecals: Array<{
     x: number;
     y: number;
@@ -502,6 +519,7 @@ export class QuestArenaEngine {
   private actBossEntranceSec = 0;
   private arenaRunLevel = 1;
   private pendingLevelUpPicks = 0;
+  private runBonusAtkStacks = 0;
   private mythicDeathPreventCd = 0;
   private mythicStealthTimer = 0;
   private mythicStealthCd = 0;
@@ -887,7 +905,11 @@ export class QuestArenaEngine {
   }
 
   private refreshCachedStats(): void {
-    this.cachedStats = computeHeroTotalStats(this.saveSnapshot);
+    const computed = computeHeroTotalStats(this.saveSnapshot);
+    if (this.runBonusAtkStacks > 0) {
+      computed.attackPower = Math.round(computed.attackPower * (1 + this.runBonusAtkStacks * 0.08));
+    }
+    this.cachedStats = computed;
   }
 
   public setAutoPlay(enabled: boolean): void {
@@ -1258,6 +1280,148 @@ export class QuestArenaEngine {
       }
     }
 
+    // AAA-013: Hero-Unique Elemental Dash-Strike & Dash-Through Wake
+    if (this.status === 'running') {
+      const dashNow = this.simNow || Date.now();
+      const dashStats = this.cachedStats;
+      const heroId = this.saveSnapshot.selectedHero || 'kadan';
+      const dashMidX = (startX + this.playerX) * 0.5;
+      const dashMidY = (startY + this.playerY) * 0.5;
+      const dashAng = Math.atan2(dy, dx);
+      let dashHits = 0;
+
+      if (heroId === 'celia') {
+        // Celia: Gale Backstep Volley (2 rapid wind arrows toward nearest mob)
+        const target = this.findNearestMob();
+        const aimAng = target ? Math.atan2(target.y - startY, target.x - startX) : dashAng + Math.PI;
+        const arrowDmg = Math.max(1, Math.round(dashStats.attackPower * 0.78));
+        for (const spread of [-0.14, 0.14]) {
+          const a = aimAng + spread;
+          this.projectiles.push({
+            x: startX,
+            y: startY,
+            vx: Math.cos(a) * 520,
+            vy: Math.sin(a) * 520,
+            dmg: arrowDmg,
+            radius: 9,
+            color: '#34d399',
+            life: 1.05,
+            pierce: 2,
+            staggerPower: 16,
+            shape: 'arrow',
+          });
+        }
+        this.triggerCamKick(dx, dy, 2.2);
+      } else if (heroId === 'grimli') {
+        // Grimli: Ironquake Slam at dash landing point
+        const slamR = 80;
+        const slamDmg = Math.max(1, Math.round(dashStats.attackPower * 1.25));
+        this.effects.push({
+          x: this.playerX,
+          y: this.playerY,
+          radius: slamR,
+          color: '#f59e0b',
+          life: 0.34,
+          maxLife: 0.34,
+          kind: 'ring',
+        });
+        this.pushGroundDecal(this.playerX, this.playerY, 44, 'scorch', 4200);
+        this.spawnParticles(this.playerX, this.playerY, '#fbbf24', 10);
+        const nearby = this.queryMobsInRadius(this.playerX, this.playerY, slamR + 36, this.queryBuf);
+        for (let i = 0; i < nearby.length; i++) {
+          const m = nearby[i];
+          if (m.hp <= 0) continue;
+          const mdx = m.x - this.playerX;
+          const mdy = m.y - this.playerY;
+          const lim = slamR + m.radius;
+          if (mdx * mdx + mdy * mdy <= lim * lim) {
+            this.damageMob(m, slamDmg, dashStats, dashNow, 26);
+            dashHits += 1;
+            if (this.status !== 'running') break;
+          }
+        }
+      } else if (heroId === 'ignis') {
+        // Ignis: Blazing Wake crater & burn damage along dash path
+        const wakeR = 66;
+        const wakeDmg = Math.max(1, Math.round(dashStats.attackPower * 1.15));
+        this.zones.push({
+          x: dashMidX,
+          y: dashMidY,
+          radius: wakeR,
+          kind: 'meteor_crater',
+          life: 1.35,
+          maxLife: 1.35,
+        });
+        this.pushGroundDecal(dashMidX, dashMidY, 42, 'scorch', 4800);
+        this.spawnParticles(dashMidX, dashMidY, '#fb923c', 12);
+        const nearby = this.queryMobsInRadius(dashMidX, dashMidY, wakeR + 46, this.queryBuf);
+        for (let i = 0; i < nearby.length; i++) {
+          const m = nearby[i];
+          if (m.hp <= 0) continue;
+          const mdx = m.x - dashMidX;
+          const mdy = m.y - dashMidY;
+          const lim = wakeR + m.radius;
+          if (mdx * mdx + mdy * mdy <= lim * lim) {
+            m.burnTimer = Math.max(m.burnTimer || 0, 2.5);
+            this.damageMob(m, wakeDmg, dashStats, dashNow, 22);
+            dashHits += 1;
+            if (this.status !== 'running') break;
+          }
+        }
+      } else {
+        // Kadan (default): Aegis Charge — piercing dash-through cleave along dash segment
+        const segX = this.playerX - startX;
+        const segY = this.playerY - startY;
+        const segLenSq = Math.max(1, segX * segX + segY * segY);
+        const chargeDmg = Math.max(1, Math.round(dashStats.attackPower * 1.15));
+        const nearby = this.queryMobsInRadius(dashMidX, dashMidY, 108, this.queryBuf);
+        for (let i = 0; i < nearby.length; i++) {
+          const m = nearby[i];
+          if (m.hp <= 0) continue;
+          const projT = Math.max(0, Math.min(1, ((m.x - startX) * segX + (m.y - startY) * segY) / segLenSq));
+          const closestX = startX + segX * projT;
+          const closestY = startY + segY * projT;
+          const distToSeg = Math.hypot(m.x - closestX, m.y - closestY);
+          if (distToSeg <= m.radius + 36) {
+            this.damageMob(m, chargeDmg, dashStats, dashNow, 26);
+            dashHits += 1;
+            if (this.status !== 'running') break;
+            if (!m.isBoss && m.hp > 0) {
+              m.x += dx * 16;
+              m.y += dy * 16;
+              if (this.config.mode === 'colosseum') {
+                const cd = Math.hypot(m.x, m.y);
+                if (cd > COLOSSEUM_ARENA_RADIUS - 24) {
+                  const sc = (COLOSSEUM_ARENA_RADIUS - 24) / cd;
+                  m.x *= sc;
+                  m.y *= sc;
+                }
+              }
+            }
+          }
+        }
+        if (dashHits > 0) {
+          this.effects.push({
+            x: dashMidX,
+            y: dashMidY,
+            radius: 68,
+            color: '#fde047',
+            life: 0.24,
+            maxLife: 0.24,
+            kind: 'slash',
+            angle: dashAng,
+          });
+        }
+      }
+
+      if (dashHits > 0 && this.status === 'running') {
+        this.audio?.playCombatFoley('slash', 1.16);
+        this.triggerHitstop(0.016, 200);
+        this.triggerCamKick(dx, dy, 2.8);
+        this.pulseMobileHaptic(12);
+      }
+    }
+
     this.emitHud();
   }
 
@@ -1323,6 +1487,7 @@ export class QuestArenaEngine {
       life: 1.35,
       pierce: 3,
       fromEnemy: false,
+      staggerPower: 42,
       shape: 'blade',
     });
   }
@@ -1370,8 +1535,12 @@ export class QuestArenaEngine {
 
   public resolveLevelUpChoice(optionId: string): void {
     if (!this.levelUpChoices) return;
-    const prevSynergyIds = new Set(
-      getActiveSkillSynergies(this.activeSkills, this.passiveSkills).map((s) => s.id),
+    const prevSynergies = getActiveSkillSynergies(this.activeSkills, this.passiveSkills);
+    const prevSynergyIds = new Set(prevSynergies.map((s) => s.id));
+    const prevAwakenedIds = new Set(
+      prevSynergies
+        .filter((s) => isSynergyAwakened(s, this.activeSkills, this.passiveSkills))
+        .map((s) => s.id),
     );
     if (optionId.startsWith('active:')) {
       const id = optionId.slice('active:'.length);
@@ -1382,7 +1551,7 @@ export class QuestArenaEngine {
       this.passiveSkills[id] = (this.passiveSkills[id] || 0) + 1;
       this.saveSnapshot.passiveSkills = { ...this.passiveSkills };
     } else if (optionId === 'bonus:atk') {
-      this.slotAtkBuffTimer = Math.max(this.slotAtkBuffTimer, 18);
+      this.runBonusAtkStacks += 1;
       this.hp = Math.min(this.maxHp, this.hp + Math.round(this.maxHp * 0.35));
     } else if (optionId === 'bonus:hp') {
       this.maxHp = Math.round(this.maxHp * 1.1);
@@ -1399,8 +1568,46 @@ export class QuestArenaEngine {
     this.hp = Math.min(this.maxHp, this.hp + 25);
     this.mp = Math.min(this.maxMp, this.mp + 20);
     this.levelUpChoices = null;
+    const newlyAwakened = stats.activeSynergies.filter(
+      (s) => isSynergyAwakened(s, this.activeSkills, this.passiveSkills) && !prevAwakenedIds.has(s.id),
+    );
     const newlyUnlockedSynergies = stats.activeSynergies.filter((s) => !prevSynergyIds.has(s.id));
-    if (newlyUnlockedSynergies.length > 0) {
+    if (newlyAwakened.length > 0) {
+      const awakened = newlyAwakened[0];
+      this.audio.playCombatFoley('level_up');
+      this.triggerShake(5.5, 0.28, true);
+      this.pulseMobileHaptic(28);
+      this.spawnParticles(this.playerX, this.playerY, '#fde047', 24);
+      this.effects.push({
+        x: this.playerX,
+        y: this.playerY,
+        radius: 168,
+        color: '#fde047',
+        life: 0.62,
+        maxLife: 0.62,
+        kind: 'ring',
+      });
+      this.effects.push({
+        x: this.playerX,
+        y: this.playerY,
+        radius: 112,
+        color: '#f97316',
+        life: 0.48,
+        maxLife: 0.48,
+        kind: 'ring',
+      });
+      this.pushFloatingNum({
+        x: this.playerX,
+        y: this.playerY - 48,
+        text:
+          this.lang === 'ko'
+            ? `초월 공명: ${awakened.nameKo} (1.5x)`
+            : `AWAKENED: ${awakened.nameEn} (1.5x)`,
+        color: '#fde047',
+        life: 1.75,
+        isCrit: true,
+      });
+    } else if (newlyUnlockedSynergies.length > 0) {
       const unlocked = newlyUnlockedSynergies[0];
       this.audio.playCombatFoley('level_up');
       this.triggerShake(4.2, 0.22, true);
@@ -2041,6 +2248,19 @@ export class QuestArenaEngine {
     if (Math.abs(this.__diaCamKickY) < 0.05) this.__diaCamKickY = 0;
     if (this.__diaDamageFlash > 0) this.__diaDamageFlash = Math.max(0, this.__diaDamageFlash - dt * 2.8);
     if (this.__diaCritFlash > 0) this.__diaCritFlash = Math.max(0, this.__diaCritFlash - dt * 3.8);
+    let liveBossPhase: 0 | 1 | 2 | 3 = 0;
+    for (let i = 0; i < this.mobs.length; i++) {
+      const m = this.mobs[i];
+      if (m.isBoss && m.hp > 0) {
+        liveBossPhase = m.bossPhase || 1;
+        break;
+      }
+    }
+    this.activeBossPhase = liveBossPhase;
+    const targetBossAtmo =
+      liveBossPhase === 3 ? 1.0 : liveBossPhase === 2 ? 0.65 : liveBossPhase === 1 ? 0.28 : 0;
+    this.bossAtmoIntensity += (targetBossAtmo - this.bossAtmoIntensity) * Math.min(1, dt * 2.6);
+    if (Math.abs(this.bossAtmoIntensity) < 0.004 && targetBossAtmo === 0) this.bossAtmoIntensity = 0;
     if (this.__diaGroundDecals.length > 0) {
       let gdWrite = 0;
       for (let i = 0; i < this.__diaGroundDecals.length; i++) {
@@ -2056,6 +2276,8 @@ export class QuestArenaEngine {
     if (this.perfectDodgeWindow > 0) this.perfectDodgeWindow = Math.max(0, this.perfectDodgeWindow - dt);
     if (this.perfectDodgeCd > 0) this.perfectDodgeCd = Math.max(0, this.perfectDodgeCd - dt);
     if (this.perfectDodgeBuffTimer > 0) this.perfectDodgeBuffTimer = Math.max(0, this.perfectDodgeBuffTimer - dt);
+    if (this.feverTimer > 0) this.feverTimer = Math.max(0, this.feverTimer - dt);
+    if (this.feverCooldown > 0) this.feverCooldown = Math.max(0, this.feverCooldown - dt);
     if (this.dashAfterimages.length > 0) {
       let aWrite = 0;
       for (let i = 0; i < this.dashAfterimages.length; i++) {
@@ -2194,8 +2416,9 @@ export class QuestArenaEngine {
       const ny = my / Math.max(1, mag);
       // Slightly gentler cap during dense AUTO kiting to keep camera calm & legible
       const speedFactor = isAutoSteering ? Math.min(0.88, mag) : Math.min(1, mag);
-      this.playerX += nx * stats.moveSpeed * speedFactor * dt;
-      this.playerY += ny * stats.moveSpeed * speedFactor * dt;
+      const feverMoveMult = this.feverTimer > 0 ? 1.14 : 1;
+      this.playerX += nx * stats.moveSpeed * feverMoveMult * speedFactor * dt;
+      this.playerY += ny * stats.moveSpeed * feverMoveMult * speedFactor * dt;
       if (Math.abs(nx) > 0.24 && this.facingFlipCooldown <= 0) {
         const nextLeft = nx < 0;
         if (nextLeft !== this.playerFacingLeft) {
@@ -2384,12 +2607,13 @@ export class QuestArenaEngine {
       }
     }
 
-    // Primary Attack Auto-Fire
+    // Primary Attack Auto-Fire (AAA-009: 3-Hit Combo Cadence & Finisher)
     this.primaryAtkTimer -= dt;
     if (this.primaryAtkTimer <= 0) {
       const target = this.findNearestMob();
       if (target) {
-        this.primaryAtkTimer = Math.max(0.22, heroDef.primaryAttack.cooldown / Math.max(0.5, stats.attackSpeed));
+        const effectiveAtkSpd = Math.max(0.5, stats.attackSpeed * (this.feverTimer > 0 ? 1.18 : 1));
+        const baseCd = Math.max(0.2, heroDef.primaryAttack.cooldown / effectiveAtkSpd);
         const dx = target.x - this.playerX;
         const dy = target.y - this.playerY;
         const d = Math.max(1, Math.hypot(dx, dy));
@@ -2397,38 +2621,115 @@ export class QuestArenaEngine {
         const atkAng = Math.atan2(dy, dx);
 
         if (heroDef.primaryAttack.projectile) {
-          this.triggerPlayerAtkAnim(now, 220);
-          this.projectiles.push({
-            x: this.playerX,
-            y: this.playerY,
-            vx: (dx / d) * 450,
-            vy: (dy / d) * 450,
-            dmg: stats.attackPower,
-            radius: 8,
-            color: heroDef.primaryAttack.color,
-            life: 1.2,
-            pierce: 1,
-            shape:
-              heroDef.id === 'celia'
-                ? 'arrow'
-                : heroDef.id === 'ignis'
-                  ? 'flame'
-                  : 'lance',
-          });
+          this.primaryComboStep = (this.primaryComboStep % 3) + 1;
+          const isFinisher = this.primaryComboStep === 3;
+          const comboDmgMult = isFinisher ? 1.55 : this.primaryComboStep === 2 ? 1.08 : 1.0;
+          const comboPitch = isFinisher ? 1.2 : this.primaryComboStep === 2 ? 1.08 : 1.0;
+          this.primaryAtkTimer = baseCd * (isFinisher ? 1.08 : this.primaryComboStep === 2 ? 0.94 : 1.0);
+          this.triggerPlayerAtkAnim(now, isFinisher ? 260 : 220);
+
+          const baseShape =
+            heroDef.id === 'celia'
+              ? 'arrow'
+              : heroDef.id === 'ignis'
+                ? 'flame'
+                : 'lance';
+
+          if (isFinisher) {
+            this.audio?.playCombatFoley('slash', comboPitch);
+            this.triggerCamKick(dx, dy, 2.4);
+            this.effects.push({
+              x: this.playerX,
+              y: this.playerY,
+              radius: 42,
+              color: '#fde047',
+              life: 0.22,
+              maxLife: 0.22,
+              kind: 'ring',
+            });
+            // Center empowered piercing bolt
+            this.projectiles.push({
+              x: this.playerX,
+              y: this.playerY,
+              vx: Math.cos(atkAng) * 540,
+              vy: Math.sin(atkAng) * 540,
+              dmg: Math.max(1, Math.round(stats.attackPower * comboDmgMult)),
+              radius: 11,
+              color: '#fde047',
+              life: 1.35,
+              pierce: 3,
+              staggerPower: 22,
+              shape: 'blade',
+            });
+            // 2 flanking mini-bolts
+            const sideDmg = Math.max(1, Math.round(stats.attackPower * 0.55));
+            for (const spread of [-0.16, 0.16]) {
+              const a = atkAng + spread;
+              this.projectiles.push({
+                x: this.playerX,
+                y: this.playerY,
+                vx: Math.cos(a) * 480,
+                vy: Math.sin(a) * 480,
+                dmg: sideDmg,
+                radius: 7,
+                color: heroDef.primaryAttack.color,
+                life: 1.1,
+                pierce: 1,
+                shape: baseShape,
+              });
+            }
+          } else {
+            this.projectiles.push({
+              x: this.playerX,
+              y: this.playerY,
+              vx: (dx / d) * 450,
+              vy: (dy / d) * 450,
+              dmg: Math.max(1, Math.round(stats.attackPower * comboDmgMult)),
+              radius: 8,
+              color: heroDef.primaryAttack.color,
+              life: 1.2,
+              pierce: 1,
+              shape: baseShape,
+            });
+          }
         } else if (d <= heroDef.primaryAttack.range + 48) {
-          this.triggerPlayerAtkAnim(now, 240);
-          this.audio?.playCombatFoley('slash');
+          this.primaryComboStep = (this.primaryComboStep % 3) + 1;
+          const isFinisher = this.primaryComboStep === 3;
+          const comboDmgMult = isFinisher ? 1.55 : this.primaryComboStep === 2 ? 1.08 : 1.0;
+          const comboPitch = isFinisher ? 1.2 : this.primaryComboStep === 2 ? 1.08 : 1.0;
+          this.primaryAtkTimer = baseCd * (isFinisher ? 1.08 : this.primaryComboStep === 2 ? 0.94 : 1.0);
+
+          this.triggerPlayerAtkAnim(now, isFinisher ? 280 : 240);
+          this.audio?.playCombatFoley('slash', comboPitch);
+
+          const slashRange = isFinisher ? heroDef.primaryAttack.range * 1.22 : heroDef.primaryAttack.range;
           this.effects.push({
             x: this.playerX,
             y: this.playerY,
-            radius: heroDef.primaryAttack.range * 0.85,
-            color: heroDef.primaryAttack.color,
-            life: 0.22,
-            maxLife: 0.22,
+            radius: slashRange * 0.88,
+            color: isFinisher ? '#fde047' : heroDef.primaryAttack.color,
+            life: isFinisher ? 0.28 : 0.22,
+            maxLife: isFinisher ? 0.28 : 0.22,
             kind: 'slash',
             angle: atkAng,
           });
-          const slashRange = heroDef.primaryAttack.range;
+          if (isFinisher) {
+            this.effects.push({
+              x: this.playerX,
+              y: this.playerY,
+              radius: slashRange * 0.72,
+              color: heroDef.primaryAttack.color,
+              life: 0.24,
+              maxLife: 0.24,
+              kind: 'slash',
+              angle: atkAng + 0.14,
+            });
+            this.triggerCamKick(dx, dy, 3.6);
+            this.triggerHitstop(0.018, 220);
+            this.pulseMobileHaptic(10);
+          }
+
+          const hitDmg = Math.max(1, Math.round(stats.attackPower * comboDmgMult));
           const nearby = this.queryMobsInRadius(this.playerX, this.playerY, slashRange + 42, this.queryBuf);
           for (let i = 0; i < nearby.length; i++) {
             const m = nearby[i];
@@ -2437,10 +2738,25 @@ export class QuestArenaEngine {
             const mdy = m.y - this.playerY;
             const lim = slashRange + m.radius;
             if (mdx * mdx + mdy * mdy <= lim * lim) {
-              this.damageMob(m, stats.attackPower, stats, now);
+              this.damageMob(m, hitDmg, stats, now, isFinisher ? 22 : 6);
               if (this.status !== 'running') return;
+              if (isFinisher && !m.isBoss && m.hp > 0) {
+                const md = Math.max(1, Math.hypot(mdx, mdy));
+                m.x += (mdx / md) * 18;
+                m.y += (mdy / md) * 18;
+                if (this.config.mode === 'colosseum') {
+                  const cd = Math.hypot(m.x, m.y);
+                  if (cd > COLOSSEUM_ARENA_RADIUS - 24) {
+                    const clampScale = (COLOSSEUM_ARENA_RADIUS - 24) / cd;
+                    m.x *= clampScale;
+                    m.y *= clampScale;
+                  }
+                }
+              }
             }
           }
+        } else {
+          this.primaryAtkTimer = 0.08;
         }
       }
     }
@@ -2549,6 +2865,17 @@ export class QuestArenaEngine {
           if (this.status !== 'running') return;
           if (mob.hp <= 0) continue;
         }
+      }
+      if (mob.isBoss && (mob.staggerBrokenUntil || 0) > 0) {
+        if (now < (mob.staggerBrokenUntil || 0)) {
+          mob.vx = 0;
+          mob.vy = 0;
+          mob.isMoving = false;
+          continue;
+        }
+        mob.staggerBrokenUntil = 0;
+        mob.stagger = 0;
+        mob.maxStagger = Math.round((mob.maxStagger || 140) * 1.35);
       }
       const isSlowed = mob.chillUntil > now || (mob.slowTimer || 0) > 0;
       const chillMult = isSlowed ? 0.45 : 1.0;
@@ -2773,6 +3100,31 @@ export class QuestArenaEngine {
         }
       }
 
+      if (!mob.isBoss && mob.isElite && mob.eliteAffix === 'frost') {
+        mob.eliteAffixTimer = (mob.eliteAffixTimer ?? 2.8) - dt * (isSlowed ? 0.55 : 1);
+        if (mob.eliteAffixTimer <= 0 && dist < 240) {
+          mob.eliteAffixTimer = 3.6;
+          this.effects.push({
+            x: mob.x,
+            y: mob.y,
+            radius: 82,
+            color: '#38bdf8',
+            life: 0.36,
+            maxLife: 0.36,
+            kind: 'ring',
+          });
+          this.spawnParticles(mob.x, mob.y, '#7dd3fc', 10);
+          if (dist <= 82) {
+            if (this.perfectDodgeWindow > 0 && this.perfectDodgeCd <= 0) {
+              this.triggerPerfectDodge(mob.x, mob.y, now);
+            } else if (this.invincibleTimer <= 0) {
+              (this as any).__diaIncomingDmgKind = 'frost';
+              (this as any).__diaIncomingAttackerMob = mob;
+              this.applyDamageToPlayer(Math.max(1, Math.round(mob.dmg * 0.55)), stats.armor);
+            }
+          }
+        }
+      }
       if (dist <= mob.radius + 26 && this.perfectDodgeWindow > 0 && this.perfectDodgeCd <= 0) {
         this.triggerPerfectDodge(mob.x, mob.y, now);
       }
@@ -2781,6 +3133,10 @@ export class QuestArenaEngine {
         (this as any).__diaIncomingDmgKind = 'melee';
         (this as any).__diaIncomingAttackerMob = mob;
         this.applyDamageToPlayer(mob.dmg, stats.armor);
+        if (!mob.isBoss && mob.isElite && mob.eliteAffix === 'vampiric' && mob.hp > 0) {
+          mob.hp = Math.min(mob.maxHp, mob.hp + Math.max(1, Math.round(mob.maxHp * 0.08)));
+          this.spawnParticles(mob.x, mob.y, '#e879f9', 6);
+        }
       }
     }
 
@@ -2950,7 +3306,7 @@ export class QuestArenaEngine {
           const mdy = proj.y - mob.y;
           const hitR = proj.radius + mob.radius;
           if (mdx * mdx + mdy * mdy <= hitR * hitR) {
-            this.damageMob(mob, proj.dmg, stats, now);
+            this.damageMob(mob, proj.dmg, stats, now, proj.staggerPower ?? 6);
             if (this.status !== 'running') return;
             proj.pierce -= 1;
             if (proj.pierce <= 0) {
@@ -3267,10 +3623,16 @@ export class QuestArenaEngine {
     rawDmg: number,
     stats: ReturnType<typeof computeHeroTotalStats>,
     now: number,
+    staggerPower = 6,
   ): void {
     if (mob.hp <= 0) return;
-    const isCrit = Math.random() * 100 < stats.critChance;
-    const buffMult = (this.slotAtkBuffTimer > 0 ? 1.45 : 1) * (this.perfectDodgeBuffTimer > 0 ? 1.3 : 1);
+    const effectiveCritChance = stats.critChance + (this.feverTimer > 0 ? 12 : 0);
+    const isCrit = Math.random() * 100 < effectiveCritChance;
+    const isStaggered = mob.isBoss && (mob.staggerBrokenUntil || 0) > now;
+    const buffMult =
+      (this.slotAtkBuffTimer > 0 ? 1.45 : 1) *
+      (this.perfectDodgeBuffTimer > 0 ? 1.3 : 1) *
+      (isStaggered ? 1.45 : 1);
     const dmg = Math.max(1, Math.round(rawDmg * buffMult * (isCrit ? stats.critDamage / 100 : 1)));
     mob.hp -= dmg;
     mob.hitFlashUntil = now + 130;
@@ -3283,7 +3645,7 @@ export class QuestArenaEngine {
     } else {
       this.audio?.playCombatFoley('hit');
     }
-    this.spawnParticles(mob.x, mob.y, isCrit ? '#fde047' : '#f8fafc', isCrit ? 7 : 4);
+    this.spawnParticles(mob.x, mob.y, isCrit || isStaggered ? '#fde047' : '#f8fafc', isCrit ? 7 : 4);
     if (stats.lifesteal > 0) {
       const stealCap = Math.max(2, Math.round(this.maxHp * 0.06));
       const stealHeal = Math.min(stealCap, Math.max(1, Math.round((dmg * stats.lifesteal) / 100)));
@@ -3294,10 +3656,64 @@ export class QuestArenaEngine {
       x: mob.x + (Math.random() - 0.5) * 26,
       y: mob.y - mob.radius - (Math.random() * 8),
       text: isCrit ? `${formatted}!` : formatted,
-      color: isCrit ? '#fde047' : '#ffffff',
+      color: isStaggered ? '#fbbf24' : isCrit ? '#fde047' : '#ffffff',
       life: 0.78,
-      isCrit,
+      isCrit: isCrit || isStaggered,
     });
+    // Boss Stagger & Guard-Break accumulation (AAA-017)
+    if (mob.isBoss && mob.hp > 0 && !isStaggered && (mob.maxStagger || 0) > 0 && staggerPower > 0) {
+      mob.stagger = (mob.stagger || 0) + staggerPower * (isCrit ? 1.4 : 1);
+      if (mob.stagger >= (mob.maxStagger || 140)) {
+        mob.stagger = mob.maxStagger || 140;
+        mob.staggerBrokenUntil = now + 3200;
+        mob.staggerBreakCount = (mob.staggerBreakCount || 0) + 1;
+        mob.bossAttackTimer = Math.max(mob.bossAttackTimer, 1.4);
+        mob.bossTelegraphTimer = Math.max(mob.bossTelegraphTimer, 2.2);
+        // Cancel nearby active boss telegraph danger zones on Guard Break
+        for (let zi = 0; zi < this.zones.length; zi++) {
+          const z = this.zones[zi];
+          if (z.kind === 'boss_telegraph' && Math.hypot(z.x - mob.x, z.y - mob.y) <= 220) {
+            z.life = 0;
+            z.detonated = true;
+          }
+        }
+        this.audio?.playCombatFoley('boss_roar', 0.78);
+        this.audio?.playCombatFoley('crit', 0.88);
+        this.triggerHitstop(0.07, 0);
+        this.triggerShake(7.2, 0.34, true);
+        this.pulseMobileHaptic(32);
+        this.pushGroundDecal(mob.x, mob.y, 76, 'scorch', 6500);
+        this.effects.push({
+          x: mob.x,
+          y: mob.y,
+          radius: 156,
+          color: '#fde047',
+          life: 0.52,
+          maxLife: 0.52,
+          kind: 'ring',
+        });
+        this.effects.push({
+          x: mob.x,
+          y: mob.y,
+          radius: 104,
+          color: '#faf7f0',
+          life: 0.38,
+          maxLife: 0.38,
+          kind: 'ring',
+        });
+        this.spawnParticles(mob.x, mob.y, '#fde047', 16);
+        this.spawnParticles(mob.x, mob.y, '#faf7f0', 8);
+        this.floatingNums.push({
+          x: mob.x,
+          y: mob.y - mob.radius - 30,
+          text: this.lang === 'ko' ? '무력화! 피해 +45%' : 'STAGGERED! +45% DMG',
+          color: '#fde047',
+          life: 1.7,
+          maxLife: 1.7,
+          isCrit: true,
+        });
+      }
+    }
     if (mob.hp <= 0) {
       this.handleMobKilled(mob);
     }
@@ -3312,6 +3728,46 @@ export class QuestArenaEngine {
       this.killStreakCount = 1;
     }
     this.killStreakResetAt = nowMs + 2400;
+    // Diegetic Battle Momentum / Starlight Fever Overdrive (AAA-017)
+    if (this.feverTimer > 0) {
+      this.feverTimer = Math.min(8.0, this.feverTimer + 1.1);
+      this.goldEarned += Math.max(1, Math.round((mob.isBoss ? 18 : mob.isElite ? 6 : 2)));
+    } else if (this.killStreakCount >= 6 && this.feverCooldown <= 0) {
+      this.feverTimer = 6.5;
+      this.feverMaxDuration = 6.5;
+      this.feverCooldown = 16.5;
+      this.audio?.playCombatFoley('level_up', 1.18);
+      this.pulseMobileHaptic(18);
+      this.effects.push({
+        x: this.playerX,
+        y: this.playerY,
+        radius: 112,
+        color: '#fde047',
+        life: 0.44,
+        maxLife: 0.44,
+        kind: 'ring',
+      });
+      this.effects.push({
+        x: this.playerX,
+        y: this.playerY,
+        radius: 78,
+        color: '#365f4d',
+        life: 0.34,
+        maxLife: 0.34,
+        kind: 'ring',
+      });
+      this.spawnParticles(this.playerX, this.playerY, '#fde047', 12);
+      this.spawnParticles(this.playerX, this.playerY, '#fb923c', 6);
+      this.floatingNums.push({
+        x: this.playerX,
+        y: this.playerY - 52,
+        text: this.lang === 'ko' ? '성진 피버! 공속·치명↑' : 'STARLIGHT FEVER!',
+        color: '#fde047',
+        life: 1.45,
+        maxLife: 1.45,
+        isCrit: true,
+      });
+    }
     const streakPitch = mob.isBoss ? 0.86 : 1 + Math.min(6, this.killStreakCount - 1) * 0.032;
     this.audio?.playCombatFoley('kill', streakPitch);
     if (mob.isBoss || mob.isElite) {
@@ -3349,6 +3805,46 @@ export class QuestArenaEngine {
     }
     const stats = this.cachedStats;
     this.spawnParticles(mob.x, mob.y, '#fb7185', mob.isBoss ? 28 : 8);
+    if (!mob.isBoss && mob.isElite && mob.eliteAffix) {
+      if (mob.eliteAffix === 'molten') {
+        this.zones.push({
+          x: mob.x,
+          y: mob.y,
+          radius: 76,
+          kind: 'boss_telegraph',
+          life: 0.68,
+          maxLife: 0.68,
+          dmg: Math.max(1, Math.round(mob.dmg * 1.15)),
+        });
+        this.spawnParticles(mob.x, mob.y, '#fb923c', 12);
+      } else if (mob.eliteAffix === 'frost') {
+        this.effects.push({
+          x: mob.x,
+          y: mob.y,
+          radius: 86,
+          color: '#38bdf8',
+          life: 0.36,
+          maxLife: 0.36,
+          kind: 'ring',
+        });
+        this.pushGroundDecal(mob.x, mob.y, 44, 'frost', 4800);
+        this.spawnParticles(mob.x, mob.y, '#7dd3fc', 10);
+      } else if (mob.eliteAffix === 'vampiric') {
+        this.spawnParticles(mob.x, mob.y, '#e879f9', 12);
+        this.pushGroundDecal(mob.x, mob.y, 38, 'blood_rune', 5200);
+      } else if (mob.eliteAffix === 'haste') {
+        this.effects.push({
+          x: mob.x,
+          y: mob.y,
+          radius: 68,
+          color: '#34d399',
+          life: 0.32,
+          maxLife: 0.32,
+          kind: 'ring',
+        });
+        this.spawnParticles(mob.x, mob.y, '#6ee7b7', 10);
+      }
+    }
 
     if (mob.isBoss) {
       this.triggerShake(7.5, 0.3, true);
@@ -3490,7 +3986,7 @@ export class QuestArenaEngine {
           x: mob.x + 14,
           y: mob.y,
           kind: 'gold',
-          value: Math.round(10 * this.config.goldMult * (mob.isElite ? 2.4 : 1)),
+          value: Math.round(10 * this.config.goldMult * (mob.isElite ? 2.4 : 1) * (mob.eliteAffix ? 1.25 : 1)),
           spawnAt: this.simNow,
           arcHeight: 24,
         });
@@ -3522,7 +4018,7 @@ export class QuestArenaEngine {
         x: mob.x + 14,
         y: mob.y,
         kind: 'gold',
-        value: Math.round((isWhimsy ? 22 : 10) * this.config.goldMult * (mob.isElite ? 3.0 : 1)),
+        value: Math.round((isWhimsy ? 22 : 10) * this.config.goldMult * (mob.isElite ? 3.0 : 1) * (mob.eliteAffix ? 1.25 : 1)),
         spawnAt: this.simNow,
         arcHeight: 24,
       });
@@ -4029,6 +4525,10 @@ export class QuestArenaEngine {
     const eliteDmgMult = reinc === 0 ? 1.15 : reinc === 1 ? 1.35 : 1.7 + Math.min(3, reinc - 2) * 0.15;
     const hp = Math.round(this.config.mobHpBase * elapsedHpScale * siegePhaseMult * (isElite ? eliteHpMult : 1));
     const dmg = Math.round(this.config.mobDmgBase * elapsedDmgScale * siegePhaseMult * (isElite ? eliteDmgMult : 1));
+    const eliteAffix = isElite
+      ? (['molten', 'frost', 'haste', 'vampiric'] as const)[Math.floor(Math.random() * 4)]
+      : undefined;
+    const baseSpeed = this.config.mobSpeedBase * (isElite ? 0.96 : isRanged ? 0.88 : 1);
     this.mobs.push({
       id: `am_${this.idCounter++}`,
       spriteId,
@@ -4039,10 +4539,12 @@ export class QuestArenaEngine {
       hp,
       maxHp: hp,
       dmg,
-      speed: this.config.mobSpeedBase * (isElite ? 0.96 : isRanged ? 0.88 : 1),
+      speed: eliteAffix === 'haste' ? baseSpeed * 1.26 : baseSpeed,
       radius: isElite ? 26 : 20,
       isBoss: false,
       isElite,
+      eliteAffix,
+      eliteAffixTimer: isElite ? 2.4 + Math.random() * 1.2 : undefined,
       isRanged,
       rangedTimer: 1.5 + Math.random() * 1.4,
       hitFlashUntil: 0,
@@ -4098,6 +4600,10 @@ export class QuestArenaEngine {
       atkUntil: 0,
       bossName: this.lang === 'ko' ? this.config.bossNameKo : this.config.bossNameEn,
       bossPhase: 1,
+      stagger: 0,
+      maxStagger: actBoss ? 180 : 140,
+      staggerBrokenUntil: 0,
+      staggerBreakCount: 0,
       bossAttackTimer:
         reinc === 0
           ? actBoss
@@ -4967,7 +5473,67 @@ export class QuestArenaEngine {
           }
           ctx.restore();
         }
+        if (!mob.isBoss && mob.isElite && mob.eliteAffix && this.perfTier !== 'low') {
+          const pulse = this.isReducedMotion() ? 1 : 0.92 + Math.sin(now * 0.006 + mob.x * 0.05) * 0.08;
+          const ar = 27 * pulse;
+          const affixFill =
+            mob.eliteAffix === 'molten'
+              ? 'rgba(251, 146, 60, 0.42)'
+              : mob.eliteAffix === 'frost'
+                ? 'rgba(56, 189, 248, 0.42)'
+                : mob.eliteAffix === 'haste'
+                  ? 'rgba(52, 211, 153, 0.42)'
+                  : 'rgba(232, 121, 249, 0.42)';
+          const affixStroke =
+            mob.eliteAffix === 'molten'
+              ? '#f97316'
+              : mob.eliteAffix === 'frost'
+                ? '#38bdf8'
+                : mob.eliteAffix === 'haste'
+                  ? '#34d399'
+                  : '#e879f9';
+          ctx.save();
+          ctx.translate(mob.x, mob.y + 15);
+          ctx.scale(1, 0.46);
+          const ag = ctx.createRadialGradient(0, 0, ar * 0.15, 0, 0, ar);
+          ag.addColorStop(0, affixFill);
+          ag.addColorStop(1, 'rgba(0, 0, 0, 0)');
+          ctx.fillStyle = ag;
+          ctx.beginPath();
+          ctx.arc(0, 0, ar, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.strokeStyle = affixStroke;
+          ctx.lineWidth = 2;
+          ctx.globalAlpha = 0.78;
+          ctx.beginPath();
+          ctx.arc(0, 0, ar * 0.92, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.restore();
+        }
         const bossDrawSize = mob.isBoss ? Math.round(86 * (actBossSpec?.scaleMult || 1)) : 48;
+        // Diegetic Boss Stagger / Guard-Break Arc beneath feet (AAA-017)
+        if (mob.isBoss && (mob.maxStagger || 0) > 0) {
+          const isBroken = (mob.staggerBrokenUntil || 0) > now;
+          const ratio = isBroken
+            ? Math.max(0, Math.min(1, ((mob.staggerBrokenUntil || 0) - now) / 3200))
+            : Math.max(0, Math.min(1, (mob.stagger || 0) / Math.max(1, mob.maxStagger || 140)));
+          if (ratio > 0.01) {
+            const r = Math.max(36, mob.radius + 10);
+            ctx.save();
+            ctx.translate(mob.x, mob.y + 20);
+            ctx.scale(1, 0.44);
+            ctx.lineWidth = isBroken ? 5 : 3.6;
+            ctx.strokeStyle = 'rgba(36, 28, 23, 0.62)';
+            ctx.beginPath();
+            ctx.arc(0, 0, r, 0, Math.PI * 2);
+            ctx.stroke();
+            ctx.strokeStyle = isBroken ? '#faf7f0' : '#f59e0b';
+            ctx.beginPath();
+            ctx.arc(0, 0, r, -Math.PI * 0.5, -Math.PI * 0.5 + Math.PI * 2 * ratio);
+            ctx.stroke();
+            ctx.restore();
+          }
+        }
         this.drawArenaSprite(
           ctx,
           mob.spriteId,
@@ -4979,6 +5545,21 @@ export class QuestArenaEngine {
           anim,
           mob.isBoss ? (actBossSpec?.accentColor || '#f43f5e') : undefined,
         );
+        if (mob.isBoss && (mob.staggerBrokenUntil || 0) > now) {
+          const orbitBase = this.isReducedMotion() ? 0 : this.elapsedSec * 4.4;
+          const haloY = mob.y - bossDrawSize * 0.54;
+          ctx.save();
+          for (let si = 0; si < 3; si++) {
+            const a = orbitBase + (si * Math.PI * 2) / 3;
+            const sx = mob.x + Math.cos(a) * 20;
+            const sy = haloY + Math.sin(a) * 6.5;
+            ctx.fillStyle = si % 2 === 0 ? '#fde047' : '#faf7f0';
+            ctx.beginPath();
+            ctx.arc(sx, sy, 3.2, 0, Math.PI * 2);
+            ctx.fill();
+          }
+          ctx.restore();
+        }
         if ((mob.burnTimer || 0) > 0) {
           const br = mob.isBoss ? 36 : 21;
           ctx.save();
@@ -5014,6 +5595,34 @@ export class QuestArenaEngine {
           ctx.fillRect(mob.x - 20, mob.y - 34, 40, 5);
           ctx.fillStyle = mob.chillUntil > now || (mob.slowTimer || 0) > 0 ? '#38bdf8' : '#ef4444';
           ctx.fillRect(mob.x - 20, mob.y - 34, 40 * Math.max(0, mob.hp / mob.maxHp), 5);
+        }
+        if (this.config.mode !== 'siege' && !mob.isBoss && mob.isElite && mob.eliteAffix) {
+          const affixText =
+            mob.eliteAffix === 'molten'
+              ? (this.lang === 'ko' ? '화염' : 'MOLTEN')
+              : mob.eliteAffix === 'frost'
+                ? (this.lang === 'ko' ? '서리' : 'FROST')
+                : mob.eliteAffix === 'haste'
+                  ? (this.lang === 'ko' ? '질풍' : 'SWIFT')
+                  : (this.lang === 'ko' ? '흡혈' : 'VAMPIRIC');
+          const affixColor =
+            mob.eliteAffix === 'molten'
+              ? '#fb923c'
+              : mob.eliteAffix === 'frost'
+                ? '#38bdf8'
+                : mob.eliteAffix === 'haste'
+                  ? '#34d399'
+                  : '#e879f9';
+          ctx.save();
+          ctx.font = '800 9px ui-monospace, monospace';
+          ctx.textAlign = 'center';
+          ctx.lineWidth = 2.6;
+          ctx.strokeStyle = 'rgba(6, 10, 18, 0.92)';
+          const tagY = mob.hp < mob.maxHp ? mob.y - 38 : mob.y - 31;
+          ctx.strokeText(affixText, mob.x, tagY);
+          ctx.fillStyle = affixColor;
+          ctx.fillText(affixText, mob.x, tagY);
+          ctx.restore();
         }
       } else if (ent.kind === 1 && ent.comp) {
         const comp = ent.comp;
@@ -5066,13 +5675,29 @@ export class QuestArenaEngine {
         ctx.save();
         ctx.translate(this.playerX, this.playerY + 18);
         ctx.scale(1, 0.46);
-        const pFoot = ctx.createRadialGradient(0, 0, 3, 0, 0, 24);
-        pFoot.addColorStop(0, this.perfectDodgeBuffTimer > 0 ? 'rgba(56, 189, 248, 0.42)' : 'rgba(250, 204, 21, 0.24)');
+        const pFoot = ctx.createRadialGradient(0, 0, 3, 0, 0, this.feverTimer > 0 ? 30 : 24);
+        pFoot.addColorStop(
+          0,
+          this.perfectDodgeBuffTimer > 0
+            ? 'rgba(56, 189, 248, 0.42)'
+            : this.feverTimer > 0
+              ? 'rgba(250, 204, 21, 0.48)'
+              : 'rgba(250, 204, 21, 0.24)',
+        );
         pFoot.addColorStop(1, 'rgba(0, 0, 0, 0)');
         ctx.fillStyle = pFoot;
         ctx.beginPath();
-        ctx.arc(0, 0, 24, 0, Math.PI * 2);
+        ctx.arc(0, 0, this.feverTimer > 0 ? 30 : 24, 0, Math.PI * 2);
         ctx.fill();
+        if (this.feverTimer > 0 && this.perfTier !== 'low') {
+          const feverRatio = Math.max(0, Math.min(1, this.feverTimer / Math.max(1, this.feverMaxDuration)));
+          const feverPulse = this.isReducedMotion() ? 1 : 0.96 + Math.sin(this.elapsedSec * 9) * 0.04;
+          ctx.strokeStyle = 'rgba(253, 224, 71, 0.82)';
+          ctx.lineWidth = 2.8;
+          ctx.beginPath();
+          ctx.arc(0, 0, 30 * feverPulse, -Math.PI * 0.5, -Math.PI * 0.5 + Math.PI * 2 * feverRatio);
+          ctx.stroke();
+        }
         if (this.perfectDodgeBuffTimer > 0) {
           ctx.strokeStyle = 'rgba(125, 211, 252, 0.72)';
           ctx.lineWidth = 2.4;
@@ -5485,44 +6110,163 @@ export class QuestArenaEngine {
 
     ctx.restore();
 
-    // Screen-space atmospheric embers, depth framing, low-HP heartbeat, damage vignette & crit glint
-    const arenaDepthVig = ctx.createRadialGradient(
-      w * 0.5,
-      h * 0.48,
-      Math.min(w, h) * 0.32,
-      w * 0.5,
-      h * 0.5,
-      Math.hypot(w, h) * 0.58,
-    );
-    arenaDepthVig.addColorStop(0, 'rgba(10, 8, 14, 0)');
-    arenaDepthVig.addColorStop(0.72, 'rgba(10, 8, 14, 0.06)');
-    arenaDepthVig.addColorStop(1, 'rgba(10, 8, 14, 0.22)');
-    ctx.fillStyle = arenaDepthVig;
-    ctx.fillRect(0, 0, w, h);
+    // AAA-010: Cached Zero-GC depth vignette, 8-biome volumetric rim lighting, boss phase grading & atmospheric motes
+    const cachedDepthVig = this.ensureDepthVigCache(w, h);
+    if (cachedDepthVig) {
+      ctx.drawImage(cachedDepthVig, 0, 0, w, h);
+    }
 
-    if (!this.isReducedMotion()) {
+    const atmoBiome = this.getArenaAtmosphereBiome();
+    const reducedMotion = this.isReducedMotion();
+    if (this.perfTier !== 'low') {
+      // Biome volumetric rim / sunbeam light pass
+      ctx.save();
+      if (atmoBiome === 'colosseum' || atmoBiome === 'forest') {
+        const beamGrad = ctx.createLinearGradient(0, 0, w * 0.68, h * 0.72);
+        beamGrad.addColorStop(
+          0,
+          atmoBiome === 'colosseum' ? 'rgba(253, 224, 71, 0.095)' : 'rgba(254, 243, 199, 0.085)',
+        );
+        beamGrad.addColorStop(0.55, 'rgba(254, 243, 199, 0.02)');
+        beamGrad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+        ctx.fillStyle = beamGrad;
+        ctx.fillRect(0, 0, w, h);
+      } else if (atmoBiome === 'siege' || atmoBiome === 'hellfire') {
+        const fireGrad = ctx.createLinearGradient(0, h, 0, h * 0.42);
+        fireGrad.addColorStop(
+          0,
+          atmoBiome === 'siege' ? 'rgba(234, 88, 12, 0.115)' : 'rgba(220, 38, 38, 0.11)',
+        );
+        fireGrad.addColorStop(0.55, 'rgba(245, 158, 11, 0.03)');
+        fireGrad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+        ctx.fillStyle = fireGrad;
+        ctx.fillRect(0, 0, w, h);
+      } else if (atmoBiome === 'frost') {
+        const frostGrad = ctx.createLinearGradient(0, 0, 0, h * 0.6);
+        frostGrad.addColorStop(0, 'rgba(125, 211, 252, 0.095)');
+        frostGrad.addColorStop(0.6, 'rgba(186, 230, 253, 0.025)');
+        frostGrad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+        ctx.fillStyle = frostGrad;
+        ctx.fillRect(0, 0, w, h);
+      } else if (atmoBiome === 'crypt') {
+        const cryptGrad = ctx.createLinearGradient(0, h, w * 0.35, h * 0.25);
+        cryptGrad.addColorStop(0, 'rgba(139, 92, 246, 0.095)');
+        cryptGrad.addColorStop(0.55, 'rgba(76, 29, 149, 0.03)');
+        cryptGrad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+        ctx.fillStyle = cryptGrad;
+        ctx.fillRect(0, 0, w, h);
+      } else if (atmoBiome === 'desert') {
+        const desertGrad = ctx.createLinearGradient(w, 0, w * 0.25, h * 0.78);
+        desertGrad.addColorStop(0, 'rgba(245, 158, 11, 0.09)');
+        desertGrad.addColorStop(0.6, 'rgba(251, 191, 36, 0.025)');
+        desertGrad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+        ctx.fillStyle = desertGrad;
+        ctx.fillRect(0, 0, w, h);
+      } else if (atmoBiome === 'whimsydale') {
+        const prismGrad = ctx.createLinearGradient(0, 0, w, h * 0.65);
+        prismGrad.addColorStop(0, 'rgba(244, 114, 182, 0.085)');
+        prismGrad.addColorStop(0.5, 'rgba(125, 211, 252, 0.045)');
+        prismGrad.addColorStop(1, 'rgba(253, 224, 71, 0.06)');
+        ctx.fillStyle = prismGrad;
+        ctx.fillRect(0, 0, w, h);
+      }
+      ctx.restore();
+    }
+
+    // Dynamic Boss Presence & Phase 2/3 Escalation Color Grading
+    if (this.bossAtmoIntensity > 0.02 && this.status === 'running') {
+      const bossPulse = reducedMotion ? 1 : 0.86 + 0.14 * Math.sin(now * (this.activeBossPhase === 3 ? 0.0065 : 0.0038));
+      const bossRimAlpha = Math.min(0.24, this.bossAtmoIntensity * 0.2 * bossPulse);
+      const bossVig = ctx.createRadialGradient(
+        w * 0.5,
+        h * 0.5,
+        Math.min(w, h) * 0.34,
+        w * 0.5,
+        h * 0.5,
+        Math.hypot(w, h) * 0.58,
+      );
+      bossVig.addColorStop(0, 'rgba(0, 0, 0, 0)');
+      if (this.activeBossPhase === 3) {
+        bossVig.addColorStop(0.75, `rgba(180, 83, 9, ${(bossRimAlpha * 0.42).toFixed(3)})`);
+        bossVig.addColorStop(1, `rgba(185, 28, 28, ${bossRimAlpha.toFixed(3)})`);
+      } else {
+        bossVig.addColorStop(1, `rgba(146, 64, 14, ${bossRimAlpha.toFixed(3)})`);
+      }
+      ctx.fillStyle = bossVig;
+      ctx.fillRect(0, 0, w, h);
+    }
+
+    if (!reducedMotion) {
       if (this.perfTier !== 'low' && this.status === 'running') {
-        const emberCount = this.perfTier === 'high' ? 18 : 11;
-        const isFieryMode =
-          this.config.mode === 'siege' ||
-          this.config.mode === 'infinite_tower' ||
-          this.config.mode === 'colosseum';
+        const emberCount = this.perfTier === 'high' ? 20 : 11;
+        const speedBoost = 1 + this.bossAtmoIntensity * 0.55;
         const wrapA = (v: number, m: number) => ((v % m) + m) % m;
         ctx.save();
         ctx.globalCompositeOperation = 'lighter';
         for (let i = 0; i < emberCount; i++) {
           const pulse = 0.25 + 0.55 * (0.5 + 0.5 * Math.sin(now * (0.0022 + (i % 4) * 0.0005) + i * 1.9));
-          const ex = wrapA(i * 181.3 + Math.sin(now * 0.0009 + i * 2.1) * 22 + now * 0.012, w + 32) - 16;
-          const ey = wrapA(i * 127.9 - now * (0.018 + (i % 3) * 0.007), h + 32) - 16;
-          const er = 1.15 + (i % 3) * 0.42;
-          ctx.fillStyle = isFieryMode
-            ? i % 3 === 0
-              ? `rgba(251, 146, 60, ${(pulse * 0.42).toFixed(3)})`
-              : `rgba(253, 224, 71, ${(pulse * 0.34).toFixed(3)})`
-            : `rgba(254, 243, 199, ${(pulse * 0.32).toFixed(3)})`;
+          let ex: number;
+          let ey: number;
+          if (atmoBiome === 'frost') {
+            ex = wrapA(i * 173.1 + Math.sin(now * 0.0014 + i * 1.7) * 28 - now * 0.014, w + 32) - 16;
+            ey = wrapA(i * 119.3 + now * (0.022 + (i % 3) * 0.008), h + 32) - 16;
+          } else if (atmoBiome === 'desert') {
+            ex = wrapA(i * 191.7 - now * (0.036 + (i % 3) * 0.012) * speedBoost, w + 32) - 16;
+            ey = wrapA(i * 131.5 + Math.sin(now * 0.0018 + i * 2.3) * 14, h + 32) - 16;
+          } else if (atmoBiome === 'crypt') {
+            ex = wrapA(i * 167.9 + Math.sin(now * 0.0011 + i * 2.5) * 30, w + 32) - 16;
+            ey = wrapA(i * 137.1 - now * (0.012 + (i % 3) * 0.005) * speedBoost, h + 32) - 16;
+          } else {
+            ex = wrapA(i * 181.3 + Math.sin(now * 0.0009 + i * 2.1) * 22 + now * 0.012 * speedBoost, w + 32) - 16;
+            ey = wrapA(i * 127.9 - now * (0.018 + (i % 3) * 0.007) * speedBoost, h + 32) - 16;
+          }
+          const er = atmoBiome === 'frost' ? 1.35 + (i % 3) * 0.45 : 1.15 + (i % 3) * 0.42;
+          if (atmoBiome === 'siege' || atmoBiome === 'hellfire') {
+            ctx.fillStyle =
+              i % 3 === 0
+                ? `rgba(251, 146, 60, ${(pulse * 0.44).toFixed(3)})`
+                : `rgba(253, 224, 71, ${(pulse * 0.34).toFixed(3)})`;
+          } else if (atmoBiome === 'frost') {
+            ctx.fillStyle = `rgba(224, 242, 254, ${(pulse * 0.42).toFixed(3)})`;
+          } else if (atmoBiome === 'crypt') {
+            ctx.fillStyle =
+              i % 2 === 0
+                ? `rgba(196, 181, 253, ${(pulse * 0.36).toFixed(3)})`
+                : `rgba(110, 231, 183, ${(pulse * 0.3).toFixed(3)})`;
+          } else if (atmoBiome === 'desert') {
+            ctx.fillStyle = `rgba(253, 230, 138, ${(pulse * 0.34).toFixed(3)})`;
+          } else if (atmoBiome === 'whimsydale') {
+            ctx.fillStyle =
+              i % 3 === 0
+                ? `rgba(249, 168, 212, ${(pulse * 0.42).toFixed(3)})`
+                : i % 3 === 1
+                  ? `rgba(125, 211, 252, ${(pulse * 0.4).toFixed(3)})`
+                  : `rgba(254, 240, 138, ${(pulse * 0.4).toFixed(3)})`;
+          } else {
+            ctx.fillStyle =
+              atmoBiome === 'colosseum'
+                ? `rgba(253, 224, 71, ${(pulse * 0.36).toFixed(3)})`
+                : `rgba(254, 243, 199, ${(pulse * 0.34).toFixed(3)})`;
+          }
           ctx.beginPath();
           ctx.arc(ex, ey, er, 0, Math.PI * 2);
           ctx.fill();
+        }
+        // Phase 2/3 boss escalation wind-ash streaks on high tier
+        if (this.perfTier === 'high' && this.activeBossPhase >= 2 && this.bossAtmoIntensity > 0.35) {
+          ctx.strokeStyle =
+            this.activeBossPhase === 3
+              ? `rgba(251, 146, 60, ${(0.18 * this.bossAtmoIntensity).toFixed(3)})`
+              : `rgba(253, 224, 71, ${(0.14 * this.bossAtmoIntensity).toFixed(3)})`;
+          ctx.lineWidth = 1.1;
+          for (let s = 0; s < 4; s++) {
+            const sx = wrapA(s * 277.3 - now * (0.19 + s * 0.03), w + 120) - 60;
+            const sy = wrapA(s * 163.7 + now * 0.045, h + 40) - 20;
+            ctx.beginPath();
+            ctx.moveTo(sx, sy);
+            ctx.lineTo(sx + 38, sy - 9);
+            ctx.stroke();
+          }
         }
         ctx.restore();
       }
@@ -5565,6 +6309,65 @@ export class QuestArenaEngine {
     }
 
     ctx.restore();
+  }
+
+  private getArenaAtmosphereBiome():
+    | 'colosseum'
+    | 'whimsydale'
+    | 'siege'
+    | 'hellfire'
+    | 'frost'
+    | 'crypt'
+    | 'desert'
+    | 'forest' {
+    const mode = this.config.mode;
+    if (mode === 'colosseum') return 'colosseum';
+    if (mode === 'whimsydale') return 'whimsydale';
+    if (mode === 'siege') return 'siege';
+    if (mode === 'infinite_tower') return 'hellfire';
+    const fk = (this.config.theme.floorTextureKey || '').toLowerCase();
+    if (fk.includes('snow') || fk.includes('ice') || fk.includes('frost')) return 'frost';
+    if (fk.includes('lava') || fk.includes('hell') || fk.includes('volcan')) return 'hellfire';
+    if (fk.includes('desert') || fk.includes('sand')) return 'desert';
+    if (fk.includes('crypt') || fk.includes('dungeon') || fk.includes('cave')) return 'crypt';
+    const ep = this.config.episode || 1;
+    if (ep >= 41) return 'frost';
+    if (ep >= 31) return 'hellfire';
+    if (ep >= 21) return 'crypt';
+    if (ep >= 11) return 'desert';
+    return 'forest';
+  }
+
+  private ensureDepthVigCache(w: number, h: number): HTMLCanvasElement | null {
+    if (typeof document === 'undefined' || w <= 0 || h <= 0) return null;
+    const cw = Math.max(1, Math.round(w));
+    const ch = Math.max(1, Math.round(h));
+    if (this.depthVigCacheCanvas && this.depthVigCacheW === cw && this.depthVigCacheH === ch) {
+      return this.depthVigCacheCanvas;
+    }
+    const canvas = this.depthVigCacheCanvas || document.createElement('canvas');
+    canvas.width = cw;
+    canvas.height = ch;
+    const vctx = canvas.getContext('2d');
+    if (!vctx) return null;
+    vctx.clearRect(0, 0, cw, ch);
+    const vig = vctx.createRadialGradient(
+      cw * 0.5,
+      ch * 0.48,
+      Math.min(cw, ch) * 0.32,
+      cw * 0.5,
+      ch * 0.5,
+      Math.hypot(cw, ch) * 0.58,
+    );
+    vig.addColorStop(0, 'rgba(10, 8, 14, 0)');
+    vig.addColorStop(0.72, 'rgba(10, 8, 14, 0.06)');
+    vig.addColorStop(1, 'rgba(10, 8, 14, 0.22)');
+    vctx.fillStyle = vig;
+    vctx.fillRect(0, 0, cw, ch);
+    this.depthVigCacheCanvas = canvas;
+    this.depthVigCacheW = cw;
+    this.depthVigCacheH = ch;
+    return canvas;
   }
 
   private getFloatingTextSprite(

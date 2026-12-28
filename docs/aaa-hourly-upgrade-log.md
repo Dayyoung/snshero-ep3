@@ -221,3 +221,200 @@
 ### 검증 결과
 - `npx tsc --noEmit`: 통과 (에러 0)
 - `npm run build`: 통과 (`vite build` + `scripts/post-build.js` 정상 완료)
+
+## AAA-008 — Finale Victory Share, Bidirectional Story/Webtoon Clear Bridge & Zero-Emoji Multilingual SEO
+- **일시 (KST)**: 2026-12-28 22:13
+- **브랜치**: `dev`
+- **분야**: Growth & Marketing — 40화 완결 엔딩 공유 루프, 스테이지 클리어 원작(웹소설·웹툰) 양방향 브릿지, CYOA 딥링크 연속성 및 다국어 SEO Zero-Emoji 정비 (`/game`)
+- **안티-클러터 검토**: 상시 HUD 버튼·신규 모달·플로팅 위젯 **0건**. 40화 완결 환생 팝업과 에피소드 클리어 모달의 기존 하단 영역에만 `44×44px+` 웜 파치먼트 공유 CTA 및 1줄 원작 링크(`원작 웹소설 EP N · 공식 웹툰 EP N`)를 절제된 위계로 통합. Zero-Emoji 및 한·영 이중 언어 준수.
+- **데이터 호환성**: 기존 `localStorage` 세이브 구조 변경 없음, 100% 하위 호환.
+
+### 주요 개선 내역
+1. **40화 완결 엔딩 도전장 공유 & CYOA 딥링크 연속성 (`src/quest/shareBridge.ts`, `src/quest/components/QuestEndingCreditsOverlay.tsx`, `src/quest/QuestApp.tsx`)**
+   - `VictoryShareParams`에 `'finale_ending'` 모드를 추가해 전 40화 완결·최종 보스 루시안 토벌 시 영웅명·레벨·환생 회차가 포함된 명예의 전당 공유 카드(`?ep=40&challenge=1&utm_source=finale_share`) 생성 지원.
+   - `QuestEndingCreditsOverlay`의 환생 확인 팝업에 `40화 완결 기록 공유` (`Share 40-Episode Clear`) 버튼 통합 — 클릭 시 5초 자동 환생 카운트다운을 안전하게 일시정지하고 Web Share/클립보드 폴백 및 완료 피드백 표시.
+   - `parseQuestDeepLink`에 `style` (`defense` | `awakening`) 파싱을 추가해 웹소설(`/book`) CYOA 선택지 링크로 유입된 독자에게 `[수호의 결의]` / `[각성의 길]` 맞춤 환영 토스트 제공.
+2. **에피소드 클리어 → 원작 웹소설·웹툰 양방향 브릿지 (`src/quest/shareBridge.ts`, `src/quest/components/QuestModals.tsx`)**
+   - `buildStoryCompanionLinks(episode, lang)` 헬퍼를 추가해 한·영 언어에 맞는 캐노니컬 `/book`·`/en/book/` 및 `/webtoon`·`/en/webtoon/` UTM 링크(`?ep=N&utm_source=game_clear`) 생성.
+   - `StageClearModal` 하단에 `44px` 터치 영역을 갖춘 1줄 원작 텍스트 링크(`원작 웹소설 EP N · 공식 웹툰 EP N`)를 배치하고 클릭 시 자동 진행 일시정지 및 GA4 `quest_cross_media_click` 이벤트 전송.
+3. **다국어 SEO 페이지 Zero-Emoji 정비 (`scripts/generate-seo-pages.mjs`)**
+   - 10개 언어(한·영·일·중간·중번·스페인·프랑스·독일·포르투갈·러시아) SEO 랜딩·에피소드 CTA에 남아 있던 `⚔️` 이모지 20건을 전량 제거해 브랜드 디자인 가이드(Zero-Emoji) 통일.
+
+### 수정 파일
+- `src/quest/shareBridge.ts`
+- `src/quest/components/QuestEndingCreditsOverlay.tsx`
+- `src/quest/QuestApp.tsx`
+- `src/quest/components/QuestModals.tsx`
+- `scripts/generate-seo-pages.mjs`
+- `docs/aaa-hourly-upgrade-log.md`
+
+### 검증 결과
+- `npx tsc --noEmit`: 통과 (에러 0)
+- `npm run build`: 통과 (`vite build` + `scripts/post-build.js` + 190개 다국어 SEO 페이지 재생성 정상 완료)
+
+## AAA-009
+- **일시**: 2026-12-28 23:12 KST
+- **선정 축**: (1) 전투 타격감·액션·게임플레이 깊이 (Gameplay & Juice)
+- **핵심 테마**: 기본공격 3타 콤보 리듬·피니셔 & 디아블로급 다이에제틱 엘리트 몬스터 4종 어픽스 (`molten` / `frost` / `haste` / `vampiric`)
+- **안티-클러터 설계 원칙 준수**: 신규 HUD 버튼·모달·배지·텍스트 설명 0개. 3타 콤보 리듬(공격 속도 가변·음향 피치 스케일링·황금 이중 베기/3갈래 관통 탄막·미세 히트스톱·카메라 킥·넉백)과 엘리트 발밑 원소 오라 링 및 Zero-Emoji 한/영 머리 위 태그로 캔버스 안에서 직관적으로 체감되도록 구현.
+- **주요 변경 파일**:
+  - `src/quest/arenaEngine.ts`
+    - **기본공격 3타 콤보 리듬 & 피니셔**: `primaryComboStep` 상태 도입(1타 1.0x → 2타 1.08x·쿨다운 0.94배 가속 → 3타 피니셔 1.55x·피치 1.2x). 근접 피니셔는 1.22배 광역 황금 이중 슬래시 + 0.018s 히트스톱 + 방향성 카메라 킥(3.6) + 모바일 햅틱(10ms) + 비보스 18px 넉백(콜로세움 반경 클램프) 적용. 원거리 피니셔는 중앙 3관통 황금 블레이드(1.55x) + 좌우 ±0.16rad 측면 미니볼트 2발(0.55x) + 링 이펙트 + 카메라 킥(2.4) 발사. 근접 사거리 밖에서는 콤보 단계를 소모하지 않도록 보호.
+    - **엘리트 몬스터 4종 어픽스 (`molten` / `frost` / `haste` / `vampiric`)**: 엘리트 스폰 시 4종 어픽스 무작위 부여.
+      - `molten` (화염/MOLTEN): 사망 시 0.68s 텔레그래프 화염 폭발 존(`boss_telegraph`, 반경 76) 생성 — AAA-005 퍼펙트 회피와 시너지.
+      - `frost` (서리/FROST): 주기적(3.6s) 반경 82 서리 노바 펄스(퍼펙트 회피 가능) 및 사망 시 서리 데칼·링 발동.
+      - `haste` (질풍/SWIFT): 이동속도 1.26배 가속 및 사망 시 에메랄드 파동 연출.
+      - `vampiric` (흡혈/VAMPIRIC): 근접 적중 시 최대 HP 8% 회복 + 사망 시 혈흔 룬 데칼 연출.
+    - **엘리트 보상 & 다이에제틱 렌더링**: 어픽스 엘리트 처치 시 골드 드랍 +25% 보너스 적용. `perfTier !== 'low'` 환경에서 발밑 원소 오라 링(`prefers-reduced-motion` 존중)과 비공성전 모드 머리 위 Zero-Emoji 한/영 태그(`화염`/`MOLTEN`, `서리`/`FROST`, `질풍`/`SWIFT`, `흡혈`/`VAMPIRIC`) 렌더링.
+- **검증 결과**: `npx tsc --noEmit` 통과(에러 0건), `npm run build` 성공(`vite build` + `post-build.js`), `public/version.json` 원복 완료.
+
+## AAA-010
+- **일시**: 2026-12-29 00:31 KST
+- **작업 브랜치**: `dev`
+- **선정 축**: (2) 비주얼·UI/UX·아트 완성도 (Design & Polish)
+- **핵심 테마**: 8종 바이옴 볼류메트릭 대기 라이팅·동적 보스 페이즈 컬러 그레이딩·60fps 비네팅 캐싱 & 월드/마을 Zero-Emoji 디자인 통일
+- **안티-클러터 설계 원칙 준수**: 신규 HUD 버튼·모달·배지·텍스트 설명 0개. 매 프레임 반복 할당되던 정적 비네팅 그라디언트를 오프스크린 캔버스에 캐싱해 60fps 성능을 높이고, 바이옴 정체성과 보스 페이즈 압박감을 UI 추가 없이 전장 대기·라이팅 자체로 전달. 오픈월드·마을 관리·리워드 광고 UI에 남아 있던 유니코드 이모지 16건을 전량 제거해 Zero-Emoji 디자인 통일.
+- **수정 파일**:
+  - `src/quest/arenaEngine.ts`
+    - **정적 뎁스 비네팅 캐싱 (`ensureDepthVigCache`)**: 매 프레임 `createRadialGradient`를 생성하던 전장 뎁스 프레이밍을 리사이즈 시점에만 1회 렌더링하는 오프스크린 캔버스 캐시로 전환해 프레임 드랍 방지.
+    - **8종 바이옴 볼류메트릭 라이팅 & 대기 입자 (`getArenaAtmosphereBiome`)**: 모드(`colosseum`, `whimsydale`, `siege`, `infinite_tower`)와 에피소드 Act 1~5(`forest`, `desert`, `crypt`, `hellfire`, `frost`)에 따라 방향성 광선·림 라이트 및 Zero-GC 삼각함수 기반 입자(햇빛 먼지, 프리즘 스타더스트, 바람 불티, 화산재, 대각선 눈송이, 유령 위습, 사막 모래바람, 숲 꽃가루) 분화. `perfTier`별 입자 수 조절 및 `prefers-reduced-motion` 완전 준수.
+    - **동적 보스 페이즈 컬러 그레이딩 (`activeBossPhase`, `bossAtmoIntensity`)**: 생존 보스 페이즈(1→2→3)에 따라 대기 강도를 `dt * 2.6`으로 부드럽게 보간하고, Phase 2~3 진입 시 호박색→심홍색 림 비네팅 및 `perfTier === 'high'` 대각선 열풍·재 스트릭 연출 추가.
+  - `src/quest/openWorldData.ts`: 시간대(`getTimeOfDayLighting`) 및 날씨(`getWeatherMeta`)에 남아 있던 유니코드 이모지 8건을 시맨틱 키(`sunrise`, `sun`, `sunset`, `moon`, `rain`, `wind`, `snow`, `clear`)로 교체.
+  - `src/quest/townManagement.ts`: 4개 마을 구역 이모지(`🏛️`, `⛏️`, `🌾`, `⛵`)를 시맨틱 키(`hall`, `mine`, `farm`, `trade`)로 교체하고 보상 수령·무역선 귀환 토스트의 이모지를 제거(`[구역명]` 포맷 통일).
+  - `src/quest/services/h5RewardedAds.ts`: 리워드 광고 닫기 버튼의 `✕` 기호를 제거해 깔끔한 한/영 텍스트(`광고 닫기` / `Close Ad`)로 정비.
+- **빌드 검증 결과**: `npx tsc --noEmit` 통과(에러 0건), `npm run build` 성공(`vite build` + `post-build.js`), `public/version.json` 원복 완료.
+
+## AAA-011
+- **일시**: 2026-12-29 01:33 KST
+- **작업 브랜치**: `dev`
+- **선정 축**: (3) 기획·성장·콘텐츠 루프 (Systems & Progression)
+- **핵심 테마**: 전 액티브 8종·패시브 7종 완전 공명(Synergy) 확장 + 2단계 초월 공명(Awakened Resonance 1.5x) 성장 곡선 & 레벨업 빌드 추천 정교화
+- **안티-클러터 설계 원칙 준수**: 신규 HUD 버튼·모달·배지·텍스트 설명 0개. 기존 레벨업 선택지 카드의 배지(`초월 공명` / `AWAKEN`)와 1줄 설명 및 기존 다이에제틱 캔버스 공명 연출 내부에만 자연스럽게 통합. 기존 `localStorage` 세이브 구조 100% 하위 호환.
+- **수정 파일**:
+  - `src/quest/rpgData.ts`
+    - **Tier 3 액티브 스킬 공명 2종 추가 (총 6종 → 8종 완전 매트릭스)**: 기존 시너지가 없던 `skill_star_beam`·`skill_ignis_meteor` 및 패시브 `pas_swiftness`를 연결해 모든 액티브(8종)·패시브(7종)가 빌드에 참여하도록 확장:
+      - `syn_solar_comet` (유성 광선 / Solar Comet, `skill_star_beam` + `pas_swiftness`): 공격력 +14% · 이속 +16 · 쿨감 +10% · 치명피해 +30%
+      - `syn_cataclysm_nova` (종말의 운석 / Cataclysm Nova, `skill_ignis_meteor` + `pas_atk_surge`): 공격력 +18% · 치명타 +10% · 매직 발견 +20%
+    - **2단계 초월 공명 (`isSynergyAwakened`, 액티브 Lv.3 + 패시브 Lv.2)**: 기본 공명(Lv.1+1) 이후 핵심 빌드에 집중 투자하면 초월 공명이 활성화되어 `computeHeroTotalStats`에서 플랫 보너스 및 곱연산 증폭량을 **1.5배**로 강화.
+    - **레벨업 선택지 생성기 정교화 (`pickLevelUpSkillChoices`)**: 비추이적 `.sort()` 랜덤 셔플 버그를 사전 계산 가중치 키(`score = Math.random() * priority`)로 수정하고, 초월 공명 직전 선택지에 최우선 가중치(`2.15`)와 `초월 공명`/`AWAKEN` 안내를 부여.
+  - `src/quest/arenaEngine.ts`
+    - **초월 공명 발동 연출**: `resolveLevelUpChoice`에서 신규 초월 공명 달성 시 이중 충격파 링(황금/주황), 24개 파티클, 카메라 쉐이크(5.5), 햅틱(28ms), `초월 공명: [이름] (1.5x)` / `AWAKENED: [Name] (1.5x)` 플로팅 연출 발동.
+    - **초월 각성(`bonus:atk`) 보상 정합성 수정**: 설명(`전투 공격력 +8%`)과 달리 18초 임시 버프만 주던 문제를 `runBonusAtkStacks` 런 영구 누적 곱연산(`refreshCachedStats`)으로 수정.
+- **빌드 검증 결과**: `npx tsc --noEmit` 통과(에러 0건), `npm run build` 성공(`vite build` + `post-build.js`), `public/version.json` 원복 완료.
+
+## AAA-012
+- **일시**: 2026-12-29 02:13 KST
+- **작업 브랜치**: `dev`
+- **선정 축**: (4) 마케팅·바이럴·유입 전환 (Growth & Marketing)
+- **핵심 테마**: 콜로세움 연승·막(Act) 완주 바이럴 도전장 공유 루프 & 막 요약 원작 웹툰/웹소설 크로스미디어 브릿지
+- **안티-클러터 설계 원칙 준수**: 신규 모달·배너·HUD 버튼 0개. 콜로세움 공유 버튼은 기존 연승 요약 카드 하단 내부에 기록 보유 유저(`bestKillStreak > 0 || totalAiKills > 0`)에게만 조건부 노출하고, 막(Act) 공유·원작 링크는 기존 막 요약 모달의 하단 컨트롤 바와 레터박스 헤더 안에 44px 터치 타깃·웜 파치먼트 톤·Zero-Emoji로 자연스럽게 통합.
+- **수정 파일**:
+  - `src/quest/shareBridge.ts`
+    - `VictoryShareParams`와 `QuestDeepLinkIntent`에 `act_clear` 모드 및 `streak`, `actNumber` 파라미터(`streak`, `act` 쿼리 키) 확장.
+    - `buildDeepLinkEntryToast`에 콜로세움 연승 도전장 및 ACT 클리어 도전장 진입 전용 한/영 토스트 추가.
+    - `buildVictorySharePayload`에 `colosseum`(`utm_source=colosseum_share`) 및 `act_clear`(`utm_source=act_clear_share`) 전용 고전환 한/영 공유 문구·URL 빌더 추가.
+  - `src/quest/components/ColosseumModal.tsx`
+    - 기존 `colosseum-streak-summary` 배너 하단에 조건부 `콜로세움 N연승 도전장 공유` (`min-h-[44px]`, Web Share API + 클립보드 폴백, GA4 `quest_victory_share` 이벤트 연동) 버튼 추가.
+  - `src/quest/components/ActSummaryTransitionModal.tsx`
+    - 기존 레터박스 요약 헤더 우측에 현재 에피소드의 원작 웹툰·웹소설로 바로 이동하는 크로스미디어 링크(`buildStoryCompanionLinks`, GA4 `quest_cross_media_click` 추적) 통합.
+    - 기존 하단 액션 바에 `ACT N 공유` (`min-h-[44px]`, `mode: 'act_clear'`) 버튼 추가.
+- **빌드 검증 결과**: `npx tsc --noEmit` 통과(에러 0건), `npm run build` 성공(`vite build` + `post-build.js`), `public/version.json` 원복 완료.
+
+## AAA-013
+- **일시**: 2026-12-29 03:15 KST
+- **작업 브랜치**: `dev`
+- **선정 축**: (1) 전투 타격감·액션·게임플레이 깊이 (Gameplay & Juice) + 사용자 요청 반영(빌드 버전 표시)
+- **핵심 테마**: 영웅별 고유 원소 대시-스트라이크(Hero-Unique Elemental Dash-Strike) 전투 메커니즘 & 마지막 빌드일시(KST 년월일시 `vYYYY.MM.DD.HH`) 자동 버전 표시
+- **안티-클러터 설계 원칙 준수**: 신규 HUD 버튼·모달·배지 0개. 기존 대시(Spacebar/대시 버튼)에 영웅별 전투 공격 효과를 다이에제틱 VFX·히트스톱·카메라 킥·햅틱으로 녹여냈으며, 버전 라벨은 기존 로딩 카드 하단, 타이틀 헤더, 햄버거 메뉴 상단 행 내부에 웜 파치먼트 모노스페이스 소형 라벨로만 깔끔하게 통합.
+- **수정 파일**:
+  - `src/quest/arenaEngine.ts`
+    - **영웅별 고유 대시-스트라이크 (`triggerDash`)**:
+      - **카단(`kadan`, 기본)**: 이지스 차지 — 대시 이동 선분 경로(`mob.radius + 36`)의 적을 1.15배 공격력으로 관통 베기 + 비보스 16px 밀어내기(콜로세움 반경 클램프) + 황금 슬래시 VFX.
+      - **실리아(`celia`)**: 질풍 백스텝 일제사격 — 출발 지점에서 가장 가까운 적을 향해 2관통 바람 화살 2발(0.78배 공격력, `±0.14rad`) 자동 발사.
+      - **그림리(`grimli`)**: 아이언퀘이크 슬램 — 착지 지점에 반경 80 충격파(1.25배 공격력) + 화염 데칼·파티클.
+      - **이그니스(`ignis`)**: 블레이징 웨이크 — 대시 중간 지점에 화염 크레이터(`meteor_crater`, 반경 66, 1.35s) 생성 + 1.15배 피해 및 2.5초 화상 부여.
+      - 적중 시 `slash` 피치 1.16 음향 + `0.016s` 미세 히트스톱 + 방향성 카메라 킥(2.8) + 모바일 햅틱(12ms) 발동.
+  - `vite.config.ts`, `src/vite-env.d.ts`: 빌드 시점 KST 기준 `vYYYY.MM.DD.HH` 자동 생성(`__BUILD_VERSION__` define + HTML `%BUILD_VERSION%` 치환 플러그인 `build-version-html-plugin`).
+  - `game.html`: 초기 부트 로딩 카드(`#quest-boot-card`) 하단에 `#quest-boot-version`으로 마지막 빌드 버전 즉시 표시.
+  - `src/quest/components/QuestStartScreen.tsx`: 타이틀 진입 화면 상단 헤더에 `data-testid="quest-start-version"` 버전 라벨 표시.
+  - `src/quest/QuestApp.tsx`: 햄버거 메뉴(`#quest-game-menu`) 상단 헤더 `메뉴` / `Menu` 옆에 `data-testid="quest-menu-version"` 버전 라벨 표시.
+- **빌드 검증 결과**: `npx tsc --noEmit` 통과(에러 0건), `npm run build` 성공(`vite build` + `post-build.js`), `dist/game.html`에 `v2026.12.29.03` 정상 주입 확인, `public/version.json` 원복 완료.
+
+## AAA-014
+- **일시**: 2026-12-29 04:22 KST
+- **작업 브랜치**: `dev`
+- **선정 축**: (2) 비주얼·UI/UX·아트 완성도 (Design & Polish)
+- **핵심 테마**: 웜 파치먼트 전역 모달 입체감·촉각 인터랙션 통일 + 전투 HUD 액체 오브 피격/소모 잔상 트레일·일반 스킬 핫바 리플/글린트·모바일 조이스틱 팔레트 통합
+- **안티-클러터 설계 원칙 준수**: 신규 HUD 버튼·모달·배지·텍스트 설명 0개. 기존 전투 HUD 오브·스킬 슬롯·경험치 바, 공용 모달 패널(`QuestOverlayPanel`), 궁극기 배너, 모바일 조이스틱 내부의 시각 완성도와 촉각 피드백만 정교하게 끌어올렸으며 `prefers-reduced-motion` 및 Zero-Emoji 원칙을 100% 준수.
+- **수정 파일**:
+  - `src/quest/components/QuestBottomHud.tsx`
+    - **HP·MP 크리스탈 오브 지연 잔상 트레일**: 피격(HP 감소) 및 마나 소모(MP 감소) 시 실제 액체 수위는 즉시 내려가고 140ms 뒤 웜 골드/아이스 시안 잔상 레이어가 `500ms ease-out`으로 부드럽게 따라 내려오도록 구현해 전투 타격·소모 가독성 강화.
+    - **저체력 오브 심박 링(`quest-orb-low-hp-ring`)**: 체력 30% 이하 시 루비 오브 테두리 자체에도 은은한 크림슨 심박 발광 적용.
+    - **일반 `/game` 스킬 슬롯 시전 리플 & 쿨다운 완료 글린트**: 기존 Dia 모드 전용이던 황금 시전 리플(`quest-skill-cast-ripple`)과 재사용 대기 완료 스페큘러 글린트(`quest-skill-ready-gleam`)를 일반 `/game` 스킬 핫바에도 zero-idle-RAF 방식으로 동일 적용.
+    - **10분할 EXP 바 경험치 획득 글린트(`quest-exp-gain-glint`)**: 경험치 상승·레벨업 시 460ms 황금빛 스윕 연출 추가.
+  - `src/quest/components/QuestOverlayPanel.tsx`
+    - `/game` 전역 20여 개 모달이 공유하는 `overlaySurface`에 웜 파치먼트 다층 음영·인셋 하이라이트·`quest-parchment-enter` 등장 애니메이션 적용.
+    - `overlayControl` / `overlayPrimary` / `overlaySecondary` / `overlaySelected`에 150ms 호버·프레스(`active:scale-[0.985]`) 촉각 트랜지션 추가(`motion-reduce` 자동 억제).
+  - `src/quest/components/QuestUltimateFxOverlay.tsx`
+    - 매 시전마다 재주입되던 인라인 `<style>` 태그를 제거해 `quest.css`로 일원화하고, 웜 파치먼트 음영 및 영웅 원소 색상 `2px` 하단 진행 바(`quest-progress-drain`, `1500ms`) 추가.
+  - `src/quest/components/QuestTopLeftHudCard.tsx`
+    - 모바일 캐릭터 상세 팝오버 백드롭에 `backdrop-blur-[2px]`, 팝오버 본체에 `quest-parchment-enter` 모션 적용.
+  - `src/quest/components/FloatingJoystick.tsx`
+    - 다크 옵시디언(`#120e0a`) 조이스틱 베이스를 웜 파치먼트 잉크(`#241c17/58`)·포지드 브래스(`#f4d483`, `#9c7432`, `#704c24`, `#faf7f0`) 팔레트로 통일.
+  - `src/quest/quest.css`
+    - `questUltToastIn`, `questOrbLowHpRing`, `questExpGainGlint` 키프레임 추가 및 `@media (prefers-reduced-motion: reduce)` 일괄 등록.
+- **빌드 검증 결과**: `npx tsc --noEmit` 통과(에러 0건), `npm run build` 성공(`vite build` 36.69s + `post-build.js`), `public/version.json` 원복 완료.
+
+## AAA-015
+- **일시**: 2026-12-29 05:32 KST
+- **작업 브랜치**: `dev`
+- **선정 축**: (3) 기획·성장·콘텐츠 루프 (Systems & Progression)
+- **핵심 테마**: 로어 기반 4대 장비 세트(2/3세트 누적 보너스), 연대기 도감 발견 영구 마일스톤(4단계 계정 스탯) & 엘윈 상점 전 8부위·확정 희귀+ 스마트 진열 고도화
+- **안티-클러터 설계 원칙 준수**: 신규 HUD 버튼·모달·탭·배지 0개. 기존 인벤토리 장착 스탯 카드 하단(활성 세트/도감 1줄 요약)과 아이템 상세 인스펙터 내부(소속 세트 진행도 `n/3` 및 2·3세트 활성 상태)에만 웜 파치먼트 톤·Zero-Emoji(`Layers`, `BookOpen` Lucide 아이콘)·한/영 이중 언어로 통합. 기존 `localStorage` 세이브(`discoveredItemIds`, `equipped`)에서 즉시 파생 계산되어 마이그레이션 없이 100% 하위 호환.
+- **수정 파일**:
+  - `src/quest/rpgData.ts`
+    - **로어 기반 4대 장비 세트 (`QUEST_EQUIP_SETS`, `getItemEquipSet`, `getActiveEquipSets`)**: 기존 20종 `EQUIP_BASE_TEMPLATES` 전부를 4개 로어 세트로 매핑하고 동일 부위 중복 카운트를 방지해 2세트/3세트 누적 효과를 `computeHeroTotalStats`에 통합(오픈월드·아레나·무한타워·공성·콜로세움 전 모드 자동 적용):
+      - **성진 수호단 (Starlight Vanguard)**: 2세트 공격력 +10% · 쿨감 +6% / 3세트 치명타 +10% · 흡혈 +3% · 최대 HP +90
+      - **백은 성기사단 (Silver Paladin Order)**: 2세트 방어력 +18 · 최대 HP +14% / 3세트 공격력 +12% · 방어력 +24 · HP 재생 +3.5
+      - **홍련의 심연 (Crimson Abyss)**: 2세트 치명피해 +35% · 최대 MP +35 / 3세트 공격력 +16% · 치명타 +8% · MP 재생 +3
+      - **엘윈 질풍단 (Elwin Gale Striders)**: 2세트 공속 +0.20 · 이동속도 +16 / 3세트 치명타 +8% · 골드 +20% · 매직 발견 +20%
+    - **연대기 도감 영구 마일스톤 (`CHRONICLE_DISCOVERY_MILESTONES`, `getDiscoveryMilestoneSummary`)**: 기존 `collectDiscoveredItemIds`로 수집되는 장비·룬·유물 발견 수에 따라 4단계(5 / 12 / 20 / 28종) 계정 영구 보너스(골드·매직 발견·공격력·최대 HP·치명타·경험치·치명피해·쿨감)를 `computeHeroTotalStats`에 자동 합산.
+    - **스마트 상점 진열 고도화 (`generateShopStock`)**: 기존 상점에서 누락되었던 `helmet`·`gloves`를 포함해 전 8부위가 순환 등장하도록 확장하고, 스테이지 비례 MF 스케일링 및 최소 1개 희귀(Rare) 이상 확정(고스테이지 전설 확률 최대 24% 스케일링) 적용.
+  - `src/quest/components/InventoryModal.tsx`
+    - `syntheticSave`에 `discoveredItemIds: hud.discoveredItemIds`를 연결해 인벤토리 프리뷰 스탯과 실전 전투 스탯 100% 일치.
+    - 장착 장비 스탯 카드 하단에 활성 세트 요약(`inv-active-sets-row`) 및 달성 도감 마일스톤(`inv-discovery-row`)을 조건부 1줄 표시.
+    - 아이템 인스펙터 하단에 해당 장비의 세트 구성 현황(`inspector-equip-set`, `n/3` 및 2/3세트 활성 에메랄드 강조) 통합.
+- **빌드 검증 결과**: `npx tsc --noEmit` 통과(에러 0건), `npm run build` 성공(`vite build` 38.25s + `post-build.js`), `public/version.json` 원복 완료.
+
+## AAA-016
+- **일시**: 2026-12-29 06:21 KST
+- **작업 브랜치**: `dev`
+- **선정 축**: (4) 마케팅·바이럴·유입 전환 (Growth & Marketing)
+- **핵심 테마**: 타이틀 화면 딥링크 맞춤 진입 전환(Personalization), 엘윈 대도서관(웹소설·웹툰 40권) → `/game` 양방향 에피소드 플레이 브릿지 & 볼륨 원탭 공유, `/game` SEO·OG 메타 최신화
+- **안티-클러터 설계 원칙 준수**: 타이틀 화면에 신규 배너·모달·버튼 0개(기존 부제목과 기본 CTA 버튼 문구만 딥링크 맥락에 맞게 개인화). 엘윈 대도서관에는 독서 완결 빈 페이지(`— 제N권 완결 —` / `— 회차 끝 —`) 내부의 웜 파치먼트 게임 진입 CTA 1개와 독서 헤더의 `44px` 공유 버튼 1개만 절제 배치. Zero-Emoji(`Share2`, `Check`, `Swords` Lucide 아이콘) 및 한/영 이중 언어, `localStorage` 100% 하위 호환 준수.
+- **수정 파일**:
+  - `src/quest/shareBridge.ts`
+    - `buildDeepLinkCtaLabel(intent, lang)`: 도전장(`challenge`, `colosseum` 연승, `act`, `tower`), 웹툰, 웹소설, 에피소드 딥링크별 1줄 고전환 한/영 CTA 문구 생성.
+    - `buildLibraryToGameUrl(episode, shelfKind, lang)`: 엘윈 대도서관에서 해당 화수 `/game` 무대로 즉시 이동하는 UTM 링크(`/game?ep=N&lang=ko&utm_source=library_novel|library_webtoon` 및 `/en/game/...`) 생성.
+    - `shareLibraryVolume({ episode, shelfKind, title, lang })`: 대도서관 특정 권(`/quest-library.html?shelf=...&ep=N&lang=...&utm_source=library_share`) 원탭 공유(Web Share API → Clipboard API → 레거시 복사 폴백 및 GA4 `quest_library_share` 이벤트 전송).
+  - `src/quest/components/QuestStartScreen.tsx`
+    - `parseQuestDeepLink(window.location.search)` 연동 및 딥링크 유입 시 1회성 GA4 `quest_title_deeplink_impression` 이벤트 기록.
+    - 기존 부제목 슬롯(`data-testid="quest-start-subtitle"`)과 메인 플레이 CTA(`data-testid="quest-play-btn"`)를 유입 맥락에 맞춰 개인화해 추가 UI 없이 도전장·원작 독자 랜딩 전환율 향상.
+  - `src/quest/standalone/QuestLibraryPage.tsx`
+    - 웹소설·웹툰 독서 완결 페이지(`— 제N권 완결 —` / `— 회차 끝 —`)에 `EP N 무대 바로 플레이` / `Play EP N in Game` (`data-testid="library-play-episode-cta"`, `min-h-[44px]`, 페이지 줌 버블링 차단, GA4 `quest_library_to_game` 추적) 버튼 통합.
+    - 독서 모드(`stage === 'reading'`) 상단 `FacilityHeader`에 볼륨 공유 버튼(`data-testid="library-share-btn"`, `Share2`/`Check` 2.5초 피드백) 통합.
+  - `game.html`
+    - `description`, `og:description`, `twitter:description`, `VideoGame` JSON-LD 설명에 최신 핵심 스펙(4종 전설 세트 장비·8종 룬워드·40화 오픈월드·원소 스킬 시너지·16곡 OST) 반영.
+- **빌드 검증 결과**: `npx tsc --noEmit` 통과(에러 0건), `npm run build` 성공(`vite build` 39.50s + `post-build.js`), `public/version.json` 원복 완료.
+
+## AAA-017
+- **일시**: 2026-12-29 07:24 KST
+- **작업 브랜치**: `dev`
+- **선정 축**: (1) 전투 타격감·액션·게임플레이 깊이 (Gameplay & Juice)
+- **핵심 테마**: 보스 무력화(Stagger & Guard-Break) 전투 메커니즘 + 연속 처치 성진 피버(Starlight Fever Overdrive) 다이에제틱 전투 가속 시스템
+- **안티-클러터 설계 원칙 준수**: 신규 HUD 버튼·모달·배지·텍스트 패널 0개. 보스 무력화 게이지와 잔여 그로기 시간은 보스 발밑 단조 브래스·아이보리 원호 아크와 머리 위 회전 스턴 성광으로, 성진 피버 지속 시간은 영웅 발밑 골드 아우라 원호로 100% 캔버스 다이에제틱 렌더링 처리(`prefers-reduced-motion` 및 `perfTier === 'low'` 자동 대응, Zero-Emoji·한/영 이중 언어·`localStorage` 100% 하위 호환).
+- **수정 파일**:
+  - `src/quest/arenaEngine.ts`
+    - **보스 무력화(Stagger & Guard-Break)**: 모든 아레나·타워·액트 보스에 무력화 게이지(`maxStagger`: 일반 140 / 액트 보스 180, 회복 시 1.35배 점진 상승) 추가. 3타 콤보 피니셔(`+22`), 영웅별 대시-스트라이크(`+16~26`), 저스트 회피 별빛 반격 검기(`+42`), 치명타(`×1.4`) 등 고숙련 행동으로 게이지를 채우면 3.2초 무력화(이동·공격 정지, 반경 220px 내 보스 위험 장판 즉시 캔슬, 받는 피해 **+45% 취약**, 70ms 히트스톱·카메라 쉐이크 7.2·모바일 햅틱 32ms·이중 충격파 링·24개 파편 스파크·한/영 콜아웃) 발동.
+    - **연속 처치 성진 피버(Starlight Fever Overdrive)**: 기존 효과음 피치에만 쓰이던 연속 처치 윈도우(`killStreakCount`)를 6연킬 도달 시 6.5초 성진 피버(처치당 +1.1초 연장, 최대 8초, 종료 후 10초 쿨다운)로 승격. 피버 중 이동속도 `+14%`, 공격속도 `+18%`, 치명타 확률 `+12%`, 처치 추가 골드 보너스 적용 및 발밑 골드 원호 게이지·이중 파동·사운드·햅틱 연출 연동.
+- **빌드 검증 결과**: `npx tsc --noEmit` 통과(에러 0건), `npm run build` 성공(`vite build` 59.02s + `post-build.js`), `public/version.json` 원복 완료.
