@@ -36,7 +36,7 @@ const LINKS = {
   github: 'https://github.com/Dayyoung/snshero-ep3',
 } as const;
 
-const PROMO_ASSET_VER = '20261222a';
+const PROMO_ASSET_VER = '20261228a';
 const SHOT_BASE = '/promo-assets/screenshots';
 const DECOR_BASE = '/promo-assets/decor';
 const shot = (key: string, lang: PromoLang) => `${SHOT_BASE}/${key}_${lang}.webp?v=${PROMO_ASSET_VER}`;
@@ -84,57 +84,75 @@ interface Feature {
 const CORE_FEATURES: Feature[] = [
   {
     key: 'classes',
-    tagEn: '8 Classes',
-    tagKo: '8대 직업',
-    titleEn: 'Choose Kadan’s Evolved Class',
-    titleKo: '카단 8대 클래스 전직',
-    lineEn: 'Pick from 8 Diablo-like hero classes — Sorceress, Paladin, Necromancer, Barbarian, Amazon, Assassin, Druid & Warlock — with 3-head chibi animations.',
-    lineKo: '원소술사·성기사·강령술사·야만용사·아마존·암살자·드루이드·악마술사까지, 3등신 치비 카단의 8대 직업을 선택해 전직하세요.',
+    tagEn: '8 Classes · 50 Builds',
+    tagKo: '8대 직업 · 50종 빌드',
+    titleEn: 'Choose Kadan’s Class & 50 Meta Builds',
+    titleKo: '카단 8대 클래스 전직 · 50종 추천 빌드',
+    lineEn: 'Pick from 8 Diablo-like classes — Sorceress, Paladin, Necromancer, Barbarian, Amazon, Assassin, Druid & Warlock — with 50 iconic build presets and AI auto-skill investment.',
+    lineKo: '원소술사·성기사·강령술사·야만용사·아마존·암살자·드루이드·악마술사 8대 직업과 50종 메타 빌드 프리셋·AI 자동 육성을 즐기세요.',
   },
   {
     key: 'skilltree',
     tagEn: 'Skill Trees',
     tagKo: '3계통 스킬트리',
     titleEn: '3-Branch Skill Trees & Synergies',
-    titleKo: '직업별 3계통 스킬트리와 시너지',
-    lineEn: 'Invest skill points across 3 dedicated branches per class and assign your favorite active skills to the 4-slot bar.',
-    lineKo: '직업마다 3개 계통으로 나뉜 스킬트리에 포인트를 투자하고 4슬롯 스킬바와 추천 빌드로 전투를 지배하세요.',
+    titleKo: '직업별 3계통 스킬트리 · 시너지',
+    lineEn: 'Invest points across 3 dedicated branches with -1 refund, assign skills to the 4-slot bar, or let build AI level prerequisites automatically.',
+    lineKo: '직업별 3계통 스킬트리에 투자하고 -1 환불·4슬롯 스킬바와 50종 빌드 자동 투자로 전투를 설계하세요.',
   },
   {
     key: 'loot',
-    tagEn: 'Loot & Runewords',
-    tagKo: '장비 · 룬워드',
-    titleEn: 'Uniques, Sets, Gems & Runewords',
-    titleKo: '유니크 · 세트 장비와 룬워드 제작',
-    lineEn: 'Farm Diablo II-style Magic, Rare, Set and Unique drops, socket runes and gems into gear, and manage belt potions.',
-    lineKo: '매직·레어·세트·유니크 장비를 파밍하고 보석과 룬을 소켓에 조합해 전설적인 룬워드 아이템을 완성하세요.',
+    tagEn: 'Loot · Cube · Grail',
+    tagKo: '장비 · 큐브 · 성배 도감',
+    titleEn: '133 Remastered Icons, 83 Runewords & Cube',
+    titleKo: '133종 리마스터 아이템 · 83 룬워드 · 큐브',
+    lineEn: 'Farm Uniques, 69 Set pieces, and 83 Runewords with 133 handcrafted 2K icons, transmute in the Horadric Cube, and track your Holy Grail.',
+    lineKo: '2K 리마스터 장비·물약·보석·룬 133종과 83종 룬워드·69종 세트를 파밍하고 호라드릭 큐브 조합과 성배 도감을 채우세요.',
   },
   {
     key: 'openworld',
-    tagEn: '3D Quarter-View',
-    tagKo: '3D 쿼터뷰',
-    titleEn: 'Switch 3D Quarter-View or 2D Classic',
-    titleKo: '3D 쿼터뷰 · 2D 클래식 자유 전환',
-    lineEn: 'Roam all 40 episodes in crisp isometric 3D quarter-view, or toggle back to 2D classic view anytime in Settings.',
-    lineKo: '아이소메트릭 3D 쿼터뷰로 40화 대륙을 탐험하고, 설정의 보기 설정에서 언제든 2D 클래식 뷰로 전환할 수 있습니다.',
+    tagEn: '3D Quarter-View / 2D',
+    tagKo: '3D 쿼터뷰 · 2D 전환',
+    titleEn: '2.5D Lighting, Obsidian HUD & 25 2K Biomes',
+    titleKo: '2.5D 라이팅 · 옵시디언 HUD · 25종 2K 지형',
+    lineEn: 'Explore 25 seamless 2K biomes with unified Obsidian HUD, ornate 2K orb bezels, spinning AI Auto medallion, or toggle 2D Classic view anytime.',
+    lineKo: '25종 심리스 2K 지형과 통합 옵시디언 HUD·2K 오브 베젤·회전 AI 자동 메달리온을 즐기고 언제든 2D 클래식으로 전환하세요.',
+  },
+  {
+    key: 'pixelmode',
+    tagEn: 'Dual Graphics Mode',
+    tagKo: '듀얼 그래픽 모드',
+    titleEn: 'Switch 2K HD Art or 32×32 Pixel Mode',
+    titleKo: '2K 오리지널 ↔ 32×32 픽셀 그래픽 전환',
+    lineEn: 'Toggle anytime in Settings between crisp 2K Zelda-chibi HD artwork and 1,056 standardized 32×32 retro pixel-art sprites and tiles.',
+    lineKo: '설정에서 고화질 2K 오리지널 아트워크와 1,056종 정밀 32×32 레트로 픽셀 그래픽을 실시간으로 전환해 플레이하세요.',
   },
   {
     key: 'village',
     tagEn: 'Base Village',
     tagKo: '엘윈 기지마을',
-    titleEn: 'Sanctuary, Forge & 3D Base Village',
-    titleKo: '전직 성소 · 대장간 · 3D 기지마을',
-    lineEn: 'Visit the Class Sanctuary, craft runewords, check the library & cinema, and unwind in the arcade.',
-    lineKo: '엘윈 기지마을에서 전직 성소를 찾고, 보급소·도서관·영화관·오락실을 오가며 모험을 준비하세요.',
+    titleEn: '16 HD Village Facilities & Plaza Hub',
+    titleKo: '16대 HD 시설이 모인 엘윈 기지마을',
+    lineEn: 'Visit the Class Altar, Forge, Supply Shop, Farm Altar, Ranking Tower, Infinite Tower, 3D Library, 3D Cinema, Arcade & OST Concert Hall.',
+    lineKo: '엘윈 광장 분수대를 중심으로 전직 제단·대장간·앵벌 제단·랭킹탑·무한의탑·3D 도서관·영화관·음악연주장을 탐험하세요.',
   },
   {
     key: 'tower',
-    tagEn: 'Tower Mode',
-    tagKo: '타워모드',
-    titleEn: 'Story Bosses & Infinite Tower',
-    titleKo: '40화 보스전 · 무한의 탑',
-    lineEn: 'Crush enemy waves, dodge teleporting bosses and climb endless tower floors for high runes and uniques.',
-    lineKo: '필드 조우 웨이브를 돌파하고 순간이동·직선 브레스 보스를 공략해 희귀 룬과 유니크를 노리세요.',
+    tagEn: 'Tower · Hell Mode',
+    tagKo: '타워 · 악몽/지옥 환생',
+    titleEn: 'Act Bosses, Infinite Tower & Hell Mode',
+    titleKo: '액트 보스전 · 무한의 탑 · 악몽/지옥 환생',
+    lineEn: 'Conquer Special Act Bosses (EP 10/20/30/38), climb Infinite Tower waves with 2K skill VFX, and push through Normal, Nightmare & Hell Reincarnation.',
+    lineKo: '특수 액트 보스(EP 10·20·30·38)와 무한의 탑을 2K 스킬 연출로 돌파하고 노멀·악몽·지옥 환생 난이도에 도전하세요.',
+  },
+  {
+    key: 'colosseum',
+    tagEn: 'Colosseum Arena',
+    tagKo: '콜로세움 무한 투기장',
+    titleEn: 'Endless Colosseum & Boss Farm Altar',
+    titleKo: '콜로세움 무한 연승 · 액트 보스 앵벌 제단',
+    lineEn: 'Prove your build in endless Colosseum AI champion kill streaks and live PvP duels, or repeat-hunt any Act boss at the Farm Altar.',
+    lineKo: '콜로세움 무한 투기장에서 AI 챔피언 연승 기록과 실시간 PvP에 도전하고, 앵벌 제단에서 보스 반복 파밍을 자동화하세요.',
   },
 ];
 
@@ -145,57 +163,95 @@ const ACTIVITY_FEATURES: Feature[] = [
     tagKo: '탈것 4종',
     titleEn: 'Horse · Carriage · Ship · Glider',
     titleKo: '말 · 마차 · 배 · 패러글라이딩',
-    lineEn: 'Gallop, ride, sail and glide across the whole continent.',
-    lineKo: '달리고, 타고, 항해하고, 활공하며 대륙을 누비세요.',
+    lineEn: 'Gallop, ride, sail and glide across all 40 episodes of the sunlit 2K continent.',
+    lineKo: '달리고, 타고, 항해하고, 활공하며 40화 2K 대륙 전역을 자유롭게 누비세요.',
   },
   {
     key: 'fishing',
     tagEn: 'Sea Fishing',
     tagKo: '바다 낚시',
-    titleEn: 'Set Sail & Fish',
+    titleEn: 'Set Sail & Sea Fishing',
     titleKo: '배 타고 바다 낚시',
-    lineEn: 'Board a ship, reel in 7 kinds of fish and salvage rare treasure.',
-    lineKo: '배를 타고 출항해 물고기 7종과 희귀 보물을 낚아 올리세요.',
+    lineEn: 'Board a ship at coastal docks, reel in 7 species of fish and salvage rare treasure.',
+    lineKo: '해안 선착장에서 배를 타고 출항해 7종 물고기와 희귀 보물을 낚아 올리세요.',
   },
   {
     key: 'worldboss',
-    tagEn: 'World Boss',
-    tagKo: '월드보스',
-    titleEn: 'Giant World Raids',
-    titleKo: '거대 월드보스 레이드',
-    lineEn: 'Rally with everyone online when a colossal raid boss appears.',
-    lineKo: '주기적으로 나타나는 거대 보스를 모두와 함께 토벌하세요.',
+    tagEn: 'World Raid',
+    tagKo: '월드 레이드',
+    titleEn: 'Giant World Raids with Multi-Class Allies',
+    titleKo: '다직업 동맹과 함께하는 거대 월드 레이드',
+    lineEn: 'Rally with online players and multi-class AI allies to fell colossal raid bosses.',
+    lineKo: '접속 모험가 및 다직업 기사단 동맹과 함께 주기적으로 등장하는 거대 보스를 토벌하세요.',
   },
   {
     key: 'siege',
     tagEn: 'Siege War',
-    tagKo: '공성전',
-    titleEn: 'Siege Every 30 Minutes',
-    titleKo: '30분마다 열리는 공성전',
-    lineEn: 'Fight through 3 siege waves and defeat the Citadel Warlord.',
-    lineKo: '3페이즈 웨이브를 돌파하고 성채 총사령관 보스를 토벌하세요.',
+    tagKo: '성채 공성전',
+    titleEn: '30-Minute Castle Siege & Vanguard',
+    titleKo: '30분마다 열리는 중앙 성채 공성전',
+    lineEn: 'Storm 3 siege phases alongside vanguard heroes, dodge 2K flame cannonballs and topple the Citadel Warlord.',
+    lineKo: '선봉 영웅들과 3페이즈 웨이브를 돌파하고 화염 포격을 뚫어 성채 총사령관 보스를 제압하세요.',
+  },
+  {
+    key: 'whimsydale',
+    tagEn: 'Secret Dungeon',
+    tagKo: '비밀 무지개 동산',
+    titleEn: 'Santa Goblin & Whimsydale (2x Drops)',
+    titleKo: '산타 고블린 · 무지개 동산 (드랍 2배)',
+    lineEn: 'Hunt roaming Santa Goblins to open the secret Whimsydale Rainbow Portal with a 2x item drop blessing and festive carol OST.',
+    lineKo: '전장을 누비는 산타 고블린을 처치해 비밀 무지개 동산 포탈과 아이템 드랍 2배 축복·겨울 캐롤 OST를 열어보세요.',
+  },
+  {
+    key: 'kingsmarch',
+    tagEn: 'Town Management',
+    tagKo: '엘윈 마을 경영',
+    titleEn: 'Town Hall, Frost Mine & Harbor Trade',
+    titleKo: '마을 회관 · 서리 광산 · 항구 교역 경영',
+    lineEn: 'Upgrade Town Hall, Frost Mine, Elwin Farm and Harbor Trading Post right on the coast, assign workers, and collect passive gold & gear.',
+    lineKo: '해안가의 마을 회관·서리 광산·엘윈 농장·항구 교역소를 증축하고 일꾼을 배정해 방치형 골드와 장비를 수확하세요.',
   },
 ];
 
 const ARCADE_FEATURES: Feature[] = [
   {
     key: 'arcade',
-    tagEn: 'Arcade',
-    tagKo: '오락실',
-    titleEn: 'Arcade & Mini-Games',
-    titleKo: '오락요소 & 미니게임',
-    lineEn: 'Character AI Othello, Royal Slots, Last War and Slime Racing.',
-    lineKo: '캐릭터 AI 오델로 · 로열 슬롯 · 라스트 워 · 슬라임 경주.',
+    tagEn: 'Royal Arcade',
+    tagKo: '엘윈 오락실',
+    titleEn: '4-Hero Othello, Slots, Last War & Slime Race',
+    titleKo: '4영웅 AI 오델로 · 슬롯 · 라스트 워 · 슬라임 경주',
+    lineEn: 'Unwind in 2K panorama mini-games: 4-Hero AI Othello, Royal 5-Reel Slots, Last War Survival and Slime Grand Prix Stadium.',
+    lineKo: '2K 파노라마 배경의 4영웅 AI 오델로·로열 5릴 슬롯·라스트 워 서바이벌·슬라임 그랑프리 경주를 즐기세요.',
+    href: '/game',
+  },
+  {
+    key: 'worldmap',
+    tagEn: '280×228 Lore Atlas',
+    tagKo: '280×228 원작 월드맵',
+    titleEn: 'Official Continent Atlas & 1-Tap Travel',
+    titleKo: '원작 고증 280×228 대륙 지도 · 원탭 이동',
+    lineEn: 'Zoom and pan across the official 280×228 continent mapped to the web novel with 11 lore landmarks, Ep.1–40 route and 1-tap fast travel.',
+    lineKo: '원작 소설 지형을 1:1 구현한 280×228 대륙 지도에서 11대 랜드마크와 1~40화 여정을 확인하고 원탭으로 순간이동하세요.',
+    href: '/game',
+  },
+  {
+    key: 'diorama',
+    tagEn: '2K Indoor Dioramas',
+    tagKo: '2K 실내 디오라마',
+    titleEn: 'Cozy Tavern, 3D Grand Library & Cinema',
+    titleKo: '선술집 · 3D 대도서관 · 3D 영화관 · 연주장',
+    lineEn: 'Step inside handcrafted 2K dioramas: warm fireplace Tavern, twin-librarian 3D Grand Library, 3D VR Cinema and 16-track OST Concert Hall.',
+    lineKo: '따뜻한 화롯가 선술집, 쌍둥이 사서의 3D 대도서관, 3D VR 영화관과 16곡 OST 음악연주장을 직접 걸어 다니며 감상하세요.',
     href: '/game',
   },
   {
     key: 'story',
-    tagEn: '40-EP Story',
-    tagKo: '40화 스토리',
-    titleEn: "Kadan's Journey, Playable",
-    titleKo: '직접 플레이하는 카단의 여정',
-    lineEn: 'Follow the 40-episode webtoon & web novel saga through dialogue events and boss duels.',
-    lineKo: '웹툰·웹소설 40화 대서사를 3D 쿼터뷰 대화 이벤트와 보스 결투로 직접 체험하세요.',
+    tagEn: '40-EP Novel Saga',
+    tagKo: '40화 원작 스토리',
+    titleEn: "Kadan's Journey, Playable End-to-End",
+    titleKo: '직접 플레이하는 40화 카단의 여정',
+    lineEn: 'Play through the full 40-episode web novel dialogue rewrite with crisp portraits, cinematic Act summaries and boss duels.',
+    lineKo: '원작 웹소설 40화 전편 대사 리라이트, 캐릭터 초상화 이벤트, 시네마틱 액트 요약과 보스 결투로 대서사를 완주하세요.',
     href: '/game',
   },
 ];
@@ -328,10 +384,10 @@ const PrimaryCta: React.FC<{ href: string; label: string; onClick?: () => void; 
 /* ----------------------- Hero: tower-mode gameplay slider ----------------------- */
 
 const TOWER_SLIDES: { key: string; en: string; ko: string }[] = [
-  { key: 'hero_tower_1', en: '3D Quarter-View Battle', ko: '3D 쿼터뷰 전투' },
-  { key: 'hero_tower_2', en: '8 Evolved Classes', ko: '8직업 전직 선택' },
-  { key: 'hero_tower_3', en: '3-Branch Skill Tree', ko: '3계통 스킬트리' },
-  { key: 'hero_tower_4', en: 'Gear & Runewords', ko: '장비 · 룬워드 파밍' },
+  { key: 'hero_tower_1', en: '3D Quarter-View · 2K Skill VFX', ko: '3D 쿼터뷰 · 2K 스킬 연출' },
+  { key: 'hero_tower_2', en: 'Obsidian HUD & 2.5D Combat', ko: '옵시디언 HUD · 2.5D 타격감' },
+  { key: 'hero_tower_3', en: '8 Classes · 50 Meta Builds', ko: '8대 전직 · 50종 추천 빌드' },
+  { key: 'hero_tower_4', en: 'Act Bosses & Hell Reincarnation', ko: '액트 보스전 · 악몽/지옥 환생' },
 ];
 const SLIDE_INTERVAL_MS = 4500;
 
@@ -575,7 +631,7 @@ export const PromoApp: React.FC = () => {
           <div className="relative mx-auto grid max-w-6xl items-center gap-10 px-4 py-10 sm:px-6 sm:py-14 lg:grid-cols-[5fr_7fr] lg:gap-12 lg:py-20">
             <div className="flex min-w-0 flex-col gap-5">
               <span className="inline-flex w-fit items-center gap-2 rounded-sm border-2 border-[#231e19] bg-[#f5d27a] px-2.5 py-1 font-mono text-[11px] font-black uppercase tracking-[0.12em] text-[#231e19]">
-                {L('Free · Browser · No Install', '무료 · 브라우저 · 무설치')}
+                {L('Free · Browser · 2K HD & Pixel', '무료 · 무설치 · 2K HD & 픽셀 모드')}
               </span>
               <h1
                 id="promo-hero-title"
@@ -597,8 +653,8 @@ export const PromoApp: React.FC = () => {
               </h1>
               <p className="max-w-md break-keep text-base leading-relaxed text-[#4a4037] sm:text-lg">
                 {L(
-                  'A 3D Quarter-View action RPG with 8 Diablo-like classes, 3-branch skill trees, and runeword loot — playable free in your browser.',
-                  '8대 전직 클래스, 3계통 스킬트리, 전리품·룬워드 파밍과 3D 쿼터뷰 액션까지 — 브라우저에서 바로 즐기는 SNSHero RPG.',
+                  'A 3D Quarter-View action RPG with 2K HD / 32×32 Pixel modes, 8 Diablo-like classes, 50 build presets, 83 runewords, Colosseum & Town Management — playable free in your browser.',
+                  '2K HD·32×32 픽셀 듀얼 그래픽, 8대 전직·50종 추천 빌드, 83종 룬워드·큐브·성배 도감, 콜로세움과 마을 경영까지 — 브라우저에서 바로 즐기는 정통 액션 RPG.',
                 )}
               </p>
               <div className="flex flex-col flex-wrap gap-3 sm:flex-row sm:items-center">
@@ -623,7 +679,12 @@ export const PromoApp: React.FC = () => {
                 </button>
               </div>
               <ul className="flex flex-wrap gap-2 pt-1 font-mono text-[11px] font-bold text-[#5b5146]">
-                {[L('8 Classes · Skill Trees', '8대 직업 · 스킬트리'), L('3D Quarter-View / 2D', '3D 쿼터뷰 / 2D 전환'), L('Runewords & Uniques', '유니크 · 룬워드 파밍')].map(
+                {[
+                  L('8 Classes · 50 Builds', '8대 직업 · 50종 빌드'),
+                  L('2K HD / 32×32 Pixel', '2K HD / 32×32 픽셀'),
+                  L('83 Runewords · Cube', '83종 룬워드 · 큐브'),
+                  L('Normal · NM · Hell', '노멀 · 악몽 · 지옥'),
+                ].map(
                   (chip) => (
                     <li key={chip} className="rounded-sm border border-[#231e19]/30 bg-[#fdfcfc] px-2 py-1">
                       {chip}
@@ -652,11 +713,11 @@ export const PromoApp: React.FC = () => {
             <SectionHeader
               id="sec-core"
               index="01"
-              eyebrow={L('RPG & Quarter-View Core', '핵심 RPG 시스템')}
-              title={L('8 classes, skill trees & quarter-view combat', '전직 클래스부터 스킬트리·룬워드 파밍까지')}
+              eyebrow={L('RPG & Dual Graphics Core', '핵심 RPG · 신규 업그레이드')}
+              title={L('8 classes, 50 builds, 2K HD & Pixel modes', '8대 전직·50종 빌드부터 2K HD/픽셀 모드·콜로세움까지')}
               sub={L(
-                'Choose your class around the campfire, invest in 3-branch skill trees, farm Diablo-like uniques & runewords, and toggle 3D quarter-view or 2D classic anytime.',
-                '모닥불에서 8대 직업을 고르고, 3계통 스킬트리와 장비·룬워드를 맞추며 3D 쿼터뷰와 2D 클래식을 자유롭게 오가세요.',
+                'Pick your class and build preset around the campfire, farm 133 remastered items & 83 runewords, toggle 2K HD or 32×32 Pixel art anytime, and battle through Hell Reincarnation & Endless Colosseum.',
+                '모닥불에서 8대 직업과 50종 추천 빌드를 고르고, 133종 리마스터 아이템·83종 룬워드·큐브 파밍, 2K HD/픽셀 모드 전환, 악몽·지옥 환생과 무한 콜로세움까지 한 번에 즐기세요.',
               )}
             />
             <div className="grid gap-x-6 gap-y-10 sm:grid-cols-2 lg:grid-cols-3">
@@ -685,11 +746,14 @@ export const PromoApp: React.FC = () => {
             <SectionHeader
               id="sec-activities"
               index="02"
-              eyebrow={L('Open-World Activities', '부가 기능')}
-              title={L('Ride, sail, raid and conquer', '타고, 항해하고, 토벌하고, 점령하라')}
-              sub={L('Something is always happening on the continent.', '대륙에서는 언제나 무언가가 벌어집니다.')}
+              eyebrow={L('Open-World & Endgame Activities', '오픈월드 · 엔드게임 콘텐츠')}
+              title={L('Ride, sail, raid, manage & hunt goblins', '타고, 항해하고, 토벌하고, 마을을 경영하라')}
+              sub={L(
+                'From 4 mounts and 30-minute raids/sieges to Santa Goblin Whimsydale portals and coastal Town Hall management.',
+                '탈것 4종과 30분 주기 레이드·공성전부터 산타 고블린 무지개 동산, 해안 마을 경영소까지 대륙에서는 언제나 새로운 이벤트가 펼쳐집니다.',
+              )}
             />
-            <div className="grid gap-x-6 gap-y-10 sm:grid-cols-2">
+            <div className="grid gap-x-6 gap-y-10 sm:grid-cols-2 lg:grid-cols-3">
               {ACTIVITY_FEATURES.map((f) => (
                 <FeatureCard key={f.key} feature={f} lang={lang} />
               ))}
@@ -703,9 +767,12 @@ export const PromoApp: React.FC = () => {
             <SectionHeader
               id="sec-arcade"
               index="03"
-              eyebrow={L('Arcade & Story', '추가 즐길 거리')}
-              title={L('Take a break, then dive into the saga', '오락실 미니게임부터 원작 스토리까지')}
-              sub={L('Mini-games in the village arcade and 40 episodes of playable webtoon story.', '마을 오락실의 미니게임과 웹툰에서 이어지는 40화 스토리 보스전까지.')}
+              eyebrow={L('Arcade, World Atlas & Story', '오락실 · 공식 월드맵 · 스토리')}
+              title={L('Mini-games, 280×228 lore atlas & 2K dioramas', '2K 오락실·원작 공식 월드맵·디오라마부터 40화 스토리까지')}
+              sub={L(
+                'Play 4 arcade mini-games, explore the remodeled 280×228 continent map and indoor Tavern/Library dioramas, and relive all 40 chapters.',
+                '4대 오락실 미니게임, 원작 고증 280×228 대륙 지도, 선술집·3D 대도서관 실내 디오라마와 40화 스토리 결투까지 모두 게임 안에서 즐기세요.',
+              )}
             />
             <div className="grid gap-x-6 gap-y-10 sm:grid-cols-2">
               {ARCADE_FEATURES.map((f) => (
@@ -827,7 +894,10 @@ export const PromoApp: React.FC = () => {
                     {L('Official OST', '공식 OST')}
                   </span>
                   <ul className="flex flex-col gap-1.5">
-                    {SNSHERO_OST_ALBUM.slice(0, 3).map((t) => {
+                    {(['main_theme_mr', 'kadan', 'tower_wave_1', 'elwin_winter_carol'] as OstTrackId[])
+                      .map((id) => SNSHERO_OST_ALBUM.find((x) => x.id === id))
+                      .filter((t): t is NonNullable<typeof t> => Boolean(t))
+                      .map((t) => {
                       const playing = playingTrackId === t.id;
                       return (
                         <li key={t.id}>

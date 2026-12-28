@@ -1,8 +1,8 @@
 {
-  "version": "2.1.0-1798351601308",
-  "buildTime": "2026-12-27T06:06:41.308Z",
-  "buildTimestamp": 1798351601308,
+  "version": "2.1.0-1798417601070",
+  "buildTime": "2026-12-28T00:26:41.070Z",
+  "buildTimestamp": 1798417601070,
   "service": "snshero-revolution",
   "minRequiredVersion": "2.0.0",
-  "entryScript": "/assets/game-BiT758TX-v2.js"
+  "entryScript": "/assets/game-BUFjcpE--v2.js"
 }

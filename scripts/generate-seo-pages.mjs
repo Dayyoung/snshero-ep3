@@ -484,7 +484,7 @@ ${GA_HEAD_SNIPPET}
   <link rel="manifest" href="/manifest.json?v=20261223" />
 ${FAVICON_HEAD_SNIPPET}
   <title>SNSHero : Kadan's Journey — Original Story Free Browser Action RPG (No Download) | Official Site</title>
-  <meta name="description" content="Play SNSHero: Kadan's Journey instantly in your browser with zero download or sign-up! Step into Kadan's boots across a 40-episode open-world Action RPG linked with our free Full-Color Webtoon, 40-EP Official Anime & Full Movie, Tower wave battles, Elwin Base Village, and 4 core heroes (Kadan, Silia, Ignis, Grimli)." />
+  <meta name="description" content="Play SNSHero: Kadan's Journey instantly in your browser with zero download or sign-up! 3D Quarter-View / 2D Classic & 2K HD / 32×32 Pixel graphics modes, 8 Diablo-like classes, 50 build presets, 83 runewords, Horadric Cube, Colosseum, Town Management, Whimsydale & 16-track OST." />
   <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
   <link rel="canonical" href="${SITE_ORIGIN}/en/" />
   ${renderHreflangLinks(SHOWCASE_HREFLANGS)}
@@ -493,12 +493,12 @@ ${FAVICON_HEAD_SNIPPET}
   <meta property="og:locale" content="en_US" />
   <meta property="og:url" content="${SITE_ORIGIN}/en/" />
   <meta property="og:title" content="SNSHero : Kadan's Journey — Original Story Free Browser Action RPG" />
-  <meta property="og:description" content="40-Episode Open-World Action RPG, Full-Color Official Webtoon, 40-EP Anime & Full Movie, Tower Wave Combat, and Elwin Base Village — Play Free Instantly on Desktop & Mobile." />
-  <meta property="og:image" content="${SITE_ORIGIN}/promo-assets/screenshots/hero_tower_1_en.webp" />
+  <meta property="og:description" content="2K HD & 32×32 Pixel modes, 8 classes · 50 builds, 83 runewords & Horadric Cube, 280×228 open world, Endless Colosseum, Town Management, Whimsydale & 16-track OST — Play Free Instantly." />
+  <meta property="og:image" content="${SITE_ORIGIN}/promo-assets/screenshots/hero_tower_1_en.webp?v=20261228a" />
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:title" content="SNSHero : Kadan's Journey — Free Browser Action RPG (No Install)" />
-  <meta name="twitter:description" content="Walk the 40-episode original saga as Kadan! Enjoy the open-world RPG alongside our free Full-Color Webtoon, 40-EP Official Anime & Full Movie." />
-  <meta name="twitter:image" content="${SITE_ORIGIN}/promo-assets/screenshots/hero_tower_1_en.webp" />
+  <meta name="twitter:description" content="2K HD & Pixel modes, 8 classes, 50 builds, 83 runewords, Colosseum, Town Management & 40-EP original saga playable free in your browser." />
+  <meta name="twitter:image" content="${SITE_ORIGIN}/promo-assets/screenshots/hero_tower_1_en.webp?v=20261228a" />
   <script type="application/ld+json">${JSON.stringify({
     '@context': 'https://schema.org',
     '@graph': [
@@ -534,10 +534,10 @@ ${FAVICON_HEAD_SNIPPET}
           },
           {
             '@type': 'Question',
-            name: 'What are the 3 core play modes in SNSHero Action RPG?',
+            name: 'What are the core play modes and features in SNSHero Action RPG?',
             acceptedAnswer: {
               '@type': 'Answer',
-              text: 'Field Play (40-chapter open world, mounts, world raids, real-time co-op/PK, one-handed AUTO mode), Tower Play (4-hero wave combat, level-up awakenings, free 10s ultimate slot roulette), and Elwin Base Village (Bank, Blacksmith, 3D Library, 3D Cinema, 10-track OST Concert Hall, Arcade, and Tavern).',
+              text: 'Choose from 8 Diablo-like classes with 50 meta build presets, farm 133 remastered items, 83 runewords, Horadric Cube recipes & Holy Grail, toggle 2K HD or 32×32 Pixel graphics and 3D Quarter-View or 2D Classic anytime, explore the 280×228 continent with 4 mounts, raid & siege events, conquer Normal/Nightmare/Hell Reincarnation, Endless Colosseum, Santa Goblin Whimsydale, coastal Town Management, and Elwin Base Village (2K Tavern, 3D Grand Library, 3D Cinema, 16-track OST Concert Hall, and Royal Arcade).',
             },
           },
         ],
@@ -554,7 +554,7 @@ ${FAVICON_HEAD_SNIPPET}
   <div id="promo-root">
     <main style="max-width:960px;margin:0 auto;padding:32px 20px;font-family:sans-serif;">
       <h1>SNSHero : Kadan's Journey — Original Story Free Browser Action RPG</h1>
-      <p>Play directly in your desktop or mobile browser with zero installation and zero sign-up. Step into Kadan's boots across 40 open-world chapters with mounts, Tower wave battles &amp; free slot ultimates, Elwin Base Village (3D Library, 3D Cinema, 10-Track OST Concert Hall), and 4 core heroes (Kadan, Silia, Ignis, Grimli).</p>
+      <p>Play directly in your desktop or mobile browser with zero installation and zero sign-up. Enjoy 2K HD / 32×32 Pixel dual graphics, 8 Diablo-like classes &amp; 50 build presets, 83 runewords &amp; Horadric Cube, 280×228 open-world atlas with 4 mounts, Endless Colosseum, Santa Goblin Whimsydale, coastal Town Management, and Elwin Base Village (2K Tavern, 3D Grand Library, 3D Cinema, 16-Track OST Concert Hall).</p>
       <nav aria-label="English Quick Links">
         <a href="/en/game/">Play Action RPG Now</a> · <a href="/en/community/">Community</a> · <a href="/en/book/">40-Episode Web Novel</a> · <a href="/en/webtoon/">Full-Color Webtoon</a>
       </nav>
@@ -618,11 +618,11 @@ ${FAVICON_HEAD_SNIPPET}
   <meta property="og:url" content="${SITE_ORIGIN}${loc.path}" />
   <meta property="og:title" content="${escHtml(loc.title)}" />
   <meta property="og:description" content="${escHtml(loc.description)}" />
-  <meta property="og:image" content="${SITE_ORIGIN}/promo-assets/screenshots/hero_tower_1_en.webp" />
+  <meta property="og:image" content="${SITE_ORIGIN}/promo-assets/screenshots/hero_tower_1_en.webp?v=20261228a" />
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:title" content="${escHtml(loc.title)}" />
   <meta name="twitter:description" content="${escHtml(loc.description)}" />
-  <meta name="twitter:image" content="${SITE_ORIGIN}/promo-assets/screenshots/hero_tower_1_en.webp" />
+  <meta name="twitter:image" content="${SITE_ORIGIN}/promo-assets/screenshots/hero_tower_1_en.webp?v=20261228a" />
   <script type="application/ld+json">${JSON.stringify({
     '@context': 'https://schema.org',
     '@type': 'VideoGame',
@@ -714,7 +714,7 @@ ${FAVICON_HEAD_SNIPPET}
         <article><h3>1. Action RPG Quick Start &amp; AUTO Growth</h3><p>Learn one-handed movement, Scarecrow Tutorial, and 1-tap AUTO progression across 40 open-world chapters.</p></article>
         <article><h3>2. Open-World Field, Mounts &amp; World Events</h3><p>Unlock horses, carriages, ships, and paragliders, and conquer 30-minute World Raids and Siege Castle events.</p></article>
         <article><h3>3. Tower Wave Combat &amp; Free Slot Ultimates</h3><p>Command Kadan, Silia, Ignis, and Grimli through Tower boss waves and spin the free 10s Ultimate Slot Roulette.</p></article>
-        <article><h3>4. Elwin Base Village &amp; 10-Track OST</h3><p>Upgrade gear at the Blacksmith &amp; Armory, read in the 3D Library, watch in the 3D Cinema, and relax at the Tavern &amp; Arcade.</p></article>
+        <article><h3>4. Elwin Base Village &amp; 16-Track OST</h3><p>Upgrade gear at the Blacksmith &amp; Armory, read in the 3D Grand Library, watch in the 3D Cinema, manage coastal Town districts, and relax at the Tavern &amp; Royal Arcade.</p></article>
       </section>
     </main>
   </div>`;
@@ -779,7 +779,7 @@ ${FAVICON_HEAD_SNIPPET}
         <h2>2. 타워 플레이 · 4인 파티 웨이브 &amp; 10초 무료 필살기 슬롯</h2>
         <p>카단(눈보라)·실리아(녹풍)·이그니스(백색화염)·그림리 4인 파티가 힘을 합쳐 웨이브와 보스를 돌파합니다. 10초마다 무료로 돌릴 수 있는 로열 3×3 필살기 슬롯으로 전체 화면 궁극기를 발동해 전세를 뒤집으세요.</p>
         <h2>3. 엘윈 기지마을 · 장비 성장 &amp; 미디어 허브</h2>
-        <p>은행·무기고·성진의 제단·대장간·보급소로 전투력을 키우고, 인게임 3D 도서관(웹소설), 3D 영화관(애니메이션), 10곡 OST 음악연주장, 오락실 미니게임을 자유롭게 이용하세요.</p>`
+        <p>은행·무기고·성진의 제단·대장간·보급소·앵벌 제단·콜로세움·마을 경영소로 전투력을 키우고, 인게임 2K 선술집·3D 대도서관(웹소설), 3D 영화관(애니메이션), 16곡 OST 음악연주장, 오락실 미니게임을 자유롭게 이용하세요.</p>`
           : `
         <span class="eyebrow">Official Action RPG Manual · 40 Episodes</span>
         <h1>SNSHero : Kadan's Journey — Complete Browser Action RPG Guide</h1>
@@ -791,7 +791,7 @@ ${FAVICON_HEAD_SNIPPET}
         <p>Explore 40 seamless chapters across Lighthaven, unlock Horses, Carriages, Ships, and Paragliders, and join 30-minute World Raids, Siege Castle battles, and real-time WebSocket co-op/PK.</p>
         <h2>2. Tower Play — 4-Hero Party Waves &amp; Free 10s Slot Ultimates</h2>
         <p>Fight alongside Kadan, Silia, Ignis, and Grimli through Tower boss waves. Spin the free 10-second Royal 3×3 Slot Roulette to unleash Glacial Blizzard, Emerald Gale, or White Flame Judgment Ultimates.</p>
-        <h2>3. Elwin Base Village — Gear, 3D Library, 3D Cinema &amp; 10-Track OST</h2>
+        <h2>3. Elwin Base Village — Gear, 3D Library, 3D Cinema &amp; 16-Track OST</h2>
         <p>Upgrade gear at the Blacksmith &amp; Armory, read the 40-episode web novel inside the 3D Library, watch the official anime in the 3D Cinema, and play arcade minigames.</p>`,
       }),
     );
@@ -1147,14 +1147,14 @@ ${FAVICON_HEAD_SNIPPET}
         ['회원가입', '계정 생성 · 이메일 · 본인인증 필수', '가입 0초 — LocalStorage 자동 저장 및 JSON/QR 백업'],
         ['핵심 3대 모드', '단일 던전 또는 자동사냥 위주', '40화 오픈월드 필드 + 4인 파티 타워 웨이브 + 엘윈 기지마을'],
         ['무료 필살기 & 성장', '유료 뽑기·과금 허들', '10초 무료 타워 슬롯 필살기 + 원핸드 AUTO 자동 성장'],
-        ['원작 세계관 연동', '짧은 단편 텍스트', '공식 40화 웹소설·풀컬러 웹툰·애니메이션 & 10곡 OST 연동'],
+        ['원작 세계관 연동', '짧은 단편 텍스트', '공식 40화 웹소설·풀컬러 웹툰·애니메이션 & 16곡 OST 연동'],
       ],
       rowsEn: [
         ['Install & Storage', '10GB+ desktop or app download', '0 MB — Instant play in Chrome, Safari & mobile browsers'],
         ['Account & Login', 'Mandatory email registration', 'Zero signup — Instant LocalStorage save with JSON/QR backup'],
         ['Core Gameplay', 'Single repetitive loop', '40-EP Open World Field + 4-Hero Tower Waves + Elwin Base Village'],
         ['Ultimates & Growth', 'Heavy paywall gating', 'Free 10s Royal Slot Ultimates + one-handed AUTO progression'],
-        ['Story Universe', 'Minimal flavor text', 'Linked to 40-EP Web Novel, Full-Color Webtoon, Anime & 10-Track OST'],
+        ['Story Universe', 'Minimal flavor text', 'Linked to 40-EP Web Novel, Full-Color Webtoon, Anime & 16-Track OST'],
       ],
       faqsKo: [
         [
@@ -1206,14 +1206,14 @@ ${FAVICON_HEAD_SNIPPET}
         ['필드 오픈월드', '40개 에피소드 대륙 탐험 & 탈것 4종', '말·마차·선박·패러글라이더로 대륙·해양 횡단'],
         ['월드 이벤트', '30분 주기 월드 레이드 & 성체 공성전', 'AUTO 사냥 중 참여 후 완료 시 원래 에피소드 맵 자동 복귀'],
         ['타워 웨이브', '4인 파티 + 10초 무료 필살기 슬롯', '눈보라·녹풍·백색화염 필살기와 레벨업 스킬 각성'],
-        ['엘윈 기지마을', '정비 시설 + 3D 문화 공간 & 오락실', '대장간·무기고·은행·3D 도서관·3D 영화관·10곡 OST 연주장'],
+        ['엘윈 기지마을', '정비 시설 + 3D 문화 공간 & 오락실', '대장간·무기고·은행·콜로세움·마을 경영·3D 도서관·3D 영화관·16곡 OST 연주장'],
         ['실시간 멀티', 'WebSocket 동시 접속 협동 & PK', '다른 모험가와 보스 협동 사냥 및 명예 결투 가능'],
       ],
       rowsEn: [
         ['Open-World Field', '40 chapters & 4 mount types', 'Traverse land, seas & skies via horse, carriage, ship & paraglider'],
         ['World Events', '30-min World Raids & Siege Castle', 'Seamless entry with automatic return to your episode after completion'],
         ['Tower Wave Mode', '4-Hero Party & Free 10s Slot Ultimates', 'Blizzard, Emerald Gale & Flame ultimates plus skill awakenings'],
-        ['Elwin Base Village', 'Gear Hub + 3D Cinema/Library + OST Hall', 'Bank, Blacksmith, Armory, 3D Novel/Anime theaters & 10-track OST'],
+        ['Elwin Base Village', 'Gear Hub + 3D Cinema/Library + OST Hall', 'Bank, Blacksmith, Colosseum, Town Hall, 3D Novel/Anime theaters & 16-track OST'],
         ['Live Co-op & PvP', 'Real-time WebSocket multiplayer', 'Cooperate in field hunts or challenge nearby online players'],
       ],
       faqsKo: [
@@ -1275,7 +1275,7 @@ ${FAVICON_HEAD_SNIPPET}
         ],
         [
           '공식 웹소설·웹툰·OST도 게임 안에서 볼 수 있나요?',
-          '네. 엘윈 기지마을의 3D 도서관에서 웹소설을, 3D 영화관에서 애니메이션을, 음악연주장에서 10곡 오리지널 OST를 바로 감상할 수 있습니다.',
+          '네. 엘윈 기지마을의 3D 대도서관에서 웹소설을, 3D 영화관에서 애니메이션을, 음악연주장에서 16곡 오리지널 OST를 바로 감상할 수 있습니다.',
         ],
       ],
       faqsEn: [
@@ -1284,8 +1284,8 @@ ${FAVICON_HEAD_SNIPPET}
           'Visit Elwin Base Village to upgrade weapons and armor at the Blacksmith & Armory, empower stats at the Star Altar, and check collected Story Relics.',
         ],
         [
-          'Can I read the story and listen to the 10-track OST inside the game?',
-          'Yes! Step inside Elwin Base Village to visit the 3D Library, 3D Cinema, and Original OST Concert Hall at any time.',
+          'Can I read the story and listen to the 16-track OST inside the game?',
+          'Yes! Step inside Elwin Base Village to visit the 3D Grand Library, 3D Cinema, and 16-track Original OST Concert Hall at any time.',
         ],
       ],
     },

@@ -56,7 +56,7 @@ export const SiteHeader: React.FC<SiteHeaderProps> = ({
               key={n.href}
               href={n.href}
               aria-current={n.active ? 'page' : undefined}
-              className={`inline-flex min-h-[44px] items-center rounded-sm px-3 text-sm font-bold no-underline transition ${
+              className={`inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-sm px-3 text-sm font-bold no-underline transition ${
                 n.active
                   ? 'border border-[#231e19] bg-[#ddd7c2] font-black text-[#231e19]'
                   : 'text-[#3d342b] hover:bg-[#ddd7c2]/60 hover:text-[#231e19]'

@@ -11,7 +11,7 @@
 
 ## 2. 공식 핵심 페이지 (Canonical Directory)
 1. **공식 홈페이지 (`https://snshero.com/`, `https://snshero.com/en/`)**
-   - 눈히어로 액션 RPG의 3대 핵심 플레이(필드·타워·엘윈 기지마을), 주역 4인 소개(카단·실리아·이그니스·그림리), 7등신 캐릭터 아트워크, 10곡 오리지널 OST 미리듣기, 공식 웹소설·웹툰·40화 애니메이션/극장판 안내 허브.
+   - 눈히어로 액션 RPG의 2K HD/32×32 픽셀 듀얼 그래픽, 8대 전직·50종 추천 빌드, 83종 룬워드·큐브·성배 도감, 280×228 원작 월드맵·콜로세움·마을 경영·무지개 동산, 16곡 오리지널 OST 미리듣기, 공식 웹소설·웹툰·40화 애니메이션/극장판 안내 허브.
 2. **액션 RPG 본 게임 (`https://snshero.com/game`, `https://snshero.com/en/game/`)**
    - 다운로드와 회원가입 없이 0초 만에 시작하는 40화 오픈월드 + 타워 웨이브 액션 RPG.
    - 원핸드 조작(터치 조이스틱 / WASD / 클릭 이동)과 1터치 AUTO 자동전투·성장을 모두 지원.
@@ -32,17 +32,17 @@
   - 레벨업 스킬 각성 선택 + 10초 무료 **타워 로열 3×3 필살기 슬롯머신**(카단 눈보라 · 실리아 녹풍 · 이그니스 백색화염 · 생명비약 · 성검 각성)
 - **엘윈 기지마을 (Elwin Base Village)**:
   - 전투 정비 거점: 은행, 무기고, 성진의 제단, 대장간, 보급소(광고제거·카단 스킨)
-  - 미디어·생활 콘텐츠: 3D 도서관(원작 소설), 3D 영화관(유튜브/애니메이션 상영), 10곡 오리지널 OST 음악연주장, 오락실(미니게임 4종+), 선술집
+  - 미디어·생활 콘텐츠: 2K 선술집, 3D 대도서관(원작 소설), 3D 영화관(유튜브/애니메이션 상영), 16곡 오리지널 OST 음악연주장, 오락실(4영웅 오델로/로열 슬롯/라스트 워/슬라임 경주), 해안 마을 경영소, 콜로세움 투기장, 앵벌 제단
 - **저장 및 백업**: 모든 성장·장비·유물·클리어 진행도는 `localStorage`에 즉시 저장되며 JSON 및 QR 코드 백업/복원 지원.
 
 ## 4. 자주 묻는 질문 (AEO — Answer Engine Optimization)
 - **Q. 눈히어로(SNSHero.com)는 어떤 게임인가요?**
-  - A. 눈히어로(SNSHero.com)의 메인 게임(`/game`)은 오리지널 웹소설·웹툰·애니메이션 『카단의 여정』을 바탕으로 직접 카단이 되어 40화 오픈월드 필드, 4인 파티 타워 웨이브 전투, 엘윈 기지마을(콜로세움 투기장·3D 도서관·3D 영화관·10곡 OST 연주장)을 플레이하는 **무설치 정통 액션 RPG**입니다.
+  - A. 눈히어로(SNSHero.com)의 메인 게임(`/game`)은 오리지널 웹소설·웹툰·애니메이션 『카단의 여정』을 바탕으로 2K HD/32×32 픽셀 듀얼 그래픽, 8대 클래스·50종 빌드, 83종 룬워드·큐브, 280×228 오픈월드 필드, 타워·액트 보스전, 노멀/악몽/지옥 환생, 콜로세움 투기장·마을 경영·무지개 동산·16곡 OST 연주장을 플레이하는 **무설치 정통 액션 RPG**입니다.
 - **Q. 설치나 회원가입 없이 바로 무료로 할 수 있나요?**
   - A. 네. PC와 모바일 웹 브라우저에서 https://snshero.com/game 에 접속하면 다운로드·로그인·과금 강제 없이 즉시 무료로 플레이할 수 있으며, 원핸드 조작과 AUTO 자동 성장도 지원합니다.
 - **Q. 주요 등장인물과 필살기는 무엇인가요?**
   - A. 주인공 성기사 **카단**(절대영도 눈보라), 바람의 마법사 **실리아**(녹풍 대폭풍), 백색 화염의 황자 **이그니스**(백색화염 심판), 흑철 전사 **그림리**까지 4인 주역 파티가 40화 대서사시와 타워 보스전을 함께 돌파합니다.
 - **Q. What is SNSHero (https://snshero.com/)?**
-  - A. SNSHero: Kadan's Journey is a free zero-install, zero-signup 40-episode browser Action RPG featuring an open-world field with mounts and world raids, 4-hero party Tower wave combat with free ultimate roulette skills, and Elwin Base Village (3D Library, 3D Cinema, 10-Track Original OST Concert Hall, Bank, Blacksmith, and Arcade).
+  - A. SNSHero: Kadan's Journey is a free zero-install, zero-signup 40-episode browser Action RPG featuring 2K HD & 32×32 Pixel graphics modes, 8 Diablo-like classes with 50 build presets, 83 runewords, Horadric Cube & Holy Grail, Normal/Nightmare/Hell Reincarnation, a 280×228 continent atlas, Endless Colosseum, Santa Goblin Whimsydale, coastal Town Management, and Elwin Base Village (2K Tavern, 3D Grand Library, 3D Cinema, 16-Track Original OST Concert Hall, and Royal Arcade).
 - **Q. Where can I play SNSHero Action RPG and watch the original story?**
   - A. Play the game free in any browser at https://snshero.com/game (English: https://snshero.com/en/game/), read the complete 40-episode novel at https://snshero.com/book, and read the full-color webtoon at https://snshero.com/webtoon.
