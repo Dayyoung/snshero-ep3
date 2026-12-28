@@ -708,6 +708,7 @@ export interface FloatingText {
   color: string;
   createdAt: number;
   duration: number;
+  isCrit?: boolean;
 }
 
 export interface SpeechBubble {

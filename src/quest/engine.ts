@@ -435,6 +435,20 @@ export class BrowserQuestEngine {
   private floatingTexts: FloatingText[] = [];
   private bubbles: SpeechBubble[] = [];
 
+  // AAA Open-World Combat Kinesthetics (camera recoil/shake, micro-hitstop, pooled sparks & shockwaves, edge vignettes)
+  private fieldShakeTime = 0;
+  private fieldShakeDuration = 0;
+  private fieldShakeIntensity = 0;
+  private fieldCamKickX = 0;
+  private fieldCamKickY = 0;
+  private fieldHitstopTimer = 0;
+  private fieldLastHitstopAt = 0;
+  private fieldDamageFlash = 0;
+  private fieldCritFlash = 0;
+  private fieldLastHapticAtMs = 0;
+  private fieldSparks: Array<{ x: number; y: number; vx: number; vy: number; color: string; size: number; life: number; maxLife: number }> = [];
+  private fieldShockwaves: Array<{ x: number; y: number; maxRadius: number; color: string; life: number; maxLife: number; lineWidth: number }> = [];
+
   private save: QuestSaveData;
   private hasSaveOnBoot = false;
   private started = false;
@@ -7015,6 +7029,9 @@ export class BrowserQuestEngine {
       right: [1, 0],
     };
     const [dx, dy] = dirMap[this.player.orientation] || [0, 1];
+    const startX = this.player.x + TILE_SIZE * 0.5;
+    const startY = this.player.y + TILE_SIZE * 0.5;
+    let moved = false;
     for (let step = 3; step >= 1; step--) {
       const nx = this.player.gridX + dx * step;
       const ny = this.player.gridY + dy * step;
@@ -7023,11 +7040,20 @@ export class BrowserQuestEngine {
         this.player.gridY = ny;
         this.player.x = nx * TILE_SIZE;
         this.player.y = ny * TILE_SIZE;
+        moved = true;
         break;
       }
     }
     this.player.invincibleUntil = Math.max(this.player.invincibleUntil, now + 450);
-    this.audio.play('teleport');
+    this.audio.playCombatFoley('dash');
+    if (moved) {
+      const endX = this.player.x + TILE_SIZE * 0.5;
+      const endY = this.player.y + TILE_SIZE * 0.5;
+      this.spawnFieldSparks(startX, startY, '#bae6fd', 6, 36);
+      this.spawnFieldSparks(endX, endY, '#e0f2fe', 7, 46);
+      this.spawnFieldShockwave(endX, endY, 16, '#7dd3fc', 0.24, 1.8);
+      this.triggerFieldCamKick(dx, dy, 3.2);
+    }
     this.emitHud();
     return true;
   }
@@ -7047,6 +7073,7 @@ export class BrowserQuestEngine {
     this.mp -= sk.mpCost;
     this.skillCooldowns[skillId] = now + cdMs;
     this.audio.play('firefox');
+    this.audio.playCombatFoley('slash');
 
     const vfxId =
       sk.element === 'wind'
@@ -7056,7 +7083,12 @@ export class BrowserQuestEngine {
           : sk.element === 'iron'
             ? 'grimli_axe'
             : 'kadan_slash';
-    this.pushPixelFx(vfxId, this.player.x + 8, this.player.y + 8, 420, 'sk-vfx', now);
+    const px = this.player.x + 8;
+    const py = this.player.y + 8;
+    this.pushPixelFx(vfxId, px, py, 420, 'sk-vfx', now);
+    this.spawnFieldShockwave(px, py, 24, sk.color || '#fde047', 0.3, 2.2);
+    this.spawnFieldSparks(px, py, sk.color || '#fde047', 8, 52);
+    this.triggerFieldShake(2.2, 0.12);
 
     // Field mobs and stage bosses have no field HP (defeated only inside Arena encounters),
     // EXCEPT the live Giant World Raid Boss fought directly on the open-world field!
@@ -8158,8 +8190,11 @@ export class BrowserQuestEngine {
     const dmg = Math.max(4, Math.min(maxHitCap, Math.round(base * (0.9 + Math.random() * 0.2))));
     opponent.hp = Math.max(0, opponent.hp - dmg);
     opponent.hitFlashUntil = now + 180;
-    this.audio.play('hit1');
+    this.audio.playCombatFoley('hit');
     this.pushPixelFx('kadan_slash', opponent.x + 8, opponent.y + 8, 320, 'pk-vfx', now);
+    this.spawnFieldSparks(opponent.x + 8, opponent.y + 8, '#fda4af', 6, 44);
+    this.triggerFieldCamKick(opponent.x - this.player.x, opponent.y - this.player.y, 3.2);
+    this.triggerFieldShake(1.8, 0.09);
     this.pushFloatingText(opponent.x + 8, opponent.y - 8, `-${dmg}`, '#f87171', now);
     const myDisplayName = this.formatRealPlayerName(this.player.name, this.coop.peerId);
     this.coop.sendPkHit(duel.duelId, duel.opponentPeerId, dmg, myDisplayName);
@@ -8238,7 +8273,10 @@ export class BrowserQuestEngine {
       this.completeStage(now);
     }
     if (this.started && !this.activeChoice && !this.stageClearBanner) {
-      if (speedMult <= 1) {
+      if (this.fieldHitstopTimer > 0 && speedMult <= 1.05 && !this.reducedMotion.matches) {
+        this.fieldHitstopTimer = Math.max(0, this.fieldHitstopTimer - dt);
+        this.updateFieldCombatJuice(dt * 0.35);
+      } else if (speedMult <= 1) {
         this.update(dt, now);
       } else {
         const totalDt = dt * speedMult;
@@ -8274,6 +8312,7 @@ export class BrowserQuestEngine {
   };
 
   private update(dt: number, now: number): void {
+    this.updateFieldCombatJuice(dt);
     if (this.toastTimer > 0) {
       this.toastTimer -= dt * 1000;
       if (this.toastTimer <= 0) this.toastMessage = null;
@@ -9140,17 +9179,23 @@ export class BrowserQuestEngine {
     g.hp -= 1;
     g.hitFlashUntil = now + 220;
     g.fleeUntil = now + 2600;
-    this.audio.play('hit1');
+    const gx = g.x + TILE_SIZE * 0.5;
+    const gy = g.y + TILE_SIZE * 0.5;
+    this.audio.playCombatFoley('hit', 1.14);
+    this.spawnFieldSparks(gx, gy, '#fde047', 7, 50);
+    this.triggerFieldShake(1.6, 0.08);
+    this.triggerFieldCamKick(g.x - this.player.x, g.y - this.player.y, 2.4);
     const bonusGold = Math.round(35 * (1 + (this.save.level || 1) * 0.12));
     this.grantGold(bonusGold);
     this.floatingTexts.push({
       id: this.nextId('ft'),
-      x: g.x + TILE_SIZE * 0.5,
+      x: gx,
       y: g.y - 8,
       text: `+${bonusGold}G!`,
       color: '#fde047',
       createdAt: now,
       duration: 950,
+      isCrit: true,
     });
     if (g.hp <= 0) {
       const killGold = Math.round(320 * (1 + (this.save.level || 1) * 0.18));
@@ -9166,7 +9211,13 @@ export class BrowserQuestEngine {
       this.rainbowGoblin = null;
       // Event active: frequent respawn (30~45s after slaying a Santa Goblin)
       this.rainbowGoblinRespawnAt = now + 30000 + Math.random() * 15000;
+      this.audio.playCombatFoley('kill', 1.1);
       this.audio.play('teleport');
+      this.triggerFieldHitstop(0.036, 0);
+      this.triggerFieldShake(4.8, 0.22, true);
+      this.spawnFieldShockwave(gx, gy, 34, '#fde047', 0.42, 2.6);
+      this.spawnFieldSparks(gx, gy, '#f472b6', 14, 68);
+      this.pulseFieldHaptic(20);
       this.showToast(
         this.lang === 'ko'
           ? `산타 고블린 처치 (+${killGold.toLocaleString()}G)! 무지개 동산 포탈 개방 & 10분간 아이템 드랍률 2배!`
@@ -10515,7 +10566,6 @@ export class BrowserQuestEngine {
     this.player.animFrame = 0;
     this.player.animTimer = 0;
     this.playerInCombatUntil = now + 4500;
-    this.audio.play('hit1');
 
     const isCrit = Math.random() * 100 < stats.critChance;
     const baseDmg = Math.max(110, Math.min(380, Math.round(stats.attackPower * 3.2)));
@@ -10539,6 +10589,16 @@ export class BrowserQuestEngine {
     if (isLocalPlayer) {
       raid.playerContributed = true;
       raid.playerDamageDealt += amt;
+      this.audio.playCombatFoley(isCrit ? 'crit' : 'hit', 0.88);
+      this.triggerFieldCamKick(raid.x - this.player.x, raid.y - this.player.y, isCrit ? 4.8 : 2.2);
+      this.triggerFieldShake(isCrit ? 3.2 : 1.4, isCrit ? 0.14 : 0.08);
+      this.spawnFieldSparks(raid.x + 8, raid.y + 4, isCrit ? '#fde047' : '#f8fafc', isCrit ? 9 : 5, isCrit ? 62 : 42);
+      if (isCrit) {
+        this.triggerFieldHitstop(0.024, 220);
+        this.fieldCritFlash = Math.max(this.fieldCritFlash, 0.52);
+        this.spawnFieldShockwave(raid.x + 8, raid.y + 4, 26, '#fde047', 0.28, 2.2);
+        this.pulseFieldHaptic(10);
+      }
     }
     const jitterX = (Math.random() - 0.5) * 24;
     const jitterY = (Math.random() - 0.5) * 14;
@@ -10549,6 +10609,7 @@ export class BrowserQuestEngine {
         isCrit ? `★-${amt}` : `-${amt}`,
         isLocalPlayer ? (isCrit ? '#fde047' : '#ffffff') : '#c4b5fd',
         now,
+        isCrit,
       );
     }
     if (raid.hp <= 0) {
@@ -10568,7 +10629,16 @@ export class BrowserQuestEngine {
     this.save.totalDamageTaken += scaledDmg;
     this.player.hitFlashUntil = now + 220;
     this.playerInCombatUntil = now + 5000;
-    this.audio.play('hurt');
+    this.audio.playCombatFoley('hurt');
+    this.fieldDamageFlash = Math.min(1, this.fieldDamageFlash + 0.78);
+    this.triggerFieldShake(3.6, 0.16);
+    if (this.worldRaid) {
+      this.triggerFieldCamKick(this.player.x - this.worldRaid.x, this.player.y - this.worldRaid.y, 5.2);
+    } else {
+      this.triggerFieldCamKick(0, 4, 4.2);
+    }
+    this.spawnFieldSparks(this.player.x + 8, this.player.y + 8, '#f43f5e', 7, 48);
+    this.pulseFieldHaptic(16);
     this.pushFloatingText(this.player.x + 8, this.player.y - 12, `-${scaledDmg}`, '#f43f5e', now);
     if (this.player.hp <= 0) {
       this.handleRaidPlayerDeath(now);
@@ -10640,6 +10710,13 @@ export class BrowserQuestEngine {
     if (!raid || raid.status !== 'active') return;
     raid.status = 'defeated';
     raid.hp = 0;
+    this.audio.playCombatFoley('kill', 0.85);
+    this.triggerFieldHitstop(0.06, 0);
+    this.triggerFieldShake(7.5, 0.34, true);
+    this.spawnFieldShockwave(raid.x + 8, raid.y + 4, 58, '#fde047', 0.54, 3.0);
+    this.spawnFieldShockwave(raid.x + 8, raid.y + 4, 38, '#f43f5e', 0.4, 2.4);
+    this.spawnFieldSparks(raid.x + 8, raid.y + 4, '#fde047', 20, 82);
+    this.pulseFieldHaptic(28);
     this.raidAutoHuntLocked = false;
     this.completedRaidIds.add(raid.raidId);
     this.raidAiAllies = [];
@@ -12866,8 +12943,19 @@ export class BrowserQuestEngine {
     if (skyInfo && skyInfo.maxSkyY > 2) {
       drawSkyHorizonBackdrop(ctx, this.viewportW, this.viewportH, this.worldClockHour, now, skyInfo.maxSkyY);
     }
-    const camPxX = Math.floor(this.cameraX * tilePx);
-    const camPxY = Math.floor(this.cameraY * tilePx);
+    let camShakeX = 0;
+    let camShakeY = 0;
+    if (!this.worldMapOverview && !this.reducedMotion.matches) {
+      if (this.fieldShakeTime > 0 && this.fieldShakeDuration > 0) {
+        const mag = this.fieldShakeIntensity * (this.fieldShakeTime / this.fieldShakeDuration);
+        camShakeX += (Math.random() - 0.5) * 2 * mag;
+        camShakeY += (Math.random() - 0.5) * 2 * mag;
+      }
+      camShakeX += this.fieldCamKickX;
+      camShakeY += this.fieldCamKickY;
+    }
+    const camPxX = Math.floor(this.cameraX * tilePx + camShakeX);
+    const camPxY = Math.floor(this.cameraY * tilePx + camShakeY);
 
     const minX = Math.max(0, Math.floor(this.cameraX) - 1);
     const minY = Math.max(0, Math.floor(this.cameraY) - 1);
@@ -14394,23 +14482,48 @@ export class BrowserQuestEngine {
       );
     }
 
-    // Floating Damage / Heal Texts (hidden while zoomed-out World Map Overview is open)
+    // Open-World Impact Shockwaves & Sparks (world space)
+    if (!this.worldMapOverview && (this.fieldShockwaves.length > 0 || this.fieldSparks.length > 0)) {
+      this.renderFieldCombatVfx(ctx);
+    }
+
+    // Floating Damage / Heal Texts with AAA spring pop-in & ease-out arc
     if (!this.worldMapOverview && this.floatingTexts.length > 0) {
       ctx.save();
-      const fontSize = Math.max(12, Math.round(7.5 * this.zoom));
-      ctx.font = `800 ${fontSize}px ui-monospace, monospace`;
+      const baseFontSize = Math.max(12, Math.round(7.5 * this.zoom));
+      const critFontSize = Math.max(15, Math.round(9.4 * this.zoom));
+      const rm = this.reducedMotion.matches;
       ctx.textAlign = 'center';
-      ctx.lineWidth = 3;
-      ctx.strokeStyle = '#111827';
+      ctx.textBaseline = 'middle';
+      ctx.lineJoin = 'round';
       for (const ft of this.floatingTexts) {
-        const progress = (now - ft.createdAt) / ft.duration;
-        const alpha = Math.max(0, 1 - progress);
-        const fy = (ft.y - progress * 14) * this.zoom;
+        const progress = Math.max(0, Math.min(1, (now - ft.createdAt) / Math.max(1, ft.duration)));
+        const easeOut = 1 - (1 - progress) * (1 - progress);
+        const alpha = progress < 0.72 ? 1 : Math.max(0, 1 - (progress - 0.72) / 0.28);
+        const isCrit = Boolean(ft.isCrit || ft.text.startsWith('★'));
+        let popScale = 1;
+        if (!rm) {
+          if (progress < 0.14) {
+            const t = progress / 0.14;
+            popScale = isCrit ? 0.7 + t * 0.6 : 0.84 + t * 0.24;
+          } else if (progress < 0.34) {
+            const t = (progress - 0.14) / 0.2;
+            popScale = isCrit ? 1.3 - t * 0.3 : 1.08 - t * 0.08;
+          }
+        }
+        const fy = (ft.y - easeOut * (isCrit ? 19 : 15)) * this.zoom;
         const fx = ft.x * this.zoom;
+        ctx.save();
         ctx.globalAlpha = alpha;
-        ctx.strokeText(ft.text, fx, fy);
+        ctx.translate(fx, fy);
+        if (popScale !== 1) ctx.scale(popScale, popScale);
+        ctx.font = `${isCrit ? 900 : 800} ${isCrit ? critFontSize : baseFontSize}px ui-monospace, monospace`;
+        ctx.lineWidth = isCrit ? 4 : 3;
+        ctx.strokeStyle = 'rgba(11, 15, 25, 0.94)';
+        ctx.strokeText(ft.text, 0, 0);
         ctx.fillStyle = ft.color;
-        ctx.fillText(ft.text, fx, fy);
+        ctx.fillText(ft.text, 0, 0);
+        ctx.restore();
       }
       ctx.restore();
     }
@@ -14601,6 +14714,7 @@ export class BrowserQuestEngine {
       this.drawInGameWorldMapOverlay(ctx, tilePx, camPxX, camPxY, now);
     } else {
       this.drawLivePeerEdgeIndicators(ctx, tilePx, camPxX, camPxY, now);
+      this.renderFieldScreenVignettes(ctx, now);
     }
 
     ctx.restore();
@@ -15143,7 +15257,7 @@ export class BrowserQuestEngine {
     }
   }
 
-  private pushFloatingText(x: number, y: number, text: string, color: string, now: number): void {
+  private pushFloatingText(x: number, y: number, text: string, color: string, now: number, isCrit = false): void {
     this.floatingTexts.push({
       id: this.nextId('ft'),
       x,
@@ -15151,8 +15265,182 @@ export class BrowserQuestEngine {
       text,
       color,
       createdAt: now,
-      duration: 850,
+      duration: isCrit ? 980 : 850,
+      isCrit,
     });
+  }
+
+  private triggerFieldShake(intensity: number, duration = 0.12, isMilestone = false): void {
+    if (this.reducedMotion.matches || this.worldMapOverview) return;
+    const maxInt = isMilestone ? 8.0 : 3.8;
+    const maxDur = isMilestone ? 0.36 : 0.18;
+    const clampedI = Math.min(maxInt, Math.max(0, intensity));
+    const clampedD = Math.min(maxDur, Math.max(0, duration));
+    this.fieldShakeIntensity = Math.max(this.fieldShakeIntensity, clampedI);
+    this.fieldShakeTime = Math.max(this.fieldShakeTime, clampedD);
+    this.fieldShakeDuration = Math.max(this.fieldShakeDuration, this.fieldShakeTime);
+  }
+
+  private triggerFieldCamKick(dx: number, dy: number, strength: number): void {
+    if (this.reducedMotion.matches || this.worldMapOverview || !Number.isFinite(strength) || strength <= 0) return;
+    const len = Math.hypot(dx, dy);
+    const nx = len > 0.001 ? dx / len : 0;
+    const ny = len > 0.001 ? dy / len : 1;
+    this.fieldCamKickX = Math.max(-10, Math.min(10, this.fieldCamKickX + nx * strength));
+    this.fieldCamKickY = Math.max(-10, Math.min(10, this.fieldCamKickY + ny * strength));
+  }
+
+  private triggerFieldHitstop(durationSec: number, throttleMs = 0): void {
+    if (this.reducedMotion.matches || this.worldMapOverview) return;
+    const nowMs = typeof performance !== 'undefined' ? performance.now() : Date.now();
+    if (throttleMs > 0 && nowMs - this.fieldLastHitstopAt < throttleMs) return;
+    this.fieldLastHitstopAt = nowMs;
+    this.fieldHitstopTimer = Math.max(this.fieldHitstopTimer, Math.min(0.065, durationSec));
+  }
+
+  private pulseFieldHaptic(ms: number): void {
+    if (typeof navigator === 'undefined' || typeof navigator.vibrate !== 'function') return;
+    if (typeof window !== 'undefined' && window.innerWidth >= 768) return;
+    const now = Date.now();
+    if (now - this.fieldLastHapticAtMs < 180) return;
+    this.fieldLastHapticAtMs = now;
+    try {
+      navigator.vibrate(ms);
+    } catch {
+      // Ignore browser gesture-policy errors
+    }
+  }
+
+  private spawnFieldSparks(x: number, y: number, color: string, count: number, speed = 46): void {
+    if (this.reducedMotion.matches || this.worldMapOverview) return;
+    const cap = 64;
+    for (let i = 0; i < count; i++) {
+      if (this.fieldSparks.length >= cap) this.fieldSparks.shift();
+      const ang = Math.random() * Math.PI * 2;
+      const spd = speed * (0.45 + Math.random() * 0.75);
+      const maxLife = 0.24 + Math.random() * 0.2;
+      this.fieldSparks.push({
+        x,
+        y,
+        vx: Math.cos(ang) * spd,
+        vy: Math.sin(ang) * spd - 12,
+        color,
+        size: 1.4 + Math.random() * 1.4,
+        life: maxLife,
+        maxLife,
+      });
+    }
+  }
+
+  private spawnFieldShockwave(x: number, y: number, maxRadius: number, color: string, duration = 0.3, lineWidth = 2): void {
+    if (this.reducedMotion.matches || this.worldMapOverview) return;
+    if (this.fieldShockwaves.length >= 12) this.fieldShockwaves.shift();
+    this.fieldShockwaves.push({ x, y, maxRadius, color, life: duration, maxLife: duration, lineWidth });
+  }
+
+  private updateFieldCombatJuice(dt: number): void {
+    if (this.fieldShakeTime > 0) {
+      this.fieldShakeTime = Math.max(0, this.fieldShakeTime - dt);
+      if (this.fieldShakeTime <= 0) {
+        this.fieldShakeIntensity = 0;
+        this.fieldShakeDuration = 0;
+      }
+    }
+    if (Math.abs(this.fieldCamKickX) > 0.05 || Math.abs(this.fieldCamKickY) > 0.05) {
+      const decay = Math.exp(-16 * dt);
+      this.fieldCamKickX *= decay;
+      this.fieldCamKickY *= decay;
+    } else {
+      this.fieldCamKickX = 0;
+      this.fieldCamKickY = 0;
+    }
+    if (this.fieldDamageFlash > 0) this.fieldDamageFlash = Math.max(0, this.fieldDamageFlash - dt * 2.8);
+    if (this.fieldCritFlash > 0) this.fieldCritFlash = Math.max(0, this.fieldCritFlash - dt * 3.6);
+
+    let sWrite = 0;
+    for (let i = 0; i < this.fieldSparks.length; i++) {
+      const p = this.fieldSparks[i];
+      p.life -= dt;
+      if (p.life > 0) {
+        p.x += p.vx * dt;
+        p.y += p.vy * dt;
+        p.vx *= Math.exp(-5.5 * dt);
+        p.vy = p.vy * Math.exp(-5.5 * dt) + 55 * dt;
+        this.fieldSparks[sWrite++] = p;
+      }
+    }
+    this.fieldSparks.length = sWrite;
+
+    let wWrite = 0;
+    for (let i = 0; i < this.fieldShockwaves.length; i++) {
+      const sw = this.fieldShockwaves[i];
+      sw.life -= dt;
+      if (sw.life > 0) {
+        this.fieldShockwaves[wWrite++] = sw;
+      }
+    }
+    this.fieldShockwaves.length = wWrite;
+  }
+
+  private renderFieldCombatVfx(ctx: CanvasRenderingContext2D): void {
+    ctx.save();
+    for (let i = 0; i < this.fieldShockwaves.length; i++) {
+      const sw = this.fieldShockwaves[i];
+      const prog = 1 - Math.max(0, sw.life / Math.max(0.01, sw.maxLife));
+      const ease = 1 - (1 - prog) * (1 - prog);
+      const r = Math.max(2, sw.maxRadius * ease) * this.zoom;
+      ctx.globalAlpha = Math.max(0, (1 - prog) * 0.78);
+      ctx.strokeStyle = sw.color;
+      ctx.lineWidth = Math.max(1, sw.lineWidth * (1 - prog * 0.55) * (this.zoom * 0.5));
+      ctx.beginPath();
+      ctx.arc(sw.x * this.zoom, sw.y * this.zoom, r, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+    for (let i = 0; i < this.fieldSparks.length; i++) {
+      const p = this.fieldSparks[i];
+      const a = Math.max(0, p.life / Math.max(0.01, p.maxLife));
+      const sz = Math.max(1.5, p.size * a * this.zoom * 0.55);
+      ctx.globalAlpha = a;
+      ctx.fillStyle = p.color;
+      ctx.fillRect(p.x * this.zoom - sz * 0.5, p.y * this.zoom - sz * 0.5, sz, sz);
+    }
+    ctx.restore();
+  }
+
+  private renderFieldScreenVignettes(ctx: CanvasRenderingContext2D, now: number): void {
+    if (this.reducedMotion.matches || !this.started) return;
+    const w = this.viewportW;
+    const h = this.viewportH;
+    const inDangerContext = now < this.playerInCombatUntil || (this.worldRaid && this.worldRaid.status === 'active');
+    if (inDangerContext && !this.player.isDead && this.player.hp > 0 && this.player.maxHp > 0) {
+      const hpRatio = this.player.hp / this.player.maxHp;
+      if (hpRatio <= 0.3) {
+        const severity = (0.3 - hpRatio) / 0.3;
+        const heartbeat = 0.55 + 0.45 * Math.sin(now * 0.009);
+        const lowAlpha = (0.08 + severity * 0.16) * heartbeat;
+        const lowVig = ctx.createRadialGradient(w * 0.5, h * 0.5, Math.min(w, h) * 0.28, w * 0.5, h * 0.5, Math.hypot(w, h) * 0.56);
+        lowVig.addColorStop(0, 'rgba(153, 27, 27, 0)');
+        lowVig.addColorStop(1, `rgba(185, 28, 28, ${lowAlpha.toFixed(3)})`);
+        ctx.fillStyle = lowVig;
+        ctx.fillRect(0, 0, w, h);
+      }
+    }
+    if (this.fieldDamageFlash > 0.01) {
+      const dmgAlpha = Math.min(0.4, this.fieldDamageFlash * 0.4);
+      const vig = ctx.createRadialGradient(w * 0.5, h * 0.5, Math.min(w, h) * 0.24, w * 0.5, h * 0.5, Math.hypot(w, h) * 0.56);
+      vig.addColorStop(0, 'rgba(220, 38, 38, 0)');
+      vig.addColorStop(1, `rgba(220, 38, 38, ${dmgAlpha.toFixed(3)})`);
+      ctx.fillStyle = vig;
+      ctx.fillRect(0, 0, w, h);
+    }
+    if (this.fieldCritFlash > 0.01) {
+      const critAlpha = Math.min(0.16, this.fieldCritFlash * 0.16);
+      const glint = ctx.createRadialGradient(w * 0.5, h * 0.5, Math.min(w, h) * 0.34, w * 0.5, h * 0.5, Math.hypot(w, h) * 0.56);
+      glint.addColorStop(0, 'rgba(253, 224, 71, 0)');
+      glint.addColorStop(1, `rgba(253, 224, 71, ${critAlpha.toFixed(3)})`);
+      ctx.fillStyle = glint;
+      ctx.fillRect(0, 0, w, h);
+    }
   }
 
   private pushBubble(entityId: string, text: string, now: number, duration = 3500, isHtml = false): void {

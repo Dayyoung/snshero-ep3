@@ -166,6 +166,7 @@ interface ArenaFloatingNum {
   text: string;
   color: string;
   life: number;
+  maxLife?: number;
   isCrit?: boolean;
 }
 
@@ -367,6 +368,8 @@ export class QuestArenaEngine {
   private xpEarned = 0;
   private goldEarned = 0;
   private kills = 0;
+  private killStreakCount = 0;
+  private killStreakResetAt = 0;
   private hpPotions = 3;
   private mpPotions = 3;
 
@@ -1521,6 +1524,7 @@ export class QuestArenaEngine {
     const jitterY = (Math.random() - 0.5) * 8;
     this.floatingNums.push({
       ...entry,
+      maxLife: entry.maxLife ?? Math.max(0.2, entry.life),
       x: entry.x + jitterX,
       y: entry.y + jitterY,
     });
@@ -1668,7 +1672,9 @@ export class QuestArenaEngine {
       const f = this.floatingNums[i];
       f.life -= dt;
       if (f.life > 0) {
-        f.y -= 32 * dt;
+        const maxL = f.maxLife || 0.85;
+        const prog = Math.max(0, Math.min(1, 1 - f.life / maxL));
+        f.y -= 44 * (1 - prog * 0.62) * dt;
         this.floatingNums[fWrite++] = f;
       }
     }
@@ -2721,7 +2727,9 @@ export class QuestArenaEngine {
       const f = this.floatingNums[i];
       f.life -= dt;
       if (f.life > 0) {
-        f.y -= 32 * dt;
+        const maxL = f.maxLife || 0.85;
+        const prog = Math.max(0, Math.min(1, 1 - f.life / maxL));
+        f.y -= 44 * (1 - prog * 0.62) * dt;
         this.floatingNums[fWrite++] = f;
       }
     }
@@ -2910,6 +2918,7 @@ export class QuestArenaEngine {
       this.triggerHitstop(0.022, 240);
       this.__diaCritFlash = Math.max(this.__diaCritFlash, 0.55);
       this.triggerCamKick(mob.x - this.playerX, mob.y - this.playerY, 4.5);
+      this.pulseMobileHaptic(8);
       this.audio?.playCombatFoley('crit');
     } else {
       this.audio?.playCombatFoley('hit');
@@ -2936,9 +2945,38 @@ export class QuestArenaEngine {
 
   private handleMobKilled(mob: ArenaMob): void {
     this.kills += 1;
-    this.audio?.playCombatFoley('kill');
+    const nowMs = this.simNow || Date.now();
+    if (nowMs <= this.killStreakResetAt) {
+      this.killStreakCount = Math.min(12, this.killStreakCount + 1);
+    } else {
+      this.killStreakCount = 1;
+    }
+    this.killStreakResetAt = nowMs + 2400;
+    const streakPitch = mob.isBoss ? 0.86 : 1 + Math.min(6, this.killStreakCount - 1) * 0.032;
+    this.audio?.playCombatFoley('kill', streakPitch);
     if (mob.isBoss || mob.isElite) {
       this.triggerHitstop(mob.isBoss ? 0.065 : 0.036, 0);
+      this.pulseMobileHaptic(mob.isBoss ? 28 : 14);
+      this.effects.push({
+        x: mob.x,
+        y: mob.y,
+        radius: mob.isBoss ? 128 : 62,
+        color: mob.isBoss ? '#fde047' : '#fb7185',
+        life: mob.isBoss ? 0.52 : 0.32,
+        maxLife: mob.isBoss ? 0.52 : 0.32,
+        kind: 'ring',
+      });
+      if (mob.isBoss) {
+        this.effects.push({
+          x: mob.x,
+          y: mob.y,
+          radius: 82,
+          color: '#f43f5e',
+          life: 0.38,
+          maxLife: 0.38,
+          kind: 'ring',
+        });
+      }
       this.pushGroundDecal(
         mob.x,
         mob.y,
@@ -3447,6 +3485,7 @@ export class QuestArenaEngine {
     } else {
       this.triggerCamKick(0, 5, 5.0);
     }
+    this.pulseMobileHaptic(16);
     this.audio?.playCombatFoley('hurt');
     this.pushFloatingNum({ x: this.playerX, y: this.playerY - 26, text: `-${mitigated}`, color: '#ef4444', life: 0.75 });
 
@@ -4965,16 +5004,29 @@ export class QuestArenaEngine {
       const calloutSidePad = isCompactArena ? 74 / zoomScale : 24 / zoomScale;
       const maxCalloutW = Math.max(96, viewW - calloutSidePad * 2);
       const placedCallouts: Array<{ l: number; r: number; t: number; b: number }> = [];
+      const reducedMotion = this.isReducedMotion();
       for (let i = 0; i < this.floatingNums.length; i++) {
         const f = this.floatingNums[i];
         if (f.x < viewMinX || f.x > viewMaxX || f.y < viewMinY || f.y > viewMaxY) continue;
         let fx = Math.round(f.x);
         let fy = Math.round(f.y);
-        ctx.globalAlpha = Math.max(0, Math.min(1, f.life * 1.6));
+        const maxL = f.maxLife || 0.85;
+        const prog = Math.max(0, Math.min(1, 1 - f.life / maxL));
+        let popScale = 1;
+        if (!reducedMotion) {
+          if (prog < 0.14) {
+            const t = prog / 0.14;
+            popScale = f.isCrit ? 0.72 + t * 0.56 : 0.84 + t * 0.25;
+          } else if (prog < 0.34) {
+            const t = (prog - 0.14) / 0.2;
+            popScale = f.isCrit ? 1.28 - t * 0.28 : 1.09 - t * 0.09;
+          }
+        }
+        ctx.globalAlpha = Math.max(0, Math.min(1, f.life * 1.65));
         const stamp = this.getFloatingTextSprite(ctx, f.text, f.color, Boolean(f.isCrit));
         if (stamp) {
-          let drawW = stamp.w;
-          let drawH = stamp.h;
+          let drawW = Math.round(stamp.w * popScale);
+          let drawH = Math.round(stamp.h * popScale);
           if (drawW > maxCalloutW) {
             const fit = maxCalloutW / drawW;
             drawW = Math.round(drawW * fit);
@@ -5027,8 +5079,28 @@ export class QuestArenaEngine {
 
     ctx.restore();
 
-    // Screen-space damage vignette & crit edge glint (skipped in prefers-reduced-motion)
+    // Screen-space damage vignette, low-HP heartbeat danger edge & crit glint (skipped in prefers-reduced-motion)
     if (!this.isReducedMotion()) {
+      if (this.status === 'running' && this.hp > 0 && this.maxHp > 0) {
+        const hpRatio = this.hp / this.maxHp;
+        if (hpRatio <= 0.28) {
+          const severity = (0.28 - hpRatio) / 0.28;
+          const heartbeat = 0.55 + 0.45 * Math.sin(now * 0.0095);
+          const lowHpAlpha = (0.09 + severity * 0.17) * heartbeat;
+          const lowVig = ctx.createRadialGradient(
+            w * 0.5,
+            h * 0.5,
+            Math.min(w, h) * 0.28,
+            w * 0.5,
+            h * 0.5,
+            Math.hypot(w, h) * 0.56,
+          );
+          lowVig.addColorStop(0, 'rgba(153, 27, 27, 0)');
+          lowVig.addColorStop(1, `rgba(185, 28, 28, ${lowHpAlpha.toFixed(3)})`);
+          ctx.fillStyle = lowVig;
+          ctx.fillRect(0, 0, w, h);
+        }
+      }
       if (this.__diaDamageFlash > 0.01) {
         const dmgAlpha = Math.min(0.42, this.__diaDamageFlash * 0.42);
         const vig = ctx.createRadialGradient(w * 0.5, h * 0.5, Math.min(w, h) * 0.24, w * 0.5, h * 0.5, Math.hypot(w, h) * 0.56);

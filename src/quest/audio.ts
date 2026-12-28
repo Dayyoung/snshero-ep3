@@ -680,7 +680,7 @@ export class QuestAudioManager {
    * Velvet-tuned procedural WebAudio combat Foley synthesizer.
    * Per-kind throttled, polyphony-ducked, pitch-randomized, and lowpass-shaped for zero ear fatigue.
    */
-  public playCombatFoley(kind: CombatFoleyKind): void {
+  public playCombatFoley(kind: CombatFoleyKind, pitchScale = 1): void {
     if (this.sfxMuted || !this.unlocked || this.disposed || typeof window === 'undefined') return;
 
     const nowMs = typeof performance !== 'undefined' ? performance.now() : Date.now();
@@ -713,8 +713,9 @@ export class QuestAudioManager {
 
       const t0 = ctx.currentTime;
       const isMelodic = kind === 'loot_pickup' || kind === 'level_up' || kind === 'potion';
+      const clampedScale = Number.isFinite(pitchScale) ? Math.max(0.78, Math.min(1.28, pitchScale)) : 1;
       // ±10-14% organic pitch variation (melodic chimes scale uniformly so intervals stay pure)
-      const p = isMelodic ? 0.90 + Math.random() * 0.20 : 0.88 + Math.random() * 0.24;
+      const p = (isMelodic ? 0.90 + Math.random() * 0.20 : 0.88 + Math.random() * 0.24) * clampedScale;
 
       const master = ctx.createGain();
       const baseVolMap: Record<CombatFoleyKind, number> = {
