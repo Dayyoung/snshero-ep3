@@ -9479,40 +9479,42 @@ export class BrowserQuestEngine {
     camPxX: number,
     camPxY: number,
     sceneTime: number,
+    isOverview = false,
   ): void {
     const imgs = this.getCloudShadowImages();
     if (!imgs || imgs.length === 0) return;
 
     const hour = this.worldClockHour;
-    let dayWeight = 0.34; // subtle moonlit cloud drift at night
-    if (hour >= 6.0 && hour <= 19.0) {
-      const sunCurve = hour < 8.0 ? (hour - 6.0) / 2.0 : hour > 16.5 ? (19.0 - hour) / 2.5 : 1.0;
-      dayWeight = 0.34 + 0.66 * Math.max(0, Math.min(1, sunCurve));
+    let dayWeight = 0.5; // gentle moonlit cloud drift at night
+    if (hour >= 5.5 && hour <= 19.5) {
+      const sunCurve = hour < 7.5 ? (hour - 5.5) / 2.0 : hour > 17.0 ? (19.5 - hour) / 2.5 : 1.0;
+      dayWeight = 0.5 + 0.5 * Math.max(0, Math.min(1, sunCurve));
     }
 
     const weatherAlpha =
       this.weather === 'wind'
-        ? 0.27
+        ? 0.52
         : this.weather === 'clear'
-          ? 0.24
-          : 0.16;
-    const baseAlpha = weatherAlpha * dayWeight;
-    if (baseAlpha < 0.02) return;
+          ? 0.46
+          : 0.36;
+    const baseAlpha = weatherAlpha * dayWeight * (isOverview ? 0.82 : 1.0);
+    if (baseAlpha < 0.04) return;
 
     const windSpeed =
       this.weather === 'wind'
-        ? 0.036
+        ? 0.062
         : this.weather === 'rain' || this.weather === 'snow'
-          ? 0.024
-          : 0.017;
-    const driftX = sceneTime * windSpeed * (tilePx / 32);
-    const driftY = sceneTime * windSpeed * 0.34 * (tilePx / 32);
+          ? 0.042
+          : 0.032;
+    const speedScale = isOverview ? 0.75 : Math.max(0.75, Math.min(1.35, tilePx / 32));
+    const driftX = sceneTime * windSpeed * speedScale;
+    const driftY = sceneTime * windSpeed * 0.34 * speedScale;
 
-    // World-space cloud grid so shadows glide smoothly across ground terrain
-    const cellW = Math.max(240, tilePx * 13.5);
-    const cellH = Math.max(170, tilePx * 9.5);
-    const padX = cellW * 0.9;
-    const padY = cellH * 0.9;
+    // Calibrated world-space grid so 2-4 distinct cloud silhouettes & sunlit gaps remain visible on mobile & desktop
+    const cellW = isOverview ? 230 : Math.max(190, Math.min(340, tilePx * 7.2));
+    const cellH = isOverview ? 165 : Math.max(145, Math.min(240, tilePx * 5.2));
+    const padX = cellW * 0.85;
+    const padY = cellH * 0.85;
 
     const viewMinX = camPxX - padX;
     const viewMaxX = camPxX + this.viewportW + padX;
@@ -9525,6 +9527,7 @@ export class BrowserQuestEngine {
     const endRow = Math.ceil((viewMaxY - driftY) / cellH);
 
     ctx.save();
+    ctx.globalCompositeOperation = 'multiply';
     ctx.imageSmoothingEnabled = true;
     ctx.imageSmoothingQuality = 'low';
 
@@ -9533,8 +9536,8 @@ export class BrowserQuestEngine {
         // Deterministic hash per world cloud cell (0..1)
         const h1 = Math.sin(col * 127.1 + row * 311.7) * 43758.5453;
         const r1 = h1 - Math.floor(h1);
-        // Keep natural sunlit gaps between cloud formations (~68% occupancy)
-        if (r1 > 0.68) continue;
+        // Keep natural sunlit gaps between cloud formations (~72% occupancy)
+        if (r1 > 0.72) continue;
 
         const h2 = Math.sin(col * 269.5 + row * 183.3) * 43758.5453;
         const r2 = h2 - Math.floor(h2);
@@ -9544,10 +9547,10 @@ export class BrowserQuestEngine {
         const img = imgs[r2 > 0.48 ? 0 : 1];
         if (!img.complete || img.naturalWidth === 0) continue;
 
-        const cx = (col + 0.18 + r2 * 0.64) * cellW + driftX;
-        const cy = (row + 0.18 + r3 * 0.64) * cellH + driftY;
-        const scale = 0.85 + r1 * 0.82;
-        const drawW = cellW * 0.92 * scale;
+        const cx = (col + 0.16 + r2 * 0.68) * cellW + driftX;
+        const cy = (row + 0.16 + r3 * 0.68) * cellH + driftY;
+        const scale = 0.76 + r1 * 0.52;
+        const drawW = cellW * 0.96 * scale;
         const drawH = drawW * (img.naturalHeight / img.naturalWidth);
 
         // Cull against viewport bounds
@@ -9560,8 +9563,8 @@ export class BrowserQuestEngine {
           continue;
         }
 
-        const alphaVar = 0.78 + r3 * 0.36;
-        ctx.globalAlpha = Math.min(0.36, baseAlpha * alphaVar);
+        const alphaVar = 0.82 + r3 * 0.34;
+        ctx.globalAlpha = Math.min(0.62, baseAlpha * alphaVar);
         const flipX = r2 > 0.5 ? -1 : 1;
         const angle = (r3 - 0.5) * 0.22;
 
@@ -13247,9 +13250,12 @@ export class BrowserQuestEngine {
     } | null = null;
     if (!this.worldMapOverview) {
       cachedHighInfo = this.renderCachedFieldTerrain(ctx, tilePx, minX, minY, maxX, maxY, sceneTime, now);
-      this.renderGroundCloudShadows(ctx, tilePx, camPxX, camPxY, sceneTime);
-    } else if (this.fieldBgCacheCanvas) {
-      this.clearFieldTerrainCache();
+      this.renderGroundCloudShadows(ctx, tilePx, camPxX, camPxY, sceneTime, false);
+    } else {
+      if (this.fieldBgCacheCanvas) {
+        this.clearFieldTerrainCache();
+      }
+      this.renderGroundCloudShadows(ctx, tilePx, camPxX, camPxY, sceneTime, true);
     }
 
     // Draw subtle gold Quest Route Dots from player toward Main Quest (!) goal
@@ -16894,6 +16900,10 @@ export class BrowserQuestEngine {
       facingLeft: this.player.facingLeft,
       animState: this.player.animState,
     });
+
+    if (this.worldMode === 'elwin_hub') {
+      this.renderGroundCloudShadows(ctx, tilePx, camPxX, Math.floor(this.cameraY * tilePx), sceneTime, false);
+    }
 
     drawQueue.sort((a, b) => a.sortY - b.sortY);
     for (const item of drawQueue) item.draw();
