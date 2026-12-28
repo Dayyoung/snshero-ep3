@@ -4,7 +4,13 @@
 1. **모든 작업 착수 전 `git pull` 의무 실행**:
    - 코드 수정, 문서 편집, 빌드, 스킬 실행 등 **어떠한 작업을 시작하기 전에도 반드시 먼저 원격 저장소에서 최신 소스를 받아와(`git pull --rebase --autostash origin main` 또는 `git pull origin main`) 로컬 작업 트리를 최신 상태로 유지**한다.
    - 충돌(conflict)이 발생하면 임의로 덮어쓰지 않고 최신 원격 변경사항을 보존한 상태로 안전하게 병합·해결한 뒤 작업을 진행한다.
-   - 작업 완료 후에는 기존 커밋/푸시 정책에 따라 로컬 `git commit`만 수행하고, 원격 푸시(`git push`)는 사용자가 `/git-push` 또는 명시적으로 푸시를 요청할 때만 실행한다.
+
+## Git 브랜치 작업 및 `main` 배포 전용 필수 원칙 (Mandatory Branch-First Workflow)
+1. **모든 작업은 반드시 새 작업 브랜치에서 수행**:
+   - 코드 수정, 기능 개발, UI/UX 개선, 문서 편집 등 모든 작업은 `main` 브랜치에서 직접 작업하지 않고, 반드시 작업용 브랜치(예: `feat/...`, `fix/...`, `style/...`, `docs/...`)를 생성해 진행한다.
+2. **`main` 브랜치 병합 및 커밋은 배포 시점에만 수행**:
+   - `main` 브랜치에는 중간 작업이나 미검증 커밋을 직접 남기지 않는다.
+   - 테스트와 빌드가 완료되어 실제 배포할 준비가 끝난 시점에만 작업 브랜치를 `main`에 병합하고 커밋한다(`launchd` 자동 동기화가 `main`의 새 커밋을 감지해 자동 푸시한다).
 
 ## 이미지 생성 시 Google Flow + Nano Banana 3 의무 사용 원칙 (Mandatory Google Flow Nano Banana 3 Image Generation)
 1. **모든 게임 이미지·스프라이트·에셋 생성은 Google Flow `Nano Banana 3` 전담**:
