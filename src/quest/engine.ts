@@ -2031,12 +2031,26 @@ export class BrowserQuestEngine {
   public setUiOverlayPaused(paused: boolean): void {
     const wasPaused = this.uiOverlayPaused;
     this.uiOverlayPaused = paused;
-    if (paused || (wasPaused && !paused)) {
-      if (wasPaused && !paused) {
-        this.fieldEncounterCooldownUntil = Math.max(this.fieldEncounterCooldownUntil, Date.now() + 2500);
-        this.hudSyncAccumulator = 0;
+    if (paused) {
+      this.keysDown.clear();
+      this.joystickVec = { x: 0, y: 0 };
+      if (!wasPaused) {
+        this.player.path = [];
+        if (this.player.animState === 'walk') {
+          this.player.animState = 'idle';
+        }
+        this.forEachMob((mob) => {
+          if (mob.targetId === this.player.id) {
+            mob.targetId = null;
+            mob.path = [];
+          }
+        });
         this.emitHud();
       }
+    } else if (wasPaused) {
+      this.fieldEncounterCooldownUntil = Math.max(this.fieldEncounterCooldownUntil, Date.now() + 2500);
+      this.hudSyncAccumulator = 0;
+      this.emitHud();
       this.forEachMob((mob) => {
         if (mob.targetId === this.player.id) {
           mob.targetId = null;
@@ -8176,6 +8190,21 @@ export class BrowserQuestEngine {
         this.emitHud();
       }
     }
+    if (this.uiOverlayPaused && this.started && !this.arenaSuspended) {
+      if (this.toastTimer > 0) {
+        this.toastTimer -= dt * 1000;
+        if (this.toastTimer <= 0) this.toastMessage = null;
+      }
+      this.updatePeers(dt * speedMult, now);
+      this.updateAnimations(dt * speedMult);
+      if (now - this.lastCoopHeartbeatAt >= 6000) {
+        this.lastCoopHeartbeatAt = now;
+        this.broadcastSelfState(true);
+      }
+      this.render(now);
+      this.rafId = requestAnimationFrame(this.loop);
+      return;
+    }
     if (this.started && this.pendingStageClearAt > 0 && now >= this.pendingStageClearAt && !this.stageCleared) {
       this.pendingStageClearAt = 0;
       this.completeStage(now);
@@ -8190,7 +8219,7 @@ export class BrowserQuestEngine {
         for (let s = 0; s < subSteps; s++) {
           const stepNow = Math.round(now - (subSteps - 1 - s) * stepDt * 1000);
           this.update(stepDt, stepNow);
-          if (this.activeChoice || this.stageClearBanner || this.arenaSuspended) break;
+          if (this.activeChoice || this.stageClearBanner || this.arenaSuspended || this.uiOverlayPaused) break;
         }
       }
     } else {
@@ -8469,7 +8498,7 @@ export class BrowserQuestEngine {
   }
 
   private runAutoPlayAI(now: number): void {
-    if (!this.autoPlay || this.pendingStageClearAt > 0) return;
+    if (!this.autoPlay || this.uiOverlayPaused || this.pendingStageClearAt > 0) return;
 
     if (this.player.gridX !== this.lastAutoPos.x || this.player.gridY !== this.lastAutoPos.y) {
       this.lastAutoPos = { x: this.player.gridX, y: this.player.gridY, since: now };

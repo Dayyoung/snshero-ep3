@@ -1103,3 +1103,14 @@
   - `src/quest/engine.ts`: `triggerArenaForCurrentStage()` 호출 시 잔여 `activeChoice`/`bossCutin` 정리 및 `storyNpcTalked = true` 동기화.
   - `public/sw.js`: 캐시 버전 `v64-20261228-tutorial-deadlock-fix` 갱신.
 - **검증**: `tsc --noEmit` 0 errors, `npm run build` 성공, Playwright 신규(무스토리지) 컨텍스트 `390×844` KO/EN에서 튜토리얼 완주→타워 진입 및 튜토리얼 건너뛰기→대사 `1/5..5/5`→타워 자동 진행 전수 통과(`errs=0`, `404=0`). 로컬 커밋 전용(`git push` 미실행).
+
+
+---
+
+## 버그 수정 — `2026-12-28 13:34 KST` | 액트 클리어 웹툰 슬라이드쇼 중 자동모드 백그라운드 진행 차단
+- **증상**: 액트 3(EP 30) 클리어 후 웹툰 요약 슬라이드쇼(`ActSummaryWebtoonModal`)를 감상하는 동안 AUTO 모드가 꺼지지 않은 상태에서 캐릭터가 백그라운드로 이동·전투를 진행하던 문제.
+- **원인 & 조치**:
+  - `src/quest/QuestApp.tsx`: `uiOverlayPaused` / `playfieldDisabled` / `onKeyDown`에 `pendingActSummary`, `isActFloralBannerVisible`, `whirlwindReq`, `ep4ModalOpen`, `showSantaEventModal`, `showPwaGuide` 추가 및 `handleNextStage`에서 `dismissStageClearBanner()` 직전에 `setUiOverlayPaused(true)` 동기 호출.
+  - `src/quest/engine.ts`: `loop()`에서 `this.uiOverlayPaused`일 때 `update(dt, now)` 실행 차단(피어/애니메이션/렌더만 유지), `runAutoPlayAI()` 가드 추가, 일시정지 진입 시 키·조이스틱·이동 경로 초기화.
+  - `public/sw.js`: 캐시 버전 `v65-20261228-act-summary-pause` 갱신.
+- **검증**: `tsc --noEmit` 0 errors, `npm run build` 성공, Playwright EP 30 클리어 → 웹툰 슬라이드쇼 표시 4.5초 동안 이동 0px(`movedDuringWebtoon=false`, `errs=[]`) 및 액트 4(EP 31) 자동모드 재개 확인. 로컬 커밋 전용(`git push` 미실행).

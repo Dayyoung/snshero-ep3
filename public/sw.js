@@ -4,8 +4,8 @@
  * HTML, JS 번들, CSS, JSON, API 등 모든 코드/데이터는 실시간 네트워크에서 즉시 받아옵니다.
  */
 
-const MEDIA_CACHE_NAME = 'snshero-media-v64-20261228-tutorial-deadlock-fix';
-const STATIC_ASSET_CACHE_NAME = 'snshero-assets-v64-20261228-tutorial-deadlock-fix';
+const MEDIA_CACHE_NAME = 'snshero-media-v65-20261228-act-summary-pause';
+const STATIC_ASSET_CACHE_NAME = 'snshero-assets-v65-20261228-act-summary-pause';
 
 // 정적 이미지 및 불변 데이터 에셋 (iOS Safari AVPlayer의 HTTP 206 Range 오디오 스트림 충돌 원천 차단!)
 const MEDIA_EXT_REGEX = /\.(png|jpg|jpeg|webp|gif|svg|ico|avif)(\?.*)?$/i;

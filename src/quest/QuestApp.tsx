@@ -1194,6 +1194,10 @@ export const QuestApp: React.FC = () => {
     selectedTownDistrictId,
     showSantaEventModal,
     showPwaGuide,
+    pendingActSummary,
+    actFloralBanner,
+    tutorialMode,
+    ep4ModalOpen,
   });
   spaceUiStateRef.current = {
     activeArenaReq,
@@ -1210,6 +1214,10 @@ export const QuestApp: React.FC = () => {
     selectedTownDistrictId,
     showSantaEventModal,
     showPwaGuide,
+    pendingActSummary,
+    actFloralBanner,
+    tutorialMode,
+    ep4ModalOpen,
   };
 
   useEffect(() => {
@@ -1331,11 +1339,23 @@ export const QuestApp: React.FC = () => {
           return;
         }
         if (st.hud?.stageClearBanner && !st.hud.stageClearBanner.isFinaleEnding) {
-          if (st.hud.stageClearBanner.nextStage) {
-            engineRef.current?.advanceToStageSeamless(st.hud.stageClearBanner.nextStage);
+          const clearedEp = st.hud.stageClearBanner.episode;
+          const nextEp = st.hud.stageClearBanner.nextStage;
+          if ((clearedEp === 10 || clearedEp === 20 || clearedEp === 30) && nextEp) {
+            const completedAct = (clearedEp / 10) as 1 | 2 | 3;
+            const nextAct = (completedAct + 1) as 2 | 3 | 4;
+            engineRef.current?.setUiOverlayPaused(true);
+            engineRef.current?.dismissStageClearBanner();
+            setPendingActSummary({ completedAct, nextAct, nextEp });
+          } else if (nextEp) {
+            engineRef.current?.advanceToStageSeamless(nextEp);
           } else {
             engineRef.current?.dismissStageClearBanner();
           }
+          return;
+        }
+        if (st.pendingActSummary || st.actFloralBanner) {
+          if (st.actFloralBanner) setActFloralBanner(null);
           return;
         }
         if (st.hud?.activeChoice && st.hud.activeChoice.kind !== 'blessing') {
@@ -1370,6 +1390,12 @@ export const QuestApp: React.FC = () => {
         if (
           st.activeModal !== null ||
           st.menuOpen ||
+          st.pendingActSummary !== null ||
+          st.actFloralBanner !== null ||
+          st.tutorialMode !== null ||
+          st.showSantaEventModal ||
+          st.ep4ModalOpen ||
+          st.showPwaGuide ||
           st.hud?.worldMapOverview ||
           st.hud?.activeChoice ||
           st.hud?.isDead
@@ -1530,6 +1556,8 @@ export const QuestApp: React.FC = () => {
     if (clearedEp === 10 || clearedEp === 20 || clearedEp === 30) {
       const completedAct = (clearedEp / 10) as 1 | 2 | 3;
       const nextAct = (completedAct + 1) as 2 | 3 | 4;
+      // Pause engine synchronously BEFORE clearing stageClearBanner so AUTO mode cannot tick 0-frame movement/combat behind Webtoon slides
+      engineRef.current?.setUiOverlayPaused(true);
       engineRef.current?.dismissStageClearBanner();
       setPendingActSummary({ completedAct, nextAct, nextEp });
       return;
@@ -1713,48 +1741,6 @@ export const QuestApp: React.FC = () => {
     return () => window.clearTimeout(t);
   }, [autoPlay, hud?.isDead, hud?.consecutiveAutoDeaths]);
 
-  const uiOverlayPaused = Boolean(
-    hud?.started &&
-      (Boolean(hud?.pendingFacilityModal) ||
-        Boolean(hud?.worldMapOverview) ||
-        Boolean(tavernNpcConfirm) ||
-        Boolean(libraryNpcModal) ||
-        Boolean(hud?.activeChoice) ||
-        Boolean(hud?.stageClearBanner) ||
-        menuOpen ||
-        activeModal !== null ||
-        tutorialMode !== null ||
-        siegeOpen ||
-        fishingGameOpen ||
-        othelloOpen),
-  );
-
-  useEffect(() => {
-    engineRef.current?.setUiOverlayPaused(uiOverlayPaused);
-  }, [uiOverlayPaused]);
-
-  const hpPct = hud && hud.maxHp > 0 ? Math.max(0, Math.min(100, (hud.hp / hud.maxHp) * 100)) : 100;
-  const playfieldDisabled =
-    !hud?.started ||
-    Boolean(hud?.isDead) ||
-    (!hud?.worldMapOverview && Boolean(hud?.activeChoice)) ||
-    (!hud?.worldMapOverview && Boolean(hud?.stageClearBanner)) ||
-    Boolean(hud?.pendingFacilityModal) ||
-    Boolean(whirlwindReq) ||
-    Boolean(activeArenaReq) ||
-    Boolean(tavernNpcConfirm) ||
-    menuOpen ||
-    activeModal !== null ||
-    tutorialMode !== null;
-
-  const coopBadgeLabel =
-    hud?.coopTransport === 'LIVE_GLOBAL'
-      ? strings.coopLiveGlobal
-      : hud?.coopTransport === 'LIVE_LOCAL'
-        ? strings.coopLiveLocal
-        : strings.coopSolo;
-
-  // Single source of truth for ActFloralTitleBanner visibility — prevents circular deadlock with bossCutin / hasBlockingOverlay
   const isActFloralBannerVisible = Boolean(
     actFloralBanner &&
       !pendingActSummary &&
@@ -1773,6 +1759,58 @@ export const QuestApp: React.FC = () => {
       hud?.worldMode !== 'tavern_interior' &&
       hud?.worldMode !== 'library_interior',
   );
+
+  const uiOverlayPaused = Boolean(
+    hud?.started &&
+      (Boolean(hud?.pendingFacilityModal) ||
+        Boolean(hud?.worldMapOverview) ||
+        Boolean(tavernNpcConfirm) ||
+        Boolean(libraryNpcModal) ||
+        Boolean(hud?.activeChoice) ||
+        Boolean(hud?.stageClearBanner) ||
+        Boolean(pendingActSummary) ||
+        Boolean(isActFloralBannerVisible) ||
+        Boolean(whirlwindReq) ||
+        menuOpen ||
+        activeModal !== null ||
+        tutorialMode !== null ||
+        siegeOpen ||
+        fishingGameOpen ||
+        othelloOpen ||
+        ep4ModalOpen ||
+        showSantaEventModal ||
+        showPwaGuide),
+  );
+
+  useEffect(() => {
+    engineRef.current?.setUiOverlayPaused(uiOverlayPaused);
+  }, [uiOverlayPaused]);
+
+  const hpPct = hud && hud.maxHp > 0 ? Math.max(0, Math.min(100, (hud.hp / hud.maxHp) * 100)) : 100;
+  const playfieldDisabled =
+    !hud?.started ||
+    Boolean(hud?.isDead) ||
+    (!hud?.worldMapOverview && Boolean(hud?.activeChoice)) ||
+    (!hud?.worldMapOverview && Boolean(hud?.stageClearBanner)) ||
+    Boolean(pendingActSummary) ||
+    Boolean(isActFloralBannerVisible) ||
+    Boolean(hud?.pendingFacilityModal) ||
+    Boolean(whirlwindReq) ||
+    Boolean(activeArenaReq) ||
+    Boolean(tavernNpcConfirm) ||
+    menuOpen ||
+    activeModal !== null ||
+    tutorialMode !== null ||
+    ep4ModalOpen ||
+    showSantaEventModal ||
+    showPwaGuide;
+
+  const coopBadgeLabel =
+    hud?.coopTransport === 'LIVE_GLOBAL'
+      ? strings.coopLiveGlobal
+      : hud?.coopTransport === 'LIVE_LOCAL'
+        ? strings.coopLiveLocal
+        : strings.coopSolo;
 
   // Hide background field HUD/AUTO/vehicle controls whenever a blocking facility, NPC, or system modal is open
   // (tutorialMode stays excluded so Scarecrow spotlight coachmarks can highlight header/AUTO buttons).

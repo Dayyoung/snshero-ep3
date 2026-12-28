@@ -9039,3 +9039,13 @@
   - `SantaGoblinEventModal` 자동 노출 조건 및 `<NpcDialogueOverlay>` 가드에 `!hud.activeChoice && !hud.bossCutin && !actFloralBanner` / `!showSantaEventModal && !isActFloralBannerVisible` 상호 배제를 추가해 튜토리얼 종료 직후 팝업 충돌 차단.
   - `engine.triggerArenaForCurrentStage()`에서 튜토리얼 완료 직행 시 잔여 `activeChoice`/`bossCutin` 정리 및 `storyNpcTalked = true` 설정. `public/sw.js` `v64-20261228-tutorial-deadlock-fix` 갱신.
 - **검증**: `./node_modules/.bin/tsc --noEmit` 0 errors, `npm run build` 성공, Playwright 완전 신규 컨텍스트(캐시·스토리지 비움) `/game?lang=ko` 및 `/game?lang=en`에서 튜토리얼 진행(1→2→3→타워 진입) 및 건너뛰기(아르투스 대사 `1/5`→`5/5`→타워 진입) 실플레이 검증 전수 통과(`errs=0`, `404=0`). 로컬 커밋 전용(`git push` 미실행).
+
+
+## 2026-12-28 13:34 — `/game` 액트 클리어 웹툰 슬라이드쇼(`ActSummaryWebtoonModal`) 표시 중 자동모드 배경 진행 버그 수정
+- **원인**:
+  1. `src/quest/QuestApp.tsx`의 `uiOverlayPaused` 및 `playfieldDisabled`가 `pendingActSummary`(액트 1·2·3 클리어 후 10장 웹툰 요약 슬라이드쇼)와 `isActFloralBannerVisible`(액트 시작 꽃문양 배너)을 포함하지 않아, `handleNextStage`가 `dismissStageClearBanner()`로 클리어 배너를 닫는 즉시 백그라운드 엔진과 AUTO AI가 그대로 실행되던 문제.
+  2. `src/quest/engine.ts`의 `loop()` 및 `runAutoPlayAI()`가 `this.uiOverlayPaused` 상태에서도 `this.update(dt, now)`와 AUTO 이동/전투 AI를 멈추지 않아 오버레이 표시 중에도 캐릭터가 이동·전투·스테이지 이벤트에 돌입하던 문제.
+- **해결**:
+  - `src/quest/QuestApp.tsx`: `uiOverlayPaused` 및 `playfieldDisabled`, 키보드 단축키 가드에 `pendingActSummary`, `isActFloralBannerVisible`, `whirlwindReq`, `ep4ModalOpen`, `showSantaEventModal`, `showPwaGuide` 추가; `handleNextStage`에서 EP 10/20/30 웹툰 요약 진입 시 React 렌더 전에 동기적으로 `engine.setUiOverlayPaused(true)` 먼저 호출; `Space` 키의 EP 10/20/30 우회 진행도 `pendingActSummary` 경로를 타도록 통일.
+  - `src/quest/engine.ts`: `loop()`에서 `this.uiOverlayPaused`일 때 월드 시뮬레이션(`update`, AUTO AI, 인카운터, 몹 추격) 완전 정지(동료 애니메이션/렌더/토스트 페이드만 유지), `runAutoPlayAI()` 가드 강화, `setUiOverlayPaused(true)` 시 키 입력/조이스틱/이동 경로 즉시 초기화. `public/sw.js` `v65-20261228-act-summary-pause` 갱신.
+- **검증**: `./node_modules/.bin/tsc --noEmit` 0 errors, `npm run build` 성공, Playwright(`390×844`) EP 30 클리어 → 액트 3 웹툰 슬라이드쇼 4.5초간 AUTO ON + 방향키 입력 상태에서 `px=2912, py=1600, anim='idle'` (`movedDuringWebtoon=false`, `errs=[]`) 완전 정지 확인 및 액트 4(EP 31) 전환 후 AUTO 정상 재개 검증 완료. 로컬 커밋 전용(`git push` 미실행).
