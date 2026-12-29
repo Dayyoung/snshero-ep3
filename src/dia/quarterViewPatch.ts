@@ -2161,35 +2161,40 @@ function renderQuarterViewSnshero(engine: any, now: number): void {
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   ctx.imageSmoothingEnabled = true;
 
-  // Sunlit Water Specular Shimmers (delicate sparkling glints on visible lakes & ocean tiles during daylight)
+  // Sunlit & Moonlit Water Specular Shimmers (sparkling glints on visible lakes & ocean tiles day and night)
   const waterLowPerf = engine.perfTier === 'low';
   const waterReduced = Boolean(engine.reducedMotion?.matches);
   if (
     isField &&
     !waterLowPerf &&
     !waterReduced &&
-    clockHour >= 6.2 &&
-    clockHour <= 18.8 &&
     state.cachedWaterCells.length > 0
   ) {
-    const daySun =
-      clockHour < 8.0
+    const isDayWindow = clockHour >= 6.2 && clockHour <= 18.8;
+    const daySun = isDayWindow
+      ? clockHour < 8.0
         ? (clockHour - 6.2) / 1.8
         : clockHour > 16.8
           ? (18.8 - clockHour) / 2.0
-          : 1.0;
+          : 1.0
+      : 0;
+    const nightMoon = !isDayWindow
+      ? clockHour > 18.8
+        ? Math.min(1, (clockHour - 18.8) / 1.6)
+        : Math.min(1, (6.2 - clockHour) / 1.6)
+      : 0;
     const weatherGlint = engine.weather === 'rain' ? 0.35 : engine.weather === 'snow' ? 0.45 : 1.0;
-    const glintStrength = daySun * weatherGlint;
+    const glintStrength = (isDayWindow ? daySun : nightMoon * 0.72) * weatherGlint;
     if (glintStrength > 0.08) {
       const cells = state.cachedWaterCells;
-      const stride = Math.max(1, Math.floor(cells.length / 26));
+      const stride = Math.max(1, Math.floor(cells.length / (isDayWindow ? 26 : 20)));
       const tSecW = (sceneTime > 0 ? sceneTime : 0) * 0.001;
       ctx.save();
       ctx.globalCompositeOperation = 'lighter';
       for (let i = 0; i < cells.length; i += stride) {
         const cell = cells[i];
         const seed = (cell.gx * 73.1 + cell.gy * 151.7) % 100;
-        const pulse = Math.pow(Math.max(0, Math.sin(tSecW * (1.7 + (seed % 5) * 0.28) + seed)), 6);
+        const pulse = Math.pow(Math.max(0, Math.sin(tSecW * (isDayWindow ? 1.7 : 1.25 + (seed % 5) * 0.24) + seed)), 6);
         if (pulse < 0.22) continue;
         const wPos = proj.worldToScreen(
           cell.gx + 0.25 + ((seed * 0.13) % 0.5),
@@ -2199,7 +2204,13 @@ function renderQuarterViewSnshero(engine: any, now: number): void {
         const rx = (2.8 + pulse * 4.2) * (halfW / 32);
         const ry = Math.max(1.1, rx * 0.28);
         ctx.globalAlpha = Math.min(0.68, pulse * 0.58 * glintStrength);
-        ctx.fillStyle = clockHour > 16.0 || clockHour < 8.2 ? '#fde68a' : '#fffbeb';
+        ctx.fillStyle = isDayWindow
+          ? clockHour > 16.0 || clockHour < 8.2
+            ? '#fde68a'
+            : '#fffbeb'
+          : seed % 2 === 0
+            ? '#dbeafe'
+            : '#e0e7ff';
         ctx.beginPath();
         ctx.ellipse(wPos.sx, wPos.sy, rx, ry, 0, 0, Math.PI * 2);
         ctx.fill();
@@ -4616,6 +4627,28 @@ function renderQuarterViewSnshero(engine: any, now: number): void {
       }
 
       if (!isLowPerf) {
+        // 1b) Ambient Dusk/Night Golden Fireflies drifting gently in outdoor fields
+        if (isField && !isIndoor && !isReducedMotion && (clockHour >= 18.2 || clockHour <= 5.8) && engine.weather !== 'rain') {
+          const tFf = now * 0.001;
+          for (let fi = 0; fi < 14; fi++) {
+            const seed = fi * 1.73205;
+            const fx = ((Math.sin(seed * 7.1 + tFf * 0.19) * 0.44 + 0.5) * vw + Math.cos(tFf * 0.55 + seed * 3.1) * 26 + vw) % vw;
+            const fy = ((Math.cos(seed * 5.3 + tFf * 0.15) * 0.42 + 0.5) * vh + Math.sin(tFf * 0.72 + seed * 2.4) * 18 + vh) % vh;
+            const blink = 0.25 + 0.75 * Math.pow(Math.max(0, Math.sin(tFf * (1.4 + (fi % 4) * 0.35) + seed * 4.2)), 3);
+            const r = 1.6 + (fi % 3) * 0.55;
+            ctx.globalAlpha = blink * 0.62 * glowStrength;
+            ctx.fillStyle = fi % 3 === 0 ? '#fef08a' : '#fde047';
+            ctx.beginPath();
+            ctx.arc(fx, fy, r * 2.4, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.globalAlpha = blink * 0.92 * glowStrength;
+            ctx.fillStyle = '#fffbeb';
+            ctx.beginPath();
+            ctx.arc(fx, fy, r * 0.85, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+
         // 2) Visible Campfires (rich flickering orange-gold firelight pools)
         for (let i = 0; i < campfires.length; i++) {
           const cf = campfires[i];

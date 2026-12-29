@@ -488,3 +488,21 @@
     - **필드 대시 잔상 & 대시 강타 (`triggerDash`, `fieldDashGhosts`)**: 필드 대시 이동 경로에 3단 잔상을 생성하고, 월드 레이드 보스(`4.2`타일) 또는 무지개 고블린(`3.4`타일) 근접 돌파 시 자동 **대시 강타 (`DASH STRIKE!`)** 발동(`enigma_dash_1s` 착용 시 확정 치명타, 28ms 히트스톱·이중 충격파·스파크·모바일 햅틱 12ms).
     - **월드 레이드 3타 강타 피니셔 (`performPlayerAttackOnWorldRaid`)**: 2.8초 내 연속 공격 시 3타마다 피해 **1.38배**·치명타 확률 **+18%** 피니셔(`3타 강타!` / `FINISHER!`)와 32ms 히트스톱·골드/크림슨 이중 충격파·카메라 킥·햅틱 14ms 발동.
 - **빌드 검증 결과**: `npx tsc --noEmit` 통과(에러 0건), `npm run build` 성공(`vite build` 47.31s + `post-build.js`), `public/version.json`·`public/sitemap.xml` 원복 완료.
+
+## AAA-022
+- **일시**: 2026-12-29 12:12 KST
+- **작업 브랜치**: `dev`
+- **선정 축**: (2) 비주얼·UI/UX·아트 완성도 (Design & Polish)
+- **핵심 테마**: 쿼터뷰 야간 달빛 수면 반짝임·황혼/야간 반딧불 대기 연출 + 오프-팔레트 UI(오토 잠금 배지·성역 모달 백드롭) 웜 파치먼트 통일 및 Apple HIG 44px 터치 타깃 보정
+- **안티-클러터 설계 원칙 준수**: 신규 HUD 버튼·모달·배지·텍스트 패널 0개. 기존 쿼터뷰 수면·야간 라이팅 파이프라인과 기존 UI 컨트롤의 팔레트·터치 타깃만 정제·대체했으며 `prefers-reduced-motion`, `perfTier === 'low'`, Zero-Emoji, 한/영 이중 언어, `localStorage` 100% 하위 호환 준수.
+- **수정 파일**:
+  - `src/dia/quarterViewPatch.ts`
+    - **야간 달빛 수면 반짝임**: 주간 전용이던 수면 스페큘러 글린트를 황혼·야간(`18:48~06:12`)까지 확장해 호수·바다 위로 은청색 달빛(`#dbeafe`/`#e0e7ff`)이 은은하게 일렁이도록 제로-할당 렌더링(`perfTier === 'low'`·`reducedMotion` 자동 억제).
+    - **황혼·야간 반딧불 대기 연출**: 야외 필드 황혼·야간(`18:12~05:48`, 비 날씨 제외)에 14마리의 황금빛 반딧불이 부드럽게 부유·명멸하는 이중 글로우 패스 추가.
+  - `src/quest/components/QuestAiAutoButton.tsx`
+    - EP 1 튜토리얼 강제 AUTO 잠금 배지의 다크 네이비(`#0b172a` / `sky-200`)를 웜 잉크·단조 브래스(`#241c17` / `#f4d483`) 팔레트로 통일.
+  - `src/dia/DiaCharacterAndInventory.tsx`
+    - 일괄 처분 보호 체크박스 터치 영역을 `min-w-[36px]` → `min-w-[44px]`(`44×44px` Apple HIG 기준)로 상향하고 호버 색상을 웜 잉크(`hover:bg-[#241c17]/5`)로 통일.
+  - `src/dia/DiaRpgOverlay.tsx`
+    - 성역 확인 모달 백드롭을 차가운 `bg-black/60`에서 웜 세피아 잉크(`bg-[#241c17]/55`)로 통일.
+- **빌드 검증 결과**: `npx tsc --noEmit` 통과(에러 0건), `npm run build` 성공(`vite build` 45.44s + `post-build.js`), `public/version.json`·`public/sitemap.xml` 원복 완료.

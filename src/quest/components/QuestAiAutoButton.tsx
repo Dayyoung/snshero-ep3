@@ -115,7 +115,7 @@ export const QuestAiAutoButton: React.FC<QuestAiAutoButtonProps> = React.memo(({
       {locked && (
         <span
           aria-hidden="true"
-          className="pointer-events-none absolute -bottom-0.5 right-0.5 flex h-4 w-4 items-center justify-center rounded-full border border-sky-200/80 bg-[#0b172a]/95 text-sky-200 shadow"
+          className="pointer-events-none absolute -bottom-0.5 right-0.5 flex h-4 w-4 items-center justify-center rounded-full border border-[#f4d483]/85 bg-[#241c17]/95 text-[#f4d483] shadow"
         >
           <Lock className="h-2.5 w-2.5" />
         </span>

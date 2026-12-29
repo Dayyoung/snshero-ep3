@@ -1929,7 +1929,7 @@ export const DiaInventoryPanel: React.FC<DiaInventoryPanelProps> = ({
                     >
                       <label
                         title={ko ? '체크 시 일괄 처분에서 보호' : 'Check to protect from bulk sell'}
-                        className="flex min-h-[44px] min-w-[36px] shrink-0 cursor-pointer items-center justify-center rounded-sm hover:bg-black/5"
+                        className="flex min-h-[44px] min-w-[44px] shrink-0 cursor-pointer items-center justify-center rounded-sm hover:bg-[#241c17]/5"
                       >
                         <input
                           type="checkbox"
