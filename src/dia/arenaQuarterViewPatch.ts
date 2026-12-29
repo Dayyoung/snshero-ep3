@@ -1,5 +1,6 @@
 import { QuestArenaEngine } from '../quest/arenaEngine';
 import { drawKadanSkinOverlay } from '../quest/kadanSkinRenderer';
+import { drawSoftContactShadow } from '../quest/softShadow';
 import { getDiaRpgState } from './diaRpgState';
 import { renderDiaArenaPlayerUnderfootAura } from './diaArenaSkillsBridge';
 import { isDiaQuarterViewEnabled } from './diaViewMode';
@@ -2054,18 +2055,14 @@ export function installArenaQuarterViewMode(): void {
             ctx.restore();
           }
 
-          ctx.fillStyle = 'rgba(0,0,0,0.48)';
-          ctx.beginPath();
-          ctx.ellipse(
+          drawSoftContactShadow(
+            ctx,
             sx,
             sy + 4 * zoomScale,
-            11 * shadowAirScale * zoomScale,
-            5 * shadowAirScale * zoomScale,
-            0,
-            0,
-            Math.PI * 2,
+            12 * shadowAirScale * zoomScale,
+            4.5 * shadowAirScale * zoomScale,
+            0.66,
           );
-          ctx.fill();
 
           const eqCustomImg = this.getItemIconImage(d2?.iconUrl || dr.equip.iconUrl);
           const eqSpriteKey = this.getEquipDropSpriteKey(dr.equip);
@@ -2120,18 +2117,14 @@ export function installArenaQuarterViewMode(): void {
           continue;
         }
 
-        ctx.fillStyle = 'rgba(0,0,0,0.42)';
-        ctx.beginPath();
-        ctx.ellipse(
+        drawSoftContactShadow(
+          ctx,
           sx,
           sy + 3 * zoomScale,
-          7 * shadowAirScale * zoomScale,
-          3.2 * shadowAirScale * zoomScale,
-          0,
-          0,
-          Math.PI * 2,
+          7.5 * shadowAirScale * zoomScale,
+          3 * shadowAirScale * zoomScale,
+          0.6,
         );
-        ctx.fill();
 
         if (dr.kind === 'hp') {
           const stSz = 30 * zoomScale;

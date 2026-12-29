@@ -118,11 +118,8 @@ function drawXmasTreeWithGlow(
   const tw = 3.2 * tilePx * scaleMult;
   const th = tw;
   ctx.save();
-  // Grounded soft shadow + warm festive golden floor aura
-  ctx.fillStyle = 'rgba(0, 0, 0, 0.28)';
-  ctx.beginPath();
-  ctx.ellipse(sx, sy + tilePx * 0.14, tw * 0.34, tw * 0.13, 0, 0, Math.PI * 2);
-  ctx.fill();
+  // Subtle feathered contact shadow + warm festive golden floor aura
+  drawSoftContactShadow(ctx, sx, sy + tilePx * 0.14, tw * 0.36, tw * 0.12, 0.62);
   const auraGrad = ctx.createRadialGradient(sx, sy - th * 0.38, tw * 0.06, sx, sy - th * 0.38, tw * 0.62);
   auraGrad.addColorStop(0, 'rgba(253, 224, 71, 0.34)');
   auraGrad.addColorStop(0.6, 'rgba(249, 115, 22, 0.12)');
@@ -509,23 +506,12 @@ function drawGroundedBuildingShadow(
   sy: number,
   bw: number,
   bh: number,
-  tintColor = 'rgba(15, 23, 42, 0.42)',
+  _tintColor = 'rgba(15, 23, 42, 0.20)',
 ): void {
   const groundY = sy - bh * 0.08;
-  const rx = bw * 0.42;
-  const ry = Math.max(7, bh * 0.13);
-  ctx.save();
-  ctx.translate(sx, groundY);
-  ctx.scale(1, ry / Math.max(1, rx));
-  const grad = ctx.createRadialGradient(0, 0, rx * 0.15, 0, 0, rx);
-  grad.addColorStop(0, tintColor);
-  grad.addColorStop(0.65, tintColor.replace(/[\d.]+\)$/, '0.22)'));
-  grad.addColorStop(1, 'rgba(15, 23, 42, 0)');
-  ctx.fillStyle = grad;
-  ctx.beginPath();
-  ctx.arc(0, 0, rx, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.restore();
+  const rx = bw * 0.43;
+  const ry = Math.max(6, bh * 0.115);
+  drawSoftContactShadow(ctx, sx, groundY, rx, ry, 0.78);
 }
 
 function drawIsoDiamondOutline(
@@ -2510,15 +2496,8 @@ function renderQuarterViewSnshero(engine: any, now: number): void {
                 4,
                 Math.min(drawH * (hdPropKind === 'tree' ? 0.08 : 0.105), isoH * 0.46),
               );
-              // Tight two-stage grounded contact shadow right beneath base/roots
-              ctx.fillStyle = 'rgba(15, 23, 42, 0.20)';
-              ctx.beginPath();
-              ctx.ellipse(sx, shadowY, shadowRx * 1.14, shadowRy * 1.18, 0, 0, Math.PI * 2);
-              ctx.fill();
-              ctx.fillStyle = 'rgba(15, 23, 42, 0.34)';
-              ctx.beginPath();
-              ctx.ellipse(sx, shadowY - 1, shadowRx * 0.82, shadowRy * 0.78, 0, 0, Math.PI * 2);
-              ctx.fill();
+              // Subtle feathered contact shadow right beneath base/roots
+              drawSoftContactShadow(ctx, sx, shadowY, shadowRx * 1.12, shadowRy * 0.96, 0.68);
 
               ctx.drawImage(
                 hdPropImg,
@@ -2528,11 +2507,8 @@ function renderQuarterViewSnshero(engine: any, now: number): void {
                 drawH,
               );
             } else {
-              // Soft ground contact shadow for legacy tilesheet clusters
-              ctx.fillStyle = 'rgba(15, 23, 42, 0.26)';
-              ctx.beginPath();
-              ctx.ellipse(sx, sy - 2, spanW * 0.4, Math.max(4, Math.min(spanH * 0.14, isoH * 0.5)), 0, 0, Math.PI * 2);
-              ctx.fill();
+              // Subtle feathered contact shadow for legacy tilesheet clusters
+              drawSoftContactShadow(ctx, sx, sy - 2, spanW * 0.42, Math.max(4, Math.min(spanH * 0.12, isoH * 0.44)), 0.62);
               if (bakedCanvas) {
                 ctx.drawImage(bakedCanvas, sx - spanW * 0.5, sy - spanH, spanW, spanH);
               } else {
@@ -2591,10 +2567,7 @@ function renderQuarterViewSnshero(engine: any, now: number): void {
               ctx.arc(sx, sy - pw * 0.56, glowR, 0, Math.PI * 2);
               ctx.fill();
 
-              ctx.fillStyle = 'rgba(15, 23, 42, 0.36)';
-              ctx.beginPath();
-              ctx.ellipse(sx, sy + tilePx * 0.06, pw * 0.28, pw * 0.11, 0, 0, Math.PI * 2);
-              ctx.fill();
+              drawSoftContactShadow(ctx, sx, sy + tilePx * 0.06, pw * 0.3, pw * 0.1, 0.66);
               ctx.drawImage(gatePylonImg, sx - pw * 0.5, sy - pw * 0.88, pw, pw);
             } else {
               drawIsoWallBlock(
@@ -2634,10 +2607,7 @@ function renderQuarterViewSnshero(engine: any, now: number): void {
             ctx.ellipse(sx, sy, glowR, glowR * 0.5, 0, 0, Math.PI * 2);
             ctx.fill();
 
-            ctx.fillStyle = 'rgba(15, 23, 42, 0.34)';
-            ctx.beginPath();
-            ctx.ellipse(sx, sy + tilePx * 0.06, tilePx * 0.62, tilePx * 0.28, 0, 0, Math.PI * 2);
-            ctx.fill();
+            drawSoftContactShadow(ctx, sx, sy + tilePx * 0.06, tilePx * 0.64, tilePx * 0.24, 0.62);
 
             if (cfImg) {
               const cw = tilePx * 1.75;
@@ -2681,10 +2651,7 @@ function renderQuarterViewSnshero(engine: any, now: number): void {
       drawQueue.push({
         sortKey: pr.x + pr.y + 0.78,
         draw: () => {
-          ctx.fillStyle = 'rgba(15, 23, 42, 0.28)';
-          ctx.beginPath();
-          ctx.ellipse(sx, sy + 2, dw * 0.38, Math.max(4, dh * 0.14), 0, 0, Math.PI * 2);
-          ctx.fill();
+          drawSoftContactShadow(ctx, sx, sy + 2, dw * 0.4, Math.max(4, dh * 0.12), 0.62);
           ctx.drawImage(img, sx - dw * 0.5, sy - dh * 0.88, dw, dh);
         },
       });
@@ -2703,10 +2670,7 @@ function renderQuarterViewSnshero(engine: any, now: number): void {
         drawQueue.push({
           sortKey: cx + cy + 2,
           draw: () => {
-            ctx.fillStyle = 'rgba(10, 8, 12, 0.36)';
-            ctx.beginPath();
-            ctx.ellipse(sx, sy + tilePx * 0.35, dw * 0.45, Math.max(12, dh * 0.16), 0, 0, Math.PI * 2);
-            ctx.fill();
+            drawSoftContactShadow(ctx, sx, sy + tilePx * 0.35, dw * 0.46, Math.max(10, dh * 0.14), 0.74);
             if (cImg) {
               ctx.drawImage(cImg, sx - dw * 0.5, sy - dh * 0.72, dw, dh);
             }
@@ -2916,10 +2880,7 @@ function renderQuarterViewSnshero(engine: any, now: number): void {
             ctx.ellipse(fPos.sx, fPos.sy - fw * 0.16, fw * 0.54 * pulse, fw * 0.26 * pulse, 0, 0, Math.PI * 2);
             ctx.fill();
 
-            ctx.fillStyle = 'rgba(15, 23, 42, 0.30)';
-            ctx.beginPath();
-            ctx.ellipse(fPos.sx, fPos.sy + tilePx * 0.06, fw * 0.42, fw * 0.17, 0, 0, Math.PI * 2);
-            ctx.fill();
+            drawSoftContactShadow(ctx, fPos.sx, fPos.sy + tilePx * 0.06, fw * 0.44, fw * 0.15, 0.62);
             ctx.drawImage(fImg, fPos.sx - fw * 0.5, fPos.sy - fw * 0.86, fw, fw);
           },
         });
@@ -3002,10 +2963,7 @@ function renderQuarterViewSnshero(engine: any, now: number): void {
             const bob = sceneTime > 0 ? Math.sin(sceneTime * 0.003 + spot.x) * (2.2 * zoom) : 0;
             const sw = 2.75 * tilePx;
             const sh = sw * (shipImg.naturalHeight / Math.max(1, shipImg.naturalWidth));
-            ctx.fillStyle = 'rgba(8, 47, 73, 0.38)';
-            ctx.beginPath();
-            ctx.ellipse(shipPos.sx, shipPos.sy + tilePx * 0.12, sw * 0.36, sh * 0.14, 0, 0, Math.PI * 2);
-            ctx.fill();
+            drawSoftContactShadow(ctx, shipPos.sx, shipPos.sy + tilePx * 0.12, sw * 0.38, sh * 0.12, 0.64);
             ctx.drawImage(shipImg, shipPos.sx - sw * 0.5, shipPos.sy - sh * 0.8 + bob, sw, sh);
           }
           const vLabel = engine.lang === 'ko' ? spot.nameKo : spot.nameEn;
@@ -3036,10 +2994,7 @@ function renderQuarterViewSnshero(engine: any, now: number): void {
       drawQueue.push({
         sortKey: chest.gridX + chest.gridY + 0.65,
         draw: () => {
-          ctx.fillStyle = 'rgba(0, 0, 0, 0.3)';
-          ctx.beginPath();
-          ctx.ellipse(sx, sy + 2, tilePx * 0.42, tilePx * 0.16, 0, 0, Math.PI * 2);
-          ctx.fill();
+          drawSoftContactShadow(ctx, sx, sy + 2, tilePx * 0.44, tilePx * 0.14, 0.62);
           if (zeldaChestImg) {
             const sz = tilePx * 1.28;
             ctx.drawImage(zeldaChestImg, sx - sz * 0.5, sy - sz * 0.84, sz, sz);
@@ -3103,10 +3058,7 @@ function renderQuarterViewSnshero(engine: any, now: number): void {
             ctx.fillStyle = lGrad;
             ctx.fillRect(sx - tilePx * 0.16, sy - beamHeight, tilePx * 0.32, beamHeight);
           }
-          ctx.fillStyle = 'rgba(0, 0, 0, 0.38)';
-          ctx.beginPath();
-          ctx.ellipse(sx, sy + 2, tilePx * 0.32, tilePx * 0.13, 0, 0, Math.PI * 2);
-          ctx.fill();
+          drawSoftContactShadow(ctx, sx, sy + 2, tilePx * 0.34, tilePx * 0.11, 0.6);
           if (d2CustomImg) {
             const sz = tilePx * 1.15;
             ctx.drawImage(d2CustomImg, sx - sz * 0.5, sy - sz * 0.88 + bob, sz, sz);
@@ -3602,10 +3554,7 @@ function renderQuarterViewSnshero(engine: any, now: number): void {
       drawQueue.push({
         sortKey: t.x + t.y + 0.7,
         draw: () => {
-          ctx.fillStyle = 'rgba(15, 23, 42, 0.28)';
-          ctx.beginPath();
-          ctx.ellipse(sx, sy + 2, tilePx * 1.0, tilePx * 0.38, 0, 0, Math.PI * 2);
-          ctx.fill();
+          drawSoftContactShadow(ctx, sx, sy + 2, tilePx * 1.02, tilePx * 0.32, 0.62);
           if (elwinTreeImg && elwinTreeImg.complete && elwinTreeImg.naturalWidth > 0) {
             const tw = tilePx * 2.8;
             const th = tw * (elwinTreeImg.naturalHeight / Math.max(1, elwinTreeImg.naturalWidth));
@@ -3725,10 +3674,7 @@ function renderQuarterViewSnshero(engine: any, now: number): void {
           ctx.ellipse(fPos.sx, fPos.sy - fw * 0.18, fw * 0.54 * pulse, fw * 0.26 * pulse, 0, 0, Math.PI * 2);
           ctx.fill();
 
-          ctx.fillStyle = 'rgba(15, 23, 42, 0.32)';
-          ctx.beginPath();
-          ctx.ellipse(fPos.sx, fPos.sy + tilePx * 0.06, fw * 0.42, fw * 0.17, 0, 0, Math.PI * 2);
-          ctx.fill();
+          drawSoftContactShadow(ctx, fPos.sx, fPos.sy + tilePx * 0.06, fw * 0.44, fw * 0.15, 0.62);
           ctx.drawImage(fImg, fPos.sx - fw * 0.5, fPos.sy - fw * 0.86, fw, fw);
         },
       });
@@ -3871,10 +3817,7 @@ function renderQuarterViewSnshero(engine: any, now: number): void {
         draw: () => {
           if (!kegsImg) return;
           const kw = 2.25 * tilePx;
-          ctx.fillStyle = 'rgba(20, 10, 6, 0.34)';
-          ctx.beginPath();
-          ctx.ellipse(kegPos.sx, kegPos.sy + tilePx * 0.08, kw * 0.38, kw * 0.14, 0, 0, Math.PI * 2);
-          ctx.fill();
+          drawSoftContactShadow(ctx, kegPos.sx, kegPos.sy + tilePx * 0.08, kw * 0.4, kw * 0.12, 0.64);
           ctx.drawImage(kegsImg, kegPos.sx - kw * 0.5, kegPos.sy - kw * 0.86, kw, kw);
         },
       });
@@ -3886,10 +3829,7 @@ function renderQuarterViewSnshero(engine: any, now: number): void {
         draw: () => {
           if (!barImg) return;
           const bw = 2.75 * tilePx;
-          ctx.fillStyle = 'rgba(20, 10, 6, 0.36)';
-          ctx.beginPath();
-          ctx.ellipse(barPos.sx, barPos.sy + tilePx * 0.08, bw * 0.42, bw * 0.15, 0, 0, Math.PI * 2);
-          ctx.fill();
+          drawSoftContactShadow(ctx, barPos.sx, barPos.sy + tilePx * 0.08, bw * 0.44, bw * 0.13, 0.66);
           ctx.drawImage(barImg, barPos.sx - bw * 0.5, barPos.sy - bw * 0.86, bw, bw);
           const flick = 0.88 + 0.12 * Math.sin(now * 0.0085);
           const glow = ctx.createRadialGradient(
@@ -3921,10 +3861,7 @@ function renderQuarterViewSnshero(engine: any, now: number): void {
           draw: () => {
             if (!tableImg) return;
             const tw = 2.65 * tilePx;
-            ctx.fillStyle = 'rgba(20, 10, 6, 0.34)';
-            ctx.beginPath();
-            ctx.ellipse(tPos.sx, tPos.sy + tilePx * 0.08, tw * 0.39, tw * 0.15, 0, 0, Math.PI * 2);
-            ctx.fill();
+            drawSoftContactShadow(ctx, tPos.sx, tPos.sy + tilePx * 0.08, tw * 0.4, tw * 0.13, 0.64);
             ctx.drawImage(tableImg, tPos.sx - tw * 0.5, tPos.sy - tw * 0.86, tw, tw);
             const flick = 0.88 + 0.12 * Math.sin(now * 0.0095 + ph);
             const cGlow = ctx.createRadialGradient(
@@ -4006,10 +3943,7 @@ function renderQuarterViewSnshero(engine: any, now: number): void {
           draw: () => {
             if (!shelfImg) return;
             const sw = sc * tilePx;
-            ctx.fillStyle = 'rgba(10, 6, 20, 0.34)';
-            ctx.beginPath();
-            ctx.ellipse(sPos.sx, sPos.sy + tilePx * 0.08, sw * 0.38, sw * 0.14, 0, 0, Math.PI * 2);
-            ctx.fill();
+            drawSoftContactShadow(ctx, sPos.sx, sPos.sy + tilePx * 0.08, sw * 0.4, sw * 0.12, 0.64);
             ctx.drawImage(shelfImg, sPos.sx - sw * 0.5, sPos.sy - sw * 0.88, sw, sw);
           },
         });
@@ -4032,10 +3966,7 @@ function renderQuarterViewSnshero(engine: any, now: number): void {
             ctx.drawImage(libSealImg, -sd * 0.5, -sd * 0.5, sd, sd);
             ctx.restore();
           }
-          ctx.fillStyle = 'rgba(10, 6, 20, 0.34)';
-          ctx.beginPath();
-          ctx.ellipse(lecPos.sx, lecPos.sy + tilePx * 0.06, lw * 0.32, lw * 0.13, 0, 0, Math.PI * 2);
-          ctx.fill();
+          drawSoftContactShadow(ctx, lecPos.sx, lecPos.sy + tilePx * 0.06, lw * 0.34, lw * 0.11, 0.62);
           if (lecternImg) {
             ctx.drawImage(lecternImg, lecPos.sx - lw * 0.5, lecPos.sy - lw * 0.86, lw, lw);
           }
@@ -4086,10 +4017,7 @@ function renderQuarterViewSnshero(engine: any, now: number): void {
             ctx.arc(cPos.sx, cPos.sy - ch * 0.68, cw * 1.45 * flick, 0, Math.PI * 2);
             ctx.fill();
 
-            ctx.fillStyle = 'rgba(10, 6, 20, 0.32)';
-            ctx.beginPath();
-            ctx.ellipse(cPos.sx, cPos.sy + tilePx * 0.06, cw * 0.28, cw * 0.11, 0, 0, Math.PI * 2);
-            ctx.fill();
+            drawSoftContactShadow(ctx, cPos.sx, cPos.sy + tilePx * 0.06, cw * 0.3, cw * 0.1, 0.6);
             if (candImg) {
               ctx.drawImage(candImg, cPos.sx - cw * 0.5, cPos.sy - ch * 0.88, cw, ch);
             }

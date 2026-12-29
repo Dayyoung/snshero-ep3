@@ -1,6 +1,7 @@
 import React, { useEffect, useId, useMemo, useRef, useState } from 'react';
-import { ArrowUpDown, BookOpen, Gem, Hammer, Layers, Package, Shield, Sparkles, Trash2, TrendingUp, Zap } from 'lucide-react';
+import { ArrowUpDown, BookOpen, Check, Gem, Hammer, Layers, Package, Share2, Shield, Sparkles, Trash2, TrendingUp, Zap } from 'lucide-react';
 import { QuestItemArt } from './QuestItemArt';
+import { shareHeroBuild } from '../shareBridge';
 import { QuestOverlayClose, QuestOverlayPanel, overlayFocus, overlayPrimary, overlaySecondary, overlaySection, overlaySelected } from './QuestOverlayPanel';
 import {
   EQUIP_SLOTS,
@@ -64,9 +65,17 @@ export const InventoryModal: React.FC<InventoryModalProps> = ({
   const [sortMode, setSortMode] = useState<EquipSortMode>('power');
   const [selectedItemUid, setSelectedItemUid] = useState<string | null>(null);
   const [dismantleMsg, setDismantleMsg] = useState<{ ko: string; en: string } | null>(null);
+  const [shareStatus, setShareStatus] = useState<'idle' | 'shared' | 'copied'>('idle');
+  const shareTimerRef = useRef<number | null>(null);
   const titleId = useId();
   const inspectorRef = useRef<HTMLHeadingElement>(null);
   const inspectFromBag = useRef(false);
+
+  useEffect(() => {
+    return () => {
+      if (shareTimerRef.current) window.clearTimeout(shareTimerRef.current);
+    };
+  }, []);
 
   const heroDef = getQuestHeroDef(hud.activeHeroId);
 
@@ -226,6 +235,81 @@ export const InventoryModal: React.FC<InventoryModalProps> = ({
               className={tab === 'runes' ? overlaySelected : overlaySecondary}
             >
               {isKo ? '룬 · 룬워드' : 'Runes'}
+            </button>
+            <button
+              type="button"
+              data-testid="inv-share-build-btn"
+              aria-label={isKo ? '영웅 빌드 카드 공유' : 'Share hero build card'}
+              onClick={async () => {
+                const equippedItems = Object.values(hud.equipped).filter((it): it is QuestEquipItem => Boolean(it));
+                const powerScore = equippedItems.reduce((acc, it) => acc + computeEquipmentPower(it), 0) + totalStats.attackPower * 4 + totalStats.armor * 2;
+                const activeRunewordLabels = Array.from(
+                  new Set(
+                    equippedItems.flatMap((it) =>
+                      getItemActiveRunewords(it).map((rw) => (isKo ? rw.nameKo : rw.nameEn)),
+                    ),
+                  ),
+                );
+                const setCounts = new Map<string, { label: string; count: number }>();
+                for (const it of equippedItems) {
+                  const s = getItemEquipSet(it.baseId);
+                  if (!s) continue;
+                  const prev = setCounts.get(s.id);
+                  setCounts.set(s.id, {
+                    label: isKo ? s.nameKo : s.nameEn,
+                    count: (prev?.count || 0) + 1,
+                  });
+                }
+                const activeSetLabels = Array.from(setCounts.values())
+                  .filter((v) => v.count >= 2)
+                  .map((v) => `${v.label} (${v.count})`);
+                const status = await shareHeroBuild({
+                  lang,
+                  heroName: hud.activeHeroName || (isKo ? '카단' : 'Kadan'),
+                  heroClassLabel: isKo ? heroDef.titleKo : heroDef.titleEn,
+                  level: hud.level,
+                  reincarnation: hud.reincarnation,
+                  episode: hud.currentStage,
+                  powerScore,
+                  attackPower: totalStats.attackPower,
+                  armor: totalStats.armor,
+                  maxHp: totalStats.maxHp,
+                  critPct: Math.round((totalStats.critChance || 0) * 100),
+                  enhanceTotal: totalStats.enhanceResonance.totalEnhance,
+                  resonanceTierLabel: totalStats.enhanceResonance.activeTier
+                    ? isKo
+                      ? totalStats.enhanceResonance.activeTier.nameKo
+                      : totalStats.enhanceResonance.activeTier.nameEn
+                    : null,
+                  activeSetLabels,
+                  activeRunewordLabels,
+                });
+                if (status === 'shared' || status === 'copied') {
+                  setShareStatus(status);
+                  if (shareTimerRef.current) window.clearTimeout(shareTimerRef.current);
+                  shareTimerRef.current = window.setTimeout(() => setShareStatus('idle'), 2500);
+                }
+              }}
+              className={`${overlaySecondary} inline-flex min-h-[44px] items-center gap-1.5`}
+            >
+              {shareStatus === 'idle' ? (
+                <Share2 className="h-4 w-4 shrink-0" aria-hidden="true" />
+              ) : (
+                <Check className="h-4 w-4 shrink-0 text-[#365f4d]" aria-hidden="true" />
+              )}
+              <span>
+                {shareStatus === 'copied'
+                  ? isKo
+                    ? '복사됨'
+                    : 'Copied'
+                  : shareStatus === 'shared'
+                    ? isKo
+                      ? '공유됨'
+                      : 'Shared'
+                    : isKo
+                      ? '빌드 공유'
+                      : 'Share'}
+              </span>
             </button>
           </div>
         </div>

@@ -455,3 +455,21 @@
   - `src/quest/components/InventoryModal.tsx`
     - 장착 스탯 카드 하단에 `inv-enhance-resonance-row` 1줄 요약(현재 단조 공명 등급·총 강화 `+N`·다음 공명 목표치) 조건부 통합.
 - **빌드 검증 결과**: `npx tsc --noEmit` 통과(에러 0건), `npm run build` 성공(`vite build` 47.35s + `post-build.js`), `public/version.json`·`public/sitemap.xml` 원복 완료.
+
+## AAA-020
+- **일시**: 2026-12-29 10:25 KST
+- **작업 브랜치**: `dev`
+- **선정 축**: (4) 마케팅·바이럴·유입 전환 (Growth & Marketing)
+- **핵심 테마**: 영웅 빌드 카드 PNG 원탭 공유(`1200×630` 웜 파치먼트 오프스크린 캔버스) + 바이럴 도전장·웹소설·웹툰 딥링크 유입 일일 환영 보급품 보상 루프 + 영문 `/en/game/` OG·Twitter·locale SEO 정합성 완결
+- **안티-클러터 설계 원칙 준수**: 신규 HUD 버튼·모달·배지·팝업 0개. 기존 인벤토리 모달 헤더의 우측 컨트롤 그룹(`장비/가방` · `룬 · 룬워드`) 옆에 `min-h-[44px]` `빌드 공유`/`Share` 버튼(`Share2`/`Check`, Zero-Emoji, 한/영 이중 언어) 1개만 통합. 딥링크 보급품은 별도 모달 없이 기존 진입 토스트에 간결하게 병합하고 독립 일일 `localStorage` 키로 세이브 100% 하위 호환 유지.
+- **수정 파일**:
+  - `src/quest/shareBridge.ts`
+    - **영웅 빌드 카드 PNG 생성 및 네이티브 공유 (`renderHeroBuildShareCardBlob`, `buildHeroBuildSharePayload`, `shareHeroBuild`)**: 웜 파치먼트(`#faf7f0`/`#f5eee3`)·단조 브래스(`#9c7432`)·크림슨(`#a12f35`)·잉크(`#241c17`) 팔레트로 영웅명·클래스·레벨·환생·에피소드·전투력·핵심 스탯(ATK/DEF/HP/CRIT)·단조 공명·활성 세트·룬워드를 담은 `1200×630` PNG를 즉석 렌더링하고, 모바일 Web Share File API(`files: [pngFile]`) → 텍스트+URL 공유 → 클립보드 복사 순으로 자동 폴백(`quest_build_share` GA4 추적).
+    - **빌드 도전장 딥링크 파라미터 확장**: `parseQuestDeepLink`와 `buildDeepLinkEntryToast`에 `cls`/`lv`/`pwr` 파싱·한/영 도전장 안내 문구 추가.
+  - `src/quest/components/InventoryModal.tsx`
+    - 인벤토리 헤더 우측 탭 그룹에 `inv-share-build-btn`(`min-h-[44px]`) 통합, 클릭 시 현재 장착 빌드·전투력·단조 공명·세트·룬워드를 집계해 원탭 공유 및 2.5초 `공유됨`/`복사됨` 상태 피드백 표시.
+  - `src/quest/engine.ts` & `src/quest/QuestApp.tsx`
+    - **바이럴 딥링크 유입 환영 보급품 (`grantDeepLinkWelcomeSupply`)**: 도전장(`+500G · 포션 +3`) 또는 웹소설·웹툰(`+350G · 포션 +2`) 링크로 `/game`에 유입된 플레이어에게 1일 1회(`snshero_quest_deeplink_supply_day`) 즉시 보급품을 지급하고 진입 토스트와 GA4 `quest_deep_link_entry(supply_granted)`로 연동.
+  - `scripts/generate-seo-pages.mjs`
+    - `/en/game/index.html` 빌드 시 한국어로 남아 있던 `<html lang="ko">`, `og:locale`, `og:url`, `og:site_name`, `og:title`, `og:description`, `og:image`(`openworld_en.webp`), `twitter:*` 태그와 구버전 `10-track OST` 문구를 100% 최신 영문 메타(40-episode, 4 Legendary Sets, 8 Runewords, Forge Resonance, Boss Stagger, 16-track OST)로 교정.
+- **빌드 검증 결과**: `npx tsc --noEmit` 통과(에러 0건), `npm run build` 성공(`vite build` 1m + `post-build.js`), `dist/en/game/index.html` 영문 OG/Twitter/locale 정합성 검증 및 `public/version.json`·`public/sitemap.xml` 원복 완료.

@@ -13,6 +13,9 @@ export interface QuestDeepLinkIntent {
   kills: number | null;
   streak: number | null;
   actNumber: number | null;
+  heroClass: string | null;
+  heroLevel: number | null;
+  powerScore: number | null;
   utmSource: string | null;
 }
 
@@ -46,6 +49,9 @@ const TRANSIENT_DEEP_LINK_KEYS = [
   'tower',
   'streak',
   'act',
+  'cls',
+  'lv',
+  'pwr',
   'utm_source',
   'utm_medium',
   'utm_campaign',
@@ -80,14 +86,17 @@ export function parseQuestDeepLink(search: string): QuestDeepLinkIntent | null {
   const kills = parsePositiveInt(sp.get('kills'), 1, 999999);
   const streak = parsePositiveInt(sp.get('streak'), 1, 9999);
   const actNumber = parsePositiveInt(sp.get('act'), 1, 5);
+  const heroClass = sanitizeShortLabel(sp.get('cls'), 20);
+  const heroLevel = parsePositiveInt(sp.get('lv'), 1, 999);
+  const powerScore = parsePositiveInt(sp.get('pwr'), 1, 9999999);
   const utmSource = sanitizeShortLabel(sp.get('utm_source'), 40)?.toLowerCase() ?? null;
 
-  if (!episode && !towerFloor && !challengeFlag && !streak && !actNumber) {
+  if (!episode && !towerFloor && !challengeFlag && !streak && !actNumber && !powerScore) {
     return null;
   }
 
   let kind: QuestDeepLinkKind = 'episode';
-  if (challengeFlag || fromHero) {
+  if (challengeFlag || fromHero || powerScore) {
     kind = 'challenge';
   } else if (utmSource && utmSource.includes('webtoon')) {
     kind = 'webtoon';
@@ -101,11 +110,14 @@ export function parseQuestDeepLink(search: string): QuestDeepLinkIntent | null {
     towerFloor,
     mode,
     style,
-    challenge: challengeFlag || Boolean(fromHero),
+    challenge: challengeFlag || Boolean(fromHero) || Boolean(powerScore),
     fromHero,
     kills,
     streak,
     actNumber,
+    heroClass,
+    heroLevel,
+    powerScore,
     utmSource,
   };
 }
@@ -163,6 +175,13 @@ export function buildDeepLinkEntryToast(intent: QuestDeepLinkIntent, lang: Quest
       return isKo
         ? `[도전장] ${challenger}님의 무한의 탑 ${intent.towerFloor}층 기록에 도전합니다!`
         : `[Challenge] Beat ${challenger}'s Infinite Tower Floor ${intent.towerFloor} run!`;
+    }
+    if (intent.powerScore) {
+      const lvTag = intent.heroLevel ? ` Lv.${intent.heroLevel}` : '';
+      const clsTag = intent.heroClass ? ` · ${intent.heroClass}` : '';
+      return isKo
+        ? `[도전장] ${challenger}${lvTag}${clsTag} (전투력 ${intent.powerScore.toLocaleString()}) 빌드에 도전합니다!`
+        : `[Challenge] Beat ${challenger}${lvTag}${clsTag} (${intent.powerScore.toLocaleString()} Power) build!`;
     }
     if (intent.kills) {
       return isKo
@@ -530,6 +549,306 @@ export async function shareQuestVictory(params: VictoryShareParams): Promise<Vic
           method: 'exec_copy',
           mode: params.mode,
           episode: params.episode,
+          lang: params.lang,
+        });
+        return 'copied';
+      }
+    } catch {
+      // ignore fallback errors
+    }
+  }
+
+  return 'failed';
+}
+
+export interface HeroBuildShareParams {
+  lang: QuestLang;
+  heroName: string;
+  heroClassLabel: string;
+  level: number;
+  reincarnation: number;
+  episode: number;
+  powerScore: number;
+  attackPower: number;
+  armor: number;
+  maxHp: number;
+  critPct: number;
+  enhanceTotal: number;
+  resonanceTierLabel: string | null;
+  activeSetLabels: string[];
+  activeRunewordLabels: string[];
+}
+
+export function buildHeroBuildSharePayload(params: HeroBuildShareParams): {
+  url: string;
+  title: string;
+  text: string;
+} {
+  const isKo = params.lang === 'ko';
+  const safeEp = Math.max(1, Math.min(40, Math.round(params.episode || 1)));
+  const cleanHero = sanitizeShortLabel(params.heroName, 16) || (isKo ? '카단' : 'Kadan');
+  const cleanCls = sanitizeShortLabel(params.heroClassLabel, 20) || (isKo ? '성기사' : 'Paladin');
+  const power = Math.max(1, Math.round(params.powerScore));
+  const lv = Math.max(1, Math.round(params.level));
+
+  const baseUrl = isKo ? CANONICAL_KO_GAME_URL : CANONICAL_EN_GAME_URL;
+  const u = new URL(baseUrl);
+  u.searchParams.set('ep', String(safeEp));
+  u.searchParams.set('challenge', '1');
+  u.searchParams.set('from_hero', cleanHero);
+  u.searchParams.set('cls', cleanCls);
+  u.searchParams.set('lv', String(lv));
+  u.searchParams.set('pwr', String(power));
+  u.searchParams.set('lang', params.lang);
+  u.searchParams.set('utm_source', 'build_share');
+  const url = u.toString();
+
+  const ngTag = params.reincarnation > 0 ? (isKo ? ` [환생 ${params.reincarnation}회차]` : ` [NG+${params.reincarnation}]`) : '';
+  const highlights: string[] = [];
+  if (params.activeRunewordLabels.length > 0) {
+    highlights.push(params.activeRunewordLabels.slice(0, 2).join(', '));
+  }
+  if (params.activeSetLabels.length > 0) {
+    highlights.push(params.activeSetLabels[0]);
+  }
+  if (params.resonanceTierLabel) {
+    highlights.push(`${params.resonanceTierLabel} +${params.enhanceTotal}`);
+  }
+  const highlightText = highlights.length > 0 ? ` · ${highlights.join(' / ')}` : '';
+
+  return {
+    url,
+    title: isKo
+      ? `눈히어로 — ${cleanHero} Lv.${lv} (전투력 ${power.toLocaleString()}) 빌드 도전장`
+      : `SNSHero — ${cleanHero} Lv.${lv} (${power.toLocaleString()} Power) Build Challenge`,
+    text: isKo
+      ? `${cleanHero}${ngTag} (${cleanCls} · Lv.${lv} · EP ${safeEp}) 전투력 ${power.toLocaleString()}${highlightText}. 설치 없이 브라우저에서 내 빌드에 도전해 보세요!`
+      : `${cleanHero}${ngTag} (${cleanCls} · Lv.${lv} · EP ${safeEp}) ${power.toLocaleString()} Power${highlightText}. Challenge my build free in your browser!`,
+  };
+}
+
+export async function renderHeroBuildShareCardBlob(params: HeroBuildShareParams): Promise<Blob | null> {
+  if (typeof document === 'undefined') return null;
+  try {
+    const isKo = params.lang === 'ko';
+    const canvas = document.createElement('canvas');
+    canvas.width = 1200;
+    canvas.height = 630;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return null;
+
+    const bgGrad = ctx.createLinearGradient(0, 0, 1200, 630);
+    bgGrad.addColorStop(0, '#faf7f0');
+    bgGrad.addColorStop(1, '#f0e6d6');
+    ctx.fillStyle = bgGrad;
+    ctx.fillRect(0, 0, 1200, 630);
+
+    ctx.strokeStyle = '#9c7432';
+    ctx.lineWidth = 4;
+    ctx.strokeRect(24, 24, 1152, 582);
+    ctx.strokeStyle = 'rgba(156, 116, 50, 0.45)';
+    ctx.lineWidth = 1.5;
+    ctx.strokeRect(36, 36, 1128, 558);
+
+    ctx.fillStyle = '#a12f35';
+    ctx.fillRect(56, 58, 12, 52);
+    ctx.fillStyle = '#241c17';
+    ctx.font = '800 38px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
+    const ngLabel = params.reincarnation > 0 ? (isKo ? ` · 환생 ${params.reincarnation}회차` : ` · NG+${params.reincarnation}`) : '';
+    ctx.fillText(`${params.heroName}  Lv.${params.level}${ngLabel}`, 84, 96);
+
+    ctx.fillStyle = '#574b42';
+    ctx.font = '600 22px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
+    ctx.fillText(
+      isKo
+        ? `${params.heroClassLabel}  |  EP ${params.episode} 카단의 여정`
+        : `${params.heroClassLabel}  |  EP ${params.episode} Kadan's Journey`,
+      84,
+      132,
+    );
+
+    ctx.fillStyle = '#241c17';
+    ctx.fillRect(860, 58, 284, 96);
+    ctx.strokeStyle = '#9c7432';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(860, 58, 284, 96);
+    ctx.fillStyle = '#e5cfa0';
+    ctx.font = '700 15px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
+    ctx.fillText(isKo ? 'COMBAT POWER · 전투력' : 'COMBAT POWER', 882, 88);
+    ctx.fillStyle = '#faf7f0';
+    ctx.font = '800 38px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
+    ctx.fillText(Math.round(params.powerScore).toLocaleString(), 882, 136);
+
+    const stats: Array<[string, string]> = [
+      [isKo ? '공격력 ATK' : 'ATTACK', Math.round(params.attackPower).toLocaleString()],
+      [isKo ? '방어력 DEF' : 'ARMOR', Math.round(params.armor).toLocaleString()],
+      [isKo ? '최대 체력 HP' : 'MAX HP', Math.round(params.maxHp).toLocaleString()],
+      [isKo ? '치명타 CRIT' : 'CRIT RATE', `${Math.round(params.critPct)}%`],
+    ];
+    stats.forEach(([label, val], idx) => {
+      const x = 56 + idx * 276;
+      const y = 186;
+      ctx.fillStyle = '#f5eee3';
+      ctx.fillRect(x, y, 256, 114);
+      ctx.strokeStyle = '#ded3c7';
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(x, y, 256, 114);
+      ctx.fillStyle = '#6f6257';
+      ctx.font = '700 16px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
+      ctx.fillText(label, x + 20, y + 38);
+      ctx.fillStyle = '#241c17';
+      ctx.font = '800 34px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
+      ctx.fillText(val, x + 20, y + 88);
+    });
+
+    ctx.fillStyle = '#f5eee3';
+    ctx.fillRect(56, 330, 1088, 174);
+    ctx.strokeStyle = '#9c7432';
+    ctx.lineWidth = 1.5;
+    ctx.strokeRect(56, 330, 1088, 174);
+
+    ctx.fillStyle = '#9c7432';
+    ctx.font = '800 17px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
+    ctx.fillText(isKo ? '핵심 빌드 시너지 · BUILD SYNERGIES' : 'BUILD SYNERGIES & FORGE RESONANCE', 80, 366);
+
+    const rows: Array<{ tag: string; value: string; accent: string }> = [
+      {
+        tag: isKo ? '단조 공명' : 'FORGE',
+        value: params.resonanceTierLabel
+          ? `${params.resonanceTierLabel} (+${params.enhanceTotal})`
+          : isKo
+            ? `총 강화 +${params.enhanceTotal}`
+            : `Total Enhance +${params.enhanceTotal}`,
+        accent: '#9c7432',
+      },
+      {
+        tag: isKo ? '세트 효과' : 'SETS',
+        value:
+          params.activeSetLabels.length > 0
+            ? params.activeSetLabels.slice(0, 2).join('  ·  ')
+            : isKo
+              ? '전설 세트 수집 진행 중'
+              : 'Collecting Legendary Sets',
+        accent: '#365f4d',
+      },
+      {
+        tag: isKo ? '룬워드' : 'RUNEWORDS',
+        value:
+          params.activeRunewordLabels.length > 0
+            ? params.activeRunewordLabels.slice(0, 3).join('  ·  ')
+            : isKo
+              ? '룬 소켓 각성 대기'
+              : 'Ready for Runeword Awakening',
+        accent: '#a12f35',
+      },
+    ];
+
+    rows.forEach((row, idx) => {
+      const y = 408 + idx * 36;
+      ctx.fillStyle = row.accent;
+      ctx.font = '800 17px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
+      ctx.fillText(row.tag, 80, y);
+      ctx.fillStyle = '#241c17';
+      ctx.font = '600 18px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
+      ctx.fillText(row.value.slice(0, 64), 215, y);
+    });
+
+    ctx.fillStyle = '#574b42';
+    ctx.font = '700 18px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
+    ctx.fillText(
+      isKo
+        ? '설치·로그인 없이 브라우저 0초 실행  ·  40화 정통 액션 RPG'
+        : 'Zero-Install Browser Action RPG  ·  40-Episode Original Story',
+      56,
+      558,
+    );
+    ctx.fillStyle = '#9c7432';
+    ctx.font = '800 22px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
+    ctx.fillText(isKo ? '눈히어로 · 카단의 여정' : 'SNSHERO · ACTION RPG', 860, 558);
+
+    return await new Promise<Blob | null>((resolve) => {
+      canvas.toBlob((blob) => resolve(blob), 'image/png');
+    });
+  } catch {
+    return null;
+  }
+}
+
+export async function shareHeroBuild(params: HeroBuildShareParams): Promise<VictoryShareStatus> {
+  const payload = buildHeroBuildSharePayload(params);
+  const fullCopyText = `${payload.text}\n${payload.url}`;
+
+  if (typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
+    try {
+      const blob = await renderHeroBuildShareCardBlob(params);
+      if (blob && typeof File !== 'undefined' && typeof navigator.canShare === 'function') {
+        const pngFile = new File([blob], `snshero-build-ep${params.episode}.png`, { type: 'image/png' });
+        if (navigator.canShare({ files: [pngFile] })) {
+          await navigator.share({
+            title: payload.title,
+            text: payload.text,
+            url: payload.url,
+            files: [pngFile],
+          });
+          trackQuestGrowthEvent('quest_build_share', {
+            method: 'web_share_image',
+            episode: params.episode,
+            power: Math.round(params.powerScore),
+            lang: params.lang,
+          });
+          return 'shared';
+        }
+      }
+      await navigator.share({
+        title: payload.title,
+        text: payload.text,
+        url: payload.url,
+      });
+      trackQuestGrowthEvent('quest_build_share', {
+        method: 'web_share',
+        episode: params.episode,
+        power: Math.round(params.powerScore),
+        lang: params.lang,
+      });
+      return 'shared';
+    } catch (err) {
+      if (err instanceof Error && err.name === 'AbortError') {
+        return 'cancelled';
+      }
+    }
+  }
+
+  if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
+    try {
+      await navigator.clipboard.writeText(fullCopyText);
+      trackQuestGrowthEvent('quest_build_share', {
+        method: 'clipboard',
+        episode: params.episode,
+        power: Math.round(params.powerScore),
+        lang: params.lang,
+      });
+      return 'copied';
+    } catch {
+      // fallback below
+    }
+  }
+
+  if (typeof document !== 'undefined') {
+    try {
+      const ta = document.createElement('textarea');
+      ta.value = fullCopyText;
+      ta.setAttribute('readonly', 'true');
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      const ok = document.execCommand('copy');
+      document.body.removeChild(ta);
+      if (ok) {
+        trackQuestGrowthEvent('quest_build_share', {
+          method: 'exec_copy',
+          episode: params.episode,
+          power: Math.round(params.powerScore),
           lang: params.lang,
         });
         return 'copied';
