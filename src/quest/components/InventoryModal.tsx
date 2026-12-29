@@ -263,6 +263,35 @@ export const InventoryModal: React.FC<InventoryModalProps> = ({
                 const activeSetLabels = Array.from(setCounts.values())
                   .filter((v) => v.count >= 2)
                   .map((v) => `${v.label} (${v.count})`);
+                const masteryLabels: string[] = [];
+                if (totalStats.towerAscension.activeTier) {
+                  masteryLabels.push(
+                    isKo
+                      ? totalStats.towerAscension.activeTier.nameKo
+                      : totalStats.towerAscension.activeTier.nameEn,
+                  );
+                }
+                if (totalStats.raidSlayer.activeTier) {
+                  masteryLabels.push(
+                    isKo
+                      ? totalStats.raidSlayer.activeTier.nameKo
+                      : totalStats.raidSlayer.activeTier.nameEn,
+                  );
+                }
+                if (totalStats.colosseumPrestige.activeTier) {
+                  masteryLabels.push(
+                    isKo
+                      ? totalStats.colosseumPrestige.activeTier.nameKo
+                      : totalStats.colosseumPrestige.activeTier.nameEn,
+                  );
+                }
+                if (totalStats.townProsperity.activeTier) {
+                  masteryLabels.push(
+                    isKo
+                      ? totalStats.townProsperity.activeTier.nameKo
+                      : totalStats.townProsperity.activeTier.nameEn,
+                  );
+                }
                 const status = await shareHeroBuild({
                   lang,
                   heroName: hud.activeHeroName || (isKo ? '카단' : 'Kadan'),
@@ -283,6 +312,7 @@ export const InventoryModal: React.FC<InventoryModalProps> = ({
                     : null,
                   activeSetLabels,
                   activeRunewordLabels,
+                  masteryLabels,
                 });
                 if (status === 'shared' || status === 'copied') {
                   setShareStatus(status);

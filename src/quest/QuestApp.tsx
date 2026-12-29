@@ -3560,6 +3560,8 @@ export const QuestApp: React.FC = () => {
           lang={lang}
           coopCount={hud.coopCount}
           peers={hud.onlinePeers}
+          heroName={hud.activeHeroName || hud.playerName || heroName}
+          currentStage={hud.currentStage}
           onMoveToPeer={handleMoveToPeer}
           onChallengePeer={handleChallengePeer}
           onClose={() => setActiveModal(null)}

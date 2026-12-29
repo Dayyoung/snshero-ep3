@@ -1,6 +1,6 @@
 import type { ArenaLaunchRequest, QuestLang } from './types';
 
-export type QuestDeepLinkKind = 'challenge' | 'webtoon' | 'novel' | 'cinema' | 'ost' | 'episode';
+export type QuestDeepLinkKind = 'challenge' | 'coop_invite' | 'webtoon' | 'novel' | 'cinema' | 'ost' | 'episode';
 
 export interface QuestDeepLinkIntent {
   kind: QuestDeepLinkKind;
@@ -44,6 +44,7 @@ const TRANSIENT_DEEP_LINK_KEYS = [
   'rhythm',
   'style',
   'challenge',
+  'invite',
   'from_hero',
   'kills',
   'tower',
@@ -82,6 +83,7 @@ export function parseQuestDeepLink(search: string): QuestDeepLinkIntent | null {
   const style: 'defense' | 'awakening' | null =
     rawStyle === 'defense' || rawStyle === 'awakening' ? rawStyle : null;
   const challengeFlag = sp.get('challenge') === '1' || sp.get('challenge') === 'true';
+  const inviteFlag = sp.get('invite') === '1' || sp.get('invite') === 'true';
   const fromHero = sanitizeShortLabel(sp.get('from_hero'), 16);
   const kills = parsePositiveInt(sp.get('kills'), 1, 999999);
   const streak = parsePositiveInt(sp.get('streak'), 1, 9999);
@@ -93,13 +95,16 @@ export function parseQuestDeepLink(search: string): QuestDeepLinkIntent | null {
 
   const isCinemaUtm = Boolean(utmSource && utmSource.includes('cinema'));
   const isOstUtm = Boolean(utmSource && utmSource.includes('ost'));
+  const isCoopInviteUtm = Boolean(utmSource && utmSource.includes('coop_invite'));
 
-  if (!episode && !towerFloor && !challengeFlag && !streak && !actNumber && !powerScore && !isCinemaUtm && !isOstUtm) {
+  if (!episode && !towerFloor && !challengeFlag && !inviteFlag && !streak && !actNumber && !powerScore && !isCinemaUtm && !isOstUtm && !isCoopInviteUtm) {
     return null;
   }
 
   let kind: QuestDeepLinkKind = 'episode';
-  if (challengeFlag || fromHero || powerScore) {
+  if (inviteFlag || isCoopInviteUtm) {
+    kind = 'coop_invite';
+  } else if (challengeFlag || fromHero || powerScore) {
     kind = 'challenge';
   } else if (utmSource && utmSource.includes('webtoon')) {
     kind = 'webtoon';
@@ -166,6 +171,12 @@ export function stripQuestDeepLinkParams(): void {
 export function buildDeepLinkEntryToast(intent: QuestDeepLinkIntent, lang: QuestLang): string {
   const isKo = lang === 'ko';
   const ep = intent.episode ?? 1;
+  if (intent.kind === 'coop_invite') {
+    const inviter = intent.fromHero || (isKo ? '동료 모험가' : 'A fellow adventurer');
+    return isKo
+      ? `[친구 초대] ${inviter}님의 실시간 모험(EP ${ep})에 합류했습니다!`
+      : `[Co-op Invite] Joined ${inviter}'s live adventure (EP ${ep})!`;
+  }
   if (intent.kind === 'challenge') {
     const challenger = intent.fromHero || (isKo ? '모험가' : 'Adventurer');
     if (intent.mode === 'colosseum' && intent.streak) {
@@ -375,6 +386,9 @@ export function trackQuestGrowthEvent(
 export function buildDeepLinkCtaLabel(intent: QuestDeepLinkIntent, lang: QuestLang): string {
   const isKo = lang === 'ko';
   const ep = intent.episode ?? 1;
+  if (intent.kind === 'coop_invite') {
+    return isKo ? `EP ${ep} 친구 초대 수락 · 바로 합류` : `Accept EP ${ep} Invite · Join Now`;
+  }
   if (intent.kind === 'challenge') {
     if (intent.mode === 'colosseum' && intent.streak) {
       return isKo
@@ -614,6 +628,62 @@ export async function shareOstAlbumTrack(params: {
       : '[SNSHero Official OST] Listen to all 16 original tracks and play the free browser fantasy RPG!';
   return shareTextWithFallback(title, text, url, 'quest_ost_share', {
     track_id: params.trackId || 'album',
+    lang: params.lang,
+  });
+}
+
+export async function shareCoopInvite(params: {
+  heroName: string;
+  episode: number;
+  lang: QuestLang;
+}): Promise<VictoryShareStatus> {
+  const isKo = params.lang === 'ko';
+  const safeEp = Math.max(1, Math.min(40, Math.round(params.episode || 1)));
+  const cleanHero = sanitizeShortLabel(params.heroName, 16) || (isKo ? '카단' : 'Kadan');
+  const base = isKo ? CANONICAL_KO_GAME_URL : CANONICAL_EN_GAME_URL;
+  const u = new URL(base);
+  u.searchParams.set('ep', String(safeEp));
+  u.searchParams.set('invite', '1');
+  u.searchParams.set('from_hero', cleanHero);
+  u.searchParams.set('lang', params.lang);
+  u.searchParams.set('utm_source', 'coop_invite');
+  const url = u.toString();
+  const title = isKo
+    ? `눈히어로 — ${cleanHero}님의 실시간 협동 초대 (EP ${safeEp})`
+    : `SNSHero — Live Co-op Invite from ${cleanHero} (EP ${safeEp})`;
+  const text = isKo
+    ? `${cleanHero}님이 눈히어로 실시간 오픈월드(EP ${safeEp})에 초대했습니다! 설치·로그인 없이 0초 합류하고 환영 보급품(+500G)을 받으세요.`
+    : `${cleanHero} invited you to live co-op in SNSHero (EP ${safeEp})! Join in 0s with zero install and claim +500G welcome supplies.`;
+  return shareTextWithFallback(title, text, url, 'quest_coop_invite_share', {
+    episode: safeEp,
+    lang: params.lang,
+  });
+}
+
+export async function shareStandaloneFacility(params: {
+  slug: string;
+  title: string;
+  detail?: string;
+  lang: QuestLang;
+}): Promise<VictoryShareStatus> {
+  const isKo = params.lang === 'ko';
+  const safeSlug = params.slug.replace(/[^a-z0-9_-]/gi, '').toLowerCase() || 'game';
+  const origin =
+    typeof window !== 'undefined' && /^https?:\/\//i.test(window.location.origin)
+      ? window.location.origin
+      : 'https://snshero.com';
+  const u = new URL(`/game/${safeSlug}`, origin);
+  u.searchParams.set('lang', params.lang);
+  u.searchParams.set('utm_source', `facility_${safeSlug}`);
+  const url = u.toString();
+  const cleanTitle = params.title.trim() || (isKo ? '엘윈 시설' : 'Elwin Facility');
+  const cleanDetail = params.detail?.trim();
+  const shareTitle = `${cleanTitle} · SNSHero`;
+  const text = isKo
+    ? `[SNSHero ${cleanTitle}]${cleanDetail ? ` ${cleanDetail} —` : ''} 설치·로그인 없이 브라우저에서 바로 즐겨보세요!`
+    : `[SNSHero ${cleanTitle}]${cleanDetail ? ` ${cleanDetail} —` : ''} Play free in your browser with zero install!`;
+  return shareTextWithFallback(shareTitle, text, url, 'quest_facility_share', {
+    facility: safeSlug,
     lang: params.lang,
   });
 }
@@ -906,6 +976,7 @@ export interface HeroBuildShareParams {
   resonanceTierLabel: string | null;
   activeSetLabels: string[];
   activeRunewordLabels: string[];
+  masteryLabels?: string[];
 }
 
 export function buildHeroBuildSharePayload(params: HeroBuildShareParams): {
@@ -942,6 +1013,9 @@ export function buildHeroBuildSharePayload(params: HeroBuildShareParams): {
   }
   if (params.resonanceTierLabel) {
     highlights.push(`${params.resonanceTierLabel} +${params.enhanceTotal}`);
+  }
+  if (params.masteryLabels && params.masteryLabels.length > 0) {
+    highlights.push(params.masteryLabels[0]);
   }
   const highlightText = highlights.length > 0 ? ` · ${highlights.join(' / ')}` : '';
 
@@ -1038,7 +1112,7 @@ export async function renderHeroBuildShareCardBlob(params: HeroBuildShareParams)
 
     ctx.fillStyle = '#9c7432';
     ctx.font = '800 17px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
-    ctx.fillText(isKo ? '핵심 빌드 시너지 · BUILD SYNERGIES' : 'BUILD SYNERGIES & FORGE RESONANCE', 80, 366);
+    ctx.fillText(isKo ? '핵심 빌드 시너지 · BUILD SYNERGIES' : 'BUILD SYNERGIES & ACCOUNT MASTERIES', 80, 362);
 
     const rows: Array<{ tag: string; value: string; accent: string }> = [
       {
@@ -1070,16 +1144,26 @@ export async function renderHeroBuildShareCardBlob(params: HeroBuildShareParams)
               : 'Ready for Runeword Awakening',
         accent: '#a12f35',
       },
+      {
+        tag: isKo ? '계정 마스터리' : 'MASTERY',
+        value:
+          params.masteryLabels && params.masteryLabels.length > 0
+            ? params.masteryLabels.slice(0, 3).join('  ·  ')
+            : isKo
+              ? '엔드게임 마스터리 개척 중'
+              : 'Unlocking Endgame Masteries',
+        accent: '#4c3a7a',
+      },
     ];
 
     rows.forEach((row, idx) => {
-      const y = 408 + idx * 36;
+      const y = 394 + idx * 31;
       ctx.fillStyle = row.accent;
-      ctx.font = '800 17px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
+      ctx.font = '800 16px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
       ctx.fillText(row.tag, 80, y);
       ctx.fillStyle = '#241c17';
-      ctx.font = '600 18px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
-      ctx.fillText(row.value.slice(0, 64), 215, y);
+      ctx.font = '600 17px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
+      ctx.fillText(row.value.slice(0, 62), 235, y);
     });
 
     ctx.fillStyle = '#574b42';

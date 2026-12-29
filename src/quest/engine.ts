@@ -2243,10 +2243,11 @@ export class BrowserQuestEngine {
   }
 
   public grantDeepLinkWelcomeSupply(
-    kind: 'challenge' | 'webtoon' | 'novel' | 'cinema' | 'ost' | 'episode',
+    kind: 'challenge' | 'coop_invite' | 'webtoon' | 'novel' | 'cinema' | 'ost' | 'episode',
   ): { gold: number; hpPotions: number; mpPotions: number } | null {
     if (
       kind !== 'challenge' &&
+      kind !== 'coop_invite' &&
       kind !== 'webtoon' &&
       kind !== 'novel' &&
       kind !== 'cinema' &&
@@ -2267,7 +2268,7 @@ export class BrowserQuestEngine {
       // ignore storage errors in restricted contexts
     }
     const reward =
-      kind === 'challenge'
+      kind === 'challenge' || kind === 'coop_invite'
         ? { gold: 500, hpPotions: 2, mpPotions: 1 }
         : { gold: 350, hpPotions: 1, mpPotions: 1 };
     this.save.gold = (this.save.gold || 0) + reward.gold;

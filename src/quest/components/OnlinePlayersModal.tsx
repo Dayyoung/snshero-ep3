@@ -1,5 +1,6 @@
-import React, { useEffect, useId, useState } from 'react';
-import { Navigation, Swords, Users } from 'lucide-react';
+import React, { useEffect, useId, useRef, useState } from 'react';
+import { Check, Navigation, Share2, Swords, Users } from 'lucide-react';
+import { shareCoopInvite } from '../shareBridge';
 import type { IncomingPkChallenge, OnlinePeerSummary, QuestLang } from '../types';
 import {
   QuestOverlayClose,
@@ -13,6 +14,8 @@ export interface OnlinePlayersModalProps {
   lang: QuestLang;
   coopCount: number;
   peers: OnlinePeerSummary[];
+  heroName?: string;
+  currentStage?: number;
   onMoveToPeer: (peerId: string) => void;
   onChallengePeer: (peerId: string) => void;
   onClose: () => void;
@@ -22,12 +25,36 @@ export const OnlinePlayersModal: React.FC<OnlinePlayersModalProps> = ({
   lang,
   coopCount,
   peers,
+  heroName,
+  currentStage = 1,
   onMoveToPeer,
   onChallengePeer,
   onClose,
 }) => {
   const isKo = lang === 'ko';
   const titleId = useId();
+  const [inviteStatus, setInviteStatus] = useState<'idle' | 'shared' | 'copied'>('idle');
+  const inviteTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (inviteTimerRef.current) window.clearTimeout(inviteTimerRef.current);
+    };
+  }, []);
+
+  const handleInviteFriend = async () => {
+    const status = await shareCoopInvite({
+      heroName: heroName || (isKo ? '카단' : 'Kadan'),
+      episode: currentStage,
+      lang,
+    });
+    if (status === 'shared' || status === 'copied') {
+      setInviteStatus(status);
+      if (inviteTimerRef.current) window.clearTimeout(inviteTimerRef.current);
+      inviteTimerRef.current = window.setTimeout(() => setInviteStatus('idle'), 2500);
+    }
+  };
+
   return (
     <div
       data-testid="quest-online-list-modal"
@@ -56,11 +83,39 @@ export const OnlinePlayersModal: React.FC<OnlinePlayersModalProps> = ({
         </div>
 
         <div className="flex-1 space-y-2.5 overflow-y-auto overscroll-contain p-4 text-[#231f1a]">
-          <p className="text-[11px] font-bold leading-relaxed text-[#574b42]">
-            {isKo
-              ? '이동 버튼을 누르면 해당 모험가 위치로 즉시 이동하고, 전투(빨강) 버튼을 누르면 수동 PvP 결투를 신청합니다.'
-              : 'Tap Move to travel to the adventurer, or Battle (Red) to send a manual PvP duel request.'}
-          </p>
+          <div className="flex items-center justify-between gap-2">
+            <p className="text-[11px] font-bold leading-relaxed text-[#574b42]">
+              {isKo
+                ? '이동 버튼을 누르면 해당 모험가 위치로 즉시 이동하고, 전투(빨강) 버튼을 누르면 수동 PvP 결투를 신청합니다.'
+                : 'Tap Move to travel to the adventurer, or Battle (Red) to send a manual PvP duel request.'}
+            </p>
+            <button
+              type="button"
+              data-testid="quest-online-invite-btn"
+              onClick={handleInviteFriend}
+              aria-label={isKo ? '실시간 협동 친구 초대 링크 공유' : 'Share live co-op friend invite link'}
+              className={`${overlaySecondary} inline-flex min-h-[44px] shrink-0 items-center gap-1.5 whitespace-nowrap px-2.5 text-xs font-bold`}
+            >
+              {inviteStatus === 'idle' ? (
+                <Share2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+              ) : (
+                <Check className="h-3.5 w-3.5 shrink-0 text-[#365f4d]" aria-hidden="true" />
+              )}
+              <span>
+                {inviteStatus === 'copied'
+                  ? isKo
+                    ? '복사됨'
+                    : 'Copied'
+                  : inviteStatus === 'shared'
+                    ? isKo
+                      ? '공유됨'
+                      : 'Shared'
+                    : isKo
+                      ? '친구 초대'
+                      : 'Invite'}
+              </span>
+            </button>
+          </div>
 
           {peers.length === 0 ? (
             <div className={`${overlaySection} rounded-sm px-3 py-6 text-center text-xs font-bold text-[#5c5140]`}>

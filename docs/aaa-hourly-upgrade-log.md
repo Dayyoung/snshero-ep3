@@ -660,3 +660,24 @@
   - `src/quest/components/ColosseumModal.tsx`
     - 기존 `colosseum-streak-summary` 내부에 1줄 `colosseum-prestige-strip` 통합(현재 프레스티지 등급·영구 보너스·다음 승급 조건) 및 `finishVictory`에서 등급 승급 시 한/영 축하 피드백 표시.
 - **빌드 검증 결과**: `npx tsc --noEmit` 통과(에러 0건), `npm run build` 성공(`vite build` 43.29s + `post-build.js`), `public/version.json`·`public/sitemap.xml` 원복 완료.
+
+## AAA-032
+- **일시**: 2026-12-29 22:26 KST
+- **작업 브랜치**: `dev`
+- **선정 축**: (4) 마케팅·바이럴·유입 전환 (Growth & Marketing)
+- **핵심 테마**: 실시간 협동 친구 초대 딥링크 루프(`?invite=1&utm_source=coop_invite`) + 단독 시설(`/game/*`) 원탭 바이럴 공유 헤더 + 영웅 빌드 `1200×630` PNG 카드 엔드게임 계정 마스터리 행 통합
+- **안티-클러터 설계 원칙 준수**: 상시 HUD 버튼·신규 모달·팝업·배너 0개. 친구 초대 버튼은 기존 실시간 접속 모험가 모달(`OnlinePlayersModal`) 상단 안내 행 우측에만 `min-h-[44px]` 웜 파치먼트 버튼으로 배치했고, 단독 시설 공유 버튼은 공용 `FacilityHeader`에 통합하되 `QuestLibraryPage` 독서 모드(`stage === 'reading'`)에서는 `showShare={false}`로 중복 공유 버튼을 방지. 빌드 카드 마스터리는 기존 `1200×630` PNG 캔버스 시너지 박스 4번째 행에 자연스럽게 통합. Zero-Emoji(`Share2`/`Check`), 한/영 이중 언어, `localStorage` 100% 하위 호환 유지.
+- **수정 파일**:
+  - `src/quest/shareBridge.ts`
+    - `QuestDeepLinkKind`에 `'coop_invite'` 추가, `TRANSIENT_DEEP_LINK_KEYS`에 `'invite'` 추가, `parseQuestDeepLink`·`buildDeepLinkEntryToast`·`buildDeepLinkCtaLabel`에 친구 초대 전용 한/영 토스트·타이틀 CTA 통합.
+    - `shareCoopInvite({ heroName, episode, lang })`(`?ep=N&invite=1&from_hero=...&utm_source=coop_invite`, GA4 `quest_coop_invite_share`) 및 `shareStandaloneFacility({ slug, title, detail, lang })`(`/game/<slug>?lang=...&utm_source=facility_<slug>`, GA4 `quest_facility_share`) 원탭 공유 헬퍼 추가.
+    - `HeroBuildShareParams`에 `masteryLabels?: string[]` 추가 및 `buildHeroBuildSharePayload`·`renderHeroBuildShareCardBlob`(`1200×630` PNG) 시너지 패널 4번째 행(`계정 마스터리` / `MASTERY`) 렌더링 추가.
+  - `src/quest/engine.ts`
+    - `grantDeepLinkWelcomeSupply`에 `'coop_invite'` 지원 추가(친구 초대 유입 시 도전장과 동일한 일일 환영 보급품 `+500G · 포션 +3` 지급).
+  - `src/quest/components/OnlinePlayersModal.tsx`, `src/quest/QuestApp.tsx`
+    - `OnlinePlayersModal`에 `heroName`·`currentStage` props 및 `data-testid="quest-online-invite-btn"` 원탭 친구 초대 버튼(Web Share API → 클립보드 폴백, 2.5초 완료 피드백) 통합.
+  - `src/quest/standalone/FacilityShell.tsx`, `src/quest/standalone/QuestLibraryPage.tsx`
+    - 공용 `FacilityHeader`에 `showShare = true` prop 및 `data-testid="standalone-share-btn"` 원탭 공유 버튼 통합, `QuestLibraryPage`에는 `showShare={stage !== 'reading'}` 적용해 독서 모드 볼륨 공유 버튼과 중복 방지.
+  - `src/quest/components/InventoryModal.tsx`
+    - `inv-share-build-btn` 빌드 공유 시 해금된 4대 계정 마스터리(`towerAscension`, `raidSlayer`, `colosseumPrestige`, `townProsperity`) 활성 티어 라벨을 집계해 `shareHeroBuild`에 전달.
+- **빌드 검증 결과**: `npx tsc --noEmit` 통과(에러 0건), `npm run build` 성공(`vite build` 45.49s + `post-build.js`), `public/version.json`·`public/sitemap.xml` 원복 완료.

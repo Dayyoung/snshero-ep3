@@ -1,6 +1,7 @@
-import React, { type ReactNode } from 'react';
-import { ArrowLeft, Coins, Globe, Volume2, VolumeX, type LucideIcon } from 'lucide-react';
+import React, { useEffect, useRef, useState, type ReactNode } from 'react';
+import { ArrowLeft, Check, Coins, Globe, Share2, Volume2, VolumeX, type LucideIcon } from 'lucide-react';
 import { getLanguageMeta } from '../../i18n/heroLang';
+import { shareStandaloneFacility, type VictoryShareStatus } from '../shareBridge';
 import { returnToQuestFromStandalone, type QuestStandaloneSlug } from '../standaloneBridge';
 import type { QuestLang } from '../types';
 
@@ -31,13 +32,62 @@ interface FacilityHeaderProps {
   detail: string;
   gold?: { amount: number; testId: string };
   sound?: { muted: boolean; toggle: () => void };
+  showShare?: boolean;
   children?: ReactNode;
 }
 
-export function FacilityHeader({ slug, lang, onLanguageChange, icon: Icon, title, detail, gold, sound, children }: FacilityHeaderProps) {
+export function FacilityHeader({
+  slug,
+  lang,
+  onLanguageChange,
+  icon: Icon,
+  title,
+  detail,
+  gold,
+  sound,
+  showShare = true,
+  children,
+}: FacilityHeaderProps) {
   const isKo = lang === 'ko';
   const nextLang = getLanguageMeta(isKo ? 'en' : 'ko');
   const soundLabel = sound?.muted ? (isKo ? '소리 켜기' : 'Unmute') : (isKo ? '소리 끄기' : 'Mute');
+  const [shareStatus, setShareStatus] = useState<VictoryShareStatus | null>(null);
+  const shareTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (shareTimerRef.current !== null) {
+        window.clearTimeout(shareTimerRef.current);
+      }
+    };
+  }, []);
+
+  const handleShareFacility = async () => {
+    const status = await shareStandaloneFacility({ slug, title, detail, lang });
+    if (status === 'shared' || status === 'copied') {
+      setShareStatus(status);
+      if (shareTimerRef.current !== null) {
+        window.clearTimeout(shareTimerRef.current);
+      }
+      shareTimerRef.current = window.setTimeout(() => {
+        setShareStatus(null);
+        shareTimerRef.current = null;
+      }, 2500);
+    }
+  };
+
+  const shareLabel =
+    shareStatus === 'copied'
+      ? isKo
+        ? '복사됨'
+        : 'Copied'
+      : shareStatus === 'shared'
+        ? isKo
+          ? '공유됨'
+          : 'Shared'
+        : isKo
+          ? '공유'
+          : 'Share';
 
   return (
     <header className="relative z-30 shrink-0 border-b border-[#ded3c7] bg-[#f5eee3] text-[#241c17]">
@@ -73,6 +123,22 @@ export function FacilityHeader({ slug, lang, onLanguageChange, icon: Icon, title
           {sound && (
             <button type="button" onClick={sound.toggle} aria-label={soundLabel} title={soundLabel} className={facilityControl}>
               {sound.muted ? <VolumeX aria-hidden="true" className="h-4 w-4" /> : <Volume2 aria-hidden="true" className="h-4 w-4" />}
+            </button>
+          )}
+          {showShare && (
+            <button
+              type="button"
+              data-testid="standalone-share-btn"
+              onClick={handleShareFacility}
+              aria-label={isKo ? `${title} 공유하기` : `Share ${title}`}
+              className={facilityControl}
+            >
+              {shareStatus ? (
+                <Check aria-hidden="true" className="h-4 w-4 text-[#365f4d]" />
+              ) : (
+                <Share2 aria-hidden="true" className="h-4 w-4" />
+              )}
+              <span>{shareLabel}</span>
             </button>
           )}
           {children}
