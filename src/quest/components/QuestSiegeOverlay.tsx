@@ -4,6 +4,7 @@ import { rollDiaSupplyChestDrops } from '../../dia/diaDropEngine';
 import { getDiaRpgState } from '../../dia/diaRpgState';
 import { makeFakeArenaEquipFromD2 } from '../../dia/diaArenaSkillsBridge';
 import { getDiaUiVfxUrl } from '../../dia/diaUiVfxAssets';
+import { QuestAudioManager } from '../audio';
 import { shareQuestVictory } from '../shareBridge';
 import type { OnlinePeerSummary, QuestEquipItem, QuestLang } from '../types';
 import { SIEGE_DURATION_MS, formatSiegeCountdown, getCachedSiegeConquerorSummary } from '../worldSiege';
@@ -85,6 +86,18 @@ interface SiegeProjectile {
   color: string;
 }
 
+interface SiegeFloatText {
+  x: number;
+  y: number;
+  vy: number;
+  text: string;
+  color: string;
+  life: number;
+  maxLife: number;
+  bold?: boolean;
+  size?: number;
+}
+
 const WORLD_W = 920;
 const WORLD_H = 480;
 
@@ -101,7 +114,25 @@ export const QuestSiegeOverlay: React.FC<QuestSiegeOverlayProps> = ({
 }) => {
   const headingId = useId();
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const audioRef = useRef<QuestAudioManager | null>(null);
   const initializedRef = useRef(false);
+
+  const getAudio = () => {
+    if (!audioRef.current) {
+      audioRef.current = new QuestAudioManager();
+    }
+    return audioRef.current;
+  };
+
+  const pulseHaptic = (pattern: number | number[]) => {
+    try {
+      if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
+        navigator.vibrate(pattern);
+      }
+    } catch {
+      // ignore unsupported vibrate environments
+    }
+  };
   const langRef = useRef(lang);
   langRef.current = lang;
   const playerNameRef = useRef(playerName);
@@ -137,8 +168,12 @@ export const QuestSiegeOverlay: React.FC<QuestSiegeOverlayProps> = ({
     particles: SiegeParticle[];
     rings: SiegeRing[];
     projectiles: SiegeProjectile[];
+    floats: SiegeFloatText[];
     keys: Set<string>;
     shake: number;
+    hitstop: number;
+    comboStep: number;
+    comboResetTimer: number;
     remainingSec: number;
     potionsUsed: number;
     done: boolean;
@@ -213,13 +248,61 @@ export const QuestSiegeOverlay: React.FC<QuestSiegeOverlayProps> = ({
       particles: [],
       rings: [],
       projectiles: [],
+      floats: [],
       keys: new Set<string>(),
       shake: 0,
+      hitstop: 0,
+      comboStep: 0,
+      comboResetTimer: 0,
       remainingSec: initialRemainingSec > 0 ? initialRemainingSec : Math.floor(SIEGE_DURATION_MS / 1000),
       potionsUsed: 0,
       done: false,
     };
   }, [lang, onlinePeers, playerLevel, playerMaxHp, initialRemainingSec]);
+
+  const handleWallBreach = (st: NonNullable<typeof stateRef.current>, wall: SiegeWall) => {
+    wall.destroyed = true;
+    st.shake = Math.max(st.shake, 15);
+    st.hitstop = Math.max(st.hitstop, 0.075);
+    const audio = getAudio();
+    audio.playCombatFoley('stagger_break', 1.0);
+    pulseHaptic(32);
+    // Clear remaining defenders on the collapsed wall
+    for (const def of st.defenders) {
+      if (def.wallIndex === wall.index && def.hp > 0) {
+        def.hp = 0;
+      }
+    }
+    st.rings.push(
+      { x: wall.x, y: WORLD_H / 2, r: 20, maxR: 165, life: 0.62, maxLife: 0.62, color: '#f59e0b' },
+      { x: wall.x, y: WORLD_H / 2, r: 12, maxR: 115, life: 0.44, maxLife: 0.44, color: '#ef4444' },
+    );
+    for (let i = 0; i < 28; i++) {
+      const ang = (Math.PI * 2 * i) / 28 + (Math.random() - 0.5) * 0.25;
+      const spd = 80 + Math.random() * 190;
+      st.particles.push({
+        x: wall.x + (Math.random() - 0.5) * 20,
+        y: WORLD_H * 0.2 + Math.random() * WORLD_H * 0.6,
+        vx: Math.cos(ang) * spd,
+        vy: Math.sin(ang) * spd,
+        life: 0.45 + Math.random() * 0.35,
+        maxLife: 0.8,
+        color: i % 3 === 0 ? '#fde047' : i % 2 === 0 ? '#f97316' : '#a8a29e',
+        size: 3.5 + Math.random() * 4,
+      });
+    }
+    st.floats.push({
+      x: wall.x,
+      y: WORLD_H * 0.42,
+      vy: -36,
+      text: langRef.current === 'ko' ? `${wall.nameKo} 붕괴!` : `${wall.nameEn.toUpperCase()} BREACHED!`,
+      color: '#fde047',
+      life: 1.35,
+      maxLife: 1.35,
+      bold: true,
+      size: 16,
+    });
+  };
 
   const triggerInfinitePotion = () => {
     const st = stateRef.current;
@@ -228,6 +311,21 @@ export const QuestSiegeOverlay: React.FC<QuestSiegeOverlayProps> = ({
     st.player.redFlash = 0.65;
     st.potionsUsed += 1;
     st.shake = Math.max(st.shake, 9);
+    const audio = getAudio();
+    audio.play('heal');
+    audio.playCombatFoley('skill_flame', 0.76);
+    pulseHaptic(18);
+    st.floats.push({
+      x: st.player.x,
+      y: st.player.y - 26,
+      vy: -42,
+      text: '+FULL HP',
+      color: '#fca5a5',
+      life: 0.9,
+      maxLife: 0.9,
+      bold: true,
+      size: 13,
+    });
     // Red Energy Burst Effect: 3 expanding crimson shockwave rings + 36 red energy particles!
     st.rings.push(
       { x: st.player.x, y: st.player.y, r: 10, maxR: 86, life: 0.45, maxLife: 0.45, color: '#ef4444' },
@@ -254,60 +352,118 @@ export const QuestSiegeOverlay: React.FC<QuestSiegeOverlayProps> = ({
     const st = stateRef.current;
     if (!st || st.done || st.player.atkCd > 0) return;
     st.player.atkCd = 0.28;
-    const dmg = Math.max(48, Math.round(playerAtkRef.current * 1.45));
-
-    // Slash ring visual
-    st.rings.push({
-      x: st.player.x + 22,
-      y: st.player.y,
-      r: 8,
-      maxR: 48,
-      life: 0.22,
-      maxLife: 0.22,
-      color: '#fde047',
-    });
+    // AAA-037: 3-Hit Siege Breaker Combo + Critical Strikes + Procedural Foley & Hitstop
+    const isBreaker = st.comboStep === 2;
+    st.comboStep = (st.comboStep + 1) % 3;
+    st.comboResetTimer = 1.6;
+    const isCrit = isBreaker || Math.random() < 0.22;
+    const baseDmg = Math.max(48, Math.round(playerAtkRef.current * 1.45));
+    const dmg = Math.round(baseDmg * (isBreaker ? 1.65 : isCrit ? 1.55 : 1));
+    const cleaveRange = isBreaker ? 104 : 82;
+    const audio = getAudio();
+    audio.playCombatFoley(isBreaker || isCrit ? 'crit' : 'slash', isBreaker ? 0.96 : 0.76);
+    if (isBreaker) {
+      st.hitstop = Math.max(st.hitstop, 0.045);
+      st.shake = Math.max(st.shake, 8);
+      pulseHaptic(14);
+      st.rings.push(
+        { x: st.player.x + 24, y: st.player.y, r: 10, maxR: 78, life: 0.3, maxLife: 0.3, color: '#f97316' },
+        { x: st.player.x + 24, y: st.player.y, r: 6, maxR: 54, life: 0.24, maxLife: 0.24, color: '#fde047' },
+      );
+      st.floats.push({
+        x: st.player.x + 22,
+        y: st.player.y - 34,
+        vy: -46,
+        text: langRef.current === 'ko' ? '파쇄 일격!' : 'BREAKER!',
+        color: '#fb923c',
+        life: 0.78,
+        maxLife: 0.78,
+        bold: true,
+        size: 13,
+      });
+    } else {
+      if (isCrit) {
+        st.hitstop = Math.max(st.hitstop, 0.022);
+        pulseHaptic(8);
+      }
+      st.rings.push({
+        x: st.player.x + 22,
+        y: st.player.y,
+        r: 8,
+        maxR: isCrit ? 58 : 48,
+        life: 0.22,
+        maxLife: 0.22,
+        color: isCrit ? '#fb923c' : '#fde047',
+      });
+    }
 
     // Hit nearby defenders
+    let killedAny = false;
     for (const def of st.defenders) {
       if (def.hp <= 0) continue;
-      if (Math.hypot(def.x - st.player.x, def.y - st.player.y) <= 82) {
+      if (Math.hypot(def.x - st.player.x, def.y - st.player.y) <= cleaveRange) {
         def.hp = Math.max(0, def.hp - dmg);
-        for (let i = 0; i < 6; i++) {
+        if (def.hp <= 0) killedAny = true;
+        st.floats.push({
+          x: def.x + (Math.random() - 0.5) * 14,
+          y: def.y - 16,
+          vy: -48,
+          text: isCrit ? `${dmg}!` : `${dmg}`,
+          color: isBreaker ? '#fb923c' : isCrit ? '#fde047' : '#ffffff',
+          life: 0.65,
+          maxLife: 0.65,
+          bold: isCrit,
+          size: isCrit ? 14 : 11,
+        });
+        for (let i = 0; i < (isCrit ? 9 : 6); i++) {
           st.particles.push({
             x: def.x,
             y: def.y,
-            vx: (Math.random() - 0.5) * 110,
-            vy: (Math.random() - 0.5) * 110,
+            vx: (Math.random() - 0.5) * 130,
+            vy: (Math.random() - 0.5) * 130,
             life: 0.28,
             maxLife: 0.28,
-            color: '#fbbf24',
-            size: 3,
+            color: isBreaker ? '#f97316' : '#fbbf24',
+            size: isCrit ? 3.5 : 3,
           });
         }
       }
     }
+    if (killedAny) {
+      audio.playCombatFoley('kill', 0.84);
+      pulseHaptic(10);
+    }
 
     // Hit active wall if within siege strike range
     const activeWall = st.walls.find((w) => !w.destroyed);
-    if (activeWall && Math.abs(activeWall.x - st.player.x) <= 72) {
+    if (activeWall && Math.abs(activeWall.x - st.player.x) <= (isBreaker ? 86 : 72)) {
       activeWall.hp = Math.max(0, activeWall.hp - dmg);
-      st.shake = Math.max(st.shake, 4);
-      for (let i = 0; i < 10; i++) {
+      st.shake = Math.max(st.shake, isBreaker ? 8 : isCrit ? 5.5 : 4);
+      st.floats.push({
+        x: activeWall.x - 10 + (Math.random() - 0.5) * 16,
+        y: st.player.y - 18,
+        vy: -52,
+        text: isCrit ? `${dmg}!` : `${dmg}`,
+        color: isBreaker ? '#fb923c' : isCrit ? '#fde047' : '#fef3c7',
+        life: 0.7,
+        maxLife: 0.7,
+        bold: isCrit,
+        size: isBreaker ? 15 : isCrit ? 14 : 12,
+      });
+      for (let i = 0; i < (isBreaker ? 16 : 10); i++) {
         st.particles.push({
           x: activeWall.x - 8,
           y: st.player.y + (Math.random() - 0.5) * 40,
-          vx: -40 - Math.random() * 90,
-          vy: (Math.random() - 0.5) * 110,
+          vx: -40 - Math.random() * 110,
+          vy: (Math.random() - 0.5) * 120,
           life: 0.35,
           maxLife: 0.35,
-          color: '#f97316',
-          size: 4,
+          color: isBreaker && i % 2 === 0 ? '#fde047' : '#f97316',
+          size: isBreaker ? 4.5 : 4,
         });
       }
       if (activeWall.hp <= 0) {
-        activeWall.destroyed = true;
-        st.shake = 12;
-        st.rings.push({ x: activeWall.x, y: WORLD_H / 2, r: 20, maxR: 150, life: 0.6, maxLife: 0.6, color: '#f59e0b' });
+        handleWallBreach(st, activeWall);
       }
     }
   };
@@ -408,6 +564,12 @@ export const QuestSiegeOverlay: React.FC<QuestSiegeOverlayProps> = ({
         st.player.atkCd = Math.max(0, st.player.atkCd - dt);
         st.player.redFlash = Math.max(0, st.player.redFlash - dt);
         st.shake = Math.max(0, st.shake - dt * 24);
+        if (st.comboResetTimer > 0) {
+          st.comboResetTimer = Math.max(0, st.comboResetTimer - dt);
+          if (st.comboResetTimer === 0) st.comboStep = 0;
+        }
+        const simDt = st.hitstop > 0 ? dt * 0.14 : dt;
+        if (st.hitstop > 0) st.hitstop = Math.max(0, st.hitstop - dt);
 
         // Allies (Kadan AI + Realtime Peers + Siege Vanguard) attack active wall & defenders
         for (const ally of st.allies) {
@@ -418,10 +580,10 @@ export const QuestSiegeOverlay: React.FC<QuestSiegeOverlayProps> = ({
           const targetX = activeWall ? activeWall.x - 36 : WORLD_W - 60;
           const dx = targetX - ally.x;
           if (Math.abs(dx) > 12) {
-            ally.x += Math.sign(dx) * (ally.isKadan ? 135 : 105) * dt;
+            ally.x += Math.sign(dx) * (ally.isKadan ? 135 : 105) * simDt;
           }
-          ally.cooldown -= dt;
-          if (ally.cooldown <= 0 && activeWall) {
+          ally.cooldown -= simDt;
+          if (ally.cooldown <= 0 && activeWall && !activeWall.destroyed) {
             ally.cooldown = ally.isKadan ? 0.65 : 0.95;
             const allyDmg = Math.max(22, Math.round(playerAtkRef.current * (ally.isKadan ? 0.72 : 0.42)));
             activeWall.hp = Math.max(0, activeWall.hp - allyDmg);
@@ -436,9 +598,7 @@ export const QuestSiegeOverlay: React.FC<QuestSiegeOverlayProps> = ({
               size: 3,
             });
             if (activeWall.hp <= 0) {
-              activeWall.destroyed = true;
-              st.shake = 12;
-              st.rings.push({ x: activeWall.x, y: WORLD_H / 2, r: 20, maxR: 145, life: 0.55, maxLife: 0.55, color: '#f59e0b' });
+              handleWallBreach(st, activeWall);
             }
           }
         }
@@ -498,6 +658,10 @@ export const QuestSiegeOverlay: React.FC<QuestSiegeOverlayProps> = ({
         // Check Victory (all 3 walls destroyed!)
         if (st.walls.every((w) => w.destroyed)) {
           st.done = true;
+          const audio = getAudio();
+          audio.play('achievement');
+          audio.playCombatFoley('level_up', 1.0);
+          pulseHaptic([24, 40, 36]);
           const lvl = playerLevelRef.current;
           const diaState = getDiaRpgState();
           const reinc = diaState.profile.reincarnation || 0;
@@ -517,7 +681,7 @@ export const QuestSiegeOverlay: React.FC<QuestSiegeOverlayProps> = ({
         }
       }
 
-      // Update Particles & Rings
+      // Update Particles, Rings & Floating Combat Text
       for (let i = st.particles.length - 1; i >= 0; i--) {
         const pt = st.particles[i];
         pt.x += pt.vx * dt;
@@ -531,6 +695,13 @@ export const QuestSiegeOverlay: React.FC<QuestSiegeOverlayProps> = ({
         const p = 1 - Math.max(0, rg.life / rg.maxLife);
         rg.r = rg.maxR * p;
         if (rg.life <= 0) st.rings.splice(i, 1);
+      }
+      for (let i = st.floats.length - 1; i >= 0; i--) {
+        const fl = st.floats[i];
+        fl.y += fl.vy * dt;
+        fl.vy *= 0.94;
+        fl.life -= dt;
+        if (fl.life <= 0) st.floats.splice(i, 1);
       }
 
       // Render Siege Canvas (HiDPI up to 2x)
@@ -668,6 +839,20 @@ export const QuestSiegeOverlay: React.FC<QuestSiegeOverlayProps> = ({
           ctx.globalAlpha = Math.max(0, pt.life / pt.maxLife);
           ctx.fillStyle = pt.color;
           ctx.fillRect(pt.x - pt.size / 2, pt.y - pt.size / 2, pt.size, pt.size);
+          ctx.restore();
+        }
+
+        // Draw Floating Combat Numbers & Wall-Breach Callouts (AAA-037)
+        for (const fl of st.floats) {
+          ctx.save();
+          ctx.globalAlpha = Math.max(0, Math.min(1, (fl.life / fl.maxLife) * 1.4));
+          ctx.font = `${fl.bold ? '900' : '700'} ${fl.size || 12}px ui-monospace, monospace`;
+          ctx.textAlign = 'center';
+          ctx.lineWidth = 3;
+          ctx.strokeStyle = 'rgba(24, 18, 14, 0.88)';
+          ctx.strokeText(fl.text, fl.x, fl.y);
+          ctx.fillStyle = fl.color;
+          ctx.fillText(fl.text, fl.x, fl.y);
           ctx.restore();
         }
         ctx.restore();

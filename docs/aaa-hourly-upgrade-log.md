@@ -747,3 +747,15 @@
   - `game.html`
     - `meta[name="description"]`, `og:description`, `twitter:description` 및 `VideoGame` JSON-LD `featureList`에 40화 오픈월드·4원소 반응·매시 30분 월드 공성전·엘윈 콜로세움·무한의 탑·6대 계정 마스터리·16곡 OST를 반영해 검색·SNS·AI 발견성 강화.
 - **빌드 검증 결과**: `npx tsc --noEmit` 통과(에러 0건), `npm run build` 성공(`vite build` 48.10s + `post-build.js`), `public/version.json`·`public/sitemap.xml` 원복 완료.
+
+## AAA-037
+- **실행 일시**: 2026-12-30 03:05 KST
+- **작업 브랜치**: `dev`
+- **선정 영역**: 영역 (1) 전투 타격감·액션·게임플레이 깊이 (중앙 성채 3중 성벽 공성전 인스턴스 3타 파쇄 콤보, 절차적 WebAudio 폴레이, 히트스톱, 모바일 햅틱, 플로팅 전투 텍스트 및 성벽 붕괴 물리 연출)
+- **안티-클러터 준수**: 신규 HUD 버튼·모달·배지·장문 텍스트 0건. 공성전 캔버스 내부 다이제틱 피드백(플로팅 데미지·파쇄 콜아웃·이중 충격파·성벽 붕괴 파편·오디오·햅틱)만 고도화, Zero-Emoji·`ko`/`en` 이중 언어·`localStorage` 100% 하위 호환.
+- **핵심 변경 파일 및 내용**:
+  - `src/quest/components/QuestSiegeOverlay.tsx`
+    - **절차적 WebAudio 폴레이 & 모바일 햅틱 연동 (`QuestAudioManager`, `pulseHaptic`)**: 일반 베기(`slash`), 치명타/파쇄 일격(`crit` + 8~14ms), 수비군 처치(`kill` + 10ms), 성벽 붕괴(`stagger_break` + 32ms), 무한 물약(`heal` + `skill_flame` + 18ms), 최종 함락 승리(`achievement` + `level_up` + `[24, 40, 36]ms`) 사운드·진동 전면 통합.
+    - **3타 파쇄 콤보(Siege Breaker) & 치명타·히트스톱 (`triggerPlayerAttack`, `tick`)**: `1.6초` 콤보 윈도우 내 3번째 공격마다 `1.65배` 파쇄 일격(광역 `104px`, 이중 주황/황금 링, `0.045s` 히트스톱, `파쇄 일격!`/`BREAKER!` 콜아웃) 발동, 일반 타격 `22%` 치명타(`1.55배`, `0.022s` 마이크로 히트스톱) 및 캔버스 아웃라인 플로팅 전투 수치(`SiegeFloatText`) 추가.
+    - **성벽 붕괴 통합 물리 연출 (`handleWallBreach`)**: 플레이어·아군 성벽 파괴를 단일 핸들러로 통합해 `0.075s` 히트스톱, `15px` 쉐이크, 이중 붕괴 충격파(`165px`/`115px`), `28개` 석재·불티 파편, 해당 성벽 잔존 수비군 일괄 격파, 한·영 붕괴 배너 연출 적용.
+- **빌드 검증 결과**: `npx tsc --noEmit` 통과(에러 0건), `npm run build` 성공(`vite build` 46.16s + `post-build.js`), `public/version.json`·`public/sitemap.xml` 원복 완료.
