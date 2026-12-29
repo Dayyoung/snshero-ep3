@@ -1,9 +1,10 @@
 import React, { useEffect, useId, useRef, useState } from 'react';
-import { Clock, Flame, Sparkles, Swords, X } from 'lucide-react';
+import { Check, Clock, Flame, Share2, Sparkles, Swords, X } from 'lucide-react';
 import { rollDiaSupplyChestDrops } from '../../dia/diaDropEngine';
 import { getDiaRpgState } from '../../dia/diaRpgState';
 import { makeFakeArenaEquipFromD2 } from '../../dia/diaArenaSkillsBridge';
 import { getDiaUiVfxUrl } from '../../dia/diaUiVfxAssets';
+import { shareQuestVictory } from '../shareBridge';
 import type { OnlinePeerSummary, QuestEquipItem, QuestLang } from '../types';
 import { SIEGE_DURATION_MS, formatSiegeCountdown, getCachedSiegeConquerorSummary } from '../worldSiege';
 
@@ -114,6 +115,7 @@ export const QuestSiegeOverlay: React.FC<QuestSiegeOverlayProps> = ({
   const onCloseRef = useRef(onClose);
   onCloseRef.current = onClose;
   const [phase, setPhase] = useState<'fighting' | 'victory' | 'defeat'>('fighting');
+  const [shareState, setShareState] = useState<'idle' | 'done'>('idle');
   const [hudState, setHudState] = useState({
     hp: Math.max(220, playerMaxHp),
     maxHp: Math.max(220, playerMaxHp),
@@ -812,13 +814,47 @@ export const QuestSiegeOverlay: React.FC<QuestSiegeOverlayProps> = ({
                     ))}
                   </div>
                 )}
-                <button
-                  type="button"
-                  onClick={onClose}
-                  className="bq-btn-red mt-4 min-h-[44px] w-full px-4 py-2 text-sm font-black text-white"
-                >
-                  {lang === 'ko' ? '대륙으로 귀환' : 'Return to Continent'}
-                </button>
+                <div className="mt-4 flex flex-col gap-2 sm:flex-row">
+                  {phase === 'victory' && (
+                    <button
+                      type="button"
+                      data-testid="siege-share-victory-btn"
+                      onClick={async () => {
+                        const conq = getCachedSiegeConquerorSummary();
+                        const res = await shareQuestVictory({
+                          lang,
+                          mode: 'siege',
+                          episode: 1,
+                          stageTitle: lang === 'ko' ? '중앙 성채 공성전' : 'Central Citadel Siege',
+                          heroName: playerName,
+                          level: playerLevel,
+                          streak: Math.max(1, conq.totalVictories),
+                        });
+                        if (res === 'shared' || res === 'copied') {
+                          setShareState('done');
+                          window.setTimeout(() => setShareState('idle'), 2400);
+                        }
+                      }}
+                      className="bq-btn-stone flex min-h-[44px] flex-1 items-center justify-center gap-1.5 px-3 py-2 text-xs font-black"
+                    >
+                      {shareState === 'done' ? (
+                        <Check className="h-4 w-4 text-[#365f4d]" aria-hidden="true" />
+                      ) : (
+                        <Share2 className="h-4 w-4 text-[#704c24]" aria-hidden="true" />
+                      )}
+                      {shareState === 'done'
+                        ? (lang === 'ko' ? '공성 기록 공유 완료' : 'Siege Victory Shared')
+                        : (lang === 'ko' ? '함락 도전장 공유' : 'Share Siege Victory')}
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    onClick={onClose}
+                    className="bq-btn-red min-h-[44px] flex-1 px-4 py-2 text-sm font-black text-white"
+                  >
+                    {lang === 'ko' ? '대륙으로 귀환' : 'Return to Continent'}
+                  </button>
+                </div>
               </div>
             </div>
           )}

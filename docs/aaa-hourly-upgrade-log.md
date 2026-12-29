@@ -732,3 +732,18 @@
   - `src/quest/components/QuestSiegeOverlay.tsx`
     - 공성전 상단 상태 텍스트에 활성 정복자 마스터리 티어 또는 다음 해금 목표(`정복 마스터리 N/M`)를 인라인으로 표시해 20분 임시 버프 외 영구 성장 동기를 즉시 제공.
 - **빌드 검증 결과**: `npx tsc --noEmit` 통과(에러 0건), `npm run build` 성공(`vite build` 46.95s + `post-build.js`), `public/version.json`·`public/sitemap.xml` 원복 완료.
+
+## AAA-036
+- **실행 일시**: 2026-12-30 02:08 KST
+- **작업 브랜치**: `dev`
+- **선정 영역**: 영역 (4) 마케팅·바이럴·유입 전환 (월드 공성전 함락 피크 모멘트 도전장 공유 루프, 공성전 딥링크·UTM 어트리뷰션 및 `game.html` SEO/OG/JSON-LD `featureList` 최신화)
+- **안티-클러터 준수**: 상시 HUD 버튼·배지·팝업 추가 0건. 오직 공성전 함락 승리 결과 화면(`phase === 'victory'`)에만 최소 `44px` 원탭 공유 버튼을 배치했고, `game.html` 메타·구조화 데이터만 보강해 화면 시각 노이즈 0건 유지. Zero-Emoji·`ko`/`en` 이중 언어·`localStorage` 100% 하위 호환.
+- **핵심 변경 파일 및 내용**:
+  - `src/quest/shareBridge.ts`
+    - `buildVictorySharePayload`의 `mode === 'siege'` 분기에 `mode=siege`·`streak`(누적 정복 횟수)·전용 `utm_source=siege_share` 파라미터와 한·영 정복 횟수 포함 카피 추가.
+    - `buildDeepLinkEntryToast`·`buildDeepLinkCtaLabel`에 `intent.mode === 'siege'` 전용 환영 토스트 및 도전장 수락 CTA 추가.
+  - `src/quest/components/QuestSiegeOverlay.tsx`
+    - 공성전 함락 승리 오버레이(`phase === 'victory'`)에 `data-testid="siege-share-victory-btn"` 원탭 도전장 공유 버튼(1200×630 PNG 카드 + 딥링크 공유, 2.4초 완료 피드백) 통합.
+  - `game.html`
+    - `meta[name="description"]`, `og:description`, `twitter:description` 및 `VideoGame` JSON-LD `featureList`에 40화 오픈월드·4원소 반응·매시 30분 월드 공성전·엘윈 콜로세움·무한의 탑·6대 계정 마스터리·16곡 OST를 반영해 검색·SNS·AI 발견성 강화.
+- **빌드 검증 결과**: `npx tsc --noEmit` 통과(에러 0건), `npm run build` 성공(`vite build` 48.10s + `post-build.js`), `public/version.json`·`public/sitemap.xml` 원복 완료.

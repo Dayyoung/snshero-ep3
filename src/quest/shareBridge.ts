@@ -179,6 +179,14 @@ export function buildDeepLinkEntryToast(intent: QuestDeepLinkIntent, lang: Quest
   }
   if (intent.kind === 'challenge') {
     const challenger = intent.fromHero || (isKo ? '모험가' : 'Adventurer');
+    if (intent.mode === 'siege') {
+      const capTag = intent.streak && intent.streak > 1
+        ? (isKo ? ` (${intent.streak}회 정복)` : ` (${intent.streak} Captures)`)
+        : '';
+      return isKo
+        ? `[도전장] ${challenger}님의 중앙 성채 공성전 정복${capTag} 기록에 도전합니다!`
+        : `[Challenge] Beat ${challenger}'s Citadel Siege Conquest${capTag}!`;
+    }
     if (intent.mode === 'colosseum' && intent.streak) {
       return isKo
         ? `[도전장] ${challenger}님의 콜로세움 ${intent.streak}연승 기록에 도전합니다!`
@@ -272,6 +280,12 @@ export function buildVictorySharePayload(params: VictoryShareParams): {
       u.searchParams.set('streak', String(Math.round(params.streak)));
     }
   }
+  if (params.mode === 'siege') {
+    u.searchParams.set('mode', 'siege');
+    if (params.streak && params.streak > 0) {
+      u.searchParams.set('streak', String(Math.round(params.streak)));
+    }
+  }
   if (params.mode === 'act_clear' && params.actNumber) {
     u.searchParams.set('act', String(Math.round(params.actNumber)));
   }
@@ -281,9 +295,11 @@ export function buildVictorySharePayload(params: VictoryShareParams): {
       ? 'finale_share'
       : params.mode === 'colosseum'
         ? 'colosseum_share'
-        : params.mode === 'act_clear'
-          ? 'act_clear_share'
-          : 'victory_share';
+        : params.mode === 'siege'
+          ? 'siege_share'
+          : params.mode === 'act_clear'
+            ? 'act_clear_share'
+            : 'victory_share';
   u.searchParams.set('utm_source', utmSource);
 
   const url = u.toString();
@@ -345,12 +361,16 @@ export function buildVictorySharePayload(params: VictoryShareParams): {
   }
 
   if (params.mode === 'siege') {
+    const wins = params.streak && params.streak > 0 ? Math.round(params.streak) : 0;
+    const winTag = wins > 1 ? (isKo ? ` (누적 ${wins}회 정복)` : ` (${wins} Total Captures)`) : '';
     return {
       url,
-      title: isKo ? '눈히어로 — 공성전 성 탈환 성공!' : 'SNSHero — Castle Siege Victory!',
+      title: isKo
+        ? `눈히어로 — 중앙 성채 공성전 함락${winTag}!`
+        : `SNSHero — Central Citadel Siege Victory${winTag}!`,
       text: isKo
-        ? `${cleanHero}${ngBadge} · 공성전 성 탈환 성공${params.kills ? ` (${params.kills}처치)` : ''}! 브라우저에서 바로 도전해 보세요.`
-        : `${cleanHero}${ngBadge} recaptured the Citadel${params.kills ? ` (${params.kills} kills)` : ''}! Join the battle instantly in your browser.`,
+        ? `${cleanHero}${ngBadge} · 중앙 성채 공성전 함락 성공${winTag}${params.kills ? ` · ${params.kills}처치` : ''}! 설치·로그인 없이 매시 30분 공성전에 합류해 보세요.`
+        : `${cleanHero}${ngBadge} captured the Central Citadel${winTag}${params.kills ? ` · ${params.kills} kills` : ''}! Join the hourly World Siege in your browser with zero install.`,
     };
   }
 
@@ -390,6 +410,11 @@ export function buildDeepLinkCtaLabel(intent: QuestDeepLinkIntent, lang: QuestLa
     return isKo ? `EP ${ep} 친구 초대 수락 · 바로 합류` : `Accept EP ${ep} Invite · Join Now`;
   }
   if (intent.kind === 'challenge') {
+    if (intent.mode === 'siege') {
+      return isKo
+        ? '공성전 정복 도전 · 바로 시작'
+        : 'Accept Citadel Siege Challenge';
+    }
     if (intent.mode === 'colosseum' && intent.streak) {
       return isKo
         ? `콜로세움 ${intent.streak}연승 도전 · 시작`
