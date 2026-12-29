@@ -306,6 +306,13 @@ export const InventoryModal: React.FC<InventoryModalProps> = ({
                       : totalStats.campaignMastery.activeTier.nameEn,
                   );
                 }
+                if (totalStats.runewordResonance.activeTier) {
+                  masteryLabels.push(
+                    isKo
+                      ? totalStats.runewordResonance.activeTier.nameKo
+                      : totalStats.runewordResonance.activeTier.nameEn,
+                  );
+                }
                 const status = await shareHeroBuild({
                   lang,
                   heroName: hud.activeHeroName || (isKo ? '카단' : 'Kadan'),
@@ -901,9 +908,22 @@ export const InventoryModal: React.FC<InventoryModalProps> = ({
 
               {/* Active Runewords Reference */}
               <div className={`${overlaySection} p-3`}>
-                <h3 className="mb-2 text-xs font-bold">
-                  {isKo ? 'SNSHero 룬워드 조합표 (전설 2소켓 장비)' : 'SNSHero Runeword Combinations (2-Socket Gear)'}
-                </h3>
+                <div className="mb-2 flex flex-wrap items-center justify-between gap-1">
+                  <h3 className="text-xs font-bold">
+                    {isKo ? `SNSHero 룬워드 조합표 (${QUEST_RUNEWORDS.length}종 · 2소켓)` : `SNSHero Runeword Codex (${QUEST_RUNEWORDS.length} Recipes)`}
+                  </h3>
+                  <span className="text-[11px] font-bold tabular-nums text-[#704c24]">
+                    {totalStats.runewordResonance.activeTier
+                      ? isKo
+                        ? `${totalStats.runewordResonance.activeTier.nameKo} (${totalStats.runewordResonance.activeCount}개 활성)`
+                        : `${totalStats.runewordResonance.activeTier.nameEn} (${totalStats.runewordResonance.activeCount} active)`
+                      : totalStats.runewordResonance.nextTier
+                        ? isKo
+                          ? `룬 공명 ${totalStats.runewordResonance.activeCount}/${totalStats.runewordResonance.nextTier.minActive}`
+                          : `Resonance ${totalStats.runewordResonance.activeCount}/${totalStats.runewordResonance.nextTier.minActive}`
+                        : ''}
+                  </span>
+                </div>
                 <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                   {QUEST_RUNEWORDS.map((rw) => {
                     const active = totalStats.activeRunewords.some((a) => a.id === rw.id);

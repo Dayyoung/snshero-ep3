@@ -771,3 +771,16 @@
     - **요새 석조 성벽 & 단계별 파괴 균열·폐허·성벽 화로**: 각 성벽에 입체 베벨 석조 그라데이션, 황동 리벳 성가퀴(Merlons), 철제 보강 성문 아치, HP `72%`/`35%` 미만 시 불타는 균열, 파괴 후 무너진 석재 잔해, 상·하단 6개 성벽 화로 불빛(Reduced-Motion 대응), 황동 테두리 HP 바 적용.
     - **접지 그림자·다이제틱 3타 파쇄 콤보 핍·불화살 궤적**: 모든 아군·수비군·플레이어 발밑에 타원형 접지 그림자와 외곽선 네임플레이트를 추가하고, 플레이어 발밑 3타 콤보 핍(2타 후 주황 파쇄 준비 발광)과 수비군 불화살 모션 트레일을 구현.
 - **빌드 검증 결과**: `npx tsc --noEmit` 통과(에러 0건), `npm run build` 성공(`vite build` 53.96s + `post-build.js`), `public/version.json`·`public/sitemap.xml` 원복 완료.
+
+## AAA-039
+- **실행 일시**: 2026-12-30 07:17 KST
+- **작업 브랜치**: `dev`
+- **선정 영역**: 영역 (3) 기획·성장·콘텐츠 루프 (룬워드 조합표 8종→12종 아키타입 확장 & 다중 룬워드 공명 3티어 성장 시스템 통합)
+- **안티-클러터 준수**: 신규 HUD 버튼·모달·탭·배지 0건. 기존 인벤토리 룬워드 조합표 헤더 우측에 공명 진행도·활성 티어만 간결하게 통합하고 빌드 공유 카드 `masteryLabels`에 자동 반영, Zero-Emoji·`ko`/`en` 이중 언어·기존 `localStorage` 장비/룬 데이터 100% 하위 호환.
+- **핵심 변경 파일 및 내용**:
+  - `src/quest/rpgData.ts`
+    - **`QUEST_RUNEWORDS` 8종→12종 확장**: 기존 미활용 2룬 조합을 살려 4개 신규 빌드 아키타입 룬워드 추가 — `빙혈 서약`(Frost+Blood: 쿨감·흡혈·HP), `태양성채`(Aegis+Ember: 공·방·HP), `심연의 돌풍`(Gale+Abyss: 치피·이속·MF·골드), `성좌의 서리`(Frost+Star: 쿨감·치명타·MP재생).
+    - **다중 룬워드 공명 3티어(`RUNEWORD_RESONANCE_TIERS`, `getRunewordResonanceSummary`)**: 장착 장비 내 활성 룬워드 `2 / 4 / 6개` 달성 시 `룬 각인 공명`~`성진 룬워드 군주` 영구 배율(`ATK +8%~+25%`, `HP +6%~+20%`, `CDR +3%~+10%`, `MF +10%~+35%`)을 `ComputedHeroStats` 및 `computeHeroTotalStats`에 통합.
+  - `src/quest/components/InventoryModal.tsx`
+    - 룬워드 조합표 헤더를 동적 레시피 수(`12종`) + 다중 룬워드 공명 상태/목표(`룬 공명 N/2` 또는 활성 티어명) 표시로 정돈하고, 빌드 공유 카드(`shareHeroBuild`)에 룬워드 공명 티어 자동 포함.
+- **빌드 검증 결과**: `npx tsc --noEmit` 통과(에러 0건), `npm run build` 성공(`vite build` 33.73s + `post-build.js`), `public/version.json`·`public/sitemap.xml` 원복 완료.

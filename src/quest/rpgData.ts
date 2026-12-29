@@ -668,7 +668,105 @@ export const QUEST_RUNEWORDS: QuestRunewordDef[] = [
     descEn: 'Attack +26, Crit +5%, Magic Find +25%',
     bonuses: { attackPower: 26, critChance: 5, magicFind: 25 },
   },
+  // AAA-039: 4 New Archetype Runewords (12 Total Recipes)
+  {
+    id: 'rw_frost_blood',
+    runes: ['frost', 'blood'],
+    nameKo: '빙혈 서약',
+    nameEn: 'Frostblood Pact',
+    descKo: '재사용 대기시간 -8%, 생명력 흡수 +3%, 최대 HP +45',
+    descEn: 'Cooldown -8%, Life Steal +3%, Max HP +45',
+    bonuses: { cooldownReduction: 8, lifesteal: 3, maxHp: 45 },
+  },
+  {
+    id: 'rw_sunfire_aegis',
+    runes: ['aegis', 'ember'],
+    nameKo: '태양성채',
+    nameEn: 'Sunfire Bastion',
+    descKo: '공격력 +20, 방어력 +22, 최대 HP +50',
+    descEn: 'Attack +20, Armor +22, Max HP +50',
+    bonuses: { attackPower: 20, armor: 22, maxHp: 50 },
+  },
+  {
+    id: 'rw_phantom_gale',
+    runes: ['gale', 'abyss'],
+    nameKo: '심연의 돌풍',
+    nameEn: 'Phantom Tempest',
+    descKo: '치명타 피해 +35%, 이동속도 +18, 매직 발견 +25%, 골드 +20%',
+    descEn: 'Crit Damage +35%, Move +18, Magic Find +25%, Gold +20%',
+    bonuses: { critDamage: 35, moveSpeed: 18, magicFind: 25, goldGain: 20 },
+  },
+  {
+    id: 'rw_celestial_frost',
+    runes: ['frost', 'star'],
+    nameKo: '성좌의 서리',
+    nameEn: 'Celestial Frost',
+    descKo: '재사용 대기시간 -10%, 치명타 확률 +7%, MP 재생 +3',
+    descEn: 'Cooldown -10%, Crit +7%, MP Regen +3',
+    bonuses: { cooldownReduction: 10, critChance: 7, mpRegen: 3 },
+  },
 ];
+
+// AAA-039: Multi-Runeword Resonance Mastery (2 / 4 / 6 Active Runewords across Equipped Gear)
+export interface RunewordResonanceTier {
+  minActive: number;
+  nameKo: string;
+  nameEn: string;
+  atkMult: number;
+  hpMult: number;
+  cdrBonus: number;
+  magicFindBonus: number;
+}
+
+export interface RunewordResonanceSummary {
+  activeCount: number;
+  activeTier: RunewordResonanceTier | null;
+  nextTier: RunewordResonanceTier | null;
+}
+
+export const RUNEWORD_RESONANCE_TIERS: RunewordResonanceTier[] = [
+  {
+    minActive: 2,
+    nameKo: '룬 각인 공명',
+    nameEn: 'Runic Resonance',
+    atkMult: 1.08,
+    hpMult: 1.06,
+    cdrBonus: 3,
+    magicFindBonus: 10,
+  },
+  {
+    minActive: 4,
+    nameKo: '고대 룬 대장인',
+    nameEn: 'Runemaster Accord',
+    atkMult: 1.16,
+    hpMult: 1.12,
+    cdrBonus: 6,
+    magicFindBonus: 20,
+  },
+  {
+    minActive: 6,
+    nameKo: '성진 룬워드 군주',
+    nameEn: 'Sovereign of Runes',
+    atkMult: 1.25,
+    hpMult: 1.2,
+    cdrBonus: 10,
+    magicFindBonus: 35,
+  },
+];
+
+export function getRunewordResonanceSummary(activeCount: number): RunewordResonanceSummary {
+  const count = Math.max(0, Math.floor(activeCount || 0));
+  let activeTier: RunewordResonanceTier | null = null;
+  let nextTier: RunewordResonanceTier | null = null;
+  for (const tier of RUNEWORD_RESONANCE_TIERS) {
+    if (count >= tier.minActive) {
+      activeTier = tier;
+    } else if (!nextTier) {
+      nextTier = tier;
+    }
+  }
+  return { activeCount: count, activeTier, nextTier };
+}
 
 export function getItemActiveRunewords(item: Pick<QuestEquipItem, 'socketedRunes'> | null | undefined): QuestRunewordDef[] {
   const runes = item?.socketedRunes;
@@ -2349,6 +2447,7 @@ export interface ComputedHeroStats {
   colosseumPrestige: ColosseumPrestigeSummary;
   siegeConqueror: SiegeConquerorSummary;
   campaignMastery: CampaignMasterySummary;
+  runewordResonance: RunewordResonanceSummary;
 }
 
 export interface AltarDevotionTier {
@@ -2684,6 +2783,7 @@ export function computeHeroTotalStats(save: QuestSaveData): ComputedHeroStats {
     colosseumPrestige,
     siegeConqueror,
     campaignMastery,
+    runewordResonance: getRunewordResonanceSummary(0),
   };
 
   const applyStat = (key: QuestStatKey, val: number) => {
@@ -2738,6 +2838,15 @@ export function computeHeroTotalStats(save: QuestSaveData): ComputedHeroStats {
         if (typeof v === 'number') applyStat(k as QuestStatKey, v);
       }
     }
+  }
+
+  // AAA-039: Multi-Runeword Resonance Tier (2 / 4 / 6 Active Runewords)
+  stats.runewordResonance = getRunewordResonanceSummary(stats.activeRunewords.length);
+  if (stats.runewordResonance.activeTier) {
+    stats.attackPower *= stats.runewordResonance.activeTier.atkMult;
+    stats.maxHp *= stats.runewordResonance.activeTier.hpMult;
+    stats.cooldownReduction += stats.runewordResonance.activeTier.cdrBonus;
+    stats.magicFind += stats.runewordResonance.activeTier.magicFindBonus;
   }
 
   // Lore Equipment Set Bonuses (2-Piece & 3-Piece cumulative tiers)
