@@ -772,6 +772,7 @@ type DeferredNameplateCall = {
   hp?: number;
   maxHp?: number;
   showHpBar: boolean;
+  phaseThreshold?: number;
 };
 let deferNameplates = false;
 const deferredNameplateQueue: DeferredNameplateCall[] = [];
@@ -781,7 +782,19 @@ function flushDeferredNameplates(): void {
   if (deferredNameplateQueue.length === 0) return;
   for (let i = 0; i < deferredNameplateQueue.length; i++) {
     const c = deferredNameplateQueue[i];
-    drawNameplateAndHp(c.ctx, c.sx, c.topY, c.text, c.color, c.borderColor, c.zoom, c.hp, c.maxHp, c.showHpBar);
+    drawNameplateAndHp(
+      c.ctx,
+      c.sx,
+      c.topY,
+      c.text,
+      c.color,
+      c.borderColor,
+      c.zoom,
+      c.hp,
+      c.maxHp,
+      c.showHpBar,
+      c.phaseThreshold,
+    );
   }
   deferredNameplateQueue.length = 0;
 }
@@ -797,33 +810,65 @@ function drawNameplateAndHp(
   hp?: number,
   maxHp?: number,
   showHpBar = false,
+  phaseThreshold?: number,
 ): void {
   if (deferNameplates) {
-    deferredNameplateQueue.push({ ctx, sx, topY, text, color, borderColor, zoom, hp, maxHp, showHpBar });
+    deferredNameplateQueue.push({
+      ctx,
+      sx,
+      topY,
+      text,
+      color,
+      borderColor,
+      zoom,
+      hp,
+      maxHp,
+      showHpBar,
+      phaseThreshold,
+    });
     return;
   }
   let y = topY;
   if (showHpBar && typeof hp === 'number' && typeof maxHp === 'number' && maxHp > 0) {
-    const bw = Math.max(30, Math.round(20 * zoom));
-    const bh = 4;
+    const isBossBar = typeof phaseThreshold === 'number' && phaseThreshold > 0 && phaseThreshold < 1;
+    const bw = isBossBar ? Math.max(54, Math.round(34 * zoom)) : Math.max(30, Math.round(20 * zoom));
+    const bh = isBossBar ? 5.5 : 4;
     const ratio = Math.max(0, Math.min(1, hp / maxHp));
     const bx = sx - bw * 0.5;
     ctx.save();
     ctx.fillStyle = 'rgba(0, 0, 0, 0.44)';
     ctx.fillRect(bx - 1, y, bw + 2, bh + 2);
-    ctx.fillStyle = 'rgba(14, 11, 9, 0.80)';
+    ctx.fillStyle = 'rgba(36, 28, 23, 0.88)';
     ctx.fillRect(bx - 1, y - 1, bw + 2, bh + 2);
-    ctx.fillStyle = ratio > 0.35 ? '#22c55e' : '#ef4444';
+    if (isBossBar) {
+      const barGrad = ctx.createLinearGradient(bx, y, bx + bw, y);
+      if (ratio <= phaseThreshold) {
+        barGrad.addColorStop(0, '#991b1b');
+        barGrad.addColorStop(0.55, '#ef4444');
+        barGrad.addColorStop(1, '#f97316');
+      } else {
+        barGrad.addColorStop(0, '#b91c1c');
+        barGrad.addColorStop(1, '#ef4444');
+      }
+      ctx.fillStyle = barGrad;
+    } else {
+      ctx.fillStyle = ratio > 0.35 ? '#22c55e' : '#ef4444';
+    }
     ctx.fillRect(bx, y, bw * ratio, bh);
     if (bw * ratio > 2) {
       ctx.fillStyle = 'rgba(255, 255, 255, 0.24)';
       ctx.fillRect(bx, y, bw * ratio, 1);
     }
-    ctx.strokeStyle = 'rgba(196, 178, 148, 0.34)';
-    ctx.lineWidth = 0.75;
+    if (isBossBar) {
+      const tickX = Math.round(bx + bw * phaseThreshold) + 0.5;
+      ctx.fillStyle = 'rgba(250, 247, 240, 0.88)';
+      ctx.fillRect(tickX - 0.5, y - 1, 1.4, bh + 2);
+    }
+    ctx.strokeStyle = isBossBar ? 'rgba(200, 166, 106, 0.72)' : 'rgba(196, 178, 148, 0.34)';
+    ctx.lineWidth = isBossBar ? 1 : 0.75;
     ctx.strokeRect(bx - 1, y - 1, bw + 2, bh + 2);
     ctx.restore();
-    y -= 9;
+    y -= isBossBar ? 11 : 9;
   }
   if (!text) return;
 
@@ -3266,9 +3311,19 @@ function renderQuarterViewSnshero(engine: any, now: number): void {
           sortKey: raidTx + raidTy + 1.4,
           draw: () => {
             ctx.save();
-            // 1. Telegraphed Danger Zone (Line Breath / Cross Shockwave / Blink Slam / Circle)
+            const raidLowPerf = engine.perfTier === 'low';
+            const isEnraged = Boolean(raid.enraged);
+            const staggerVal = Number(raid.stagger) || 0;
+            const maxStaggerVal = Math.max(1, Number(raid.maxStagger) || 100);
+            const staggerRatio = Math.max(0, Math.min(1, staggerVal / maxStaggerVal));
+            const staggerBroken = typeof raid.staggerBrokenUntil === 'number' && raid.staggerBrokenUntil > now;
+            const baseY = sy + tilePx * 0.18;
+
+            // 1. Telegraphed Danger Zone (Line Breath / Cross Shockwave / Blink Slam / Circle) — AAA-030 timing & dodge-window readability
             if (raid.aoeChargingUntil > now && raid.def) {
-              const progress = Math.max(0, Math.min(1, 1 - (raid.aoeChargingUntil - now) / 1500));
+              const chargeDurationMs = isEnraged ? 1300 : 1500;
+              const progress = Math.max(0, Math.min(1, 1 - (raid.aoeChargingUntil - now) / chargeDurationMs));
+              const dodgeWindowHot = progress >= 0.72;
               const pat = raid.__diaPattern || 'circle';
               const ang = Number(raid.__diaAngle) || 0;
               const drawIsoLane = (lenT: number, hwT: number, a: number, fill: string, stroke: string) => {
@@ -3290,8 +3345,8 @@ function renderQuarterViewSnshero(engine: any, now: number): void {
                 ctx.lineTo(p3.sx, p3.sy);
                 ctx.closePath();
                 ctx.fill();
-                ctx.strokeStyle = stroke;
-                ctx.lineWidth = Math.max(2.2, 2.2 * zoom);
+                ctx.strokeStyle = dodgeWindowHot ? '#fef08a' : stroke;
+                ctx.lineWidth = Math.max(2.2, (dodgeWindowHot ? 2.9 : 2.2) * zoom);
                 ctx.setLineDash([8, 6]);
                 ctx.stroke();
                 ctx.setLineDash([]);
@@ -3299,7 +3354,7 @@ function renderQuarterViewSnshero(engine: any, now: number): void {
                 const fillLen = lenT * progress;
                 const f1 = proj.worldToScreen(cx + ux * fillLen + nx, cy + uy * fillLen + ny);
                 const f2 = proj.worldToScreen(cx + ux * fillLen - nx, cy + uy * fillLen - ny);
-                ctx.globalAlpha = 0.35;
+                ctx.globalAlpha = dodgeWindowHot ? 0.46 : 0.35;
                 ctx.fillStyle = stroke;
                 ctx.beginPath();
                 ctx.moveTo(p0.sx, p0.sy);
@@ -3352,7 +3407,7 @@ function renderQuarterViewSnshero(engine: any, now: number): void {
                   ctx.save();
                   ctx.translate(aoePos.sx, aoePos.sy);
                   ctx.scale(1, 0.5);
-                  ctx.rotate(now * 0.0014);
+                  ctx.rotate(now * (isEnraged ? 0.0022 : 0.0014));
                   ctx.globalAlpha = 0.35 + 0.5 * progress;
                   const sealD = rx * (0.55 + 0.5 * progress) * 2;
                   ctx.drawImage(aoeSeal, -sealD * 0.5, -sealD * 0.5, sealD, sealD);
@@ -3363,48 +3418,106 @@ function renderQuarterViewSnshero(engine: any, now: number): void {
                   ctx.ellipse(aoePos.sx, aoePos.sy, rx * (0.25 + 0.75 * progress), ry * (0.25 + 0.75 * progress), 0, 0, Math.PI * 2);
                   ctx.fill();
                 }
-                ctx.strokeStyle = pat === 'blink_slam' ? '#c084fc' : raid.def.aoeBorderColor || '#ef4444';
-                ctx.lineWidth = Math.max(2.2, 2.2 * zoom);
+                ctx.strokeStyle = dodgeWindowHot ? '#fef08a' : pat === 'blink_slam' ? '#c084fc' : raid.def.aoeBorderColor || '#ef4444';
+                ctx.lineWidth = Math.max(2.2, (dodgeWindowHot ? 3.0 : 2.2) * zoom);
                 ctx.setLineDash([8, 6]);
                 ctx.beginPath();
                 ctx.ellipse(aoePos.sx, aoePos.sy, rx, ry, 0, 0, Math.PI * 2);
                 ctx.stroke();
                 ctx.setLineDash([]);
+                if (dodgeWindowHot && !raidLowPerf) {
+                  const rimPulse = 0.94 + 0.08 * progress;
+                  ctx.save();
+                  ctx.globalAlpha = 0.55 + 0.35 * ((progress - 0.72) / 0.28);
+                  ctx.strokeStyle = '#faf7f0';
+                  ctx.lineWidth = Math.max(1.4, 1.4 * zoom);
+                  ctx.beginPath();
+                  ctx.ellipse(aoePos.sx, aoePos.sy, rx * rimPulse, ry * rimPulse, 0, 0, Math.PI * 2);
+                  ctx.stroke();
+                  ctx.restore();
+                }
               }
             }
 
-            // 2. Subtle feathered grounded contact shadow & boss threat seal
-            drawSoftContactShadow(ctx, sx, sy + tilePx * 0.18, drawW * 0.45, drawW * 0.15, 0.84);
-            const pulse = sceneTime > 0 ? 0.55 + 0.35 * Math.sin(sceneTime * 0.007) : 0.72;
+            // 2. Subtle feathered grounded contact shadow, Phase 2 Enrage crimson aura & boss threat seal (AAA-030)
+            drawSoftContactShadow(ctx, sx, baseY, drawW * 0.45, drawW * 0.15, 0.84);
+            const pulse = sceneTime > 0 ? 0.55 + 0.35 * Math.sin(sceneTime * (isEnraged ? 0.011 : 0.007)) : 0.72;
+            if (isEnraged && !raidLowPerf) {
+              ctx.save();
+              ctx.translate(sx, baseY);
+              ctx.scale(1, 0.48);
+              const auraR = drawW * (0.62 + 0.08 * pulse);
+              const enrageGrad = ctx.createRadialGradient(0, 0, drawW * 0.1, 0, 0, auraR);
+              enrageGrad.addColorStop(0, `rgba(239, 68, 68, ${(0.28 + 0.14 * pulse).toFixed(2)})`);
+              enrageGrad.addColorStop(0.58, `rgba(249, 115, 22, ${(0.14 + 0.08 * pulse).toFixed(2)})`);
+              enrageGrad.addColorStop(1, 'rgba(239, 68, 68, 0)');
+              ctx.fillStyle = enrageGrad;
+              ctx.beginPath();
+              ctx.arc(0, 0, auraR, 0, Math.PI * 2);
+              ctx.fill();
+              ctx.restore();
+            }
             const bossSealImg = getDiaUiVfxImage('vfx_act_boss_seal');
             if (bossSealImg) {
               ctx.save();
-              ctx.translate(sx, sy + tilePx * 0.18);
+              ctx.translate(sx, baseY);
               ctx.scale(1, 0.46);
-              ctx.rotate((sceneTime || 0) * 0.0008);
-              ctx.globalAlpha = 0.58 + 0.28 * pulse;
-              const sealD = drawW * 1.12;
+              ctx.rotate((sceneTime || 0) * (isEnraged ? 0.0016 : 0.0008));
+              ctx.globalAlpha = Math.min(0.95, (isEnraged ? 0.68 : 0.58) + 0.28 * pulse);
+              const sealD = drawW * (isEnraged ? 1.2 : 1.12);
               ctx.drawImage(bossSealImg, -sealD * 0.5, -sealD * 0.5, sealD, sealD);
               ctx.restore();
             } else {
               ctx.strokeStyle = `rgba(239, 68, 68, ${pulse.toFixed(2)})`;
-              ctx.lineWidth = 2.6;
+              ctx.lineWidth = isEnraged ? 3.2 : 2.6;
               ctx.beginPath();
-              ctx.ellipse(sx, sy + tilePx * 0.18, drawW * 0.44, drawW * 0.2, 0, 0, Math.PI * 2);
+              ctx.ellipse(sx, baseY, drawW * 0.44, drawW * 0.2, 0, 0, Math.PI * 2);
               ctx.stroke();
             }
 
-            const bob =
-              raid.animState === 'move'
+            // 2b. Isometric Diegetic Stagger / Guard-Break Arc beneath World Raid Boss feet (AAA-030)
+            if (staggerBroken || staggerRatio > 0.01) {
+              const arcRx = drawW * 0.49;
+              const arcRy = drawW * 0.215;
+              const startAng = Math.PI * 0.5;
+              ctx.save();
+              ctx.strokeStyle = 'rgba(36, 28, 23, 0.68)';
+              ctx.lineWidth = Math.max(3.6, 2.8 * zoom);
+              ctx.beginPath();
+              ctx.ellipse(sx, baseY, arcRx, arcRy, 0, 0, Math.PI * 2);
+              ctx.stroke();
+
+              if (staggerBroken) {
+                const breakRem = Math.max(0, Math.min(1, (raid.staggerBrokenUntil - now) / 3600));
+                ctx.strokeStyle = sceneTime > 0 && Math.floor(sceneTime / 140) % 2 === 0 ? '#faf7f0' : '#fde047';
+                ctx.lineWidth = Math.max(3.0, 2.3 * zoom);
+                ctx.lineCap = 'round';
+                ctx.beginPath();
+                ctx.ellipse(sx, baseY, arcRx, arcRy, 0, startAng, startAng + Math.PI * 2 * breakRem);
+                ctx.stroke();
+              } else {
+                ctx.strokeStyle = staggerRatio >= 0.75 ? '#fde047' : '#f59e0b';
+                ctx.lineWidth = Math.max(2.6, 2.0 * zoom);
+                ctx.lineCap = 'round';
+                ctx.beginPath();
+                ctx.ellipse(sx, baseY, arcRx, arcRy, 0, startAng, startAng + Math.PI * 2 * staggerRatio);
+                ctx.stroke();
+              }
+              ctx.restore();
+            }
+
+            const bob = staggerBroken
+              ? tilePx * 0.05
+              : raid.animState === 'move'
                 ? (sceneTime > 0 ? Math.abs(Math.sin(sceneTime * 0.012)) * (-tilePx * 0.25) : 0)
                 : raid.animState === 'attack'
                   ? -tilePx * 0.18
                   : (sceneTime > 0 ? Math.sin(sceneTime * 0.004) * (tilePx * 0.08) : 0);
-            const scaleBoost = raid.animState === 'attack' ? 1.07 : 1.0;
+            const scaleBoost = staggerBroken ? 0.98 : raid.animState === 'attack' ? 1.07 : 1.0;
             const isHitFlash = raid.hitFlashUntil > now;
 
             ctx.save();
-            ctx.translate(sx, sy + tilePx * 0.18 + bob);
+            ctx.translate(sx, baseY + bob);
             if (raidSheet && raidMeta && ('naturalWidth' in raidSheet ? raidSheet.naturalWidth : raidSheet.width) > 0) {
               ctx.scale(raid.orientation === 'left' ? -scaleBoost : scaleBoost, scaleBoost);
               if (isHitFlash) ctx.globalAlpha = 0.74;
@@ -3458,6 +3571,31 @@ function renderQuarterViewSnshero(engine: any, now: number): void {
             }
             ctx.restore();
 
+            // 2c. Guard-Break Stun Halo above Boss Head (AAA-030)
+            if (staggerBroken) {
+              const haloY = sy - drawW * 0.82;
+              const haloRx = drawW * 0.22;
+              const haloRy = drawW * 0.068;
+              ctx.save();
+              ctx.strokeStyle = 'rgba(253, 224, 71, 0.78)';
+              ctx.lineWidth = Math.max(1.5, 1.2 * zoom);
+              ctx.beginPath();
+              ctx.ellipse(sx, haloY, haloRx, haloRy, 0, 0, Math.PI * 2);
+              ctx.stroke();
+              if (sceneTime > 0 && !raidLowPerf) {
+                for (let oi = 0; oi < 3; oi++) {
+                  const a = sceneTime * 0.0052 + (oi * Math.PI * 2) / 3;
+                  const ox = sx + Math.cos(a) * haloRx;
+                  const oy = haloY + Math.sin(a) * haloRy;
+                  ctx.fillStyle = oi === 0 ? '#faf7f0' : '#fde047';
+                  ctx.beginPath();
+                  ctx.arc(ox, oy, Math.max(2.2, 1.6 * zoom), 0, Math.PI * 2);
+                  ctx.fill();
+                }
+              }
+              ctx.restore();
+            }
+
             const bossName =
               engine.lang === 'ko'
                 ? raid.def?.nameKo || raid.nameKo || '월드 레이드 보스'
@@ -3467,12 +3605,13 @@ function renderQuarterViewSnshero(engine: any, now: number): void {
               sx,
               sy - drawW * 0.94,
               bossName,
-              '#fde68a',
-              '#d4af37',
+              isEnraged ? '#fca5a5' : '#fde68a',
+              isEnraged ? '#ef4444' : '#d4af37',
               zoom,
               raid.hp,
               raid.maxHp,
               true,
+              0.5,
             );
             ctx.restore();
           },
