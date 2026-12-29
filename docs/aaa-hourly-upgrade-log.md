@@ -437,3 +437,21 @@
   - `src/quest/QuestApp.tsx`
     - 로딩 화면 기존 `<label>` 슬롯에 진행률(`35% / 70% / 95%`)별 한/영 단계 안내 문구 적용, 진행 바 상단 하이라이트 라인 추가, 새로고침 버튼 터치 영역 `min-h-10` → `min-h-11`(`44px`) 상향.
 - **빌드 검증 결과**: `npx tsc --noEmit` 통과(에러 0건), `npm run build` 성공(`vite build` 46.32s + `post-build.js`), `public/version.json` 원복 완료.
+
+## AAA-019
+- **일시**: 2026-12-29 09:16 KST
+- **작업 브랜치**: `dev`
+- **선정 축**: (3) 기획·성장·콘텐츠 루프 (Systems & Progression)
+- **핵심 테마**: 전 8부위 장비 강화 공명 마일스톤(4단계), 세트·룬워드·신화 인식형 스마트 자동 장비 최적화 & 룬워드 자동 각성, 일괄 분해 보너스 룬 환원 순환 루프
+- **안티-클러터 설계 원칙 준수**: 신규 HUD 버튼·모달·탭·배지 0개. 기존 인벤토리 장착 스탯 카드 하단(`inv-enhance-resonance-row`, 기존 `Hammer` Lucide 아이콘·Zero-Emoji·한/영 이중 언어)에 단조 공명 1줄 요약만 조건부 통합. 기존 `localStorage` 세이브(`equipped`, `runes`)에서 즉시 파생 계산되어 마이그레이션 없이 100% 하위 호환.
+- **수정 파일**:
+  - `src/quest/rpgData.ts`
+    - **장비 강화 공명 마일스톤 (`ENHANCE_RESONANCE_TIERS`, `getEnhanceResonanceSummary`)**: 장착한 8부위 강화 합계(`+10 / +25 / +45 / +70`)에 따라 4단계 영구 공명 보너스(공격력 `+6%~+30%`, 방어력 `+8~+48`, 최대 HP `+50~+360`, 치명타 `+5%~+14%`, 치명피해 `+25%~+45%`, 흡혈 `+3%`, 쿨감 `+6%`)를 `computeHeroTotalStats`에 자동 합산(전 모드 적용).
+    - **일괄 분해 룬 환원 보너스 (`bulkDismantleEquipment`)**: 희귀(Rare) 2개당 1개, 마법(Magic) 4개당 1개의 결정론적 보너스 룬을 추가 지급해 파밍 → 분해 → 룬워드/강화 순환 루프 완성.
+  - `src/quest/engine.ts`
+    - **세트·룬워드·신화 인식형 스마트 자동 장착 (`scoreEquipItem`, `optimizeInventoryEquipment`)**: 활성 룬워드(`+260`), 신화 특수효과(`+420`), 로어 장비 2/3세트 완성 시너지(`+180/+320`)를 점수에 반영해 자동 최적화 시 완성된 룬워드·신화 장비가 파괴되지 않고 세트 효과가 자연스럽게 완성되도록 개선.
+    - **룬워드 자동 각성 소켓팅**: 빈 소켓 자동 장착 시 `getCompletableRunewords`로 보유 룬으로 완성 가능한 2·3룬 룬워드를 우선 각성하고 보라색 플로팅 콜아웃(`룬워드 각성 · ...`) 표시.
+    - **분해 룬 자동 지급 (`bulkDismantle`)**: 분해로 얻은 보너스 룬을 `save.runes`에 즉시 반영하고 획득 토스트 안내.
+  - `src/quest/components/InventoryModal.tsx`
+    - 장착 스탯 카드 하단에 `inv-enhance-resonance-row` 1줄 요약(현재 단조 공명 등급·총 강화 `+N`·다음 공명 목표치) 조건부 통합.
+- **빌드 검증 결과**: `npx tsc --noEmit` 통과(에러 0건), `npm run build` 성공(`vite build` 47.35s + `post-build.js`), `public/version.json`·`public/sitemap.xml` 원복 완료.

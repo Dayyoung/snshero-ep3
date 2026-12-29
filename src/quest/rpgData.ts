@@ -1175,6 +1175,79 @@ const PREFIXES_EN = ['Sturdy', 'Elwin', 'Starlit', 'Silver', 'Radiant', 'Abyssal
 const MYTHIC_PREFIXES_KO = ['태초의 신화', '절대자의', '불멸 성진'];
 const MYTHIC_PREFIXES_EN = ['Primordial Mythic', 'Sovereign', 'Immortal Star'];
 
+export interface EnhanceResonanceTier {
+  tier: number;
+  threshold: number;
+  nameKo: string;
+  nameEn: string;
+  bonuses: Partial<Record<QuestStatKey, number>>;
+  attackPowerMult: number;
+}
+
+export const ENHANCE_RESONANCE_TIERS: EnhanceResonanceTier[] = [
+  {
+    tier: 1,
+    threshold: 10,
+    nameKo: '초급 단조 공명',
+    nameEn: 'Tempered Resonance',
+    bonuses: { armor: 8, maxHp: 50 },
+    attackPowerMult: 1.06,
+  },
+  {
+    tier: 2,
+    threshold: 25,
+    nameKo: '숙련 단조 공명',
+    nameEn: 'Masterwork Resonance',
+    bonuses: { armor: 18, critChance: 0.05, maxHp: 120 },
+    attackPowerMult: 1.12,
+  },
+  {
+    tier: 3,
+    threshold: 45,
+    nameKo: '대장장이 각성',
+    nameEn: 'Forge Awakening',
+    bonuses: { armor: 32, critChance: 0.09, critDamage: 0.25, maxHp: 220 },
+    attackPowerMult: 1.2,
+  },
+  {
+    tier: 4,
+    threshold: 70,
+    nameKo: '성진 신화 단조',
+    nameEn: 'Starlight Mythic Forge',
+    bonuses: { armor: 48, critChance: 0.14, critDamage: 0.45, lifesteal: 0.03, cooldownReduction: 0.06, maxHp: 360 },
+    attackPowerMult: 1.3,
+  },
+];
+
+export interface EnhanceResonanceSummary {
+  totalEnhance: number;
+  activeTier: EnhanceResonanceTier | null;
+  nextTier: EnhanceResonanceTier | null;
+}
+
+export function getEnhanceResonanceSummary(
+  equipped: Partial<Record<EquipSlot, QuestEquipItem>> | null | undefined,
+): EnhanceResonanceSummary {
+  let totalEnhance = 0;
+  if (equipped) {
+    for (const item of Object.values(equipped)) {
+      if (item && item.enhanceLevel > 0) {
+        totalEnhance += Math.floor(item.enhanceLevel);
+      }
+    }
+  }
+  let activeTier: EnhanceResonanceTier | null = null;
+  let nextTier: EnhanceResonanceTier | null = null;
+  for (const t of ENHANCE_RESONANCE_TIERS) {
+    if (totalEnhance >= t.threshold) {
+      activeTier = t;
+    } else if (!nextTier) {
+      nextTier = t;
+    }
+  }
+  return { totalEnhance, activeTier, nextTier };
+}
+
 export function rollEquipmentDrop(
   level: number,
   isBoss = false,
@@ -1421,22 +1494,45 @@ export function bulkDismantleEquipment(
   dismantledCount: number;
   goldGained: number;
   dustGained: number;
+  runesGained: Partial<Record<QuestRuneId, number>>;
+  totalRunesGained: number;
 } {
   const cutoff = RARITY_ORDER[maxRarity];
   const remaining: QuestEquipItem[] = [];
   let dismantledCount = 0;
   let goldGained = 0;
   let dustGained = 0;
+  let rareDismantled = 0;
+  let magicDismantled = 0;
+  const runesGained: Partial<Record<QuestRuneId, number>> = {};
+  let totalRunesGained = 0;
+  const salvageRunePool: QuestRuneId[] = ['ember', 'frost', 'gale', 'aegis', 'blood', 'star', 'abyss'];
+
   for (const item of items) {
     if (RARITY_ORDER[item.rarity] <= cutoff) {
       dismantledCount += 1;
       goldGained += Math.max(8, Math.round(item.sellValue * 0.75));
       dustGained += RARITY_ORDER[item.rarity] * 2;
+      if (item.rarity === 'rare') {
+        rareDismantled += 1;
+        if (rareDismantled % 2 === 1) {
+          const rId = salvageRunePool[(rareDismantled + item.level) % salvageRunePool.length];
+          runesGained[rId] = (runesGained[rId] || 0) + 1;
+          totalRunesGained += 1;
+        }
+      } else if (item.rarity === 'magic') {
+        magicDismantled += 1;
+        if (magicDismantled % 4 === 0) {
+          const rId = salvageRunePool[(magicDismantled + item.level) % 5];
+          runesGained[rId] = (runesGained[rId] || 0) + 1;
+          totalRunesGained += 1;
+        }
+      }
     } else {
       remaining.push(item);
     }
   }
-  return { remaining, dismantledCount, goldGained, dustGained };
+  return { remaining, dismantledCount, goldGained, dustGained, runesGained, totalRunesGained };
 }
 
 export function generateShopStock(stageLevel: number): QuestEquipItem[] {
@@ -2185,6 +2281,7 @@ export interface ComputedHeroStats {
   activeSynergies: QuestSkillSynergyDef[];
   activeSets: ActiveEquipSetState[];
   discoverySummary: DiscoveryMilestoneSummary;
+  enhanceResonance: EnhanceResonanceSummary;
 }
 
 export function computeHeroTotalStats(save: QuestSaveData): ComputedHeroStats {
@@ -2192,6 +2289,7 @@ export function computeHeroTotalStats(save: QuestSaveData): ComputedHeroStats {
   const lvBonus = Math.max(0, (save.level || 1) - 1);
   const reincBonus = Math.max(0, save.reincarnation || 0);
   const discoverySummary = getDiscoveryMilestoneSummary(save);
+  const enhanceResonance = getEnhanceResonanceSummary(save.equipped);
 
   const stats: ComputedHeroStats = {
     maxHp: hero.baseStats.maxHp + lvBonus * 8 + reincBonus * 45 + (save.blessings?.bonusMaxHp || 0),
@@ -2213,6 +2311,7 @@ export function computeHeroTotalStats(save: QuestSaveData): ComputedHeroStats {
     activeSynergies: [],
     activeSets: [],
     discoverySummary,
+    enhanceResonance,
   };
 
   const applyStat = (key: QuestStatKey, val: number) => {
@@ -2291,6 +2390,14 @@ export function computeHeroTotalStats(save: QuestSaveData): ComputedHeroStats {
     for (const [k, v] of Object.entries(milestone.bonuses)) {
       if (typeof v === 'number') applyStat(k as QuestStatKey, v);
     }
+  }
+
+  // Total Equipped Enhancement Resonance Tier (+10 / +25 / +45 / +70 across all 8 slots)
+  if (enhanceResonance.activeTier) {
+    for (const [k, v] of Object.entries(enhanceResonance.activeTier.bonuses)) {
+      if (typeof v === 'number') applyStat(k as QuestStatKey, v);
+    }
+    stats.attackPower *= enhanceResonance.activeTier.attackPowerMult;
   }
 
   // Elemental Skill Synergies (Base Lv.1+1 -> Awakened Resonance Lv.3+2 at 1.5x potency)

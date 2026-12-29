@@ -115,6 +115,9 @@ import {
   getQuestHeroDef,
   getQuestXpToNextLevel,
   pickLevelUpSkillChoices,
+  getCompletableRunewords,
+  getItemActiveRunewords,
+  getItemEquipSet,
   rollEquipmentDrop,
   rollRuneDrop,
   sortEquipment,
@@ -3738,7 +3741,10 @@ export class BrowserQuestEngine {
     }
   }
 
-  private scoreEquipItem(item: QuestEquipItem): number {
+  private scoreEquipItem(
+    item: QuestEquipItem,
+    equippedSnapshot?: Partial<Record<EquipSlot, QuestEquipItem>>,
+  ): number {
     const rarityScore =
       item.rarity === 'mythic'
         ? 700
@@ -3751,29 +3757,60 @@ export class BrowserQuestEngine {
               : 40;
     const affixScore = item.affixes.reduce((s, a) => s + a.value * 4, 0);
     const runeScore = (item.socketedRunes?.length || 0) * 45;
-    return rarityScore + item.level * 12 + item.enhanceLevel * 28 + item.baseStat.value * 3 + affixScore + runeScore;
+    const runewordScore = getItemActiveRunewords(item).length * 260;
+    const mythicBonus = item.mythicEffect ? 420 : 0;
+
+    // Value Lore Equipment Set synergy (2-piece / 3-piece activation across other equipped slots)
+    let setSynergyScore = 0;
+    const setDef = getItemEquipSet(item.baseId);
+    if (setDef && equippedSnapshot) {
+      const otherSlotsWithSameSet = new Set<EquipSlot>();
+      for (const [slotKey, eq] of Object.entries(equippedSnapshot) as Array<[EquipSlot, QuestEquipItem | undefined]>) {
+        if (!eq || slotKey === item.slot) continue;
+        if (getItemEquipSet(eq.baseId)?.id === setDef.id) {
+          otherSlotsWithSameSet.add(slotKey);
+        }
+      }
+      if (otherSlotsWithSameSet.size >= 2) {
+        setSynergyScore = 320; // Completes 3-piece set bonus
+      } else if (otherSlotsWithSameSet.size === 1) {
+        setSynergyScore = 180; // Completes 2-piece set bonus
+      }
+    }
+
+    return (
+      rarityScore +
+      item.level * 12 +
+      item.enhanceLevel * 28 +
+      item.baseStat.value * 3 +
+      affixScore +
+      runeScore +
+      runewordScore +
+      mythicBonus +
+      setSynergyScore
+    );
   }
 
   private optimizeInventoryEquipment(): { equippedUpgrades: number; runesSocketed: number } {
     let equippedUpgrades = 0;
     let runesSocketed = 0;
 
-    // 1. Auto-equip highest-scoring items from inventory for every slot
+    // 1. Auto-equip highest-scoring items (respecting Runewords, Mythic effects, and Lore Set synergies)
     const slots: EquipSlot[] = ['weapon', 'offhand', 'helmet', 'armor', 'gloves', 'boots', 'ring', 'amulet'];
     for (const slot of slots) {
       const candidates = (this.save.inventory || []).filter((i) => i.slot === slot);
       if (candidates.length === 0) continue;
       let best = candidates[0];
-      let bestScore = this.scoreEquipItem(best);
+      let bestScore = this.scoreEquipItem(best, this.save.equipped);
       for (const c of candidates) {
-        const sc = this.scoreEquipItem(c);
+        const sc = this.scoreEquipItem(c, this.save.equipped);
         if (sc > bestScore) {
           best = c;
           bestScore = sc;
         }
       }
       const cur = this.save.equipped?.[slot];
-      const curScore = cur ? this.scoreEquipItem(cur) : -1;
+      const curScore = cur ? this.scoreEquipItem(cur, this.save.equipped) : -1;
       if (bestScore > curScore) {
         if (this.equipInventoryItem(best.uid)) {
           equippedUpgrades += 1;
@@ -3781,13 +3818,36 @@ export class BrowserQuestEngine {
       }
     }
 
-    // 2. Auto-socket available unused runes into equipped combat items with open sockets
+    // 2. Smart Runeword-aware auto-socketing: complete real 2/3-rune Runewords first, then fill remaining sockets
     if (this.save.runes && this.save.equipped) {
       const runePriority: QuestRuneId[] = ['abyss', 'star', 'ember', 'blood', 'frost', 'gale', 'aegis'];
       const slotPriority: EquipSlot[] = ['weapon', 'armor', 'offhand', 'ring', 'amulet', 'helmet', 'gloves', 'boots'];
       for (const slot of slotPriority) {
         const eq = this.save.equipped[slot];
         if (!eq) continue;
+        const openSockets = (eq.sockets || 0) - (eq.socketedRunes?.length || 0);
+        if (openSockets <= 0) continue;
+
+        // Prefer completing a real Runeword (3-rune prioritized over 2-rune) when player owns the needed missing rune
+        const completable = getCompletableRunewords(eq)
+          .filter((entry) => (this.save.runes?.[entry.missingRune] || 0) > 0)
+          .sort((a, b) => b.runeword.runes.length - a.runeword.runes.length);
+        if (completable.length > 0) {
+          const chosen = completable[0];
+          if (this.socketRuneIntoItem(eq.uid, chosen.missingRune)) {
+            runesSocketed += 1;
+            this.pushFloatingText(
+              this.player.x + 8,
+              this.player.y - 30,
+              this.lang === 'ko'
+                ? `룬워드 각성 · ${chosen.runeword.nameKo}!`
+                : `Runeword · ${chosen.runeword.nameEn}!`,
+              '#c084fc',
+              Date.now(),
+            );
+          }
+        }
+
         while ((eq.socketedRunes?.length || 0) < (eq.sockets || 0)) {
           const nextRune = runePriority.find((rId) => (this.save.runes?.[rId] || 0) > 0);
           if (!nextRune) break;
@@ -7308,13 +7368,32 @@ export class BrowserQuestEngine {
     dismantledCount: number;
     goldGained: number;
     dustGained: number;
+    runesGainedCount: number;
   } {
     const res = bulkDismantleEquipment(this.save.inventory || [], maxRarity);
     this.save.inventory = res.remaining;
     this.save.gold = (this.save.gold || 0) + res.goldGained;
     this.save.dust = (this.save.dust || 0) + res.dustGained;
+    if (res.totalRunesGained > 0) {
+      if (!this.save.runes) {
+        this.save.runes = { ember: 0, frost: 0, gale: 0, aegis: 0, blood: 0, star: 0, abyss: 0 };
+      }
+      for (const [rId, cnt] of Object.entries(res.runesGained) as Array<[QuestRuneId, number]>) {
+        if (cnt > 0) {
+          this.save.runes[rId] = (this.save.runes[rId] || 0) + cnt;
+        }
+      }
+    }
     if (res.dismantledCount > 0) {
       this.audio.play('loot');
+      if (res.totalRunesGained > 0) {
+        this.showToast(
+          this.lang === 'ko'
+            ? `장비 ${res.dismantledCount}개 분해 완료! +${res.goldGained}G · 가루 +${res.dustGained} · 보너스 룬 +${res.totalRunesGained}`
+            : `Dismantled ${res.dismantledCount} items! +${res.goldGained}G · +${res.dustGained} Dust · +${res.totalRunesGained} Bonus Rune`,
+          2800,
+        );
+      }
     }
     this.persistSave(true);
     this.emitHud();
@@ -7322,6 +7401,7 @@ export class BrowserQuestEngine {
       dismantledCount: res.dismantledCount,
       goldGained: res.goldGained,
       dustGained: res.dustGained,
+      runesGainedCount: res.totalRunesGained,
     };
   }
 
