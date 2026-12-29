@@ -784,3 +784,19 @@
   - `src/quest/components/InventoryModal.tsx`
     - 룬워드 조합표 헤더를 동적 레시피 수(`12종`) + 다중 룬워드 공명 상태/목표(`룬 공명 N/2` 또는 활성 티어명) 표시로 정돈하고, 빌드 공유 카드(`shareHeroBuild`)에 룬워드 공명 티어 자동 포함.
 - **빌드 검증 결과**: `npx tsc --noEmit` 통과(에러 0건), `npm run build` 성공(`vite build` 33.73s + `post-build.js`), `public/version.json`·`public/sitemap.xml` 원복 완료.
+
+## AAA-040
+- **실행 일시**: 2026-12-30 08:06 KST
+- **작업 브랜치**: `dev`
+- **선정 영역**: 영역 (4) 마케팅·바이럴·유입 전환 (영문 `/en/game/` JSON-LD `VideoGame`·`FAQPage`·`<noscript>` 완전 영문화, 한·영 12종 룬워드·다중 룬워드 공명 메타 동기화, PWA 매니페스트 설명 최신화·웹소설 바로가기 추가 및 SEO 페이지 잔여 이모지 제거)
+- **안티-클러터 준수**: 인게임 HUD·버튼·모달·배지 변경 0건. 검색엔진·AI 크롤러·SNS 공유 프리뷰·PWA 홈 화면 바로가기 메타데이터만 정교하게 고도화해 게임 화면 시각 노이즈 0건 유지, Zero-Emoji·`ko`/`en` 이중 언어·`localStorage` 100% 하위 호환.
+- **핵심 변경 파일 및 내용**:
+  - `scripts/generate-seo-pages.mjs`
+    - `/en/game/index.html` 생성 시 `game.html`에서 그대로 복사되던 한국어 `<script type="application/ld+json">` (`VideoGame` + `FAQPage`)와 `<noscript>` 블록을 100% 최신 영문 구조화 데이터(`4-way Elemental Reactions`, `hourly :30 World Siege`, `Elwin Colosseum`, `12 Runewords & Multi-Runeword Resonance`, `6 Account Masteries`, `16-Track Original OST`, `priceCurrency: 'USD'`) 및 영문 `<noscript>` 크롤러 요약으로 완전 로컬라이즈.
+    - `enGameDesc`의 구버전 `8 Runewords` 표기를 최신 기능 스펙으로 동기화.
+    - 생성되는 위키·SEO 랜딩 HTML의 언어 전환 버튼(`🌐`) 및 공식 웹소설 CTA(`📖`) 잔여 이모지 제거(Zero-Emoji 통일).
+  - `game.html`
+    - 한국어 `VideoGame` JSON-LD `featureList`의 `8종 룬워드`를 `12종 룬워드 및 다중 룬워드 공명`으로 최신화.
+  - `public/game-manifest.json`
+    - PWA `description`을 최신 핵심 콘텐츠(40화 오픈월드·4원소 반응·매시 30분 월드 공성전·엘윈 콜로세움·12종 룬워드·16곡 OST)로 최신화하고, 4번째 PWA 홈 화면 바로가기(`40화 공식 웹소설`, `/book?utm_source=pwa_shortcut`)를 추가해 소설-웹툰-게임 크로스미디어 재방문 전환 강화.
+- **빌드 검증 결과**: `npx tsc --noEmit` 통과(에러 0건), `npm run build` 성공(`vite build` 40.71s + `post-build.js` 190개 다국어 SEO 페이지 재생성), `dist/en/game/index.html` 영문 JSON-LD·`<noscript>` 주입 검증 및 `public/version.json`·`public/sitemap.xml` 원복 완료.

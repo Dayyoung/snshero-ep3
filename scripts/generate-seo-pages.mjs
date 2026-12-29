@@ -391,7 +391,7 @@ ${FAVICON_HEAD_SNIPPET}
         <a class="btn" href="${isKo ? '/book' : '/en/book/'}">${isKo ? '웹소설 40화' : 'Web Novel'}</a>
         <a class="btn" href="${isKo ? '/webtoon' : '/en/webtoon/'}">${isKo ? '보이스 웹툰' : 'Webtoon'}</a>
       </div>
-      <a class="btn" href="${isKo ? normEn : normKo}">${isKo ? '🌐 English' : '🌐 한국어'}</a>
+      <a class="btn" href="${isKo ? normEn : normKo}">${isKo ? 'English' : '한국어'}</a>
     </nav>
     ${bodyHtml}
     <footer>
@@ -676,12 +676,75 @@ ${FAVICON_HEAD_SNIPPET}
     );
   }
 
-  // Build /en/game from dist/game/index.html with full English OG/Twitter/locale parity
+  // Build /en/game from dist/game/index.html with full English OG/Twitter/JSON-LD/noscript parity
   const gameDistHtml = fs.readFileSync(path.join(distDir, 'game/index.html'), 'utf8');
   const enGameDesc =
-    "Launch SNSHero: Kadan's Journey free in your browser with zero install! Explore a 40-episode open-world Action RPG with 4 Legendary Sets, 8 Runewords, Forge Resonance, Boss Stagger, 4-hero Tower waves, Elwin Base Village, 16-track OST, and one-handed AUTO mode.";
+    "Launch SNSHero: Kadan's Journey free in your browser with zero install! Explore a 40-episode open-world Action RPG with 4-way Elemental Reactions, Boss Guard-Break, hourly :30 World Siege, Elwin Colosseum, 12 Runewords & Multi-Runeword Resonance, 6 Account Masteries, 16-track OST, and one-handed AUTO mode.";
   const enGameOgTitle = "SNSHero : Kadan's Journey — 40-Episode Free Browser Action RPG";
   const enGameImgAlt = "SNSHero: Kadan's Journey 40-episode open-world browser Action RPG gameplay";
+  const enGameJsonLd = JSON.stringify({
+    '@context': 'https://schema.org',
+    '@graph': [
+      {
+        '@type': 'VideoGame',
+        name: "SNSHero : Kadan's Journey (Browser Action RPG)",
+        alternateName: ['SNSHero Action RPG', '눈히어로 : 카단의 여정'],
+        url: `${SITE_ORIGIN}/en/game/`,
+        image: `${SITE_ORIGIN}/promo-assets/screenshots/openworld_en.webp`,
+        genre: ['Action RPG', 'Open World RPG', 'Browser Game'],
+        playMode: ['SinglePlayer', 'MultiPlayer'],
+        gamePlatform: ['Web Browser', 'Mobile Web', 'Desktop Web', 'PWA'],
+        applicationCategory: 'Game',
+        operatingSystem: 'Any',
+        inLanguage: ['en', 'ko'],
+        isAccessibleForFree: true,
+        offers: {
+          '@type': 'Offer',
+          price: '0',
+          priceCurrency: 'USD',
+        },
+        featureList: [
+          '40-Episode Open-World Campaign & 4-Act Chronicle Mastery',
+          '4-Hero Party Ultimates, 4-Way Elemental Reactions & Boss Guard-Break Combat',
+          'Synchronized Hourly :30 World Siege & Siege Conqueror Mastery',
+          'Elwin Grand Colosseum 1v1 Arena & Endless Tower Waves',
+          '4 Legendary Gear Sets, 12 Runewords & Multi-Runeword Resonance, 3D Library & 16-Track Original OST',
+        ],
+        description:
+          "Play SNSHero: Kadan's Journey instantly in your browser with zero download or sign-up. Conquer a 40-episode open-world Action RPG featuring 4-way Elemental Reactions, hourly :30 World Siege, Elwin Colosseum, Endless Tower, 12 Runewords with Multi-Runeword Resonance, 6 Account Masteries, and a 16-track Original OST.",
+      },
+      {
+        '@type': 'FAQPage',
+        mainEntity: [
+          {
+            '@type': 'Question',
+            name: 'What kind of game is SNSHero (/en/game/)?',
+            acceptedAnswer: {
+              '@type': 'Answer',
+              text: "SNSHero: Kadan's Journey is a free zero-install browser Action RPG where you command Kadan, Silia, Ignis, and Grimli across a 40-episode open world, hourly :30 World Siege, Elwin Colosseum, Tower waves, and Elwin Base Village.",
+            },
+          },
+          {
+            '@type': 'Question',
+            name: 'Can I play on mobile and desktop without downloading or signing up?',
+            acceptedAnswer: {
+              '@type': 'Answer',
+              text: 'Yes. It launches instantly in any modern mobile or desktop browser with one-handed touch controls, 1-tap AUTO progression, and automatic local save persistence.',
+            },
+          },
+        ],
+      },
+    ],
+  });
+  const enGameNoscript = `<noscript>
+    <main style="max-width:760px;margin:0 auto;padding:24px;font-family:sans-serif;color:#241c17;">
+      <h1>SNSHero : Kadan's Journey — 40-Episode Free Browser Action RPG</h1>
+      <p>Play the original 40-episode open-world Action RPG with 4-hero Tower wave combat, 4-way Elemental Reactions, hourly :30 World Siege, Elwin Colosseum, 12 Runewords &amp; Multi-Runeword Resonance, and Elwin Base Village (3D Library, 3D Cinema &amp; 16-Track OST) directly in your browser with zero download or sign-up.</p>
+      <nav>
+        <a href="/en/">Official Showcase</a> · <a href="/game">한국어 액션 RPG</a> · <a href="/en/book/">40-EP Web Novel</a> · <a href="/en/webtoon/">40-EP Webtoon</a> · <a href="/en/community/">Community</a>
+      </nav>
+    </main>
+  </noscript>`;
   const enGameHtml = gameDistHtml
     .replace('<html lang="ko">', '<html lang="en">')
     .replace(/<title>[\s\S]*?<\/title>/i, "<title>Play SNSHero Free — 40-Episode Original Story Action RPG | SNSHero.com</title>")
@@ -697,7 +760,9 @@ ${FAVICON_HEAD_SNIPPET}
     .replace(/<meta property="og:image:alt" content="[^"]*"\s*\/>/i, `<meta property="og:image:alt" content="${enGameImgAlt}" />`)
     .replace(/<meta name="twitter:title" content="[^"]*"\s*\/>/i, `<meta name="twitter:title" content="${enGameOgTitle}" />`)
     .replace(/<meta name="twitter:description" content="[^"]*"\s*\/>/i, `<meta name="twitter:description" content="${enGameDesc}" />`)
-    .replace(/<meta name="twitter:image:alt" content="[^"]*"\s*\/>/i, `<meta name="twitter:image:alt" content="${enGameImgAlt}" />`);
+    .replace(/<meta name="twitter:image:alt" content="[^"]*"\s*\/>/i, `<meta name="twitter:image:alt" content="${enGameImgAlt}" />`)
+    .replace(/<script type="application\/ld\+json">[\s\S]*?<\/script>/i, `<script type="application/ld+json">${enGameJsonLd}</script>`)
+    .replace(/<noscript>[\s\S]*?<\/noscript>/i, enGameNoscript);
   writeHtmlFile(distDir, '/en/game', enGameHtml);
 
   // Build /en/sns from dist/sns/index.html
@@ -1375,7 +1440,7 @@ ${FAVICON_HEAD_SNIPPET}
             <p style="margin-top:0;font-size:15px;color:#f1f5f9;">${escHtml(isKo ? item.leadKo : item.leadEn)}</p>
             <div class="nav-links" style="margin-top:14px;">
               <a class="btn btn-cta" href="${gameCtaHref}">${isKo ? '설치 없이 바로 액션 RPG 시작 (/game)' : 'Play Browser Action RPG Free Now'}</a>
-              <a class="btn" href="${isKo ? '/book' : '/en/book/'}">${isKo ? '📖 40화 공식 웹소설' : '📖 40-EP Official Web Novel'}</a>
+              <a class="btn" href="${isKo ? '/book' : '/en/book/'}">${isKo ? '40화 공식 웹소설' : '40-EP Official Web Novel'}</a>
             </div>
           </div>
 
