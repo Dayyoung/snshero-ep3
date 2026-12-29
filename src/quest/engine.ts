@@ -123,6 +123,7 @@ import {
   rollRuneDrop,
   sortEquipment,
   collectDiscoveredItemIds,
+  getRaidSlayerSummary,
 } from './rpgData';
 import {
   computeAuthenticD2Mlvl,
@@ -11249,6 +11250,30 @@ export class BrowserQuestEngine {
 
     // Reward any player who landed at least 1 hit with Diablo-style massive Mythic/Legendary drop burst!
     if (raid.playerContributed) {
+      const prevRaidTier = getRaidSlayerSummary(this.save.worldRaidKills).activeTier;
+      this.save.worldRaidKills = (this.save.worldRaidKills || 0) + 1;
+      const nextRaidSummary = getRaidSlayerSummary(this.save.worldRaidKills);
+      const nextRaidTier = nextRaidSummary.activeTier;
+      if (nextRaidTier && (!prevRaidTier || nextRaidTier.minKills > prevRaidTier.minKills)) {
+        const atkPct = Math.round((nextRaidTier.atkMult - 1) * 100);
+        const hpPct = Math.round((nextRaidTier.hpMult - 1) * 100);
+        const tierMsg =
+          this.lang === 'ko'
+            ? `레이드 토벌 훈장 각성: [${nextRaidTier.nameKo}] (영구 ATK +${atkPct}% · HP +${hpPct}% · MF +${nextRaidTier.magicFindBonus}%)`
+            : `Raid Slayer Mastery Unlocked: [${nextRaidTier.nameEn}] (Permanent ATK +${atkPct}% · HP +${hpPct}% · MF +${nextRaidTier.magicFindBonus}%)`;
+        this.showToast(tierMsg);
+        this.chatMessages = [
+          ...this.chatMessages.slice(-99),
+          {
+            id: this.nextId('raid-mastery'),
+            senderId: 'system_raid',
+            senderName: this.lang === 'ko' ? '토벌 훈장' : 'RAID MASTERY',
+            text: tierMsg,
+            timestamp: now,
+            kind: 'raid',
+          },
+        ];
+      }
       const stats = this.getHeroTotalStats(now);
       const diaState = getDiaRpgState();
       const reinc = diaState.profile.reincarnation || this.save.reincarnation || 0;

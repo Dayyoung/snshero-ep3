@@ -3,6 +3,7 @@ import { getDiaActBossForEpisode } from '../dia/diaActBossConfig';
 import { MOB_LABELS } from './gameData';
 import { PORTRAITS, STORY_RELICS, getStageTitle, getStoryStage } from './storyCampaign';
 import { getCachedTownProsperitySummary, type TownProsperitySummary } from './townManagement';
+import { getCachedColosseumPrestigeSummary, type ColosseumPrestigeSummary } from './colosseumStore';
 import type {
   ChoiceOption,
   EquipSlot,
@@ -2343,6 +2344,8 @@ export interface ComputedHeroStats {
   altarDevotion: AltarDevotionSummary;
   towerAscension: TowerAscensionSummary;
   townProsperity: TownProsperitySummary;
+  raidSlayer: RaidSlayerSummary;
+  colosseumPrestige: ColosseumPrestigeSummary;
 }
 
 export interface AltarDevotionTier {
@@ -2497,6 +2500,75 @@ export function getTowerAscensionSummary(highestFloor: number | undefined): Towe
   return { highestFloor: floor, activeTier, nextTier };
 }
 
+export interface RaidSlayerTier {
+  minKills: number;
+  nameKo: string;
+  nameEn: string;
+  atkMult: number;
+  hpMult: number;
+  magicFindBonus: number;
+  goldBonus: number;
+}
+
+export interface RaidSlayerSummary {
+  worldRaidKills: number;
+  activeTier: RaidSlayerTier | null;
+  nextTier: RaidSlayerTier | null;
+}
+
+export const RAID_SLAYER_TIERS: RaidSlayerTier[] = [
+  {
+    minKills: 1,
+    nameKo: '레이드 입문자',
+    nameEn: 'Raid Hunter',
+    atkMult: 1.05,
+    hpMult: 1.05,
+    magicFindBonus: 8,
+    goldBonus: 0.05,
+  },
+  {
+    minKills: 3,
+    nameKo: '거신 사냥꾼',
+    nameEn: 'Titan Slayer',
+    atkMult: 1.1,
+    hpMult: 1.1,
+    magicFindBonus: 16,
+    goldBonus: 0.1,
+  },
+  {
+    minKills: 7,
+    nameKo: '성광의 정복자',
+    nameEn: 'Starlight Vanquisher',
+    atkMult: 1.16,
+    hpMult: 1.16,
+    magicFindBonus: 26,
+    goldBonus: 0.16,
+  },
+  {
+    minKills: 15,
+    nameKo: '신화 학살자',
+    nameEn: 'Mythic Dragonslayer',
+    atkMult: 1.24,
+    hpMult: 1.22,
+    magicFindBonus: 40,
+    goldBonus: 0.25,
+  },
+];
+
+export function getRaidSlayerSummary(worldRaidKills: number | undefined): RaidSlayerSummary {
+  const kills = Math.max(0, Math.floor(worldRaidKills || 0));
+  let activeTier: RaidSlayerTier | null = null;
+  let nextTier: RaidSlayerTier | null = null;
+  for (const tier of RAID_SLAYER_TIERS) {
+    if (kills >= tier.minKills) {
+      activeTier = tier;
+    } else if (!nextTier) {
+      nextTier = tier;
+    }
+  }
+  return { worldRaidKills: kills, activeTier, nextTier };
+}
+
 export function computeHeroTotalStats(save: QuestSaveData): ComputedHeroStats {
   const hero = getQuestHeroDef(save.selectedHero || 'kadan');
   const lvBonus = Math.max(0, (save.level || 1) - 1);
@@ -2506,6 +2578,8 @@ export function computeHeroTotalStats(save: QuestSaveData): ComputedHeroStats {
   const altarDevotion = getAltarDevotionSummary(save.altarLevels);
   const towerAscension = getTowerAscensionSummary(save.highestInfiniteFloor);
   const townProsperity = getCachedTownProsperitySummary();
+  const raidSlayer = getRaidSlayerSummary(save.worldRaidKills);
+  const colosseumPrestige = getCachedColosseumPrestigeSummary();
 
   const stats: ComputedHeroStats = {
     maxHp: hero.baseStats.maxHp + lvBonus * 8 + reincBonus * 45 + (save.blessings?.bonusMaxHp || 0),
@@ -2531,6 +2605,8 @@ export function computeHeroTotalStats(save: QuestSaveData): ComputedHeroStats {
     altarDevotion,
     towerAscension,
     townProsperity,
+    raidSlayer,
+    colosseumPrestige,
   };
 
   const applyStat = (key: QuestStatKey, val: number) => {
@@ -2642,6 +2718,21 @@ export function computeHeroTotalStats(save: QuestSaveData): ComputedHeroStats {
     stats.maxHp *= townProsperity.activeTier.hpMult;
     stats.goldGain += townProsperity.activeTier.goldBonus;
     stats.expGain += townProsperity.activeTier.expBonus;
+  }
+
+  // Account-Wide World Raid Slayer Mastery (1 / 3 / 7 / 15 World Raid Boss Clears — AAA-031)
+  if (raidSlayer.activeTier) {
+    stats.attackPower *= raidSlayer.activeTier.atkMult;
+    stats.maxHp *= raidSlayer.activeTier.hpMult;
+    stats.magicFind += raidSlayer.activeTier.magicFindBonus;
+    stats.goldGain += raidSlayer.activeTier.goldBonus;
+  }
+
+  // Account-Wide Colosseum Gladiator Prestige (Wins / Best Streak — AAA-031)
+  if (colosseumPrestige.activeTier) {
+    stats.attackPower *= colosseumPrestige.activeTier.atkMult;
+    stats.critChance += colosseumPrestige.activeTier.critChanceBonus;
+    stats.goldGain += colosseumPrestige.activeTier.goldBonus;
   }
 
   // Elemental Skill Synergies (Base Lv.1+1 -> Awakened Resonance Lv.3+2 at 1.5x potency)

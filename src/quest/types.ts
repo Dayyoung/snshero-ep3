@@ -793,6 +793,7 @@ export interface QuestSaveData {
   activeSkills?: Record<string, number>;
   passiveSkills?: Record<string, number>;
   highestInfiniteFloor?: number;
+  worldRaidKills?: number;
   droppedGoldPile?: { x: number; y: number; amount: number; regionId?: number } | null;
   siegeBuffUntil?: number;
   updatedAt: number;

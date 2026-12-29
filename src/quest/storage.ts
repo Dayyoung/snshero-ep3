@@ -76,6 +76,7 @@ export function createDefaultSave(playerName = getDefaultQuestPlayerName()): Que
     activeSkills: { skill_star_slash: 1 },
     passiveSkills: {},
     highestInfiniteFloor: 0,
+    worldRaidKills: 0,
     droppedGoldPile: null,
     updatedAt: Date.now(),
   };
@@ -205,6 +206,10 @@ export function loadQuestSave(): QuestSaveData | null {
       highestInfiniteFloor:
         typeof parsed.highestInfiniteFloor === 'number' && parsed.highestInfiniteFloor >= 0
           ? Math.floor(parsed.highestInfiniteFloor)
+          : 0,
+      worldRaidKills:
+        typeof parsed.worldRaidKills === 'number' && parsed.worldRaidKills >= 0
+          ? Math.floor(parsed.worldRaidKills)
           : 0,
       droppedGoldPile: parsed.droppedGoldPile ?? null,
       discoveredItemIds: collectDiscoveredItemIds({

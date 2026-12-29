@@ -640,3 +640,23 @@
     - **발밑 아이소메트릭 스태거 / 무력화(Guard-Break) 아크 & 기절 헤일로**: `raid.stagger / raid.maxStagger` 누적 시 발밑 에스프레소 트랙 위에 황금색(`#f59e0b`→75%+ `#fde047`) 아크를 표시하고, 무력화(`staggerBrokenUntil > now`) 발동 시 3.6초 잔여 카운트다운 아이보리-골드 아크 + 보스 자세 감쇠 + 머리 위 3성광 회전 기절 헤일로 연출.
     - **광폭화 텔레그래프 타이밍 동기화 & 저스트 회피 임박 펄스**: 광폭화 시 단축된 시전 시간(`1300ms` vs `1500ms`)을 텔레그래프 진행률에 정확히 반영하고, 폭발 직전 구간(`progress >= 0.72`)에서 텔레그래프 외곽선을 `#fef08a`/`#faf7f0` 고대비 펄스로 강조해 대시 저스트 회피 시인성 극대화.
 - **빌드 검증 결과**: `npx tsc --noEmit` 통과(에러 0건), `npm run build` 성공(`vite build` 49.10s + `post-build.js`), `public/version.json`·`public/sitemap.xml` 원복 완료.
+
+## AAA-031
+- **일시**: 2026-12-29 21:29 KST
+- **작업 브랜치**: `dev`
+- **선정 축**: (3) 기획·성장·콘텐츠 루프 (Systems & Progression)
+- **핵심 테마**: 월드 레이드 슬레이어 마스터리 4단계(World Raid Slayer Mastery) + 콜로세움 검투사 프레스티지 4단계(Colosseum Gladiator Prestige) 영구 계정 시너지 통합
+- **안티-클러터 설계 원칙 준수**: 신규 HUD 버튼·모달·배지·팝업 0개. 기존 콜로세움 연승 요약 카드(`colosseum-streak-summary`) 내부에만 1줄 웜 파치먼트 프레스티지 요약(`colosseum-prestige-strip`, Zero-Emoji, 한/영 이중 언어)을 통합했으며, 월드 레이드 슬레이어 승급은 토벌 순간 기존 토스트·레이드 채팅으로만 축하 안내. 기존 `localStorage` 세이브(`worldRaidKills` optional 기본값 `0`, 콜로세움 기존 누적 승수/최고 연승 소급 적용) 100% 하위 호환 유지 및 메모리 캐시(`getCachedColosseumPrestigeSummary`)로 프레임당 파싱 비용 0 유지.
+- **수정 파일**:
+  - `src/quest/colosseumStore.ts`
+    - **콜로세움 검투사 프레스티지 4단계 (`COLOSSEUM_PRESTIGE_TIERS`, `getColosseumPrestigeSummary`, `getCachedColosseumPrestigeSummary`)**: 누적 승리(`totalAiKills + pvpWins`) 또는 최고 연승(`bestKillStreak`) 기준으로 4단계(강철 도전자 1승/1연승 → 선혈의 결투가 5승/3연승 → 투기장 챔피언 12승/6연승 → 불멸의 검투왕 25승/10연승) 영구 계정 보너스(공격력 `+4%~+20%`, 치명타 확률 `+2%~+10%`, 골드 획득 `+4%~+22%`) 부여 및 `saveColosseumState` 시 메모리 캐시 자동 갱신.
+  - `src/quest/types.ts`, `src/quest/storage.ts`
+    - `QuestSaveData`에 선택적 누적 토벌 카운트 `worldRaidKills?: number` 추가 및 `createDefaultSave`·`loadQuestSave` 하위 호환 정수 보정.
+  - `src/quest/rpgData.ts`
+    - **월드 레이드 슬레이어 마스터리 4단계 (`RAID_SLAYER_TIERS`, `getRaidSlayerSummary`)**: 월드 레이드 보스 누적 토벌 수(1 / 3 / 7 / 15회)에 따라 4단계(레이드 입문자 → 거신 사냥꾼 → 성광의 정복자 → 신화 학살자) 영구 계정 보너스(공격력 `+5%~+24%`, 최대 HP `+5%~+22%`, 매직파인드 `+8%~+40%`, 골드 획득 `+5%~+25%`) 부여.
+    - `ComputedHeroStats` 및 `computeHeroTotalStats(save)`에 `raidSlayer`·`colosseumPrestige` 영구 시너지 합산 파이프라인 통합(전 모드 자동 반영).
+  - `src/quest/engine.ts`
+    - `handleWorldRaidDefeated`에서 플레이어 기여 토벌 시 `save.worldRaidKills` 누적 및 신규 슬레이어 등급 해금 시 한/영 Zero-Emoji 승급 토스트·레이드 채팅 안내 연동.
+  - `src/quest/components/ColosseumModal.tsx`
+    - 기존 `colosseum-streak-summary` 내부에 1줄 `colosseum-prestige-strip` 통합(현재 프레스티지 등급·영구 보너스·다음 승급 조건) 및 `finishVictory`에서 등급 승급 시 한/영 축하 피드백 표시.
+- **빌드 검증 결과**: `npx tsc --noEmit` 통과(에러 0건), `npm run build` 성공(`vite build` 43.29s + `post-build.js`), `public/version.json`·`public/sitemap.xml` 원복 완료.

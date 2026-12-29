@@ -10,6 +10,7 @@ import {
 } from './QuestOverlayPanel';
 import {
   buildColosseumAiOpponent,
+  getColosseumPrestigeSummary,
   loadColosseumState,
   recordColosseumAiDefeat,
   recordColosseumAiVictory,
@@ -87,14 +88,24 @@ export const ColosseumModal: React.FC<ColosseumModalProps> = ({
     setBattleLog((prev) => [...prev.slice(-6), line]);
   };
 
+  const prestige = useMemo(() => getColosseumPrestigeSummary(colState), [colState]);
+
   const finishVictory = (opp = aiOpponent) => {
+    const prevTier = getColosseumPrestigeSummary(colState).activeTier;
     const next = recordColosseumAiVictory();
+    const nextTier = getColosseumPrestigeSummary(next).activeTier;
     setColState(next);
     onColosseumStateChange?.(next);
     setLastRewardGold(opp.rewardGold);
     onGrantGold(opp.rewardGold);
     setDuelPhase('victory');
-    if (next.aiKillStreak >= 3) {
+    if (nextTier && (!prevTier || nextTier.minWins > prevTier.minWins)) {
+      const atkPct = Math.round((nextTier.atkMult - 1) * 100);
+      onAnnounceResult(
+        `[${hud.playerName}]님이 콜로세움 위상 [${nextTier.nameKo}] 달성! (계정 영구 ATK +${atkPct}% · 치명 +${nextTier.critChanceBonus}%)`,
+        `[${hud.playerName}] unlocked Colosseum Prestige [${nextTier.nameEn}]! (Account ATK +${atkPct}% · CRIT +${nextTier.critChanceBonus}%)`,
+      );
+    } else if (next.aiKillStreak >= 3) {
       onAnnounceResult(
         `[${hud.playerName}]님이 콜로세움 AI ${next.aiKillStreak}연속 처치(킬 스트릭)를 달성했습니다! (+${opp.rewardGold}G)`,
         `[${hud.playerName}] reached a ${next.aiKillStreak} Colosseum AI Kill Streak! (+${opp.rewardGold}G)`,
@@ -239,6 +250,34 @@ export const ColosseumModal: React.FC<ColosseumModalProps> = ({
             <div className="mt-0.5 text-sm font-black text-[#241c17] tabular-nums">
               {colState.totalAiKills}
             </div>
+          </div>
+          <div
+            data-testid="colosseum-prestige-strip"
+            className="col-span-3 flex flex-wrap items-center justify-between gap-1.5 border-t border-[#ded3c7] pt-2 text-left text-[11px]"
+          >
+            <span className="font-black text-[#704c24]">
+              {prestige.activeTier
+                ? isKo
+                  ? `검투사 위상 · ${prestige.activeTier.nameKo}`
+                  : `Gladiator Prestige · ${prestige.activeTier.nameEn}`
+                : isKo
+                  ? '검투사 위상 · 미해금'
+                  : 'Gladiator Prestige · Locked'}
+            </span>
+            <span className="font-bold text-[#365f4d] tabular-nums">
+              {prestige.activeTier
+                ? `ATK +${Math.round((prestige.activeTier.atkMult - 1) * 100)}% · CRIT +${prestige.activeTier.critChanceBonus}% · GOLD +${Math.round(prestige.activeTier.goldBonus * 100)}%`
+                : isKo
+                  ? '첫 승리 시 영구 ATK +4% · 치명 +2% 해금'
+                  : '1st win unlocks permanent ATK +4% · CRIT +2%'}
+            </span>
+            {prestige.nextTier && prestige.activeTier && (
+              <span className="w-full text-[10px] font-semibold text-[#6c5e50] tabular-nums">
+                {isKo
+                  ? `다음 단계 [${prestige.nextTier.nameKo}]: 누적 ${prestige.nextTier.minWins}승 또는 ${prestige.nextTier.minStreak}연승`
+                  : `Next [${prestige.nextTier.nameEn}]: ${prestige.nextTier.minWins} Wins or ${prestige.nextTier.minStreak} Streak`}
+              </span>
+            )}
           </div>
           {(colState.bestKillStreak > 0 || colState.totalAiKills > 0) && (
             <div className="col-span-3 border-t border-[#ded3c7] pt-2">

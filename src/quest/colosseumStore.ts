@@ -112,7 +112,87 @@ export function loadColosseumState(): ColosseumState {
   }
 }
 
+export interface ColosseumPrestigeTier {
+  minWins: number;
+  minStreak: number;
+  nameKo: string;
+  nameEn: string;
+  atkMult: number;
+  critChanceBonus: number;
+  goldBonus: number;
+}
+
+export interface ColosseumPrestigeSummary {
+  totalWins: number;
+  bestStreak: number;
+  activeTier: ColosseumPrestigeTier | null;
+  nextTier: ColosseumPrestigeTier | null;
+}
+
+export const COLOSSEUM_PRESTIGE_TIERS: ColosseumPrestigeTier[] = [
+  {
+    minWins: 1,
+    minStreak: 1,
+    nameKo: '강철 도전자',
+    nameEn: 'Iron Challenger',
+    atkMult: 1.04,
+    critChanceBonus: 2,
+    goldBonus: 0.04,
+  },
+  {
+    minWins: 5,
+    minStreak: 3,
+    nameKo: '선혈의 결투가',
+    nameEn: 'Crimson Duelist',
+    atkMult: 1.08,
+    critChanceBonus: 4,
+    goldBonus: 0.08,
+  },
+  {
+    minWins: 12,
+    minStreak: 6,
+    nameKo: '투기장 챔피언',
+    nameEn: 'Arena Champion',
+    atkMult: 1.13,
+    critChanceBonus: 7,
+    goldBonus: 0.14,
+  },
+  {
+    minWins: 25,
+    minStreak: 10,
+    nameKo: '불멸의 검투왕',
+    nameEn: 'Grand Sovereign',
+    atkMult: 1.2,
+    critChanceBonus: 10,
+    goldBonus: 0.22,
+  },
+];
+
+let cachedColosseumPrestige: ColosseumPrestigeSummary | null = null;
+
+export function getColosseumPrestigeSummary(state: ColosseumState): ColosseumPrestigeSummary {
+  const totalWins = Math.max(0, Math.floor((state.totalAiKills || 0) + (state.pvpWins || 0)));
+  const bestStreak = Math.max(0, Math.floor(state.bestKillStreak || 0));
+  let activeTier: ColosseumPrestigeTier | null = null;
+  let nextTier: ColosseumPrestigeTier | null = null;
+  for (const tier of COLOSSEUM_PRESTIGE_TIERS) {
+    if (totalWins >= tier.minWins || bestStreak >= tier.minStreak) {
+      activeTier = tier;
+    } else if (!nextTier) {
+      nextTier = tier;
+    }
+  }
+  return { totalWins, bestStreak, activeTier, nextTier };
+}
+
+export function getCachedColosseumPrestigeSummary(): ColosseumPrestigeSummary {
+  if (cachedColosseumPrestige) return cachedColosseumPrestige;
+  cachedColosseumPrestige = getColosseumPrestigeSummary(loadColosseumState());
+  return cachedColosseumPrestige;
+}
+
 export function saveColosseumState(state: ColosseumState): void {
+  cachedColosseumPrestige = getColosseumPrestigeSummary(state);
   if (typeof window === 'undefined') return;
   try {
     window.localStorage.setItem(COLOSSEUM_STORAGE_KEY, JSON.stringify(state));
