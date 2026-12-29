@@ -8,6 +8,7 @@ import {
   type LoadedQuestAssets,
   type QuestImageSource,
 } from './assets';
+import { drawSoftContactShadow } from './softShadow';
 import {
   UNIFIED_OCEAN_COLOR,
   UNIFIED_OCEAN_FOAM,
@@ -10073,11 +10074,8 @@ export class BrowserQuestEngine {
 
       ctx.save();
       ctx.globalAlpha = r.alpha;
-      // Soft ground shadow
-      ctx.fillStyle = 'rgba(0, 0, 0, 0.34)';
-      ctx.beginPath();
-      ctx.ellipse(cx, cy + tilePx * 0.42, tilePx * 0.45, tilePx * 0.18, 0, 0, Math.PI * 2);
-      ctx.fill();
+      // Subtle feathered ground contact shadow
+      drawSoftContactShadow(ctx, cx, cy + tilePx * 0.42, tilePx * 0.42, tilePx * 0.14, 0.66);
 
       const sheet = this.assets.sheets.get(r.def.spriteId) || this.assets.sheets.get('villager');
       const smeta = this.assets.sheetsMeta[r.def.spriteId] || this.assets.sheetsMeta['villager'];
@@ -13419,11 +13417,8 @@ export class BrowserQuestEngine {
       beam.addColorStop(1, 'rgba(254, 249, 195, 0.72)');
       ctx.fillStyle = beam;
       ctx.fillRect(gx - tilePx * 0.18, gy - tilePx * 2.2, tilePx * 0.36, tilePx * 2.4);
-      // Ground shadow
-      ctx.fillStyle = 'rgba(0, 0, 0, 0.42)';
-      ctx.beginPath();
-      ctx.ellipse(gx, gy + tilePx * 0.24, tilePx * 0.38, tilePx * 0.16, 0, 0, Math.PI * 2);
-      ctx.fill();
+      // Subtle feathered ground shadow
+      drawSoftContactShadow(ctx, gx, gy + tilePx * 0.24, tilePx * 0.36, tilePx * 0.13, 0.64);
       // 3 stacked golden coins
       for (const [ox, oy] of [
         [-tilePx * 0.16, tilePx * 0.1],
@@ -13510,10 +13505,7 @@ export class BrowserQuestEngine {
         ctx.fillStyle = lGrad;
         ctx.fillRect(cx - tilePx * 0.14, cy - tilePx * 1.9, tilePx * 0.28, tilePx * 2.1);
       }
-      ctx.fillStyle = 'rgba(0, 0, 0, 0.36)';
-      ctx.beginPath();
-      ctx.ellipse(cx, cy + tilePx * 0.28, tilePx * 0.3, tilePx * 0.12, 0, 0, Math.PI * 2);
-      ctx.fill();
+      drawSoftContactShadow(ctx, cx, cy + tilePx * 0.28, tilePx * 0.3, tilePx * 0.11, 0.6);
 
       const dx = item.gridX * tilePx + ox;
       const dy = item.gridY * tilePx + oy + bob;
@@ -13674,12 +13666,9 @@ export class BrowserQuestEngine {
               ctx.setLineDash([]);
             }
 
-            // 2. Massive dark ground shadow
+            // 2. Subtle feathered boss contact shadow
             const drawW = raid.def.scaleTiles * tilePx;
-            ctx.fillStyle = 'rgba(0, 0, 0, 0.48)';
-            ctx.beginPath();
-            ctx.ellipse(cx, cy + tilePx * 0.55, drawW * 0.42, drawW * 0.16, 0, 0, Math.PI * 2);
-            ctx.fill();
+            drawSoftContactShadow(ctx, cx, cy + tilePx * 0.55, drawW * 0.45, drawW * 0.14, 0.84);
 
             // 3. Multi-motion boss sprite (prefer 8x3 Zelda chibi sprite sheet, fallback to static pose)
             const raidSheetKey = `raid_${raid.def.kind}`;
@@ -14239,7 +14228,6 @@ export class BrowserQuestEngine {
       }
     }
 
-    const shadowImg = this.assets.images.get('shadow16');
     const deathImg = this.assets.images.get('death');
     const questMarkImg = this.assets.images.get('npc-quest-mark');
     const questDoneImg = this.assets.images.get('npc-quest-done');
@@ -14330,20 +14318,17 @@ export class BrowserQuestEngine {
           const baseOx = needsActorSave || isSimpleFlip ? 0 : px;
           const baseOy = needsActorSave || isSimpleFlip ? 0 : py;
 
-          if (shadowImg) {
+          {
             const shadowScale = isGliding ? 0.72 : 1;
             const shadowOx = isSimpleFlip ? px : baseOx;
             const shadowOy = isSimpleFlip ? py : baseOy;
-            drawFrame(
-              shadowImg,
-              0,
-              0,
-              16,
-              16,
-              shadowOx + (tilePx - width * shadowScale) / 2,
-              shadowOy + foot - tilePx * 0.43,
-              width * shadowScale,
-              tilePx * 0.78 * shadowScale,
+            drawSoftContactShadow(
+              ctx,
+              shadowOx + tilePx * 0.5,
+              shadowOy + foot - tilePx * 0.04,
+              width * 0.42 * shadowScale,
+              Math.max(4, tilePx * 0.16 * shadowScale),
+              isGliding ? 0.48 : 0.7,
             );
           }
 
@@ -15928,7 +15913,6 @@ export class BrowserQuestEngine {
       ctx.restore();
     };
 
-    const shadowImg = this.assets.images.get('shadow16');
     const drawQueue: Array<{ sortY: number; draw: () => void }> = [];
 
     const queueActor = (act: {
@@ -15969,19 +15953,14 @@ export class BrowserQuestEngine {
           } else {
             ctx.translate(px, py);
           }
-          if (shadowImg) {
-            drawFrame(
-              shadowImg,
-              0,
-              0,
-              16,
-              16,
-              (tilePx - width) / 2,
-              foot - tilePx * 0.43,
-              width,
-              tilePx * 0.78,
-            );
-          }
+          drawSoftContactShadow(
+            ctx,
+            tilePx * 0.5,
+            foot - tilePx * 0.04,
+            width * 0.42,
+            Math.max(4, tilePx * 0.16),
+            0.7,
+          );
           const isInteriorIdle = sceneTime > 0 && act.animState !== 'walk';
           const isInteriorKadanOrCelia = act.isPlayer || act.artKey === 'companion_celia';
           const iBreathAmp = isInteriorIdle ? (isInteriorKadanOrCelia ? 0.042 : 0.02) : 0;
