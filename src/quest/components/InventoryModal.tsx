@@ -342,6 +342,30 @@ export const InventoryModal: React.FC<InventoryModalProps> = ({
                       )}
                     </div>
                   )}
+                  {totalStats.enhanceResonance.totalEnhance > 0 && (
+                    <div
+                      data-testid="inv-enhance-resonance-row"
+                      className="mt-1.5 flex flex-wrap items-center gap-1.5 border-t border-[#ded3c7] pt-1.5 text-[10px] font-bold tabular-nums text-[#704c24] sm:text-[11px]"
+                    >
+                      <Hammer className="h-3 w-3 shrink-0 text-[#9c7432]" aria-hidden="true" />
+                      <span>
+                        {totalStats.enhanceResonance.activeTier
+                          ? isKo
+                            ? `${totalStats.enhanceResonance.activeTier.nameKo} (+${totalStats.enhanceResonance.totalEnhance})`
+                            : `${totalStats.enhanceResonance.activeTier.nameEn} (+${totalStats.enhanceResonance.totalEnhance})`
+                          : isKo
+                            ? `총 강화 +${totalStats.enhanceResonance.totalEnhance}`
+                            : `Total Enhance +${totalStats.enhanceResonance.totalEnhance}`}
+                      </span>
+                      {totalStats.enhanceResonance.nextTier && (
+                        <span className="font-normal text-[#574b42]">
+                          {isKo
+                            ? `· 다음 공명 +${totalStats.enhanceResonance.nextTier.threshold}`
+                            : `· Next +${totalStats.enhanceResonance.nextTier.threshold}`}
+                        </span>
+                      )}
+                    </div>
+                  )}
                 </div>
 
                 {/* Selected Item Inspector */}

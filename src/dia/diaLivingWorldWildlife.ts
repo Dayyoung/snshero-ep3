@@ -11,6 +11,7 @@
  */
 
 import { getTimeOfDayPhase, isWaterTile } from '../quest/openWorldData';
+import { drawSoftContactShadow } from '../quest/softShadow';
 import type { OpenWorldMapData } from '../quest/types';
 
 export type WildlifeDomain = 'land' | 'sea' | 'air';
@@ -987,14 +988,16 @@ function drawCreatureSprite(
     ctx.stroke();
     ctx.restore();
   } else {
-    // Subtle grounded oval shadow directly on ground tile
-    ctx.save();
-    ctx.fillStyle = c.domain === 'air' ? 'rgba(15, 23, 42, 0.13)' : 'rgba(15, 23, 42, 0.24)';
-    ctx.beginPath();
-    const sScale = c.domain === 'air' ? 0.24 : 0.32;
-    ctx.ellipse(sx, sy + 2, basePx * sScale, basePx * (sScale * 0.38), 0, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.restore();
+    // Subtle feathered contact shadow directly on ground tile
+    const sScale = c.domain === 'air' ? 0.24 : 0.34;
+    drawSoftContactShadow(
+      ctx,
+      sx,
+      sy + 2,
+      basePx * sScale,
+      basePx * (sScale * 0.34),
+      c.domain === 'air' ? 0.42 : 0.6,
+    );
   }
 
   const moving =

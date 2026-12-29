@@ -1,5 +1,6 @@
 import { ensureLandmarkAssetsLoaded, ensureQuestSpriteSheets, ensureWorldRaidAssetsLoaded, ensureVehicleAssetsLoaded } from '../quest/assets';
 import { getItemSpriteName } from '../quest/gameData';
+import { drawSoftContactShadow } from '../quest/softShadow';
 import {
   ELWIN_HUB_DECOR_TREES,
   ELWIN_HUB_FACILITIES,
@@ -1008,18 +1009,15 @@ function drawSnsheroActorUpright(
       ctx.stroke();
     }
 
-    const shadowImg = engine.assets?.images?.get('shadow16') || engine.assets?.images?.get('shadow');
     const shadowScale = isGliding ? 0.72 : 1;
-    if (shadowImg && shadowImg.complete && shadowImg.naturalWidth > 0) {
-      const sw = width * shadowScale;
-      const sh = tilePx * 0.78 * shadowScale;
-      ctx.drawImage(shadowImg, 0, 0, 16, 16, sx - sw * 0.5, sy - sh * 0.5, sw, sh);
-    } else {
-      ctx.fillStyle = 'rgba(0, 0, 0, 0.34)';
-      ctx.beginPath();
-      ctx.ellipse(sx, sy + 1, width * 0.36 * shadowScale, Math.max(4, tilePx * 0.18 * shadowScale), 0, 0, Math.PI * 2);
-      ctx.fill();
-    }
+    drawSoftContactShadow(
+      ctx,
+      sx,
+      sy + 1,
+      width * 0.42 * shadowScale,
+      Math.max(4, tilePx * 0.16 * shadowScale),
+      isGliding ? 0.48 : 0.7,
+    );
   }
 
   ctx.save();
@@ -3398,11 +3396,8 @@ function renderQuarterViewSnshero(engine: any, now: number): void {
               }
             }
 
-            // 2. Massive grounded shadow & Nano Banana 3 boss threat seal
-            ctx.fillStyle = 'rgba(0, 0, 0, 0.48)';
-            ctx.beginPath();
-            ctx.ellipse(sx, sy + tilePx * 0.18, drawW * 0.42, drawW * 0.18, 0, 0, Math.PI * 2);
-            ctx.fill();
+            // 2. Subtle feathered grounded contact shadow & boss threat seal
+            drawSoftContactShadow(ctx, sx, sy + tilePx * 0.18, drawW * 0.45, drawW * 0.15, 0.84);
             const pulse = sceneTime > 0 ? 0.55 + 0.35 * Math.sin(sceneTime * 0.007) : 0.72;
             const bossSealImg = getDiaUiVfxImage('vfx_act_boss_seal');
             if (bossSealImg) {

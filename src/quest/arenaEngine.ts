@@ -5,6 +5,7 @@ import {
   type QuestImageSource,
 } from './assets';
 import type { QuestAudioManager } from './audio';
+import { drawSoftContactShadow } from './softShadow';
 import { getEquippedKadanSkin, type KadanSkinId } from '../hearthstone/paymentGateway';
 import { drawKadanSkinOverlay } from './kadanSkinRenderer';
 import {
@@ -4691,14 +4692,23 @@ export class QuestArenaEngine {
     if (this.shadowStamp) return this.shadowStamp;
     if (typeof document === 'undefined') return null;
     const c = document.createElement('canvas');
-    c.width = 48;
-    c.height = 24;
+    c.width = 64;
+    c.height = 32;
     const sctx = c.getContext('2d');
     if (sctx) {
-      sctx.fillStyle = 'rgba(0,0,0,0.48)';
+      sctx.save();
+      sctx.translate(32, 16);
+      sctx.scale(1, 0.5);
+      const grad = sctx.createRadialGradient(0, 0, 2, 0, 0, 30);
+      grad.addColorStop(0.0, 'rgba(14, 18, 30, 0.19)');
+      grad.addColorStop(0.35, 'rgba(14, 18, 30, 0.11)');
+      grad.addColorStop(0.7, 'rgba(14, 18, 30, 0.03)');
+      grad.addColorStop(1.0, 'rgba(14, 18, 30, 0)');
+      sctx.fillStyle = grad;
       sctx.beginPath();
-      sctx.ellipse(24, 12, 22, 9, 0, 0, Math.PI * 2);
+      sctx.arc(0, 0, 30, 0, Math.PI * 2);
       sctx.fill();
+      sctx.restore();
     }
     this.shadowStamp = c;
     return c;
@@ -5331,11 +5341,8 @@ export class QuestArenaEngine {
         }
         ctx.restore();
 
-        // Ground shadow
-        ctx.fillStyle = 'rgba(0,0,0,0.48)';
-        ctx.beginPath();
-        ctx.ellipse(dr.x, dr.y + 5, 11, 4.5, 0, 0, Math.PI * 2);
-        ctx.fill();
+        // Subtle feathered ground shadow
+        drawSoftContactShadow(ctx, dr.x, dr.y + 5, 11, 4, 0.65);
 
         const eqCustomImg = this.getItemIconImage(dr.equip.iconUrl);
         const eqSpriteKey = this.getEquipDropSpriteKey(dr.equip);
@@ -6807,11 +6814,8 @@ export class QuestArenaEngine {
       ctx.lineWidth = 1.8;
       ctx.stroke();
 
-      // Ground shadow growing as cannonball nears impact
-      ctx.beginPath();
-      ctx.ellipse(cb.targetX, cb.targetY, 6 + t * 14, 4 + t * 9, 0, 0, Math.PI * 2);
-      ctx.fillStyle = 'rgba(0, 0, 0, 0.45)';
-      ctx.fill();
+      // Subtle feathered ground shadow growing as cannonball nears impact
+      drawSoftContactShadow(ctx, cb.targetX, cb.targetY, 6 + t * 14, 4 + t * 8, 0.72);
 
       // Parabolic falling iron cannonball with fiery smoke trail
       const arcLift = Math.sin(t * Math.PI) * 120;
@@ -6929,12 +6933,12 @@ export class QuestArenaEngine {
       srcFh = scaled.fh;
     }
 
-    // Draw cached shadow stamp without beginPath/ellipse allocation
+    // Draw cached feathered shadow stamp without beginPath/ellipse allocation
     if (shadow) {
-      ctx.drawImage(shadow, x - size * 0.38, y + size * 0.21, size * 0.76, size * 0.28);
+      ctx.drawImage(shadow, x - size * 0.4, y + size * 0.22, size * 0.8, size * 0.24);
     } else {
-      ctx.fillStyle = 'rgba(0,0,0,0.48)';
-      ctx.fillRect(x - size * 0.3, y + size * 0.24, size * 0.6, size * 0.16);
+      ctx.fillStyle = 'rgba(14, 18, 30, 0.16)';
+      ctx.fillRect(x - size * 0.3, y + size * 0.24, size * 0.6, size * 0.14);
     }
 
     // Zero save/restore fast-path for standard non-flipped non-flashing sprites

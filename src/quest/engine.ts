@@ -8,6 +8,7 @@ import {
   type LoadedQuestAssets,
   type QuestImageSource,
 } from './assets';
+import { drawSoftContactShadow } from './softShadow';
 import {
   UNIFIED_OCEAN_COLOR,
   UNIFIED_OCEAN_FOAM,
@@ -115,6 +116,9 @@ import {
   getQuestHeroDef,
   getQuestXpToNextLevel,
   pickLevelUpSkillChoices,
+  getCompletableRunewords,
+  getItemActiveRunewords,
+  getItemEquipSet,
   rollEquipmentDrop,
   rollRuneDrop,
   sortEquipment,
@@ -3738,7 +3742,10 @@ export class BrowserQuestEngine {
     }
   }
 
-  private scoreEquipItem(item: QuestEquipItem): number {
+  private scoreEquipItem(
+    item: QuestEquipItem,
+    equippedSnapshot?: Partial<Record<EquipSlot, QuestEquipItem>>,
+  ): number {
     const rarityScore =
       item.rarity === 'mythic'
         ? 700
@@ -3751,29 +3758,60 @@ export class BrowserQuestEngine {
               : 40;
     const affixScore = item.affixes.reduce((s, a) => s + a.value * 4, 0);
     const runeScore = (item.socketedRunes?.length || 0) * 45;
-    return rarityScore + item.level * 12 + item.enhanceLevel * 28 + item.baseStat.value * 3 + affixScore + runeScore;
+    const runewordScore = getItemActiveRunewords(item).length * 260;
+    const mythicBonus = item.mythicEffect ? 420 : 0;
+
+    // Value Lore Equipment Set synergy (2-piece / 3-piece activation across other equipped slots)
+    let setSynergyScore = 0;
+    const setDef = getItemEquipSet(item.baseId);
+    if (setDef && equippedSnapshot) {
+      const otherSlotsWithSameSet = new Set<EquipSlot>();
+      for (const [slotKey, eq] of Object.entries(equippedSnapshot) as Array<[EquipSlot, QuestEquipItem | undefined]>) {
+        if (!eq || slotKey === item.slot) continue;
+        if (getItemEquipSet(eq.baseId)?.id === setDef.id) {
+          otherSlotsWithSameSet.add(slotKey);
+        }
+      }
+      if (otherSlotsWithSameSet.size >= 2) {
+        setSynergyScore = 320; // Completes 3-piece set bonus
+      } else if (otherSlotsWithSameSet.size === 1) {
+        setSynergyScore = 180; // Completes 2-piece set bonus
+      }
+    }
+
+    return (
+      rarityScore +
+      item.level * 12 +
+      item.enhanceLevel * 28 +
+      item.baseStat.value * 3 +
+      affixScore +
+      runeScore +
+      runewordScore +
+      mythicBonus +
+      setSynergyScore
+    );
   }
 
   private optimizeInventoryEquipment(): { equippedUpgrades: number; runesSocketed: number } {
     let equippedUpgrades = 0;
     let runesSocketed = 0;
 
-    // 1. Auto-equip highest-scoring items from inventory for every slot
+    // 1. Auto-equip highest-scoring items (respecting Runewords, Mythic effects, and Lore Set synergies)
     const slots: EquipSlot[] = ['weapon', 'offhand', 'helmet', 'armor', 'gloves', 'boots', 'ring', 'amulet'];
     for (const slot of slots) {
       const candidates = (this.save.inventory || []).filter((i) => i.slot === slot);
       if (candidates.length === 0) continue;
       let best = candidates[0];
-      let bestScore = this.scoreEquipItem(best);
+      let bestScore = this.scoreEquipItem(best, this.save.equipped);
       for (const c of candidates) {
-        const sc = this.scoreEquipItem(c);
+        const sc = this.scoreEquipItem(c, this.save.equipped);
         if (sc > bestScore) {
           best = c;
           bestScore = sc;
         }
       }
       const cur = this.save.equipped?.[slot];
-      const curScore = cur ? this.scoreEquipItem(cur) : -1;
+      const curScore = cur ? this.scoreEquipItem(cur, this.save.equipped) : -1;
       if (bestScore > curScore) {
         if (this.equipInventoryItem(best.uid)) {
           equippedUpgrades += 1;
@@ -3781,13 +3819,36 @@ export class BrowserQuestEngine {
       }
     }
 
-    // 2. Auto-socket available unused runes into equipped combat items with open sockets
+    // 2. Smart Runeword-aware auto-socketing: complete real 2/3-rune Runewords first, then fill remaining sockets
     if (this.save.runes && this.save.equipped) {
       const runePriority: QuestRuneId[] = ['abyss', 'star', 'ember', 'blood', 'frost', 'gale', 'aegis'];
       const slotPriority: EquipSlot[] = ['weapon', 'armor', 'offhand', 'ring', 'amulet', 'helmet', 'gloves', 'boots'];
       for (const slot of slotPriority) {
         const eq = this.save.equipped[slot];
         if (!eq) continue;
+        const openSockets = (eq.sockets || 0) - (eq.socketedRunes?.length || 0);
+        if (openSockets <= 0) continue;
+
+        // Prefer completing a real Runeword (3-rune prioritized over 2-rune) when player owns the needed missing rune
+        const completable = getCompletableRunewords(eq)
+          .filter((entry) => (this.save.runes?.[entry.missingRune] || 0) > 0)
+          .sort((a, b) => b.runeword.runes.length - a.runeword.runes.length);
+        if (completable.length > 0) {
+          const chosen = completable[0];
+          if (this.socketRuneIntoItem(eq.uid, chosen.missingRune)) {
+            runesSocketed += 1;
+            this.pushFloatingText(
+              this.player.x + 8,
+              this.player.y - 30,
+              this.lang === 'ko'
+                ? `룬워드 각성 · ${chosen.runeword.nameKo}!`
+                : `Runeword · ${chosen.runeword.nameEn}!`,
+              '#c084fc',
+              Date.now(),
+            );
+          }
+        }
+
         while ((eq.socketedRunes?.length || 0) < (eq.sockets || 0)) {
           const nextRune = runePriority.find((rId) => (this.save.runes?.[rId] || 0) > 0);
           if (!nextRune) break;
@@ -7308,13 +7369,32 @@ export class BrowserQuestEngine {
     dismantledCount: number;
     goldGained: number;
     dustGained: number;
+    runesGainedCount: number;
   } {
     const res = bulkDismantleEquipment(this.save.inventory || [], maxRarity);
     this.save.inventory = res.remaining;
     this.save.gold = (this.save.gold || 0) + res.goldGained;
     this.save.dust = (this.save.dust || 0) + res.dustGained;
+    if (res.totalRunesGained > 0) {
+      if (!this.save.runes) {
+        this.save.runes = { ember: 0, frost: 0, gale: 0, aegis: 0, blood: 0, star: 0, abyss: 0 };
+      }
+      for (const [rId, cnt] of Object.entries(res.runesGained) as Array<[QuestRuneId, number]>) {
+        if (cnt > 0) {
+          this.save.runes[rId] = (this.save.runes[rId] || 0) + cnt;
+        }
+      }
+    }
     if (res.dismantledCount > 0) {
       this.audio.play('loot');
+      if (res.totalRunesGained > 0) {
+        this.showToast(
+          this.lang === 'ko'
+            ? `장비 ${res.dismantledCount}개 분해 완료! +${res.goldGained}G · 가루 +${res.dustGained} · 보너스 룬 +${res.totalRunesGained}`
+            : `Dismantled ${res.dismantledCount} items! +${res.goldGained}G · +${res.dustGained} Dust · +${res.totalRunesGained} Bonus Rune`,
+          2800,
+        );
+      }
     }
     this.persistSave(true);
     this.emitHud();
@@ -7322,6 +7402,7 @@ export class BrowserQuestEngine {
       dismantledCount: res.dismantledCount,
       goldGained: res.goldGained,
       dustGained: res.dustGained,
+      runesGainedCount: res.totalRunesGained,
     };
   }
 
@@ -9993,11 +10074,8 @@ export class BrowserQuestEngine {
 
       ctx.save();
       ctx.globalAlpha = r.alpha;
-      // Soft ground shadow
-      ctx.fillStyle = 'rgba(0, 0, 0, 0.34)';
-      ctx.beginPath();
-      ctx.ellipse(cx, cy + tilePx * 0.42, tilePx * 0.45, tilePx * 0.18, 0, 0, Math.PI * 2);
-      ctx.fill();
+      // Subtle feathered ground contact shadow
+      drawSoftContactShadow(ctx, cx, cy + tilePx * 0.42, tilePx * 0.42, tilePx * 0.14, 0.66);
 
       const sheet = this.assets.sheets.get(r.def.spriteId) || this.assets.sheets.get('villager');
       const smeta = this.assets.sheetsMeta[r.def.spriteId] || this.assets.sheetsMeta['villager'];
@@ -13339,11 +13417,8 @@ export class BrowserQuestEngine {
       beam.addColorStop(1, 'rgba(254, 249, 195, 0.72)');
       ctx.fillStyle = beam;
       ctx.fillRect(gx - tilePx * 0.18, gy - tilePx * 2.2, tilePx * 0.36, tilePx * 2.4);
-      // Ground shadow
-      ctx.fillStyle = 'rgba(0, 0, 0, 0.42)';
-      ctx.beginPath();
-      ctx.ellipse(gx, gy + tilePx * 0.24, tilePx * 0.38, tilePx * 0.16, 0, 0, Math.PI * 2);
-      ctx.fill();
+      // Subtle feathered ground shadow
+      drawSoftContactShadow(ctx, gx, gy + tilePx * 0.24, tilePx * 0.36, tilePx * 0.13, 0.64);
       // 3 stacked golden coins
       for (const [ox, oy] of [
         [-tilePx * 0.16, tilePx * 0.1],
@@ -13430,10 +13505,7 @@ export class BrowserQuestEngine {
         ctx.fillStyle = lGrad;
         ctx.fillRect(cx - tilePx * 0.14, cy - tilePx * 1.9, tilePx * 0.28, tilePx * 2.1);
       }
-      ctx.fillStyle = 'rgba(0, 0, 0, 0.36)';
-      ctx.beginPath();
-      ctx.ellipse(cx, cy + tilePx * 0.28, tilePx * 0.3, tilePx * 0.12, 0, 0, Math.PI * 2);
-      ctx.fill();
+      drawSoftContactShadow(ctx, cx, cy + tilePx * 0.28, tilePx * 0.3, tilePx * 0.11, 0.6);
 
       const dx = item.gridX * tilePx + ox;
       const dy = item.gridY * tilePx + oy + bob;
@@ -13594,12 +13666,9 @@ export class BrowserQuestEngine {
               ctx.setLineDash([]);
             }
 
-            // 2. Massive dark ground shadow
+            // 2. Subtle feathered boss contact shadow
             const drawW = raid.def.scaleTiles * tilePx;
-            ctx.fillStyle = 'rgba(0, 0, 0, 0.48)';
-            ctx.beginPath();
-            ctx.ellipse(cx, cy + tilePx * 0.55, drawW * 0.42, drawW * 0.16, 0, 0, Math.PI * 2);
-            ctx.fill();
+            drawSoftContactShadow(ctx, cx, cy + tilePx * 0.55, drawW * 0.45, drawW * 0.14, 0.84);
 
             // 3. Multi-motion boss sprite (prefer 8x3 Zelda chibi sprite sheet, fallback to static pose)
             const raidSheetKey = `raid_${raid.def.kind}`;
@@ -14159,7 +14228,6 @@ export class BrowserQuestEngine {
       }
     }
 
-    const shadowImg = this.assets.images.get('shadow16');
     const deathImg = this.assets.images.get('death');
     const questMarkImg = this.assets.images.get('npc-quest-mark');
     const questDoneImg = this.assets.images.get('npc-quest-done');
@@ -14250,20 +14318,17 @@ export class BrowserQuestEngine {
           const baseOx = needsActorSave || isSimpleFlip ? 0 : px;
           const baseOy = needsActorSave || isSimpleFlip ? 0 : py;
 
-          if (shadowImg) {
+          {
             const shadowScale = isGliding ? 0.72 : 1;
             const shadowOx = isSimpleFlip ? px : baseOx;
             const shadowOy = isSimpleFlip ? py : baseOy;
-            drawFrame(
-              shadowImg,
-              0,
-              0,
-              16,
-              16,
-              shadowOx + (tilePx - width * shadowScale) / 2,
-              shadowOy + foot - tilePx * 0.43,
-              width * shadowScale,
-              tilePx * 0.78 * shadowScale,
+            drawSoftContactShadow(
+              ctx,
+              shadowOx + tilePx * 0.5,
+              shadowOy + foot - tilePx * 0.04,
+              width * 0.42 * shadowScale,
+              Math.max(4, tilePx * 0.16 * shadowScale),
+              isGliding ? 0.48 : 0.7,
             );
           }
 
@@ -15848,7 +15913,6 @@ export class BrowserQuestEngine {
       ctx.restore();
     };
 
-    const shadowImg = this.assets.images.get('shadow16');
     const drawQueue: Array<{ sortY: number; draw: () => void }> = [];
 
     const queueActor = (act: {
@@ -15889,19 +15953,14 @@ export class BrowserQuestEngine {
           } else {
             ctx.translate(px, py);
           }
-          if (shadowImg) {
-            drawFrame(
-              shadowImg,
-              0,
-              0,
-              16,
-              16,
-              (tilePx - width) / 2,
-              foot - tilePx * 0.43,
-              width,
-              tilePx * 0.78,
-            );
-          }
+          drawSoftContactShadow(
+            ctx,
+            tilePx * 0.5,
+            foot - tilePx * 0.04,
+            width * 0.42,
+            Math.max(4, tilePx * 0.16),
+            0.7,
+          );
           const isInteriorIdle = sceneTime > 0 && act.animState !== 'walk';
           const isInteriorKadanOrCelia = act.isPlayer || act.artKey === 'companion_celia';
           const iBreathAmp = isInteriorIdle ? (isInteriorKadanOrCelia ? 0.042 : 0.02) : 0;
