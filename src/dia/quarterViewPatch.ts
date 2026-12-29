@@ -4978,6 +4978,73 @@ function renderQuarterViewSnshero(engine: any, now: number): void {
         ctx.restore();
       }
     }
+
+    // Nocturnal Volumetric Lunar Moonbeams during clear/windy nights (AAA-026)
+    if (!isLowPerf && (engine.weather === 'clear' || engine.weather === 'wind')) {
+      let moonStrength = 0;
+      if (clockHour >= 20.0 || clockHour <= 5.0) {
+        const nightPos = clockHour >= 20.0 ? (clockHour - 20.0) / 9.0 : (clockHour + 4.0) / 9.0;
+        moonStrength = Math.sin(Math.max(0, Math.min(1, nightPos)) * Math.PI);
+      }
+      if (moonStrength > 0.08) {
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+        const rayCount = vw < 640 ? 2 : 3;
+        for (let i = 0; i < rayCount; i++) {
+          const sway = isReducedMotion ? 0 : Math.sin(tSec * 0.34 + i * 2.4) * 18;
+          const topX = vw * (0.2 + i * 0.28) + sway;
+          const topY = -24;
+          const beamW = (vw < 640 ? 44 : 62) + i * 16;
+          const slantX = vh * 0.36;
+          const rayGrad = ctx.createLinearGradient(topX, topY, topX + slantX * 0.78, vh * 0.84);
+          const peakA = (0.042 + (i % 2) * 0.015) * moonStrength;
+          rayGrad.addColorStop(0, `rgba(196, 222, 255, ${peakA.toFixed(3)})`);
+          rayGrad.addColorStop(0.58, `rgba(147, 197, 253, ${(peakA * 0.34).toFixed(3)})`);
+          rayGrad.addColorStop(1, 'rgba(147, 197, 253, 0)');
+          ctx.fillStyle = rayGrad;
+          ctx.beginPath();
+          ctx.moveTo(topX, topY);
+          ctx.lineTo(topX + beamW, topY);
+          ctx.lineTo(topX + beamW + slantX, vh * 0.88);
+          ctx.lineTo(topX + slantX - beamW * 0.3, vh * 0.88);
+          ctx.closePath();
+          ctx.fill();
+        }
+        ctx.restore();
+      }
+    }
+
+    // Atmospheric Horizon Mist Veil for rain, snow, and early dawn aerial perspective (AAA-026)
+    if (!isLowPerf) {
+      const isDawnMist =
+        (engine.weather === 'clear' || engine.weather === 'wind') && clockHour >= 5.0 && clockHour <= 7.6;
+      const isWeatherMist = engine.weather === 'rain' || engine.weather === 'snow';
+      if (isDawnMist || isWeatherMist) {
+        const mistH = Math.round(vh * 0.26);
+        const mistAlpha =
+          engine.weather === 'rain'
+            ? 0.14
+            : engine.weather === 'snow'
+              ? 0.15
+              : 0.11 * Math.sin(((clockHour - 5.0) / 2.6) * Math.PI);
+        if (mistAlpha > 0.015) {
+          ctx.save();
+          const mistGrad = ctx.createLinearGradient(0, 0, 0, mistH);
+          const rgb =
+            engine.weather === 'rain'
+              ? '182, 198, 214'
+              : engine.weather === 'snow'
+                ? '234, 242, 252'
+                : '252, 232, 198';
+          mistGrad.addColorStop(0, `rgba(${rgb}, ${mistAlpha.toFixed(3)})`);
+          mistGrad.addColorStop(0.55, `rgba(${rgb}, ${(mistAlpha * 0.42).toFixed(3)})`);
+          mistGrad.addColorStop(1, `rgba(${rgb}, 0)`);
+          ctx.fillStyle = mistGrad;
+          ctx.fillRect(0, 0, vw, mistH);
+          ctx.restore();
+        }
+      }
+    }
   }
 
   // Subtle cached biome depth edge vignette for AAA 2.5D contrast & framing

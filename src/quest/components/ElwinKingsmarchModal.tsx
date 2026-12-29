@@ -282,7 +282,7 @@ export const ElwinKingsmarchModal: React.FC<ElwinKingsmarchModalProps> = ({
                 ? `주민 고용: ${offer.nameKo} (+${offer.outputPerMin}/분)`
                 : `Hire: ${offer.nameEn} (+${offer.outputPerMin}/min)`}
             </span>
-            <span className="rounded-sm bg-black/30 px-2 py-0.5 text-[11px] text-[#fde047]">
+            <span className="rounded-sm border border-[#d6c29d]/35 bg-[#241c17]/38 px-2 py-0.5 text-[11px] text-[#f4d483]">
               {offer.hireCost.toLocaleString()}G
             </span>
           </button>

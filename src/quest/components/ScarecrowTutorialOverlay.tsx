@@ -363,7 +363,7 @@ export const ScarecrowTutorialOverlay: React.FC<ScarecrowTutorialOverlayProps> =
       className="fixed inset-0 z-[70] font-mono"
     >
       {/* Dimmed backdrop when no target rect is focused */}
-      {!rect && <div className="fixed inset-0 bg-black/72" />}
+      {!rect && <div className="fixed inset-0 bg-[#241c17]/68 backdrop-blur-[2px]" />}
 
       {/* Spotlight Cutout Ring + Bouncing Arrow */}
       {rect && (

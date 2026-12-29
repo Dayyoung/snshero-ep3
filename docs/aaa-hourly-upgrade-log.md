@@ -557,3 +557,21 @@
   - `src/quest/engine.ts`
     - 오픈월드 필드 스킬 시전(`castFieldSkill`)도 기존 공용 `slash` 대신 스킬 패턴·속성에 맞는 절차적 속성 오디오(`skill_flame`, `skill_frost`, `skill_lightning`, `skill_astral`, `slash`)를 재생하도록 통일.
 - **빌드 검증 결과**: `npx tsc --noEmit` 통과(에러 0건), `npm run build` 성공(`vite build` 47.35s + `post-build.js`), `public/version.json`·`public/sitemap.xml` 원복 완료.
+
+## AAA-026
+- **일시**: 2026-12-29 16:28 KST
+- **작업 브랜치**: `dev`
+- **선정 축**: (2) 비주얼·UI/UX·아트 완성도 (Design & Polish)
+- **핵심 테마**: 쿼터뷰 3D 야간 월광 볼류메트릭 광선(Lunar Moonbeams)·날씨·새벽 대기 안개 베일(Atmospheric Horizon Mist) + `/game` 전 모달·전투 HUD 잔여 오프팔레트(`bg-black`·`slate`·`navy`) 웜 파치먼트 완전 통일
+- **안티-클러터 설계 원칙 준수**: 신규 HUD 버튼·모달·배지·팝업 0개. 대기 라이팅(야간 월광 광선·비/눈/새벽 수평선 안개 베일)은 `!isLowPerf` 및 `prefers-reduced-motion`을 준수해 기존 3D 쿼터뷰 렌더 파이프라인 안에 자연스럽게 통합했으며, 잔여 블랙·네이비·슬레이트 UI 색상을 전부 웜 파치먼트 에스프레소·골드(`#241c17`, `#9c7432`, `#faf7f0`, `#f4d483`)로 치환(Replace & Refine). Zero-Emoji 전수 확인(0건), 한/영 이중 언어, `localStorage` 100% 하위 호환 유지.
+- **수정 파일**:
+  - `src/dia/quarterViewPatch.ts`
+    - **야간 월광 볼류메트릭 광선 (`clockHour >= 20.0 || clockHour <= 5.0`)**: 맑은/바람 야간 시간대에 사선형 은청색 월광 광선(`rgba(196,222,255)` / `rgba(147,197,253)`)을 부드러운 호흡 스웨이와 함께 합성(저사양·모션 감소 자동 대응).
+    - **대기 수평선 안개 베일 (Atmospheric Horizon Mist)**: 비(서늘한 슬레이트 실버), 눈(맑은 설원 프로스트), 이른 새벽(`5.0–7.6시`, 따뜻한 애프리콧 골드) 조건에서 상단 26% 뷰포트에 부드러운 원근 대기 안개 그라데이션을 추가해 2.5D 깊이감 강화.
+  - `src/quest/components/QuestModals.tsx`
+    - 선택지 모달(`quest-choice-modal`)과 승리 모달(`quest-victory-modal`)의 `bg-black/65·70` 백드롭을 웜 에스프레소 백드롭(`bg-[#241c17]/60·62 backdrop-blur-[2px]`)으로 통일하고, 월드맵 SVG 마커 외곽선(`#0f172a`)을 `#241c17`·`#faf7f0`으로 정돈.
+  - `src/quest/components/QuestBottomHud.tsx`
+    - 대시 쿨타임 원형 스윕 및 MP 액체 오브 내부·텍스트 그림자의 오프팔레트 네이비(`rgba(15,32,72)`/`rgba(15,34,74)`)를 웜 에스프레소(`rgba(36,28,23)`)로 통일.
+  - `src/quest/components/ScarecrowTutorialOverlay.tsx`, `src/quest/components/ElwinKingsmarchModal.tsx`, `src/quest/components/QuestItemArt.tsx`, `src/quest/quest.css`
+    - 튜토리얼 폴백 백드롭(`bg-black/72`), 영지 헤더 배지(`bg-black/30`), 장비 강화 수치 배지(`bg-black/85`), `.quest-zelda-a-btn` 하단 음영(`rgba(15,23,42,0.65)`)을 모두 웜 파치먼트 에스프레소·골드 팔레트로 마감.
+- **빌드 검증 결과**: `npx tsc --noEmit` 통과(에러 0건), `npm run build` 성공(`vite build` 1m 35s + `post-build.js`), `public/version.json`·`public/sitemap.xml` 원복 완료.
