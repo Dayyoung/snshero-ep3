@@ -12645,18 +12645,7 @@ export class BrowserQuestEngine {
     const drawX = leftPx + (boxW - drawW) / 2;
     const drawY = topPx + (boxH - drawH) / 2;
     ctx.save();
-    ctx.fillStyle = 'rgba(10, 8, 12, 0.34)';
-    ctx.beginPath();
-    ctx.ellipse(
-      leftPx + boxW / 2,
-      drawY + drawH - tilePx * 0.35,
-      drawW * 0.46,
-      tilePx * 0.7,
-      0,
-      0,
-      Math.PI * 2,
-    );
-    ctx.fill();
+    drawSoftContactShadow(ctx, leftPx + boxW / 2, drawY + drawH - tilePx * 0.35, drawW * 0.48, tilePx * 0.58, 0.72);
     if (this.siegeCastleImg && this.siegeCastleImgLoaded) {
       ctx.imageSmoothingEnabled = true;
       ctx.drawImage(this.siegeCastleImg, drawX, drawY, drawW, drawH);
@@ -12682,10 +12671,7 @@ export class BrowserQuestEngine {
       const deckW = 2.6 * tilePx;
       const deckY = towerBaseY - towerH;
 
-      ctx.fillStyle = 'rgba(0, 0, 0, 0.34)';
-      ctx.beginPath();
-      ctx.ellipse(towerBaseX + 0.5 * tilePx, towerBaseY + 0.1 * tilePx, deckW * 0.62, 0.42 * tilePx, 0, 0, Math.PI * 2);
-      ctx.fill();
+      drawSoftContactShadow(ctx, towerBaseX + 0.5 * tilePx, towerBaseY + 0.1 * tilePx, deckW * 0.62, 0.34 * tilePx, 0.68);
 
       ctx.fillStyle = '#57534e';
       ctx.strokeStyle = '#1c1917';
@@ -14028,11 +14014,8 @@ export class BrowserQuestEngine {
       drawQueue.push({
         sortY: (cfg.tileY + 5.2) * TILE_SIZE,
         draw: () => {
-          // Soft elliptical ground shadow beneath building
-          ctx.fillStyle = 'rgba(20, 42, 24, 0.34)';
-          ctx.beginPath();
-          ctx.ellipse(cx, baseY - houseH * 0.06, houseW * 0.48, Math.max(6, houseH * 0.13), 0, 0, Math.PI * 2);
-          ctx.fill();
+          // Subtle feathered ground contact shadow beneath building
+          drawSoftContactShadow(ctx, cx, baseY - houseH * 0.06, houseW * 0.48, Math.max(6, houseH * 0.115), 0.72);
 
           // Selection highlight ring
           if (isSelected) {
@@ -15343,11 +15326,8 @@ export class BrowserQuestEngine {
       const hy = baseY - houseH;
       houseCenters.set(cfg.id, { cx, topY: hy });
 
-      // 1) Soft ground shadow
-      ctx.fillStyle = 'rgba(20, 42, 24, 0.36)';
-      ctx.beginPath();
-      ctx.ellipse(cx, baseY - 2, houseW * 0.46, Math.max(4, houseH * 0.13), 0, 0, Math.PI * 2);
-      ctx.fill();
+      // 1) Subtle feathered ground contact shadow
+      drawSoftContactShadow(ctx, cx, baseY - 2, houseW * 0.46, Math.max(4, houseH * 0.115), 0.72);
 
       // Selection highlight ring
       if (isSelected) {
@@ -16258,10 +16238,7 @@ export class BrowserQuestEngine {
             const rx = barrelX * tilePx + tilePx * 0.5;
             const ry = 3.45 * tilePx;
             ctx.save();
-            ctx.fillStyle = 'rgba(0,0,0,0.35)';
-            ctx.beginPath();
-            ctx.ellipse(rx, ry + 0.36 * tilePx, 0.48 * tilePx, 0.2 * tilePx, 0, 0, Math.PI * 2);
-            ctx.fill();
+            drawSoftContactShadow(ctx, rx, ry + 0.36 * tilePx, 0.48 * tilePx, 0.16 * tilePx, 0.64);
             ctx.fillStyle = '#78350f';
             ctx.beginPath();
             ctx.ellipse(rx, ry, 0.42 * tilePx, 0.52 * tilePx, 0, 0, Math.PI * 2);
@@ -16748,10 +16725,7 @@ export class BrowserQuestEngine {
       ]) {
         const rx = bx * tilePx;
         const ry = by * tilePx;
-        ctx.fillStyle = 'rgba(15, 23, 42, 0.35)';
-        ctx.beginPath();
-        ctx.ellipse(rx, ry + 4, tilePx * 0.32, tilePx * 0.16, 0, 0, Math.PI * 2);
-        ctx.fill();
+        drawSoftContactShadow(ctx, rx, ry + 4, tilePx * 0.34, tilePx * 0.13, 0.62);
         ctx.fillStyle = '#94a3b8';
         ctx.fillRect(rx - tilePx * 0.22, ry - tilePx * 0.36, tilePx * 0.44, tilePx * 0.44);
         ctx.fillStyle = '#e2e8f0';

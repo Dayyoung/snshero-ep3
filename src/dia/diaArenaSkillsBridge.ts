@@ -1,4 +1,5 @@
 import { QuestArenaEngine } from '../quest/arenaEngine';
+import { drawSoftContactShadow } from '../quest/softShadow';
 import {
   DIA_CLASS_MAP,
   findSkillInClass,
@@ -5530,10 +5531,7 @@ function renderDiaEntities(engine: any, nowMs: number) {
       drawDiabloAuraUnderfoot(ctx, 0, sSize * 0.14, sSize * 0.44, activeAura, nowMs);
     }
 
-    ctx.fillStyle = 'rgba(0, 0, 0, 0.42)';
-    ctx.beginPath();
-    ctx.ellipse(0, sSize * 0.14, sSize * 0.36, sSize * 0.15, 0, 0, Math.PI * 2);
-    ctx.fill();
+    drawSoftContactShadow(ctx, 0, sSize * 0.14, sSize * 0.38, sSize * 0.13, 0.68);
 
     if (sheet) {
       const frameW = Math.floor(sheet.naturalWidth / DIA_SUMMON_SHEET_FRAME_COUNT);
@@ -5620,10 +5618,7 @@ function renderDiaEntities(engine: any, nowMs: number) {
         };
         drawDiabloAuraUnderfoot(ctx, 0, mSz * 0.14, mSz * 0.56, auraIdMap[tpl.auraId] || 'pal_might', nowMs);
       }
-      ctx.fillStyle = 'rgba(0, 0, 0, 0.42)';
-      ctx.beginPath();
-      ctx.ellipse(0, mSz * 0.14, mSz * 0.34, mSz * 0.14, 0, 0, Math.PI * 2);
-      ctx.fill();
+      drawSoftContactShadow(ctx, 0, mSz * 0.14, mSz * 0.36, mSz * 0.12, 0.68);
 
       if (mSheet) {
         const cols = DIA_CLASS_ANIM_META.cols;
@@ -5821,11 +5816,8 @@ function renderDiaEntities(engine: any, nowMs: number) {
           : toScreenAngle(Math.cos(p.rot), Math.sin(p.rot));
     ctx.save();
     if (tornadoNbImg) {
-      // Ground storm dust shadow beneath the upright Tornado funnel
-      ctx.fillStyle = 'rgba(15, 23, 42, 0.34)';
-      ctx.beginPath();
-      ctx.ellipse(prx, toScreenY(p.x, p.y) + 2 * scale, pSz * 0.28, pSz * 0.14, 0, 0, Math.PI * 2);
-      ctx.fill();
+      // Subtle feathered storm dust shadow beneath the upright Tornado funnel
+      drawSoftContactShadow(ctx, prx, toScreenY(p.x, p.y) + 2 * scale, pSz * 0.3, pSz * 0.12, 0.58);
     }
     ctx.translate(prx, pry);
     ctx.rotate(screenRot);
@@ -6665,10 +6657,7 @@ export function renderDiaFieldHeroPresence(
       const sz = entry.size * zoom;
       const fIdx = fieldWalkCycle[Math.floor(nowMs * 0.007 + slot) % 4];
       ctx.save();
-      ctx.fillStyle = 'rgba(0,0,0,0.36)';
-      ctx.beginPath();
-      ctx.ellipse(fx, fy + sz * 0.36, sz * 0.32, sz * 0.14, 0, 0, Math.PI * 2);
-      ctx.fill();
+      drawSoftContactShadow(ctx, fx, fy + sz * 0.36, sz * 0.34, sz * 0.12, 0.64);
       if (sheet) {
         const fw = Math.floor(sheet.naturalWidth / DIA_SUMMON_SHEET_FRAME_COUNT);
         const fh = sheet.naturalHeight;
@@ -7516,11 +7505,8 @@ export function installDiaArenaSkillsBridge(): void {
                   : 0;
 
             ctx.save();
-            // Ground shadow + primal amber beast-form aura ring
-            ctx.fillStyle = 'rgba(0, 0, 0, 0.44)';
-            ctx.beginPath();
-            ctx.ellipse(x, y + size * 0.34, drawSize * 0.34, drawSize * 0.14, 0, 0, Math.PI * 2);
-            ctx.fill();
+            // Subtle feathered ground contact shadow + primal amber beast-form aura ring
+            drawSoftContactShadow(ctx, x, y + size * 0.34, drawSize * 0.36, drawSize * 0.13, 0.72);
             ctx.strokeStyle = shapeForm === 'werebear' ? 'rgba(217, 119, 6, 0.72)' : 'rgba(245, 158, 11, 0.72)';
             ctx.lineWidth = 1.8;
             ctx.beginPath();
