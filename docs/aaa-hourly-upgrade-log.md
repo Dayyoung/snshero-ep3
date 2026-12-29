@@ -520,3 +520,19 @@
   - `src/quest/components/ElwinFacilityModals.tsx`
     - 제단 탭 상단 기존 안내 박스 하단에 `altar-devotion-summary` 1줄 요약(현재 성소 헌신 단계·총 제단 레벨·보너스·다음 목표 단계) 통합.
 - **빌드 검증 결과**: `npx tsc --noEmit` 통과(에러 0건), `npm run build` 성공(`vite build` 47.73s + `post-build.js`), `public/version.json`·`public/sitemap.xml` 원복 완료.
+
+## AAA-024
+- **일시**: 2026-12-29 14:33 KST
+- **작업 브랜치**: `dev`
+- **선정 축**: (4) 마케팅·바이럴·유입 전환 (Growth & Marketing)
+- **핵심 테마**: 전 모드 승리·도전장 PNG 카드 원탭 네이티브 공유(`1200×630` 웜 파치먼트 오프스크린 캔버스) + 5개 단독 `/game/*` 시설 페이지(극장·대도서관·슬롯·라스트워·슬라임 경주) SEO·OG·Twitter·JSON-LD·GA4 및 웜 파치먼트 초기 부트 패리티 완결
+- **안티-클러터 설계 원칙 준수**: 신규 HUD 버튼·모달·배지·팝업 0개. 기존 4개 승리·기록 공유 진입점(`QuestArenaOverlay`, `QuestEndingCreditsOverlay`, `ActSummaryTransitionModal`, `ColosseumModal`)이 공통 호출하는 `shareQuestVictory` 내부를 업그레이드해 UI 변경 없이 즉시 고전환 PNG 카드 공유를 지원. 5개 단독 시설 HTML도 초기 다크 화면 깜빡임(FOUC)을 웜 파치먼트(`#faf7f0`/`#241c17`)로 제거하고 Zero-Emoji·한/영 이중 언어·`localStorage` 100% 하위 호환 유지.
+- **수정 파일**:
+  - `src/quest/shareBridge.ts`
+    - **전 모드 승리·도전장 PNG 카드 생성기 (`renderVictoryShareCardBlob`)**: 6개 모드(`finale_ending`, `infinite_tower`, `colosseum`, `act_clear`, `siege`, `episode`/`stage_clear`)별로 모드 전용 컬러 악센트·도장 기록 박스·3열 기록 카드(도전자·무대·토벌/달성 기록)·도전장 배너·`snshero.com/game` 브랜딩을 담은 `1200×630` 웜 파치먼트 PNG 카드를 즉석 렌더링(Zero-Emoji, 한/영 이중 언어).
+    - **승리 공유 Web Share File API 고도화 (`shareQuestVictory`)**: `navigator.canShare({ files: [pngFile] })` 지원 시 PNG 이미지 카드를 네이티브 공유 시트에 첨부(`method: 'web_share_image'` GA4 추적)하고, 미지원 환경에서는 텍스트 Web Share → 클립보드 복사 → 레거시 복사 순으로 안전하게 폴백.
+    - **도서관 공유 링크 정규화 (`shareLibraryVolume`)**: 기존 `/quest-library.html` 대신 정규 캐노니컬 경로 `/game/library`로 공유 URL 통일.
+  - `quest-cinema.html`, `quest-library.html`, `quest-slot.html`, `quest-lastwar.html`, `quest-slime-race.html`
+    - 누락되어 있던 `canonical`, `robots`, `theme-color(#faf7f0)`, Open Graph(`og:type`, `og:site_name`, `og:url`, `og:title`, `og:description`, `og:image`), Twitter Card(`summary_large_image`), JSON-LD(`VideoGame`/`WebApplication` + `isPartOf: https://snshero.com/game`), 로컬호스트 가드 GA4(`G-MT60DTV1KJ` / `AW-980426001`), 크롤링용 `<noscript>` 요약 및 `/game` CTA 링크 일괄 완비.
+    - 각 시설 전용 고해상도 키아트 OG 이미지(`bg_elwin_cinema.webp`, `bg_elwin_grand_library.webp`, `bg_elwin_arcade_tavern.webp`, `bg_lastwar_bridge.webp`, `bg_slime_stadium.webp`) 연결 및 초기 부트 셸 배경을 다크 톤에서 웜 파치먼트(`#faf7f0`/`#241c17`)로 통일해 마운트 직전 다크 FOUC 제거.
+- **빌드 검증 결과**: `npx tsc --noEmit` 통과(에러 0건), `npm run build` 성공(`vite build` 43.98s + `post-build.js`), `public/version.json`·`public/sitemap.xml` 원복 완료.
