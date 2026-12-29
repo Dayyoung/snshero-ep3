@@ -4,6 +4,7 @@ import { MOB_LABELS } from './gameData';
 import { PORTRAITS, STORY_RELICS, getStageTitle, getStoryStage } from './storyCampaign';
 import { getCachedTownProsperitySummary, type TownProsperitySummary } from './townManagement';
 import { getCachedColosseumPrestigeSummary, type ColosseumPrestigeSummary } from './colosseumStore';
+import { getCachedSiegeConquerorSummary, type SiegeConquerorSummary } from './worldSiege';
 import type {
   ChoiceOption,
   EquipSlot,
@@ -2346,6 +2347,8 @@ export interface ComputedHeroStats {
   townProsperity: TownProsperitySummary;
   raidSlayer: RaidSlayerSummary;
   colosseumPrestige: ColosseumPrestigeSummary;
+  siegeConqueror: SiegeConquerorSummary;
+  campaignMastery: CampaignMasterySummary;
 }
 
 export interface AltarDevotionTier {
@@ -2569,6 +2572,76 @@ export function getRaidSlayerSummary(worldRaidKills: number | undefined): RaidSl
   return { worldRaidKills: kills, activeTier, nextTier };
 }
 
+// Account-Wide 40-Episode Chronicle Campaign Act Mastery (AAA-035)
+export interface CampaignMasteryTier {
+  minCleared: number;
+  nameKo: string;
+  nameEn: string;
+  atkMult: number;
+  hpMult: number;
+  expBonus: number;
+  cdrBonus: number;
+}
+
+export interface CampaignMasterySummary {
+  clearedCount: number;
+  activeTier: CampaignMasteryTier | null;
+  nextTier: CampaignMasteryTier | null;
+}
+
+export const CAMPAIGN_MASTERY_TIERS: CampaignMasteryTier[] = [
+  {
+    minCleared: 10,
+    nameKo: '1막 정복자',
+    nameEn: 'Act I Victor',
+    atkMult: 1.06,
+    hpMult: 1.06,
+    expBonus: 8,
+    cdrBonus: 2,
+  },
+  {
+    minCleared: 20,
+    nameKo: '2막 성전사',
+    nameEn: 'Act II Crusader',
+    atkMult: 1.12,
+    hpMult: 1.12,
+    expBonus: 15,
+    cdrBonus: 4,
+  },
+  {
+    minCleared: 30,
+    nameKo: '3막 대영웅',
+    nameEn: 'Act III Champion',
+    atkMult: 1.19,
+    hpMult: 1.19,
+    expBonus: 22,
+    cdrBonus: 6,
+  },
+  {
+    minCleared: 40,
+    nameKo: '4막 연대기 군주',
+    nameEn: 'Act IV Sovereign',
+    atkMult: 1.26,
+    hpMult: 1.26,
+    expBonus: 30,
+    cdrBonus: 8,
+  },
+];
+
+export function getCampaignMasterySummary(clearedEpisodes: number[] | undefined): CampaignMasterySummary {
+  const clearedCount = Array.isArray(clearedEpisodes) ? new Set(clearedEpisodes).size : 0;
+  let activeTier: CampaignMasteryTier | null = null;
+  let nextTier: CampaignMasteryTier | null = null;
+  for (const tier of CAMPAIGN_MASTERY_TIERS) {
+    if (clearedCount >= tier.minCleared) {
+      activeTier = tier;
+    } else if (!nextTier) {
+      nextTier = tier;
+    }
+  }
+  return { clearedCount, activeTier, nextTier };
+}
+
 export function computeHeroTotalStats(save: QuestSaveData): ComputedHeroStats {
   const hero = getQuestHeroDef(save.selectedHero || 'kadan');
   const lvBonus = Math.max(0, (save.level || 1) - 1);
@@ -2580,6 +2653,8 @@ export function computeHeroTotalStats(save: QuestSaveData): ComputedHeroStats {
   const townProsperity = getCachedTownProsperitySummary();
   const raidSlayer = getRaidSlayerSummary(save.worldRaidKills);
   const colosseumPrestige = getCachedColosseumPrestigeSummary();
+  const siegeConqueror = getCachedSiegeConquerorSummary();
+  const campaignMastery = getCampaignMasterySummary(save.clearedStages);
 
   const stats: ComputedHeroStats = {
     maxHp: hero.baseStats.maxHp + lvBonus * 8 + reincBonus * 45 + (save.blessings?.bonusMaxHp || 0),
@@ -2607,6 +2682,8 @@ export function computeHeroTotalStats(save: QuestSaveData): ComputedHeroStats {
     townProsperity,
     raidSlayer,
     colosseumPrestige,
+    siegeConqueror,
+    campaignMastery,
   };
 
   const applyStat = (key: QuestStatKey, val: number) => {
@@ -2733,6 +2810,22 @@ export function computeHeroTotalStats(save: QuestSaveData): ComputedHeroStats {
     stats.attackPower *= colosseumPrestige.activeTier.atkMult;
     stats.critChance += colosseumPrestige.activeTier.critChanceBonus;
     stats.goldGain += colosseumPrestige.activeTier.goldBonus;
+  }
+
+  // Account-Wide World Siege Conqueror Mastery (1 / 3 / 7 / 15 Siege Captures — AAA-035)
+  if (siegeConqueror.activeTier) {
+    stats.attackPower *= siegeConqueror.activeTier.atkMult;
+    stats.armor *= siegeConqueror.activeTier.defMult;
+    stats.goldGain += siegeConqueror.activeTier.goldBonus;
+    stats.magicFind += siegeConqueror.activeTier.magicFindBonus;
+  }
+
+  // Account-Wide 40-Episode Chronicle Campaign Mastery (Act I~IV Clear Honors — AAA-035)
+  if (campaignMastery.activeTier) {
+    stats.attackPower *= campaignMastery.activeTier.atkMult;
+    stats.maxHp *= campaignMastery.activeTier.hpMult;
+    stats.expGain += campaignMastery.activeTier.expBonus;
+    stats.cooldownReduction += campaignMastery.activeTier.cdrBonus;
   }
 
   // Elemental Skill Synergies (Base Lv.1+1 -> Awakened Resonance Lv.3+2 at 1.5x potency)

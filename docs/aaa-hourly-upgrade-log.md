@@ -714,3 +714,21 @@
   - `src/quest/quest.css`
     - **웜 파치먼트 입체감·가독성·Apple HIG 포커스 링**: `.bq-parchment-sheet`, `.bq-scroll-body`, `.bq-stone-hud`에 상단 음각 하이라이트(`inset 0 1px 0 rgba(255, 252, 244, 0.72)`)와 따뜻한 세피아 깊이 그림자를 적용하고, `.bq-stone-slot`에 `font-variant-numeric: tabular-nums`를 추가해 실시간 수치 흔들림 제거. `.bq-btn-*` 및 `.bq-row*` 인터랙티브 요소에 황동 골드 `:focus-visible` 아웃라인 통일.
 - **빌드 검증 결과**: `npx tsc --noEmit` 통과(에러 0건), `npm run build` 성공(`vite build` 45.10s + `post-build.js`), `public/version.json`·`public/sitemap.xml` 원복 완료.
+
+## AAA-035
+- **실행 일시**: 2026-12-30 01:28 KST
+- **작업 브랜치**: `dev`
+- **선정 영역**: 영역 (3) 기획·성장·콘텐츠 루프 (월드 공성전 정복자 영구 마스터리 & 40화 연대기 캠페인 4막 마스터리 계정 시너지 통합)
+- **안티-클러터 준수**: 신규 HUD 버튼·모달·배지·장문 텍스트 0건. 공성전 헤더 기존 상태 라인과 인벤토리 빌드 공유 카드의 기존 마스터리 집계 흐름에 자연 통합, Zero-Emoji·`ko`/`en` 이중 언어·기존 `localStorage`(`snshero_world_siege_state_v1`, `clearedStages`) 100% 하위 호환.
+- **핵심 변경 파일 및 내용**:
+  - `src/quest/worldSiege.ts`
+    - 기존 영속 필드 `totalVictories` 기반 **월드 공성전 정복자 마스터리 4티어(`SIEGE_CONQUEROR_TIERS`: 1/3/7/15승)** 추가(`ATK +5%~+20%`, `DEF +6%~+24%`, `Gold +6%~+24%`, `MagicFind +5%~+20%`).
+    - `getSiegeConquerorSummary` 및 `getCachedSiegeConquerorSummary` 구현(`saveSiegePersistentState` 시 자동 캐시 갱신).
+  - `src/quest/rpgData.ts`
+    - `clearedStages` 기반 **40화 연대기 캠페인 4막 마스터리(`CAMPAIGN_MASTERY_TIERS`: 10/20/30/40화 클리어)** 추가(1막 정복자~4막 연대기 군주, `ATK +6%~+26%`, `HP +6%~+26%`, `EXP +8%~+30%`, `CDR +2%~+8%`).
+    - `ComputedHeroStats` 및 `computeHeroTotalStats`에 `siegeConqueror`와 `campaignMastery` 영구 스탯 배율·보너스 통합.
+  - `src/quest/components/InventoryModal.tsx`
+    - 빌드 공유 카드(`shareHeroBuild`)의 `masteryLabels`에 공성전 정복자 및 캠페인 4막 마스터리 활성 티어 자동 반영.
+  - `src/quest/components/QuestSiegeOverlay.tsx`
+    - 공성전 상단 상태 텍스트에 활성 정복자 마스터리 티어 또는 다음 해금 목표(`정복 마스터리 N/M`)를 인라인으로 표시해 20분 임시 버프 외 영구 성장 동기를 즉시 제공.
+- **빌드 검증 결과**: `npx tsc --noEmit` 통과(에러 0건), `npm run build` 성공(`vite build` 46.95s + `post-build.js`), `public/version.json`·`public/sitemap.xml` 원복 완료.

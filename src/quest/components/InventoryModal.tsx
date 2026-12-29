@@ -292,6 +292,20 @@ export const InventoryModal: React.FC<InventoryModalProps> = ({
                       : totalStats.townProsperity.activeTier.nameEn,
                   );
                 }
+                if (totalStats.siegeConqueror.activeTier) {
+                  masteryLabels.push(
+                    isKo
+                      ? totalStats.siegeConqueror.activeTier.nameKo
+                      : totalStats.siegeConqueror.activeTier.nameEn,
+                  );
+                }
+                if (totalStats.campaignMastery.activeTier) {
+                  masteryLabels.push(
+                    isKo
+                      ? totalStats.campaignMastery.activeTier.nameKo
+                      : totalStats.campaignMastery.activeTier.nameEn,
+                  );
+                }
                 const status = await shareHeroBuild({
                   lang,
                   heroName: hud.activeHeroName || (isKo ? '카단' : 'Kadan'),

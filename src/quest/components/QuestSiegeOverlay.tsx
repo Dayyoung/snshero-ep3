@@ -5,7 +5,7 @@ import { getDiaRpgState } from '../../dia/diaRpgState';
 import { makeFakeArenaEquipFromD2 } from '../../dia/diaArenaSkillsBridge';
 import { getDiaUiVfxUrl } from '../../dia/diaUiVfxAssets';
 import type { OnlinePeerSummary, QuestEquipItem, QuestLang } from '../types';
-import { SIEGE_DURATION_MS, formatSiegeCountdown } from '../worldSiege';
+import { SIEGE_DURATION_MS, formatSiegeCountdown, getCachedSiegeConquerorSummary } from '../worldSiege';
 
 interface QuestSiegeOverlayProps {
   lang: QuestLang;
@@ -735,9 +735,21 @@ export const QuestSiegeOverlay: React.FC<QuestSiegeOverlayProps> = ({
               {lang === 'ko' ? '중앙 성채 공성전 인스턴스' : 'Central Citadel Siege Instance'}
             </h2>
             <p className="text-[11px] font-bold text-[#524b3e]">
-              {lang === 'ko'
-                ? `3중 성벽 돌파 (${hudState.wallsDestroyed}/3) · 공성대 ${hudState.allyCount}명 vs 수비군 ${hudState.defenderCount}명`
-                : `Breach 3 Walls (${hudState.wallsDestroyed}/3) · Attackers ${hudState.allyCount} vs Defenders ${hudState.defenderCount}`}
+              {(() => {
+                const conq = getCachedSiegeConquerorSummary();
+                const masteryText = conq.activeTier
+                  ? lang === 'ko'
+                    ? ` · ${conq.activeTier.nameKo} (${conq.totalVictories}승)`
+                    : ` · ${conq.activeTier.nameEn} (${conq.totalVictories}W)`
+                  : conq.nextTier
+                    ? lang === 'ko'
+                      ? ` · 정복 마스터리 ${conq.totalVictories}/${conq.nextTier.minVictories}`
+                      : ` · Conqueror ${conq.totalVictories}/${conq.nextTier.minVictories}`
+                    : '';
+                return lang === 'ko'
+                  ? `3중 성벽 돌파 (${hudState.wallsDestroyed}/3) · 공성대 ${hudState.allyCount}명 vs 수비군 ${hudState.defenderCount}명${masteryText}`
+                  : `Breach 3 Walls (${hudState.wallsDestroyed}/3) · Attackers ${hudState.allyCount} vs Defenders ${hudState.defenderCount}${masteryText}`;
+              })()}
             </p>
           </div>
           <div className="flex items-center gap-2">
