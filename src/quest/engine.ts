@@ -701,8 +701,15 @@ export class BrowserQuestEngine {
     playerContributed: boolean;
     playerDamageDealt: number;
     lastSyncBroadcastAt: number;
+    enraged: boolean;
+    stagger: number;
+    maxStagger: number;
+    staggerBrokenUntil: number;
     forcedOverride?: boolean;
   } | null = null;
+  private fieldPerfectDodgeUntil = 0;
+  private fieldPerfectDodgeCdUntil = 0;
+  private fieldRaidCounterBuffUntil = 0;
   private completedRaidIds = new Set<string>();
   private raidAiAllies: CharacterActor[] = [];
   private raidGroundDrops: Array<{
@@ -7188,6 +7195,7 @@ export class BrowserQuestEngine {
       }
     }
     this.player.invincibleUntil = Math.max(this.player.invincibleUntil, now + 450);
+    this.fieldPerfectDodgeUntil = Math.max(this.fieldPerfectDodgeUntil, now + 460);
     this.audio.playCombatFoley('dash');
     if (moved) {
       const endX = this.player.x + TILE_SIZE * 0.5;
@@ -7231,7 +7239,7 @@ export class BrowserQuestEngine {
           this.player.animState = 'atk';
           this.player.animFrame = 0;
           this.playerInCombatUntil = now + 4500;
-          this.damageWorldRaidBoss(dmg, this.player.name, true, now, isCrit);
+          this.damageWorldRaidBoss(dmg, this.player.name, true, now, isCrit, 24);
           this.coop.broadcastRaidBossHit(raid.raidId, dmg, raid.hp, this.player.name);
           dashStrikeLanded = true;
         }
@@ -7316,7 +7324,7 @@ export class BrowserQuestEngine {
           220,
           Math.min(720, Math.round(stats.attackPower * (4.2 + skLv * 0.55))),
         );
-        this.damageWorldRaidBoss(skillDmg, this.player.name, true, now);
+        this.damageWorldRaidBoss(skillDmg, this.player.name, true, now, false, 18);
         this.coop.broadcastRaidBossHit(this.worldRaid.raidId, skillDmg, this.worldRaid.hp, this.player.name);
       }
     }
@@ -10585,6 +10593,10 @@ export class BrowserQuestEngine {
       playerContributed: false,
       playerDamageDealt: 0,
       lastSyncBroadcastAt: now,
+      enraged: false,
+      stagger: 0,
+      maxStagger: 100,
+      staggerBrokenUntil: 0,
       forcedOverride,
     };
     this.spawnRaidAiAllies(def, pt.x, pt.y, now);
@@ -10794,6 +10806,39 @@ export class BrowserQuestEngine {
     }
     aliveTargets.sort((a, b) => a.dist - b.dist);
 
+    // 6a. World Raid Boss Phase 2 Enrage Shift (<50% HP) (AAA-029)
+    if (!raid.enraged && raid.hp > 0 && raid.hp <= raid.maxHp * 0.5) {
+      raid.enraged = true;
+      this.audio.playCombatFoley('boss_roar', 0.88);
+      if (this.worldMode === 'field' && Math.hypot(this.player.gridX - raid.gridX, this.player.gridY - raid.gridY) <= 18) {
+        this.triggerFieldShake(5.6, 0.34);
+        this.pulseFieldHaptic(24);
+      }
+      this.spawnFieldShockwave(raid.x + 8, raid.y + 4, 48, '#ef4444', 0.46, 3.0);
+      this.spawnFieldShockwave(raid.x + 8, raid.y + 4, 30, '#fbbf24', 0.34, 2.2);
+      this.spawnFieldSparks(raid.x + 8, raid.y + 4, '#fb923c', 16, 82);
+      this.pushFloatingText(
+        raid.x + 8,
+        raid.y - 34,
+        this.lang === 'ko' ? '광폭화! 2페이즈' : 'ENRAGED! PHASE 2',
+        '#f87171',
+        now,
+        true,
+      );
+    }
+
+    // 6b. World Raid Boss Guard-Break Stun Window (AAA-029)
+    const isRaidStaggered = raid.staggerBrokenUntil > now;
+    if (!isRaidStaggered && raid.staggerBrokenUntil > 0) {
+      raid.staggerBrokenUntil = 0;
+      raid.stagger = 0;
+    }
+    if (isRaidStaggered) {
+      raid.animState = 'idle';
+      raid.aoeChargingUntil = 0;
+      return;
+    }
+
     if (raid.aoeChargingUntil === 0 && aliveTargets.length > 0) {
       const primary = aliveTargets[0];
       raid.orientation = primary.actor.x < raid.x ? 'left' : 'right';
@@ -10803,7 +10848,7 @@ export class BrowserQuestEngine {
         const dy = primary.actor.y - raid.y;
         const d = Math.hypot(dx, dy);
         if (d > 1) {
-          const bossSpeedPx = 1.45 * TILE_SIZE * dt;
+          const bossSpeedPx = (raid.enraged ? 1.8 : 1.45) * TILE_SIZE * dt;
           raid.x += (dx / d) * Math.min(d, bossSpeedPx);
           raid.y += (dy / d) * Math.min(d, bossSpeedPx);
           raid.gridX = Math.round(raid.x / TILE_SIZE);
@@ -10819,9 +10864,10 @@ export class BrowserQuestEngine {
       raid.animState = 'idle';
     }
 
-    // 7. Boss Heavy AoE Telegraph & Slam (every ~5.6s — slaughters players & AI allies!)
-    if (raid.aoeChargingUntil === 0 && now - raid.lastAoeAt >= 5600 && aliveTargets.length > 0 && aliveTargets[0].dist <= 6.5) {
-      raid.aoeChargingUntil = now + 1500;
+    // 7. Boss Heavy AoE Telegraph & Slam (5.6s -> 4.2s Enraged, dodgeable for Starlight Counter!)
+    const aoeCdMs = raid.enraged ? 4200 : 5600;
+    if (raid.aoeChargingUntil === 0 && now - raid.lastAoeAt >= aoeCdMs && aliveTargets.length > 0 && aliveTargets[0].dist <= 6.5) {
+      raid.aoeChargingUntil = now + (raid.enraged ? 1300 : 1500);
       raid.aoeCenterX = raid.gridX;
       raid.aoeCenterY = raid.gridY;
       raid.animState = 'attack';
@@ -10830,7 +10876,7 @@ export class BrowserQuestEngine {
         raid.x + 8,
         raid.y - 30,
         `${this.lang === 'ko' ? raid.def.aoeNameKo : raid.def.aoeNameEn}!`,
-        '#fb923c',
+        raid.enraged ? '#f43f5e' : '#fb923c',
         now,
       );
     } else if (raid.aoeChargingUntil > 0 && now >= raid.aoeChargingUntil) {
@@ -10838,7 +10884,12 @@ export class BrowserQuestEngine {
       raid.lastAoeAt = now;
       raid.animState = 'attack';
       raid.animUntil = now + 700;
-      this.audio.play('firefox');
+      this.audio.playCombatFoley(raid.bossKind === 'iron_golem' ? 'stagger_break' : 'skill_flame', 0.84);
+      this.spawnFieldShockwave(raid.x + 8, raid.y + 4, 46, raid.enraged ? '#f43f5e' : '#fb923c', 0.38, 2.8);
+      this.spawnFieldSparks(raid.x + 8, raid.y + 4, '#fb923c', 12, 72);
+      if (this.worldMode === 'field' && Math.hypot(this.player.gridX - raid.gridX, this.player.gridY - raid.gridY) <= 14) {
+        this.triggerFieldShake(4.8, 0.24);
+      }
       this.pushPixelFx(
         raid.bossKind === 'flame_dragon' ? 'ignis_flame' : raid.bossKind === 'iron_golem' ? 'grimli_axe' : 'kadan_slash',
         raid.x + 8,
@@ -10851,7 +10902,12 @@ export class BrowserQuestEngine {
       const aoeRad = raid.def.aoeRadiusTiles + 0.5;
       for (const t of aliveTargets) {
         const d = Math.hypot(t.actor.gridX - raid.aoeCenterX, t.actor.gridY - raid.aoeCenterY);
-        if (d > aoeRad || t.actor.invincibleUntil > now) continue;
+        if (d > aoeRad) continue;
+        if (t.isPlayer && this.fieldPerfectDodgeUntil > now && now >= this.fieldPerfectDodgeCdUntil) {
+          this.triggerRaidPerfectDodge(raid, now);
+          continue;
+        }
+        if (t.actor.invincibleUntil > now) continue;
         if (t.isPlayer) {
           const dmg = Math.max(25, Math.round(this.player.maxHp * 0.72));
           this.applyRaidDamageToPlayer(dmg, now);
@@ -10869,13 +10925,18 @@ export class BrowserQuestEngine {
       }
     }
 
-    // 8. Boss Heavy Cleave (every ~2.2s when not charging AoE)
-    if (raid.aoeChargingUntil === 0 && now - raid.lastCleaveAt >= 2200 && aliveTargets.length > 0 && aliveTargets[0].dist <= 3.9) {
+    // 8. Boss Heavy Cleave (2.2s -> 1.75s Enraged when not charging AoE)
+    const cleaveCdMs = raid.enraged ? 1750 : 2200;
+    if (raid.aoeChargingUntil === 0 && now - raid.lastCleaveAt >= cleaveCdMs && aliveTargets.length > 0 && aliveTargets[0].dist <= 3.9) {
       raid.lastCleaveAt = now;
       raid.animState = 'attack';
       raid.animUntil = now + 520;
       const cleaveVictims = aliveTargets.filter((t) => t.dist <= 3.9).slice(0, 3);
       for (const t of cleaveVictims) {
+        if (t.isPlayer && this.fieldPerfectDodgeUntil > now && now >= this.fieldPerfectDodgeCdUntil) {
+          this.triggerRaidPerfectDodge(raid, now);
+          continue;
+        }
         if (t.actor.invincibleUntil > now) continue;
         if (t.isPlayer) {
           const dmg = Math.max(18, Math.round(this.player.maxHp * 0.42));
@@ -10960,30 +11021,86 @@ export class BrowserQuestEngine {
     this.coop.broadcastRaidBossHit(raid.raidId, dmg, raid.hp, this.player.name);
   }
 
+  private triggerRaidPerfectDodge(
+    raid: NonNullable<BrowserQuestEngine['worldRaid']>,
+    now: number,
+  ): void {
+    this.fieldPerfectDodgeCdUntil = now + 1800;
+    this.fieldPerfectDodgeUntil = 0;
+    this.fieldRaidCounterBuffUntil = now + 4500;
+    this.player.invincibleUntil = Math.max(this.player.invincibleUntil, now + 650);
+    this.lastDashAt = Math.max(0, this.lastDashAt - 1200);
+    this.audio.playCombatFoley('parry', 1.12);
+    this.triggerFieldHitstop(0.036, 180);
+    this.spawnFieldShockwave(this.player.x + 8, this.player.y + 8, 28, '#fde047', 0.34, 2.4);
+    this.spawnFieldSparks(this.player.x + 8, this.player.y + 8, '#fef08a', 12, 64);
+    this.pulseFieldHaptic(18);
+    this.pushFloatingText(
+      this.player.x + 8,
+      this.player.y - 18,
+      this.lang === 'ko' ? '저스트 회피! 반격 +40%' : 'PERFECT DODGE! COUNTER +40%',
+      '#fde047',
+      now,
+      true,
+    );
+    const stats = this.getHeroTotalStats(now);
+    const counterDmg = Math.max(260, Math.min(820, Math.round(stats.attackPower * 5.4)));
+    this.damageWorldRaidBoss(counterDmg, this.player.name, true, now, true, 28);
+    this.coop.broadcastRaidBossHit(raid.raidId, counterDmg, raid.hp, this.player.name);
+  }
+
   private damageWorldRaidBoss(
     damage: number,
     attackerName: string,
     isLocalPlayer: boolean,
     now: number,
     isCrit = false,
+    staggerPower = 8,
   ): void {
     const raid = this.worldRaid;
     if (!raid || raid.status !== 'active') return;
-    const amt = Math.max(1, Math.round(damage));
+    const isStaggered = raid.staggerBrokenUntil > now;
+    const hasCounterSurge = isLocalPlayer && this.fieldRaidCounterBuffUntil > now;
+    const dmgMult = (isStaggered ? 1.35 : 1) * (hasCounterSurge ? 1.4 : 1);
+    const amt = Math.max(1, Math.round(damage * dmgMult));
     raid.hp = Math.max(0, raid.hp - amt);
     raid.hitFlashUntil = now + 130;
     if (isLocalPlayer) {
       raid.playerContributed = true;
       raid.playerDamageDealt += amt;
-      this.audio.playCombatFoley(isCrit ? 'crit' : 'hit', 0.88);
+      this.audio.playCombatFoley(isCrit ? 'crit' : 'hit', isStaggered ? 1.04 : 0.88);
       this.triggerFieldCamKick(raid.x - this.player.x, raid.y - this.player.y, isCrit ? 4.8 : 2.2);
       this.triggerFieldShake(isCrit ? 3.2 : 1.4, isCrit ? 0.14 : 0.08);
-      this.spawnFieldSparks(raid.x + 8, raid.y + 4, isCrit ? '#fde047' : '#f8fafc', isCrit ? 9 : 5, isCrit ? 62 : 42);
+      this.spawnFieldSparks(raid.x + 8, raid.y + 4, isCrit || isStaggered ? '#fde047' : '#f8fafc', isCrit ? 9 : 5, isCrit ? 62 : 42);
       if (isCrit) {
         this.triggerFieldHitstop(0.024, 220);
         this.fieldCritFlash = Math.max(this.fieldCritFlash, 0.52);
         this.spawnFieldShockwave(raid.x + 8, raid.y + 4, 26, '#fde047', 0.28, 2.2);
         this.pulseFieldHaptic(10);
+      }
+      // World Raid Boss Stagger & Guard-Break accumulation (AAA-029)
+      if (raid.hp > 0 && !isStaggered && staggerPower > 0) {
+        raid.stagger = Math.min(raid.maxStagger, raid.stagger + staggerPower * (isCrit ? 1.35 : 1));
+        if (raid.stagger >= raid.maxStagger) {
+          raid.stagger = raid.maxStagger;
+          raid.staggerBrokenUntil = now + 3600;
+          raid.aoeChargingUntil = 0;
+          this.audio.playCombatFoley('stagger_break', 1.0);
+          this.triggerFieldHitstop(0.06, 0);
+          this.triggerFieldShake(6.2, 0.3);
+          this.pulseFieldHaptic(28);
+          this.spawnFieldShockwave(raid.x + 8, raid.y + 4, 52, '#fde047', 0.44, 3.0);
+          this.spawnFieldShockwave(raid.x + 8, raid.y + 4, 32, '#faf7f0', 0.34, 2.4);
+          this.spawnFieldSparks(raid.x + 8, raid.y + 4, '#fde047', 16, 78);
+          this.pushFloatingText(
+            raid.x + 8,
+            raid.y - 34,
+            this.lang === 'ko' ? '보스 무력화! 피해 +35%' : 'GUARD BREAK! +35% DMG',
+            '#fde047',
+            now,
+            true,
+          );
+        }
       }
     }
     const jitterX = (Math.random() - 0.5) * 24;
@@ -10993,9 +11110,9 @@ export class BrowserQuestEngine {
         raid.x + 8 + jitterX,
         raid.y - 18 + jitterY,
         isCrit ? `★-${amt}` : `-${amt}`,
-        isLocalPlayer ? (isCrit ? '#fde047' : '#ffffff') : '#c4b5fd',
+        isLocalPlayer ? (isStaggered ? '#fbbf24' : isCrit ? '#fde047' : '#ffffff') : '#c4b5fd',
         now,
-        isCrit,
+        isCrit || isStaggered,
       );
     }
     if (raid.hp <= 0) {

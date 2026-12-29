@@ -613,3 +613,16 @@
   - `src/quest/components/OstAlbumModal.tsx`
     - OST 모달 음량 바 우측에 `ost-share-btn`(`min-h-[44px]`) 통합, 현재 재생 중인 트랙명(또는 전체 16곡 앨범)과 `/game` 딥링크 원탭 공유 지원.
 - **빌드 검증 결과**: `npx tsc --noEmit` 통과(에러 0건), `npm run build` 성공(`vite build` 46.88s + `post-build.js`), `public/version.json`·`public/sitemap.xml` 원복 완료.
+
+## AAA-029
+- **일시**: 2026-12-29 19:22 KST
+- **작업 브랜치**: `dev`
+- **선정 축**: (1) 전투 타격감·액션·게임플레이 깊이 (Gameplay & Juice)
+- **핵심 테마**: 오픈월드 거대 월드 레이드 보스 2페이즈 광폭화(Enrage) · 대시 저스트 회피 성광 반격(Perfect Dodge Counter) · 보스 무력화(Guard-Break Stagger) 전투 심화
+- **안티-클러터 설계 원칙 준수**: 신규 HUD 버튼·모달·배지·팝업 0개. 광폭화 페이즈 전환, 저스트 회피 반격, 무력화(Guard Break)는 모두 기존 오픈월드 캔버스 충격파·스파크·카메라 쉐이크·미세 히트스톱·절차적 WebAudio(`boss_roar`/`parry`/`stagger_break`/`skill_flame`)·모바일 햅틱·한/영 플로팅 콜아웃으로만 전달. 기존 `localStorage` 세이브 100% 하위 호환 유지.
+- **수정 파일**:
+  - `src/quest/engine.ts`
+    - **2페이즈 광폭화 (`<50% HP`)**: 보스 체력 50% 이하 도달 시 `boss_roar`·이중 크림슨/골드 충격파·카메라 쉐이크·스파크·`광폭화! 2페이즈`/`ENRAGED! PHASE 2` 콜아웃과 함께 이동 속도(`1.45→1.8`), 광역 강타(`5.6s→4.2s`), 베기(`2.2s→1.75s`) 템포 가속 및 광역 폭발에 전용 오디오(`skill_flame`/`stagger_break`)·이중 충격파·진동 연동.
+    - **월드 레이드 저스트 회피 반격 (`triggerRaidPerfectDodge`)**: 필드 대시(`fieldPerfectDodgeUntil` 460ms 창)로 보스 광역 강타나 베기를 회피 시 피해 무효화 + `parry` 오디오·히트스톱(`0.036s`)·황금 충격파 + 즉시 **성광 카운터 강타**(확정 치명타 + 스태거 `+28`, 코옵 브로드캐스트) + 4.5초 반격 강화(`+40%` 레이드 피해) + 대시 쿨타임 `1.2s` 환급.
+    - **월드 레이드 보스 무력화 (`stagger / maxStagger = 100`)**: 기본 타격(`+8`), 필드 스킬(`+18`), 대시 강타(`+24`), 저스트 회피 반격(`+28`)으로 스태거가 누적되어 100 도달 시 시전 중인 광역 강타 즉시 캔슬 + 3.6초 기절·받는 피해 `+35%` + `stagger_break` 오디오·`0.06s` 히트스톱·`6.2` 쉐이크·이중 황금/아이보리 충격파 연출.
+- **빌드 검증 결과**: `npx tsc --noEmit` 통과(에러 0건), `npm run build` 성공(`vite build` 49.15s + `post-build.js`), `public/version.json`·`public/sitemap.xml` 원복 완료.
