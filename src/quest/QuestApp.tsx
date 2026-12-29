@@ -2946,7 +2946,7 @@ export const QuestApp: React.FC = () => {
               />
             )}
 
-          {/* Bottom World Raid Boss Alert Banner (stacked cleanly above chat toggle, vehicle bar, and boat fishing; hidden indoors) */}
+          {/* Compact World Raid Boss Alert Strip (docked directly above the bottom skill bar; hidden indoors) */}
           {hud.worldRaid &&
             hud.worldRaid.status === 'active' &&
             hud.worldMode !== 'library_interior' &&
@@ -2971,29 +2971,29 @@ export const QuestApp: React.FC = () => {
               <div
                 className={`pointer-events-none fixed inset-x-0 z-30 flex justify-center px-2.5 ${
                   hud.activeVehicle === 'ship'
-                    ? 'bottom-[258px] sm:bottom-[224px]'
+                    ? 'bottom-[calc(max(12px,env(safe-area-inset-bottom))+194px)] sm:bottom-[216px]'
                     : hud.activeVehicle !== 'none'
-                      ? 'bottom-[212px] min-[480px]:bottom-[198px] sm:bottom-[164px]'
-                      : 'bottom-[212px] min-[480px]:bottom-[136px] sm:bottom-[104px]'
+                      ? 'bottom-[calc(max(12px,env(safe-area-inset-bottom))+134px)] sm:bottom-[156px]'
+                      : 'bottom-[calc(max(12px,env(safe-area-inset-bottom))+76px)] sm:bottom-[102px]'
                 }`}
               >
                 <button
                   type="button"
                   data-testid="quest-world-raid-banner"
                   onClick={() => engineRef.current?.jumpToWorldRaid()}
-                  className={`${overlaySurface} pointer-events-auto flex min-h-[52px] w-full max-w-md items-center gap-2 rounded-sm border-[#a12f35] px-2.5 py-1.5 text-left font-mono transition-colors hover:bg-[#f5eee3]`}
+                  className={`${overlaySurface} pointer-events-auto flex min-h-[44px] w-full max-w-[340px] items-center gap-2 rounded-sm border-[#a12f35] px-2 py-1 text-left font-mono transition-colors hover:bg-[#f5eee3] sm:max-w-[400px] sm:px-2.5`}
                 >
                   <img
                     src={`/quest-assets/raid-bosses/${hud.worldRaid.bossKind}_idle.webp`}
                     alt=""
-                    className="h-10 w-10 shrink-0 border border-[#ded3c7] bg-[#f5eee3] object-contain p-0.5"
+                    className="h-8 w-8 shrink-0 border border-[#ded3c7] bg-[#f5eee3] object-contain p-0.5"
                   />
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center gap-1.5">
                       <span className="shrink-0 rounded-sm bg-[#a12f35] px-1.5 py-0.5 text-[9px] font-bold text-[#faf7f0]">
                         {strings.worldRaidBadge}
                       </span>
-                      <span className="text-[11px] font-extrabold leading-tight text-[#241c17]">
+                      <span className="truncate text-[11px] font-extrabold leading-tight text-[#241c17]">
                         {lang === 'ko' ? hud.worldRaid.nameKo : hud.worldRaid.nameEn}
                       </span>
                     </div>
@@ -3015,7 +3015,7 @@ export const QuestApp: React.FC = () => {
                   </div>
                   <span
                     data-testid="quest-world-raid-join-label"
-                    className={`flex min-h-[44px] shrink-0 items-center justify-center gap-1 rounded-sm border px-3 text-[11px] font-bold ${
+                    className={`flex min-h-[36px] shrink-0 items-center justify-center gap-1 rounded-sm border px-2.5 text-[11px] font-bold ${
                       (hud.level || 1) < 10
                         ? 'border-[#cfc3b5] bg-[#efe7da] text-[#6c5e50]'
                         : 'border-[#a12f35] bg-[#a12f35] text-[#faf7f0]'
