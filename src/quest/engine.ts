@@ -2231,6 +2231,34 @@ export class BrowserQuestEngine {
     this.selectAndPlayStage(safeEp);
   }
 
+  public grantDeepLinkWelcomeSupply(
+    kind: 'challenge' | 'webtoon' | 'novel' | 'episode',
+  ): { gold: number; hpPotions: number; mpPotions: number } | null {
+    if (kind !== 'challenge' && kind !== 'webtoon' && kind !== 'novel') return null;
+    const todayKey = new Date().toISOString().slice(0, 10);
+    const storageKey = 'snshero_quest_deeplink_supply_day';
+    try {
+      if (typeof window !== 'undefined' && window.localStorage.getItem(storageKey) === todayKey) {
+        return null;
+      }
+      if (typeof window !== 'undefined') {
+        window.localStorage.setItem(storageKey, todayKey);
+      }
+    } catch {
+      // ignore storage errors in restricted contexts
+    }
+    const reward =
+      kind === 'challenge'
+        ? { gold: 500, hpPotions: 2, mpPotions: 1 }
+        : { gold: 350, hpPotions: 1, mpPotions: 1 };
+    this.save.gold = (this.save.gold || 0) + reward.gold;
+    this.save.hpPotions = Math.min(99, (this.save.hpPotions ?? 0) + reward.hpPotions);
+    this.save.mpPotions = Math.min(99, (this.save.mpPotions ?? 0) + reward.mpPotions);
+    this.persistSave(true);
+    this.emitHud();
+    return reward;
+  }
+
   public advanceToStageSeamless(episode: number): void {
     this.audio.unlock();
     this.started = true;

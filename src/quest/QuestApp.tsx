@@ -601,13 +601,22 @@ export const QuestApp: React.FC = () => {
               if (deepLink.episode) {
                 engine.unlockAndPlayEpisodeFromDeepLink(deepLink.episode);
               }
-              engine.showToast(buildDeepLinkEntryToast(deepLink, lang), 4600);
+              const supply = engine.grantDeepLinkWelcomeSupply(deepLink.kind);
+              const baseToast = buildDeepLinkEntryToast(deepLink, lang);
+              const totalPotions = supply ? supply.hpPotions + supply.mpPotions : 0;
+              const supplyTag = supply
+                ? lang === 'ko'
+                  ? ` (+${supply.gold}G · 포션 +${totalPotions} 보급)`
+                  : ` (+${supply.gold}G & +${totalPotions} Potions)`
+                : '';
+              engine.showToast(`${baseToast}${supplyTag}`, 5200);
               trackQuestGrowthEvent('quest_deep_link_entry', {
                 kind: deepLink.kind,
                 episode: deepLink.episode,
                 tower_floor: deepLink.towerFloor,
                 utm_source: deepLink.utmSource,
                 challenge: deepLink.challenge,
+                supply_granted: Boolean(supply),
                 lang,
               });
               stripQuestDeepLinkParams();

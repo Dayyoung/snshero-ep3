@@ -676,12 +676,28 @@ ${FAVICON_HEAD_SNIPPET}
     );
   }
 
-  // Build /en/game from dist/game/index.html
+  // Build /en/game from dist/game/index.html with full English OG/Twitter/locale parity
   const gameDistHtml = fs.readFileSync(path.join(distDir, 'game/index.html'), 'utf8');
+  const enGameDesc =
+    "Launch SNSHero: Kadan's Journey free in your browser with zero install! Explore a 40-episode open-world Action RPG with 4 Legendary Sets, 8 Runewords, Forge Resonance, Boss Stagger, 4-hero Tower waves, Elwin Base Village, 16-track OST, and one-handed AUTO mode.";
+  const enGameOgTitle = "SNSHero : Kadan's Journey — 40-Episode Free Browser Action RPG";
+  const enGameImgAlt = "SNSHero: Kadan's Journey 40-episode open-world browser Action RPG gameplay";
   const enGameHtml = gameDistHtml
+    .replace('<html lang="ko">', '<html lang="en">')
     .replace(/<title>[\s\S]*?<\/title>/i, "<title>Play SNSHero Free — 40-Episode Original Story Action RPG | SNSHero.com</title>")
-    .replace(/<meta name="description" content="[^"]*"\s*\/>/i, '<meta name="description" content="Launch SNSHero: Kadan\'s Journey directly in your browser! Explore a 40-episode open-world Action RPG with mounts, Tower wave battles, Elwin Base Village, 10-track OST, and one-handed AUTO mode." />')
-    .replace(/<link rel="canonical" href="[^"]*"\s*\/>/i, `<link rel="canonical" href="${SITE_ORIGIN}/en/game/" />`);
+    .replace(/<meta name="description" content="[^"]*"\s*\/>/i, `<meta name="description" content="${enGameDesc}" />`)
+    .replace(/<link rel="canonical" href="[^"]*"\s*\/>/i, `<link rel="canonical" href="${SITE_ORIGIN}/en/game/" />`)
+    .replace(/<meta property="og:site_name" content="[^"]*"\s*\/>/i, '<meta property="og:site_name" content="SNSHero.com" />')
+    .replace(/<meta property="og:locale" content="[^"]*"\s*\/>/i, '<meta property="og:locale" content="en_US" />')
+    .replace(/<meta property="og:locale:alternate" content="[^"]*"\s*\/>/i, '<meta property="og:locale:alternate" content="ko_KR" />')
+    .replace(/<meta property="og:url" content="[^"]*"\s*\/>/i, `<meta property="og:url" content="${SITE_ORIGIN}/en/game/" />`)
+    .replace(/<meta property="og:title" content="[^"]*"\s*\/>/i, `<meta property="og:title" content="${enGameOgTitle}" />`)
+    .replace(/<meta property="og:description" content="[^"]*"\s*\/>/i, `<meta property="og:description" content="${enGameDesc}" />`)
+    .replace(/openworld_ko\.webp/g, 'openworld_en.webp')
+    .replace(/<meta property="og:image:alt" content="[^"]*"\s*\/>/i, `<meta property="og:image:alt" content="${enGameImgAlt}" />`)
+    .replace(/<meta name="twitter:title" content="[^"]*"\s*\/>/i, `<meta name="twitter:title" content="${enGameOgTitle}" />`)
+    .replace(/<meta name="twitter:description" content="[^"]*"\s*\/>/i, `<meta name="twitter:description" content="${enGameDesc}" />`)
+    .replace(/<meta name="twitter:image:alt" content="[^"]*"\s*\/>/i, `<meta name="twitter:image:alt" content="${enGameImgAlt}" />`);
   writeHtmlFile(distDir, '/en/game', enGameHtml);
 
   // Build /en/sns from dist/sns/index.html
