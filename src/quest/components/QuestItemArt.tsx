@@ -279,7 +279,7 @@ export const QuestItemArt: React.FC<QuestItemArtProps> = ({ item, size = 'md', c
 
       {/* Enhancement Level Badge */}
       {item.enhanceLevel > 0 && (
-        <span className="pointer-events-none absolute right-0.5 top-0.5 rounded bg-black/85 px-1 text-[9px] font-black text-amber-300">
+        <span className="pointer-events-none absolute right-0.5 top-0.5 rounded-sm border border-[#9c7432]/65 bg-[#241c17]/90 px-1 text-[9px] font-black text-[#f4d483]">
           +{item.enhanceLevel}
         </span>
       )}

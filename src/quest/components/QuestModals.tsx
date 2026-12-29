@@ -135,7 +135,7 @@ export const ChoicePopupModal: React.FC<ChoicePopupModalProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-40 flex items-center justify-center bg-black/65 p-3 sm:p-5"
+      className="fixed inset-0 z-40 flex items-center justify-center bg-[#241c17]/60 p-3 backdrop-blur-[2px] sm:p-5"
       data-testid="quest-choice-modal"
     >
       <div
@@ -1362,8 +1362,8 @@ export const CampaignMapModal: React.FC<CampaignMapModalProps> = ({
                                     cx={lm.fieldX}
                                     cy={lm.fieldY}
                                     r={isSelected ? 3.2 : 2.1}
-                                    fill={isSelected ? '#fde047' : '#ffffff'}
-                                    stroke="#0f172a"
+                                    fill={isSelected ? '#fde047' : '#faf7f0'}
+                                    stroke="#241c17"
                                     strokeWidth={0.9}
                                   />
                                   <text
@@ -1372,8 +1372,8 @@ export const CampaignMapModal: React.FC<CampaignMapModalProps> = ({
                                     textAnchor="middle"
                                     fontSize={isSelected ? '5.4' : '4.7'}
                                     fontWeight="900"
-                                    fill={isSelected ? '#fde047' : '#ffffff'}
-                                    stroke="#0f172a"
+                                    fill={isSelected ? '#fde047' : '#faf7f0'}
+                                    stroke="#241c17"
                                     strokeWidth="1.5"
                                     paintOrder="stroke"
                                   >
@@ -1902,7 +1902,7 @@ export const StageClearModal: React.FC<StageClearModalProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-40 flex items-center justify-center bg-black/70 p-3 sm:p-5"
+      className="fixed inset-0 z-40 flex items-center justify-center bg-[#241c17]/62 p-3 backdrop-blur-[2px] sm:p-5"
       data-testid="quest-victory-modal"
     >
       <div

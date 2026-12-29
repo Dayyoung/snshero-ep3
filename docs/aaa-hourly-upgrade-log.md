@@ -520,3 +520,76 @@
   - `src/quest/components/ElwinFacilityModals.tsx`
     - 제단 탭 상단 기존 안내 박스 하단에 `altar-devotion-summary` 1줄 요약(현재 성소 헌신 단계·총 제단 레벨·보너스·다음 목표 단계) 통합.
 - **빌드 검증 결과**: `npx tsc --noEmit` 통과(에러 0건), `npm run build` 성공(`vite build` 47.73s + `post-build.js`), `public/version.json`·`public/sitemap.xml` 원복 완료.
+
+## AAA-024
+- **일시**: 2026-12-29 14:33 KST
+- **작업 브랜치**: `dev`
+- **선정 축**: (4) 마케팅·바이럴·유입 전환 (Growth & Marketing)
+- **핵심 테마**: 전 모드 승리·도전장 PNG 카드 원탭 네이티브 공유(`1200×630` 웜 파치먼트 오프스크린 캔버스) + 5개 단독 `/game/*` 시설 페이지(극장·대도서관·슬롯·라스트워·슬라임 경주) SEO·OG·Twitter·JSON-LD·GA4 및 웜 파치먼트 초기 부트 패리티 완결
+- **안티-클러터 설계 원칙 준수**: 신규 HUD 버튼·모달·배지·팝업 0개. 기존 4개 승리·기록 공유 진입점(`QuestArenaOverlay`, `QuestEndingCreditsOverlay`, `ActSummaryTransitionModal`, `ColosseumModal`)이 공통 호출하는 `shareQuestVictory` 내부를 업그레이드해 UI 변경 없이 즉시 고전환 PNG 카드 공유를 지원. 5개 단독 시설 HTML도 초기 다크 화면 깜빡임(FOUC)을 웜 파치먼트(`#faf7f0`/`#241c17`)로 제거하고 Zero-Emoji·한/영 이중 언어·`localStorage` 100% 하위 호환 유지.
+- **수정 파일**:
+  - `src/quest/shareBridge.ts`
+    - **전 모드 승리·도전장 PNG 카드 생성기 (`renderVictoryShareCardBlob`)**: 6개 모드(`finale_ending`, `infinite_tower`, `colosseum`, `act_clear`, `siege`, `episode`/`stage_clear`)별로 모드 전용 컬러 악센트·도장 기록 박스·3열 기록 카드(도전자·무대·토벌/달성 기록)·도전장 배너·`snshero.com/game` 브랜딩을 담은 `1200×630` 웜 파치먼트 PNG 카드를 즉석 렌더링(Zero-Emoji, 한/영 이중 언어).
+    - **승리 공유 Web Share File API 고도화 (`shareQuestVictory`)**: `navigator.canShare({ files: [pngFile] })` 지원 시 PNG 이미지 카드를 네이티브 공유 시트에 첨부(`method: 'web_share_image'` GA4 추적)하고, 미지원 환경에서는 텍스트 Web Share → 클립보드 복사 → 레거시 복사 순으로 안전하게 폴백.
+    - **도서관 공유 링크 정규화 (`shareLibraryVolume`)**: 기존 `/quest-library.html` 대신 정규 캐노니컬 경로 `/game/library`로 공유 URL 통일.
+  - `quest-cinema.html`, `quest-library.html`, `quest-slot.html`, `quest-lastwar.html`, `quest-slime-race.html`
+    - 누락되어 있던 `canonical`, `robots`, `theme-color(#faf7f0)`, Open Graph(`og:type`, `og:site_name`, `og:url`, `og:title`, `og:description`, `og:image`), Twitter Card(`summary_large_image`), JSON-LD(`VideoGame`/`WebApplication` + `isPartOf: https://snshero.com/game`), 로컬호스트 가드 GA4(`G-MT60DTV1KJ` / `AW-980426001`), 크롤링용 `<noscript>` 요약 및 `/game` CTA 링크 일괄 완비.
+    - 각 시설 전용 고해상도 키아트 OG 이미지(`bg_elwin_cinema.webp`, `bg_elwin_grand_library.webp`, `bg_elwin_arcade_tavern.webp`, `bg_lastwar_bridge.webp`, `bg_slime_stadium.webp`) 연결 및 초기 부트 셸 배경을 다크 톤에서 웜 파치먼트(`#faf7f0`/`#241c17`)로 통일해 마운트 직전 다크 FOUC 제거.
+- **빌드 검증 결과**: `npx tsc --noEmit` 통과(에러 0건), `npm run build` 성공(`vite build` 43.98s + `post-build.js`), `public/version.json`·`public/sitemap.xml` 원복 완료.
+
+## AAA-025
+- **일시**: 2026-12-29 15:24 KST
+- **작업 브랜치**: `dev`
+- **선정 축**: (1) 전투 타격감·액션·게임플레이 깊이 (Gameplay & Juice)
+- **핵심 테마**: 4대 원소 반응 연쇄 폭발(열충격 파쇄·초전도 방어파괴·과부하 폭발·성광 공명) + 6종 절차적 속성·가드브레이크 WebAudio Foley 신디사이저 + 다이이제틱 속성 상태이상 링
+- **안티-클러터 설계 원칙 준수**: 신규 HUD 버튼·모달·배지·튜토리얼 팝업 0개. 모든 원소 표식과 연쇄 폭발은 전투 캔버스 내부(발밑 다이이제틱 원소 링, 이중 충격파, 속성 스파크, 한/영 플로팅 콜아웃)와 절차적 WebAudio·카메라 펀치·미세 히트스톱·모바일 햅틱으로만 전달. Zero-GC 전용 쿼리 버퍼(`reactionQueryBuf`)로 기존 공간 해시 버퍼(`queryBuf`) 충돌을 방지하고, `perfTier === 'low'` 및 `prefers-reduced-motion`을 준수하며 `localStorage` 세이브 스키마 100% 하위 호환 유지.
+- **수정 파일**:
+  - `src/quest/audio.ts`
+    - `CombatFoleyKind`에 6종 절차적 WebAudio 효과음(`skill_flame`, `skill_frost`, `skill_lightning`, `skill_astral`, `stagger_break`, `elem_reaction`) 추가. 귀 피로 방지를 위한 벨벳 로우패스/밴드패스 필터링, 종류별 쿨다운, 폴리포니 덕킹 적용.
+  - `src/quest/arenaEngine.ts`
+    - **4대 원소 반응 엔진 (`applyElementalEffect`)**: 화염(`flame_meteor`, `ember_wave`, 이그니스 대시)·빙결(`frost_nova`)·번개(`thunder_chain`)·성광(`star_beam`, `orbit_blades`, 카단 대시) 스킬과 투사체가 적에게 속성 표식을 부여하고, 교차 적중 시 4가지 전술 원소 반응 발동:
+      1. **열충격 파쇄 (`THERMAL SHATTER`)**: 화염↔빙결 교차 시 이중 충격파 AOE 폭발 + 보스 스태거 대량 누적(`+28`) + 히트스톱·카메라 펀치.
+      2. **초전도 (`SUPERCONDUCT`)**: 번개↔빙결 교차 시 전기-빙결 AOE + 4.5초간 방어파괴(`defShredUntil`, 받는 피해 `+25%`) 적용.
+      3. **과부하 폭발 (`OVERLOAD`)**: 번개↔화염 교차 시 고화력 폭발 + 일반 몹 방사형 넉백(콜로세움 반경 클램핑) + 보스 스태거(`+32`).
+      4. **성광 공명 (`ASTRAL RESONANCE`)**: 성광 스킬이 속성 표식 적 적중 시 추가 성광 폭발 + 대시 쿨타임 `0.45s` 즉시 환급 + 피버 타이머 `+0.6s` 연장.
+    - **스킬·가드브레이크 오디오 및 타격감 고도화**: 전 액티브 스킬 시전에 속성별 절차적 오디오(`skill_flame`/`skill_frost`/`skill_lightning`/`skill_astral`) 및 카메라 반동 연동, 보스 무력화(Guard Break) 효과음을 전용 `stagger_break`로 교체.
+    - **다이이제틱 속성 표식 링**: 화상(`#fb923c`), 빙결(`#38bdf8`), 감전(`#60a5fa`), 방어파괴 점선(`#c084fc`) 링을 적 발밑에 경량 렌더링(`perfTier !== 'low'`).
+  - `src/quest/engine.ts`
+    - 오픈월드 필드 스킬 시전(`castFieldSkill`)도 기존 공용 `slash` 대신 스킬 패턴·속성에 맞는 절차적 속성 오디오(`skill_flame`, `skill_frost`, `skill_lightning`, `skill_astral`, `slash`)를 재생하도록 통일.
+- **빌드 검증 결과**: `npx tsc --noEmit` 통과(에러 0건), `npm run build` 성공(`vite build` 47.35s + `post-build.js`), `public/version.json`·`public/sitemap.xml` 원복 완료.
+
+## AAA-026
+- **일시**: 2026-12-29 16:28 KST
+- **작업 브랜치**: `dev`
+- **선정 축**: (2) 비주얼·UI/UX·아트 완성도 (Design & Polish)
+- **핵심 테마**: 쿼터뷰 3D 야간 월광 볼류메트릭 광선(Lunar Moonbeams)·날씨·새벽 대기 안개 베일(Atmospheric Horizon Mist) + `/game` 전 모달·전투 HUD 잔여 오프팔레트(`bg-black`·`slate`·`navy`) 웜 파치먼트 완전 통일
+- **안티-클러터 설계 원칙 준수**: 신규 HUD 버튼·모달·배지·팝업 0개. 대기 라이팅(야간 월광 광선·비/눈/새벽 수평선 안개 베일)은 `!isLowPerf` 및 `prefers-reduced-motion`을 준수해 기존 3D 쿼터뷰 렌더 파이프라인 안에 자연스럽게 통합했으며, 잔여 블랙·네이비·슬레이트 UI 색상을 전부 웜 파치먼트 에스프레소·골드(`#241c17`, `#9c7432`, `#faf7f0`, `#f4d483`)로 치환(Replace & Refine). Zero-Emoji 전수 확인(0건), 한/영 이중 언어, `localStorage` 100% 하위 호환 유지.
+- **수정 파일**:
+  - `src/dia/quarterViewPatch.ts`
+    - **야간 월광 볼류메트릭 광선 (`clockHour >= 20.0 || clockHour <= 5.0`)**: 맑은/바람 야간 시간대에 사선형 은청색 월광 광선(`rgba(196,222,255)` / `rgba(147,197,253)`)을 부드러운 호흡 스웨이와 함께 합성(저사양·모션 감소 자동 대응).
+    - **대기 수평선 안개 베일 (Atmospheric Horizon Mist)**: 비(서늘한 슬레이트 실버), 눈(맑은 설원 프로스트), 이른 새벽(`5.0–7.6시`, 따뜻한 애프리콧 골드) 조건에서 상단 26% 뷰포트에 부드러운 원근 대기 안개 그라데이션을 추가해 2.5D 깊이감 강화.
+  - `src/quest/components/QuestModals.tsx`
+    - 선택지 모달(`quest-choice-modal`)과 승리 모달(`quest-victory-modal`)의 `bg-black/65·70` 백드롭을 웜 에스프레소 백드롭(`bg-[#241c17]/60·62 backdrop-blur-[2px]`)으로 통일하고, 월드맵 SVG 마커 외곽선(`#0f172a`)을 `#241c17`·`#faf7f0`으로 정돈.
+  - `src/quest/components/QuestBottomHud.tsx`
+    - 대시 쿨타임 원형 스윕 및 MP 액체 오브 내부·텍스트 그림자의 오프팔레트 네이비(`rgba(15,32,72)`/`rgba(15,34,74)`)를 웜 에스프레소(`rgba(36,28,23)`)로 통일.
+  - `src/quest/components/ScarecrowTutorialOverlay.tsx`, `src/quest/components/ElwinKingsmarchModal.tsx`, `src/quest/components/QuestItemArt.tsx`, `src/quest/quest.css`
+    - 튜토리얼 폴백 백드롭(`bg-black/72`), 영지 헤더 배지(`bg-black/30`), 장비 강화 수치 배지(`bg-black/85`), `.quest-zelda-a-btn` 하단 음영(`rgba(15,23,42,0.65)`)을 모두 웜 파치먼트 에스프레소·골드 팔레트로 마감.
+- **빌드 검증 결과**: `npx tsc --noEmit` 통과(에러 0건), `npm run build` 성공(`vite build` 1m 35s + `post-build.js`), `public/version.json`·`public/sitemap.xml` 원복 완료.
+
+## AAA-027
+- **일시**: 2026-12-29 17:28 KST
+- **작업 브랜치**: `dev`
+- **선정 축**: (3) 기획·성장·콘텐츠 루프 (Systems & Progression)
+- **핵심 테마**: 무한의 탑 5단계 승천 마일스톤(Infinite Tower Ascension) + 엘윈 영지 4단계 왕국 번영 오라(Kingsmarch Prosperity) 영구 계정 전투 시너지 통합
+- **안티-클러터 설계 원칙 준수**: 신규 HUD 버튼·모달·배지·팝업 0개. 기존 세이브(`highestInfiniteFloor`, `snshero_quest_kingsmarch_v1`)에서 즉시 파생 계산되어 마이그레이션 없이 100% 하위 호환되며, 무한의 탑 진입 카드 하단(`tower-ascension-summary`)과 영지 경영소 헤더 하단(`kingsmarch-prosperity-summary`)에 1줄 웜 파치먼트 요약(Zero-Emoji, 한/영 이중 언어)으로만 자연스럽게 통합. 영지 번영 조회는 메모리 캐시(`getCachedTownProsperitySummary`, `saveTownState` 시 자동 갱신)로 프레임당 파싱 비용 0 유지.
+- **수정 파일**:
+  - `src/quest/townManagement.ts`
+    - **엘윈 영지 4단계 왕국 번영 오라 (`KINGSMARCH_PROSPERITY_TIERS`, `getTownProsperitySummary`, `getCachedTownProsperitySummary`)**: 4개 구역(회관·광산·농장·무역) 총합 레벨(`8 / 16 / 26 / 36`) 달성 시 영웅 공격력 `+4%~+20%`, 최대 체력 `+5%~+22%`, 골드 획득 `+10%~+40%`, 경험치 획득 `+8%~+32%` 영구 계정 오라 부여해 마을 경영 루프를 RPG 전투 성장과 직결.
+  - `src/quest/rpgData.ts`
+    - **무한의 탑 5단계 승천 마일스톤 (`TOWER_ASCENSION_TIERS`, `getTowerAscensionSummary`)**: 최고 정복 층수(`5F / 15F / 30F / 50F / 100F`) 달성 시 영구 공격력 `+5%~+30%`, 최대 체력 `+5%~+28%`, 치명타 확률 `+2%~+10%`, 매직파인드 `+8%~+40%` 보너스 부여.
+    - `ComputedHeroStats` 및 `computeHeroTotalStats(save)`에 `towerAscension`·`townProsperity` 영구 시너지 합산 파이프라인 통합.
+  - `src/quest/components/ElwinFacilityModals.tsx`
+    - 무한의 탑 최고 층수 행 하단에 `tower-ascension-summary` 1줄 요약 통합(현재 단계·효과·다음 목표 층수).
+  - `src/quest/components/ElwinKingsmarchModal.tsx`
+    - 영지 경영소 헤더 부제 하단에 `kingsmarch-prosperity-summary` 1줄 요약 통합(현재 번영 단계·총 구역 레벨·전투/골드/경험치 오라·다음 목표).
+- **빌드 검증 결과**: `npx tsc --noEmit` 통과(에러 0건), `npm run build` 성공(`vite build` 58.40s + `post-build.js`), `public/version.json`·`public/sitemap.xml` 원복 완료.

@@ -411,7 +411,7 @@ export async function shareLibraryVolume(params: {
     typeof window !== 'undefined' && /^https?:\/\//i.test(window.location.origin)
       ? window.location.origin
       : 'https://snshero.com';
-  const u = new URL('/quest-library.html', origin);
+  const u = new URL('/game/library', origin);
   u.searchParams.set('shelf', params.shelfKind);
   u.searchParams.set('ep', String(safeEp));
   u.searchParams.set('lang', params.lang);
@@ -492,12 +492,215 @@ export async function shareLibraryVolume(params: {
   return 'failed';
 }
 
+export async function renderVictoryShareCardBlob(params: VictoryShareParams): Promise<Blob | null> {
+  if (typeof document === 'undefined') return null;
+  try {
+    const isKo = params.lang === 'ko';
+    const safeEp = Math.max(1, Math.min(40, Math.round(params.episode || 1)));
+    const cleanHero = sanitizeShortLabel(params.heroName, 16) || (isKo ? '카단' : 'Kadan');
+    const cleanStage = params.stageTitle.replace(/^\[[^\]]+\]\s*/i, '').trim() || `EP ${safeEp}`;
+    const canvas = document.createElement('canvas');
+    canvas.width = 1200;
+    canvas.height = 630;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return null;
+
+    const bgGrad = ctx.createLinearGradient(0, 0, 1200, 630);
+    bgGrad.addColorStop(0, '#faf7f0');
+    bgGrad.addColorStop(1, '#f0e6d6');
+    ctx.fillStyle = bgGrad;
+    ctx.fillRect(0, 0, 1200, 630);
+
+    ctx.strokeStyle = '#9c7432';
+    ctx.lineWidth = 4;
+    ctx.strokeRect(24, 24, 1152, 582);
+    ctx.strokeStyle = 'rgba(156, 116, 50, 0.45)';
+    ctx.lineWidth = 1.5;
+    ctx.strokeRect(36, 36, 1128, 558);
+
+    let accentColor = '#a12f35';
+    let modeBadge = isKo ? 'EPISODE CLEAR · 에피소드 클리어' : 'EPISODE CLEAR';
+    let headline = `EP ${safeEp} ${cleanStage}`;
+    let sealLabel = 'STAGE RECORD';
+    let sealValue = `EP ${safeEp}`;
+    let challengeLine = isKo
+      ? `${cleanHero}님의 EP ${safeEp} 클리어 기록에 도전하세요! 설치·로그인 없이 브라우저에서 즉시 실행됩니다.`
+      : `Beat ${cleanHero}'s EP ${safeEp} clear record! Play instantly in your browser with zero install.`;
+
+    if (params.mode === 'finale_ending') {
+      accentColor = '#9c7432';
+      modeBadge = isKo ? 'GRAND FINALE · 전 40화 완결' : 'GRAND FINALE · 40 EPISODES';
+      headline = isKo ? '카단의 여정 전 40화 완전 정복' : 'All 40 Episodes & Final Boss Cleared';
+      sealLabel = 'CAMPAIGN';
+      sealValue = '40 / 40 EP';
+      challengeLine = isKo
+        ? `${cleanHero}님이 최종 보스 루시안을 토벌하고 전 40화를 완결했습니다. 지금 바로 여정에 도전해 보세요.`
+        : `${cleanHero} defeated Final Boss Lucian and completed the full campaign. Start your own run now.`;
+    } else if (params.mode === 'infinite_tower' && params.towerFloor) {
+      accentColor = '#4c3a7a';
+      modeBadge = isKo ? 'INFINITE TOWER · 무한의 탑' : 'INFINITE TOWER';
+      headline = isKo ? `무한의 탑 ${params.towerFloor}층 돌파` : `Infinite Tower Floor ${params.towerFloor} Cleared`;
+      sealLabel = 'TOWER FLOOR';
+      sealValue = isKo ? `${params.towerFloor}층` : `FLOOR ${params.towerFloor}`;
+      challengeLine = isKo
+        ? `${cleanHero}님의 무한의 탑 ${params.towerFloor}층 돌파 기록을 넘어설 수 있나요? 브라우저에서 바로 도전하세요.`
+        : `Can you climb past ${cleanHero}'s Floor ${params.towerFloor} record? Challenge the tower in your browser.`;
+    } else if (params.mode === 'colosseum') {
+      const streakCount = Math.max(1, Math.round(params.streak || 1));
+      accentColor = '#a12f35';
+      modeBadge = isKo ? 'ELWIN COLOSSEUM · 엘윈 투기장' : 'ELWIN COLOSSEUM';
+      headline = isKo ? `콜로세움 ${streakCount}연승 달성` : `${streakCount}-Win Arena Streak`;
+      sealLabel = 'WIN STREAK';
+      sealValue = isKo ? `${streakCount}연승` : `${streakCount} WINS`;
+      challengeLine = isKo
+        ? `${cleanHero}님의 콜로세움 ${streakCount}연승에 도전장이 도착했습니다. 투기장에서 이 기록을 깨보세요.`
+        : `${cleanHero} set a ${streakCount}-win streak in Elwin Colosseum. Step into the arena and beat it.`;
+    } else if (params.mode === 'act_clear' && params.actNumber) {
+      accentColor = '#365f4d';
+      modeBadge = isKo ? `ACT ${params.actNumber} COMPLETE · 챕터 완주` : `ACT ${params.actNumber} COMPLETE`;
+      headline = isKo ? `ACT ${params.actNumber} 「${cleanStage}」 완주` : `ACT ${params.actNumber} "${cleanStage}" Cleared`;
+      sealLabel = 'ACT CLEAR';
+      sealValue = `ACT ${params.actNumber}`;
+      challengeLine = isKo
+        ? `${cleanHero}님이 ACT ${params.actNumber} 챕터를 완주했습니다. 원작 스토리와 액션 RPG를 브라우저에서 바로 즐겨보세요.`
+        : `${cleanHero} cleared ACT ${params.actNumber} of Kadan's Journey. Jump into the browser Action RPG now.`;
+    } else if (params.mode === 'siege') {
+      accentColor = '#a12f35';
+      modeBadge = isKo ? 'CASTLE SIEGE · 공성전 승리' : 'CASTLE SIEGE VICTORY';
+      headline = isKo ? '엘윈 성채 탈환 작전 성공' : 'Elwin Citadel Recaptured';
+      sealLabel = 'SIEGE MODE';
+      sealValue = isKo ? '탈환 성공' : 'VICTORY';
+      challengeLine = isKo
+        ? `${cleanHero}님이 공성전에서 성채를 탈환했습니다. 지금 바로 전장에 합류해 보세요.`
+        : `${cleanHero} recaptured the Citadel in Castle Siege. Join the battle free in your browser.`;
+    }
+
+    ctx.fillStyle = accentColor;
+    ctx.fillRect(56, 58, 12, 92);
+    ctx.fillStyle = accentColor;
+    ctx.font = '800 17px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
+    ctx.fillText(modeBadge, 84, 84);
+
+    ctx.fillStyle = '#241c17';
+    ctx.font = '800 36px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
+    ctx.fillText(headline.slice(0, 32), 84, 134);
+
+    ctx.fillStyle = '#241c17';
+    ctx.fillRect(872, 58, 272, 96);
+    ctx.strokeStyle = '#9c7432';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(872, 58, 272, 96);
+    ctx.fillStyle = '#e5cfa0';
+    ctx.font = '700 14px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
+    ctx.fillText(sealLabel, 894, 88);
+    ctx.fillStyle = '#faf7f0';
+    ctx.font = '800 36px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
+    ctx.fillText(sealValue, 894, 136);
+
+    const ngLabel =
+      params.reincarnation && params.reincarnation > 0
+        ? isKo
+          ? `환생 ${params.reincarnation}회차`
+          : `NG+${params.reincarnation}`
+        : params.level && params.level > 0
+          ? `Lv.${params.level}`
+          : isKo
+            ? '카단의 여정'
+            : 'Kadan Campaign';
+    const recordLabel = params.kills && params.kills > 0
+      ? isKo ? '토벌 기록' : 'ENEMIES DEFEATED'
+      : isKo ? '달성 상태' : 'COMPLETION';
+    const recordValue = params.kills && params.kills > 0
+      ? isKo ? `${Math.round(params.kills).toLocaleString()} 처치` : `${Math.round(params.kills).toLocaleString()} KILLS`
+      : isKo ? '클리어 완료' : 'VERIFIED CLEAR';
+
+    const cards: Array<[string, string, string]> = [
+      [isKo ? '도전자 · CHALLENGER' : 'CHALLENGER', cleanHero, ngLabel],
+      [isKo ? '무대 · BATTLEFIELD' : 'BATTLEFIELD', cleanStage.slice(0, 18), `EP ${safeEp} / 40`],
+      [recordLabel, recordValue, isKo ? '0초 브라우저 실행' : 'ZERO-INSTALL RPG'],
+    ];
+
+    cards.forEach(([label, primary, secondary], idx) => {
+      const x = 56 + idx * 370;
+      const y = 192;
+      ctx.fillStyle = '#f5eee3';
+      ctx.fillRect(x, y, 348, 146);
+      ctx.strokeStyle = '#ded3c7';
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(x, y, 348, 146);
+      ctx.fillStyle = '#6f6257';
+      ctx.font = '700 15px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
+      ctx.fillText(label, x + 22, y + 38);
+      ctx.fillStyle = '#241c17';
+      ctx.font = '800 30px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
+      ctx.fillText(primary, x + 22, y + 88);
+      ctx.fillStyle = '#574b42';
+      ctx.font = '600 17px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
+      ctx.fillText(secondary, x + 22, y + 122);
+    });
+
+    ctx.fillStyle = '#f5eee3';
+    ctx.fillRect(56, 370, 1088, 128);
+    ctx.strokeStyle = '#9c7432';
+    ctx.lineWidth = 1.5;
+    ctx.strokeRect(56, 370, 1088, 128);
+    ctx.fillStyle = '#9c7432';
+    ctx.font = '800 16px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
+    ctx.fillText(isKo ? '도전장 · CHALLENGE INVITATION' : 'CHALLENGE INVITATION', 82, 408);
+    ctx.fillStyle = '#241c17';
+    ctx.font = '600 20px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
+    ctx.fillText(challengeLine.slice(0, 62), 82, 448);
+    if (challengeLine.length > 62) {
+      ctx.fillText(challengeLine.slice(62, 124), 82, 478);
+    }
+
+    ctx.fillStyle = '#574b42';
+    ctx.font = '700 18px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
+    ctx.fillText(
+      isKo
+        ? '설치·로그인 없이 브라우저 0초 실행  ·  snshero.com/game'
+        : 'Zero-Install Browser Action RPG  ·  snshero.com/en/game/',
+      56,
+      558,
+    );
+    ctx.fillStyle = '#9c7432';
+    ctx.font = '800 22px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
+    ctx.fillText(isKo ? '눈히어로 · 카단의 여정' : 'SNSHERO · ACTION RPG', 860, 558);
+
+    return await new Promise<Blob | null>((resolve) => {
+      canvas.toBlob((blob) => resolve(blob), 'image/png');
+    });
+  } catch {
+    return null;
+  }
+}
+
 export async function shareQuestVictory(params: VictoryShareParams): Promise<VictoryShareStatus> {
   const payload = buildVictorySharePayload(params);
   const fullCopyText = `${payload.text}\n${payload.url}`;
 
   if (typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
     try {
+      const blob = await renderVictoryShareCardBlob(params);
+      if (blob && typeof File !== 'undefined' && typeof navigator.canShare === 'function') {
+        const safeSlug = String(params.mode).replace(/[^a-z0-9_-]/gi, '');
+        const pngFile = new File([blob], `snshero-${safeSlug}-ep${params.episode}.png`, { type: 'image/png' });
+        if (navigator.canShare({ files: [pngFile] })) {
+          await navigator.share({
+            title: payload.title,
+            text: payload.text,
+            url: payload.url,
+            files: [pngFile],
+          });
+          trackQuestGrowthEvent('quest_victory_share', {
+            method: 'web_share_image',
+            mode: params.mode,
+            episode: params.episode,
+            lang: params.lang,
+          });
+          return 'shared';
+        }
+      }
       await navigator.share({
         title: payload.title,
         text: payload.text,

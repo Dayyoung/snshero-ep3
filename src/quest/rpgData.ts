@@ -2,6 +2,7 @@ import { type EpisodeArenaQuote, getEpisodeArenaQuote } from './arenaNovelQuotes
 import { getDiaActBossForEpisode } from '../dia/diaActBossConfig';
 import { MOB_LABELS } from './gameData';
 import { PORTRAITS, STORY_RELICS, getStageTitle, getStoryStage } from './storyCampaign';
+import { getCachedTownProsperitySummary, type TownProsperitySummary } from './townManagement';
 import type {
   ChoiceOption,
   EquipSlot,
@@ -2340,6 +2341,8 @@ export interface ComputedHeroStats {
   discoverySummary: DiscoveryMilestoneSummary;
   enhanceResonance: EnhanceResonanceSummary;
   altarDevotion: AltarDevotionSummary;
+  towerAscension: TowerAscensionSummary;
+  townProsperity: TownProsperitySummary;
 }
 
 export interface AltarDevotionTier {
@@ -2416,6 +2419,84 @@ export function getAltarDevotionSummary(
   return { totalLevel, activeTier, nextTier };
 }
 
+export interface TowerAscensionTier {
+  minFloor: number;
+  nameKo: string;
+  nameEn: string;
+  atkMult: number;
+  hpMult: number;
+  critChanceBonus: number;
+  magicFindBonus: number;
+}
+
+export interface TowerAscensionSummary {
+  highestFloor: number;
+  activeTier: TowerAscensionTier | null;
+  nextTier: TowerAscensionTier | null;
+}
+
+export const TOWER_ASCENSION_TIERS: TowerAscensionTier[] = [
+  {
+    minFloor: 5,
+    nameKo: '심연의 발걸음',
+    nameEn: 'Abyssal Foothold',
+    atkMult: 1.05,
+    hpMult: 1.05,
+    critChanceBonus: 2,
+    magicFindBonus: 8,
+  },
+  {
+    minFloor: 15,
+    nameKo: '성탑 정복자',
+    nameEn: 'Spire Conqueror',
+    atkMult: 1.1,
+    hpMult: 1.1,
+    critChanceBonus: 4,
+    magicFindBonus: 16,
+  },
+  {
+    minFloor: 30,
+    nameKo: '차원 파쇄자',
+    nameEn: 'Rift Breaker',
+    atkMult: 1.16,
+    hpMult: 1.16,
+    critChanceBonus: 6,
+    magicFindBonus: 24,
+  },
+  {
+    minFloor: 50,
+    nameKo: '성진의 패왕',
+    nameEn: 'Astral Overlord',
+    atkMult: 1.23,
+    hpMult: 1.22,
+    critChanceBonus: 8,
+    magicFindBonus: 32,
+  },
+  {
+    minFloor: 100,
+    nameKo: '불멸의 군주',
+    nameEn: 'Immortal Sovereign',
+    atkMult: 1.3,
+    hpMult: 1.28,
+    critChanceBonus: 10,
+    magicFindBonus: 40,
+  },
+];
+
+export function getTowerAscensionSummary(highestFloor: number | undefined): TowerAscensionSummary {
+  const floor = Math.max(0, Math.floor(highestFloor || 0));
+  let activeTier: TowerAscensionTier | null = null;
+  let nextTier: TowerAscensionTier | null = null;
+  for (const tier of TOWER_ASCENSION_TIERS) {
+    if (floor >= tier.minFloor) {
+      activeTier = tier;
+    } else if (!nextTier) {
+      nextTier = tier;
+    }
+  }
+  return { highestFloor: floor, activeTier, nextTier };
+}
+
 export function computeHeroTotalStats(save: QuestSaveData): ComputedHeroStats {
   const hero = getQuestHeroDef(save.selectedHero || 'kadan');
   const lvBonus = Math.max(0, (save.level || 1) - 1);
@@ -2423,6 +2504,8 @@ export function computeHeroTotalStats(save: QuestSaveData): ComputedHeroStats {
   const discoverySummary = getDiscoveryMilestoneSummary(save);
   const enhanceResonance = getEnhanceResonanceSummary(save.equipped);
   const altarDevotion = getAltarDevotionSummary(save.altarLevels);
+  const towerAscension = getTowerAscensionSummary(save.highestInfiniteFloor);
+  const townProsperity = getCachedTownProsperitySummary();
 
   const stats: ComputedHeroStats = {
     maxHp: hero.baseStats.maxHp + lvBonus * 8 + reincBonus * 45 + (save.blessings?.bonusMaxHp || 0),
@@ -2446,6 +2529,8 @@ export function computeHeroTotalStats(save: QuestSaveData): ComputedHeroStats {
     discoverySummary,
     enhanceResonance,
     altarDevotion,
+    towerAscension,
+    townProsperity,
   };
 
   const applyStat = (key: QuestStatKey, val: number) => {
@@ -2541,6 +2626,22 @@ export function computeHeroTotalStats(save: QuestSaveData): ComputedHeroStats {
     stats.goldGain += altarDevotion.activeTier.goldExpBonus;
     stats.expGain += altarDevotion.activeTier.goldExpBonus;
     stats.magicFind += altarDevotion.activeTier.magicFindBonus;
+  }
+
+  // Account-Wide Infinite Tower Ascension Mastery (5F / 15F / 30F / 50F / 100F)
+  if (towerAscension.activeTier) {
+    stats.attackPower *= towerAscension.activeTier.atkMult;
+    stats.maxHp *= towerAscension.activeTier.hpMult;
+    stats.critChance += towerAscension.activeTier.critChanceBonus;
+    stats.magicFind += towerAscension.activeTier.magicFindBonus;
+  }
+
+  // Account-Wide Elwin Kingsmarch Kingdom Prosperity Aura (Total District Lv. 8 / 16 / 26 / 36)
+  if (townProsperity.activeTier) {
+    stats.attackPower *= townProsperity.activeTier.atkMult;
+    stats.maxHp *= townProsperity.activeTier.hpMult;
+    stats.goldGain += townProsperity.activeTier.goldBonus;
+    stats.expGain += townProsperity.activeTier.expBonus;
   }
 
   // Elemental Skill Synergies (Base Lv.1+1 -> Awakened Resonance Lv.3+2 at 1.5x potency)

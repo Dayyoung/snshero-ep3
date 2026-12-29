@@ -958,10 +958,10 @@ export const QuestBottomHud: React.FC<QuestBottomHudProps> = React.memo(({
                         data-testid="hud-dash-cd"
                         className="pointer-events-none absolute inset-0 z-[3]"
                         style={{
-                          background: `conic-gradient(transparent 0deg ${dashElapsedDeg}deg, rgba(15,32,72,0.68) ${dashElapsedDeg}deg 360deg)`,
+                          background: `conic-gradient(transparent 0deg ${dashElapsedDeg}deg, rgba(36,28,23,0.68) ${dashElapsedDeg}deg 360deg)`,
                         }}
                       />
-                      <span className="pointer-events-none absolute inset-0 z-[4] flex items-center justify-center text-[10px] font-black text-white tabular-nums drop-shadow-[0_1px_2px_rgba(15,32,72,0.95)]">
+                      <span className="pointer-events-none absolute inset-0 z-[4] flex items-center justify-center text-[10px] font-black text-[#faf7f0] tabular-nums drop-shadow-[0_1px_2px_rgba(36,28,23,0.95)]">
                         {Math.round(dashCooldownPct * 100)}%
                       </span>
                     </>
@@ -1190,7 +1190,7 @@ export const QuestBottomHud: React.FC<QuestBottomHudProps> = React.memo(({
                   className="pointer-events-none absolute inset-0 rounded-full"
                   style={{
                     boxShadow:
-                      'inset 0 4px 10px rgba(255,255,255,0.32), inset 0 -8px 14px rgba(15,34,74,0.55)',
+                      'inset 0 4px 10px rgba(255,255,255,0.32), inset 0 -8px 14px rgba(36,28,23,0.52)',
                   }}
                 />
                 <div
@@ -1202,7 +1202,7 @@ export const QuestBottomHud: React.FC<QuestBottomHudProps> = React.memo(({
                 />
                 <div className="pointer-events-none absolute top-[22%] right-[18%] h-[10%] w-[10%] rounded-full bg-white/50 blur-[0.5px]" />
 
-                <div className="relative z-10 flex h-full w-full flex-col items-center justify-center text-center leading-tight drop-shadow-[0_1px_2px_rgba(15,32,72,0.85)]">
+                <div className="relative z-10 flex h-full w-full flex-col items-center justify-center text-center leading-tight drop-shadow-[0_1px_2px_rgba(36,28,23,0.85)]">
                   <span className="text-[10px] font-black tracking-wider text-sky-50">MP</span>
                   <span className="text-[11px] font-black tabular-nums text-white sm:text-xs">
                     {Math.round(mp)}

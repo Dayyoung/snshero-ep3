@@ -105,7 +105,13 @@ export type CombatFoleyKind =
   | 'boss_roar'
   | 'loot_pickup'
   | 'level_up'
-  | 'potion';
+  | 'potion'
+  | 'skill_flame'
+  | 'skill_frost'
+  | 'skill_lightning'
+  | 'skill_astral'
+  | 'stagger_break'
+  | 'elem_reaction';
 
 const FOLEY_COOLDOWN_MS: Record<CombatFoleyKind, number> = {
   hit: 75,
@@ -119,6 +125,12 @@ const FOLEY_COOLDOWN_MS: Record<CombatFoleyKind, number> = {
   potion: 180,
   boss_roar: 900,
   level_up: 600,
+  skill_flame: 160,
+  skill_frost: 160,
+  skill_lightning: 140,
+  skill_astral: 160,
+  stagger_break: 450,
+  elem_reaction: 180,
 };
 
 const SOUND_COOLDOWN_MS: Partial<Record<QuestSoundName, number>> = {
@@ -712,10 +724,16 @@ export class QuestAudioManager {
       const polyDuck = this.activeFoleyEnds.length >= 4 ? 0.68 : this.activeFoleyEnds.length >= 2 ? 0.84 : 1.0;
 
       const t0 = ctx.currentTime;
-      const isMelodic = kind === 'loot_pickup' || kind === 'level_up' || kind === 'potion';
+      const isMelodic =
+        kind === 'loot_pickup' ||
+        kind === 'level_up' ||
+        kind === 'potion' ||
+        kind === 'skill_frost' ||
+        kind === 'skill_astral' ||
+        kind === 'elem_reaction';
       const clampedScale = Number.isFinite(pitchScale) ? Math.max(0.78, Math.min(1.28, pitchScale)) : 1;
       // ±10-14% organic pitch variation (melodic chimes scale uniformly so intervals stay pure)
-      const p = (isMelodic ? 0.90 + Math.random() * 0.20 : 0.88 + Math.random() * 0.24) * clampedScale;
+      const p = (isMelodic ? 0.92 + Math.random() * 0.16 : 0.88 + Math.random() * 0.24) * clampedScale;
 
       const master = ctx.createGain();
       const baseVolMap: Record<CombatFoleyKind, number> = {
@@ -730,6 +748,12 @@ export class QuestAudioManager {
         potion: 0.115,
         boss_roar: 0.165,
         level_up: 0.155,
+        skill_flame: 0.13,
+        skill_frost: 0.12,
+        skill_lightning: 0.125,
+        skill_astral: 0.12,
+        stagger_break: 0.165,
+        elem_reaction: 0.15,
       };
       const durMsMap: Record<CombatFoleyKind, number> = {
         hit: 80,
@@ -743,6 +767,12 @@ export class QuestAudioManager {
         potion: 240,
         boss_roar: 780,
         level_up: 880,
+        skill_flame: 290,
+        skill_frost: 310,
+        skill_lightning: 230,
+        skill_astral: 320,
+        stagger_break: 480,
+        elem_reaction: 360,
       };
       const ceiling = Math.max(0.06, Math.min(0.17, baseVolMap[kind] * polyDuck));
       master.gain.setValueAtTime(ceiling, t0);
@@ -1095,6 +1125,175 @@ export class QuestAudioManager {
             g.connect(master);
             osc.start(t0 + delay);
             osc.stop(t0 + 0.25);
+          }
+          break;
+        }
+        case 'skill_flame': {
+          // Warm roaring flame whoosh + resonant sub-ignition thump (280ms)
+          triggerNoise('bandpass', 200 * p, 120 * p, 1.35, 0.85, 0.26, 0, 560 * p);
+          triggerNoise('highpass', 1400 * p, 900 * p, 0.8, 0.22, 0.18, 0.02);
+          const sub = ctx.createOscillator();
+          const subG = ctx.createGain();
+          sub.type = 'triangle';
+          sub.frequency.setValueAtTime(145 * p, t0);
+          sub.frequency.exponentialRampToValueAtTime(48 * p, t0 + 0.22);
+          subG.gain.setValueAtTime(0.001, t0);
+          subG.gain.linearRampToValueAtTime(0.68, t0 + 0.016);
+          subG.gain.exponentialRampToValueAtTime(0.001, t0 + 0.25);
+          sub.connect(subG);
+          subG.connect(master);
+          sub.start(t0);
+          sub.stop(t0 + 0.27);
+          break;
+        }
+        case 'skill_frost': {
+          // Crystalline ice shimmer triad + crisp frost-snap noise (300ms)
+          triggerNoise('bandpass', 2600 * p, 1100 * p, 2.4, 0.52, 0.16, 0);
+          const lp = ctx.createBiquadFilter();
+          lp.type = 'lowpass';
+          lp.frequency.setValueAtTime(5200, t0);
+          lp.connect(master);
+          const iceNotes: Array<[number, number, number]> = [
+            [1318.5 * p, 0, 0.22],
+            [1760.0 * p, 0.028, 0.25],
+            [2637.0 * p, 0.056, 0.24],
+          ];
+          for (const [freq, delay, dur] of iceNotes) {
+            const osc = ctx.createOscillator();
+            const g = ctx.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(freq, t0 + delay);
+            osc.frequency.exponentialRampToValueAtTime(freq * 0.985, t0 + delay + dur);
+            g.gain.setValueAtTime(0.001, t0 + delay);
+            g.gain.linearRampToValueAtTime(0.32, t0 + delay + 0.008);
+            g.gain.exponentialRampToValueAtTime(0.0008, t0 + delay + dur);
+            osc.connect(g);
+            g.connect(lp);
+            osc.start(t0 + delay);
+            osc.stop(t0 + delay + dur + 0.02);
+          }
+          break;
+        }
+        case 'skill_lightning': {
+          // Crisp electric arc snap + dual-tap voltage crackle (220ms)
+          triggerNoise('bandpass', 3400 * p, 850 * p, 2.8, 0.88, 0.12, 0);
+          triggerNoise('bandpass', 2400 * p, 720 * p, 2.2, 0.54, 0.11, 0.065);
+          const lp = ctx.createBiquadFilter();
+          lp.type = 'lowpass';
+          lp.frequency.setValueAtTime(2200, t0);
+          lp.connect(master);
+          const zap = ctx.createOscillator();
+          const zapG = ctx.createGain();
+          zap.type = 'sawtooth';
+          zap.frequency.setValueAtTime(980 * p, t0);
+          zap.frequency.exponentialRampToValueAtTime(210 * p, t0 + 0.14);
+          zapG.gain.setValueAtTime(0.001, t0);
+          zapG.gain.linearRampToValueAtTime(0.36, t0 + 0.005);
+          zapG.gain.exponentialRampToValueAtTime(0.001, t0 + 0.15);
+          zap.connect(zapG);
+          zapG.connect(lp);
+          zap.start(t0);
+          zap.stop(t0 + 0.17);
+          break;
+        }
+        case 'skill_astral': {
+          // Radiant starlight beam/resonance harmonic sweep (310ms)
+          triggerNoise('bandpass', 900 * p, 2400 * p, 2.0, 0.42, 0.22, 0, 1800 * p);
+          const lp = ctx.createBiquadFilter();
+          lp.type = 'lowpass';
+          lp.frequency.setValueAtTime(4200, t0);
+          lp.connect(master);
+          const astralNotes: Array<[number, OscillatorType, number, number]> = [
+            [587.33 * p, 'triangle', 0, 0.28],
+            [880.0 * p, 'sine', 0.024, 0.27],
+            [1174.66 * p, 'sine', 0.052, 0.24],
+          ];
+          for (const [freq, type, delay, dur] of astralNotes) {
+            const osc = ctx.createOscillator();
+            const g = ctx.createGain();
+            osc.type = type;
+            osc.frequency.setValueAtTime(freq, t0 + delay);
+            osc.frequency.exponentialRampToValueAtTime(freq * 1.04, t0 + delay + dur);
+            g.gain.setValueAtTime(0.001, t0 + delay);
+            g.gain.linearRampToValueAtTime(0.3, t0 + delay + 0.015);
+            g.gain.exponentialRampToValueAtTime(0.0008, t0 + delay + dur);
+            osc.connect(g);
+            g.connect(lp);
+            osc.start(t0 + delay);
+            osc.stop(t0 + delay + dur + 0.02);
+          }
+          break;
+        }
+        case 'stagger_break': {
+          // Heavy armor-shatter bass drop + crystalline fracture burst (460ms)
+          const sub = ctx.createOscillator();
+          const subG = ctx.createGain();
+          sub.type = 'sine';
+          sub.frequency.setValueAtTime(148 * p, t0);
+          sub.frequency.exponentialRampToValueAtTime(36 * p, t0 + 0.36);
+          subG.gain.setValueAtTime(0.001, t0);
+          subG.gain.linearRampToValueAtTime(0.95, t0 + 0.012);
+          subG.gain.exponentialRampToValueAtTime(0.001, t0 + 0.42);
+          sub.connect(subG);
+          subG.connect(master);
+          sub.start(t0);
+          sub.stop(t0 + 0.44);
+
+          triggerNoise('bandpass', 1800 * p, 420 * p, 1.5, 0.82, 0.24, 0.01);
+          const shards: Array<[number, number, number]> = [
+            [880 * p, 0.018, 0.22],
+            [1244.5 * p, 0.042, 0.26],
+            [1760 * p, 0.072, 0.28],
+          ];
+          for (const [freq, delay, dur] of shards) {
+            const osc = ctx.createOscillator();
+            const g = ctx.createGain();
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(freq, t0 + delay);
+            osc.frequency.exponentialRampToValueAtTime(freq * 0.94, t0 + delay + dur);
+            g.gain.setValueAtTime(0.001, t0 + delay);
+            g.gain.linearRampToValueAtTime(0.36, t0 + delay + 0.008);
+            g.gain.exponentialRampToValueAtTime(0.0008, t0 + delay + dur);
+            osc.connect(g);
+            g.connect(master);
+            osc.start(t0 + delay);
+            osc.stop(t0 + delay + dur + 0.02);
+          }
+          break;
+        }
+        case 'elem_reaction': {
+          // Layered elemental detonation punch + resonant harmonic chord (340ms)
+          const punch = ctx.createOscillator();
+          const punchG = ctx.createGain();
+          punch.type = 'triangle';
+          punch.frequency.setValueAtTime(165 * p, t0);
+          punch.frequency.exponentialRampToValueAtTime(52 * p, t0 + 0.2);
+          punchG.gain.setValueAtTime(0.001, t0);
+          punchG.gain.linearRampToValueAtTime(0.84, t0 + 0.01);
+          punchG.gain.exponentialRampToValueAtTime(0.001, t0 + 0.24);
+          punch.connect(punchG);
+          punchG.connect(master);
+          punch.start(t0);
+          punch.stop(t0 + 0.26);
+
+          triggerNoise('bandpass', 2200 * p, 640 * p, 1.8, 0.68, 0.18, 0.008);
+          const chord: Array<[number, number]> = [
+            [659.25 * p, 0.016],
+            [987.77 * p, 0.044],
+            [1318.5 * p, 0.072],
+          ];
+          for (const [freq, delay] of chord) {
+            const osc = ctx.createOscillator();
+            const g = ctx.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(freq, t0 + delay);
+            g.gain.setValueAtTime(0.001, t0 + delay);
+            g.gain.linearRampToValueAtTime(0.32, t0 + delay + 0.01);
+            g.gain.exponentialRampToValueAtTime(0.0008, t0 + delay + 0.26);
+            osc.connect(g);
+            g.connect(master);
+            osc.start(t0 + delay);
+            osc.stop(t0 + delay + 0.28);
           }
           break;
         }

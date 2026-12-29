@@ -7272,8 +7272,17 @@ export class BrowserQuestEngine {
     const cdMs = Math.max(600, Math.round(sk.baseCooldown * 1000 * (1 - stats.cooldownReduction / 100)));
     this.mp -= sk.mpCost;
     this.skillCooldowns[skillId] = now + cdMs;
-    this.audio.play('firefox');
-    this.audio.playCombatFoley('slash');
+    const fieldFoley =
+      sk.pattern === 'flame_meteor' || sk.pattern === 'ember_wave' || sk.element === 'fire'
+        ? 'skill_flame'
+        : sk.pattern === 'frost_nova'
+          ? 'skill_frost'
+          : sk.pattern === 'thunder_chain'
+            ? 'skill_lightning'
+            : sk.pattern === 'star_beam' || sk.pattern === 'orbit_blades'
+              ? 'skill_astral'
+              : 'slash';
+    this.audio.playCombatFoley(fieldFoley, sk.pattern === 'flame_meteor' ? 0.9 : 1.0);
 
     const vfxId =
       sk.element === 'wind'
