@@ -536,3 +536,24 @@
     - 누락되어 있던 `canonical`, `robots`, `theme-color(#faf7f0)`, Open Graph(`og:type`, `og:site_name`, `og:url`, `og:title`, `og:description`, `og:image`), Twitter Card(`summary_large_image`), JSON-LD(`VideoGame`/`WebApplication` + `isPartOf: https://snshero.com/game`), 로컬호스트 가드 GA4(`G-MT60DTV1KJ` / `AW-980426001`), 크롤링용 `<noscript>` 요약 및 `/game` CTA 링크 일괄 완비.
     - 각 시설 전용 고해상도 키아트 OG 이미지(`bg_elwin_cinema.webp`, `bg_elwin_grand_library.webp`, `bg_elwin_arcade_tavern.webp`, `bg_lastwar_bridge.webp`, `bg_slime_stadium.webp`) 연결 및 초기 부트 셸 배경을 다크 톤에서 웜 파치먼트(`#faf7f0`/`#241c17`)로 통일해 마운트 직전 다크 FOUC 제거.
 - **빌드 검증 결과**: `npx tsc --noEmit` 통과(에러 0건), `npm run build` 성공(`vite build` 43.98s + `post-build.js`), `public/version.json`·`public/sitemap.xml` 원복 완료.
+
+## AAA-025
+- **일시**: 2026-12-29 15:24 KST
+- **작업 브랜치**: `dev`
+- **선정 축**: (1) 전투 타격감·액션·게임플레이 깊이 (Gameplay & Juice)
+- **핵심 테마**: 4대 원소 반응 연쇄 폭발(열충격 파쇄·초전도 방어파괴·과부하 폭발·성광 공명) + 6종 절차적 속성·가드브레이크 WebAudio Foley 신디사이저 + 다이이제틱 속성 상태이상 링
+- **안티-클러터 설계 원칙 준수**: 신규 HUD 버튼·모달·배지·튜토리얼 팝업 0개. 모든 원소 표식과 연쇄 폭발은 전투 캔버스 내부(발밑 다이이제틱 원소 링, 이중 충격파, 속성 스파크, 한/영 플로팅 콜아웃)와 절차적 WebAudio·카메라 펀치·미세 히트스톱·모바일 햅틱으로만 전달. Zero-GC 전용 쿼리 버퍼(`reactionQueryBuf`)로 기존 공간 해시 버퍼(`queryBuf`) 충돌을 방지하고, `perfTier === 'low'` 및 `prefers-reduced-motion`을 준수하며 `localStorage` 세이브 스키마 100% 하위 호환 유지.
+- **수정 파일**:
+  - `src/quest/audio.ts`
+    - `CombatFoleyKind`에 6종 절차적 WebAudio 효과음(`skill_flame`, `skill_frost`, `skill_lightning`, `skill_astral`, `stagger_break`, `elem_reaction`) 추가. 귀 피로 방지를 위한 벨벳 로우패스/밴드패스 필터링, 종류별 쿨다운, 폴리포니 덕킹 적용.
+  - `src/quest/arenaEngine.ts`
+    - **4대 원소 반응 엔진 (`applyElementalEffect`)**: 화염(`flame_meteor`, `ember_wave`, 이그니스 대시)·빙결(`frost_nova`)·번개(`thunder_chain`)·성광(`star_beam`, `orbit_blades`, 카단 대시) 스킬과 투사체가 적에게 속성 표식을 부여하고, 교차 적중 시 4가지 전술 원소 반응 발동:
+      1. **열충격 파쇄 (`THERMAL SHATTER`)**: 화염↔빙결 교차 시 이중 충격파 AOE 폭발 + 보스 스태거 대량 누적(`+28`) + 히트스톱·카메라 펀치.
+      2. **초전도 (`SUPERCONDUCT`)**: 번개↔빙결 교차 시 전기-빙결 AOE + 4.5초간 방어파괴(`defShredUntil`, 받는 피해 `+25%`) 적용.
+      3. **과부하 폭발 (`OVERLOAD`)**: 번개↔화염 교차 시 고화력 폭발 + 일반 몹 방사형 넉백(콜로세움 반경 클램핑) + 보스 스태거(`+32`).
+      4. **성광 공명 (`ASTRAL RESONANCE`)**: 성광 스킬이 속성 표식 적 적중 시 추가 성광 폭발 + 대시 쿨타임 `0.45s` 즉시 환급 + 피버 타이머 `+0.6s` 연장.
+    - **스킬·가드브레이크 오디오 및 타격감 고도화**: 전 액티브 스킬 시전에 속성별 절차적 오디오(`skill_flame`/`skill_frost`/`skill_lightning`/`skill_astral`) 및 카메라 반동 연동, 보스 무력화(Guard Break) 효과음을 전용 `stagger_break`로 교체.
+    - **다이이제틱 속성 표식 링**: 화상(`#fb923c`), 빙결(`#38bdf8`), 감전(`#60a5fa`), 방어파괴 점선(`#c084fc`) 링을 적 발밑에 경량 렌더링(`perfTier !== 'low'`).
+  - `src/quest/engine.ts`
+    - 오픈월드 필드 스킬 시전(`castFieldSkill`)도 기존 공용 `slash` 대신 스킬 패턴·속성에 맞는 절차적 속성 오디오(`skill_flame`, `skill_frost`, `skill_lightning`, `skill_astral`, `slash`)를 재생하도록 통일.
+- **빌드 검증 결과**: `npx tsc --noEmit` 통과(에러 0건), `npm run build` 성공(`vite build` 47.35s + `post-build.js`), `public/version.json`·`public/sitemap.xml` 원복 완료.

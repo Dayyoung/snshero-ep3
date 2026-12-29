@@ -84,6 +84,9 @@ interface ArenaMob {
   burnTimer?: number;
   burnDps?: number;
   burnTickAcc?: number;
+  shockUntil?: number;
+  defShredUntil?: number;
+  elemReactCdUntil?: number;
 }
 
 interface ArenaProjectile {
@@ -98,6 +101,7 @@ interface ArenaProjectile {
   pierce: number;
   fromEnemy?: boolean;
   staggerPower?: number;
+  element?: 'flame' | 'frost' | 'lightning' | 'astral';
   shape?: 'arrow' | 'flame' | 'lance' | 'crescent' | 'boss_shard' | 'blade';
 }
 
@@ -479,6 +483,7 @@ export class QuestArenaEngine {
   private mobGridPool: ArenaMob[][] = [];
   private mobGridPoolUsed = 0;
   private queryBuf: ArenaMob[] = [];
+  private reactionQueryBuf: ArenaMob[] = [];
 
   // Reusable Y-sorted render queue (eliminates per-frame closure allocations)
   private renderQueue: ArenaRenderEntry[] = [];
@@ -1355,6 +1360,7 @@ export class QuestArenaEngine {
         });
         this.pushGroundDecal(dashMidX, dashMidY, 42, 'scorch', 4800);
         this.spawnParticles(dashMidX, dashMidY, '#fb923c', 12);
+        this.audio?.playCombatFoley('skill_flame', 1.12);
         const nearby = this.queryMobsInRadius(dashMidX, dashMidY, wakeR + 46, this.queryBuf);
         for (let i = 0; i < nearby.length; i++) {
           const m = nearby[i];
@@ -1363,8 +1369,9 @@ export class QuestArenaEngine {
           const mdy = m.y - dashMidY;
           const lim = wakeR + m.radius;
           if (mdx * mdx + mdy * mdy <= lim * lim) {
-            m.burnTimer = Math.max(m.burnTimer || 0, 2.5);
             this.damageMob(m, wakeDmg, dashStats, dashNow, 22);
+            if (this.status !== 'running') break;
+            if (m.hp > 0) this.applyElementalEffect(m, 'flame', wakeDmg, dashStats, dashNow);
             dashHits += 1;
             if (this.status !== 'running') break;
           }
@@ -1385,6 +1392,8 @@ export class QuestArenaEngine {
           const distToSeg = Math.hypot(m.x - closestX, m.y - closestY);
           if (distToSeg <= m.radius + 36) {
             this.damageMob(m, chargeDmg, dashStats, dashNow, 26);
+            if (this.status !== 'running') break;
+            if (m.hp > 0) this.applyElementalEffect(m, 'astral', chargeDmg, dashStats, dashNow);
             dashHits += 1;
             if (this.status !== 'running') break;
             if (!m.isBoss && m.hp > 0) {
@@ -3309,6 +3318,10 @@ export class QuestArenaEngine {
           if (mdx * mdx + mdy * mdy <= hitR * hitR) {
             this.damageMob(mob, proj.dmg, stats, now, proj.staggerPower ?? 6);
             if (this.status !== 'running') return;
+            if (proj.element && mob.hp > 0) {
+              this.applyElementalEffect(mob, proj.element, proj.dmg, stats, now);
+              if (this.status !== 'running') return;
+            }
             proj.pierce -= 1;
             if (proj.pierce <= 0) {
               proj.life = 0;
@@ -3486,6 +3499,7 @@ export class QuestArenaEngine {
           shape: 'arrow',
         });
       }
+      this.audio?.playCombatFoley('slash', 1.18);
       this.spawnParticles(this.playerX, this.playerY, sk.color, 8);
     } else if (sk.pattern === 'ember_wave') {
       const orbCount = lv >= 7 ? 8 : lv >= 4 ? 6 : 4;
@@ -3502,15 +3516,19 @@ export class QuestArenaEngine {
           color: '#fb923c',
           life: 0.72,
           pierce: 2,
+          element: 'flame',
           shape: 'flame',
         });
       }
+      this.audio?.playCombatFoley('skill_flame', 1.06);
       this.zones.push({ x: this.playerX, y: this.playerY, radius: waveRadius, kind: 'meteor_crater', life: 0.9, maxLife: 0.9 });
       this.effects.push({ x: this.playerX, y: this.playerY, radius: waveRadius, color: sk.color, life: 0.35, maxLife: 0.35, kind: 'ring' });
       this.spawnParticles(this.playerX, this.playerY, '#fb923c', 12);
     } else if (sk.pattern === 'flame_meteor') {
       const meteorRadius = Math.min(132, sk.baseRadius + (lv - 1) * 9);
       const impactCount = lv >= 6 ? 2 : 1;
+      this.audio?.playCombatFoley('skill_flame', 0.86);
+      this.triggerShake(3.4, 0.16);
       for (let mIdx = 0; mIdx < impactCount; mIdx++) {
         const target =
           mIdx === 0
@@ -3527,12 +3545,16 @@ export class QuestArenaEngine {
           const dy = m.y - target.y;
           const r = meteorRadius + m.radius;
           if (dx * dx + dy * dy <= r * r) {
-            this.damageMob(m, Math.round(dmg * 1.25), stats, now);
+            const hitDmg = Math.round(dmg * 1.25);
+            this.damageMob(m, hitDmg, stats, now, 12);
+            if (this.status !== 'running') return;
+            if (m.hp > 0) this.applyElementalEffect(m, 'flame', hitDmg, stats, now);
           }
         }
       }
     } else if (sk.pattern === 'frost_nova') {
       const novaRadius = Math.min(158, sk.baseRadius + (lv - 1) * 10);
+      this.audio?.playCombatFoley('skill_frost', 1.0);
       this.zones.push({ x: this.playerX, y: this.playerY, radius: novaRadius, kind: 'frost_nova', life: 1.3, maxLife: 1.3 });
       this.pushGroundDecal(this.playerX, this.playerY, novaRadius * 0.85, 'frost', 5500);
       this.spawnParticles(this.playerX, this.playerY, '#38bdf8', 12);
@@ -3544,8 +3566,10 @@ export class QuestArenaEngine {
         const dy = m.y - this.playerY;
         const r = novaRadius + m.radius;
         if (dx * dx + dy * dy <= r * r) {
-          m.chillUntil = now + 2600;
-          this.damageMob(m, dmg, stats, now);
+          m.chillUntil = Math.max(m.chillUntil || 0, now + 2800);
+          this.damageMob(m, dmg, stats, now, 10);
+          if (this.status !== 'running') return;
+          if (m.hp > 0) this.applyElementalEffect(m, 'frost', dmg, stats, now);
         }
       }
     } else if (sk.pattern === 'star_beam') {
@@ -3554,6 +3578,8 @@ export class QuestArenaEngine {
       const ang = target ? Math.atan2(target.y - this.playerY, target.x - this.playerX) : 0;
       const cosA = Math.cos(ang);
       const sinA = Math.sin(ang);
+      this.audio?.playCombatFoley('skill_astral', 1.04);
+      this.triggerCamKick(-cosA, -sinA, 3.0);
       this.effects.push({ x: this.playerX, y: this.playerY, radius: beamLen, color: sk.color, life: 0.32, maxLife: 0.32, kind: 'beam', angle: ang });
       const near = this.queryMobsInRadius(this.playerX, this.playerY, beamLen + 48, this.queryBuf);
       for (let i = 0; i < near.length; i++) {
@@ -3564,7 +3590,10 @@ export class QuestArenaEngine {
         const proj = dx * cosA + dy * sinA;
         const perp = Math.abs(-dx * sinA + dy * cosA);
         if (proj >= -10 && proj <= beamLen && perp <= m.radius + 26) {
-          this.damageMob(m, Math.round(dmg * 1.15), stats, now);
+          const hitDmg = Math.round(dmg * 1.15);
+          this.damageMob(m, hitDmg, stats, now, 12);
+          if (this.status !== 'running') return;
+          if (m.hp > 0) this.applyElementalEffect(m, 'astral', hitDmg, stats, now);
         }
       }
     } else if (sk.pattern === 'thunder_chain') {
@@ -3591,17 +3620,21 @@ export class QuestArenaEngine {
         if (!best) break;
         hitIds.add(best.id);
         pts.push({ x: best.x, y: best.y });
-        this.damageMob(best, dmg, stats, now);
+        this.damageMob(best, dmg, stats, now, 10);
+        if (this.status !== 'running') return;
+        if (best.hp > 0) this.applyElementalEffect(best, 'lightning', dmg, stats, now);
         this.spawnParticles(best.x, best.y, '#60a5fa', 6);
         curX = best.x;
         curY = best.y;
       }
       if (pts.length > 1) {
+        this.audio?.playCombatFoley('skill_lightning', 1.0);
         this.effects.push({ x: this.playerX, y: this.playerY, radius: 0, color: '#60a5fa', life: 0.25, maxLife: 0.25, kind: 'lightning', points: pts });
       }
     } else {
       const shockRadius = Math.min(142, sk.baseRadius + (lv - 1) * 9);
       const zoneKind = sk.pattern === 'orbit_blades' ? 'star_circle' : 'abyss_vortex';
+      this.audio?.playCombatFoley('skill_astral', 0.92);
       this.zones.push({ x: this.playerX, y: this.playerY, radius: shockRadius, kind: zoneKind, life: 0.85, maxLife: 0.85 });
       this.effects.push({ x: this.playerX, y: this.playerY, radius: shockRadius, color: sk.color, life: 0.35, maxLife: 0.35, kind: 'ring' });
       this.spawnParticles(this.playerX, this.playerY, sk.color, 10);
@@ -3613,9 +3646,206 @@ export class QuestArenaEngine {
         const dy = m.y - this.playerY;
         const r = shockRadius + m.radius;
         if (dx * dx + dy * dy <= r * r) {
-          this.damageMob(m, dmg, stats, now);
+          this.damageMob(m, dmg, stats, now, 10);
+          if (this.status !== 'running') return;
+          if (m.hp > 0) this.applyElementalEffect(m, 'astral', dmg, stats, now);
         }
       }
+    }
+  }
+
+  /**
+   * Elemental Marks & 4-Way Elemental Reaction Detonations (AAA-025):
+   * - Thermal Shatter (Flame <-> Frost): high burst AOE + heavy boss stagger
+   * - Superconduct (Lightning <-> Frost): AOE arc + 4.5s Defense Shred (+25% dmg taken)
+   * - Overload (Lightning <-> Flame): explosive knockback AOE + scorch + heavy stagger
+   * - Astral Resonance (Astral -> any mark): radiant burst + dash cooldown refund + fever extension
+   */
+  private applyElementalEffect(
+    mob: ArenaMob,
+    element: 'flame' | 'frost' | 'lightning' | 'astral',
+    baseDmg: number,
+    stats: ReturnType<typeof computeHeroTotalStats>,
+    now: number,
+  ): void {
+    if (mob.hp <= 0 || this.status !== 'running') return;
+    const hasBurn = (mob.burnTimer || 0) > 0;
+    const hasChill = mob.chillUntil > now || (mob.slowTimer || 0) > 0;
+    const hasShock = (mob.shockUntil || 0) > now;
+    const canReact = now >= (mob.elemReactCdUntil || 0);
+
+    if (canReact) {
+      if ((element === 'flame' && hasChill) || (element === 'frost' && hasBurn)) {
+        // 1) THERMAL SHATTER (열충격 파쇄)
+        mob.elemReactCdUntil = now + 650;
+        if (element === 'flame') {
+          mob.chillUntil = 0;
+          mob.slowTimer = 0;
+        } else {
+          mob.burnTimer = 0;
+        }
+        const burstDmg = Math.max(36, Math.round(baseDmg * 0.68));
+        const radius = 98;
+        this.audio?.playCombatFoley('elem_reaction', 0.92);
+        this.triggerHitstop(0.024, 240);
+        this.triggerCamKick(mob.x - this.playerX, mob.y - this.playerY, 3.8);
+        this.pulseMobileHaptic(14);
+        this.effects.push({ x: mob.x, y: mob.y, radius, color: '#fb923c', life: 0.36, maxLife: 0.36, kind: 'ring' });
+        this.effects.push({ x: mob.x, y: mob.y, radius: radius * 0.68, color: '#38bdf8', life: 0.28, maxLife: 0.28, kind: 'ring' });
+        this.spawnParticles(mob.x, mob.y, '#38bdf8', 9);
+        this.spawnParticles(mob.x, mob.y, '#fb923c', 9);
+        this.pushFloatingNum({
+          x: mob.x,
+          y: mob.y - mob.radius - 26,
+          text: this.lang === 'ko' ? '열충격 파쇄!' : 'THERMAL SHATTER!',
+          color: '#7dd3fc',
+          life: 1.05,
+          isCrit: true,
+        });
+        const aoe = this.queryMobsInRadius(mob.x, mob.y, radius + 34, this.reactionQueryBuf);
+        for (let i = 0; i < aoe.length; i++) {
+          const foe = aoe[i];
+          if (foe.hp <= 0) continue;
+          const dx = foe.x - mob.x;
+          const dy = foe.y - mob.y;
+          const lim = radius + foe.radius;
+          if (dx * dx + dy * dy <= lim * lim) {
+            this.damageMob(foe, burstDmg, stats, now, 28);
+            if (this.status !== 'running') return;
+          }
+        }
+        return;
+      }
+
+      if ((element === 'lightning' && hasChill) || (element === 'frost' && hasShock)) {
+        // 2) SUPERCONDUCT (초전도 · 방어파괴)
+        mob.elemReactCdUntil = now + 650;
+        if (element === 'lightning') {
+          mob.chillUntil = 0;
+          mob.slowTimer = 0;
+        } else {
+          mob.shockUntil = 0;
+        }
+        const arcDmg = Math.max(28, Math.round(baseDmg * 0.48));
+        const radius = 110;
+        this.audio?.playCombatFoley('elem_reaction', 1.14);
+        this.pulseMobileHaptic(12);
+        this.pushGroundDecal(mob.x, mob.y, 54, 'lightning', 4200);
+        this.effects.push({ x: mob.x, y: mob.y, radius, color: '#67e8f9', life: 0.34, maxLife: 0.34, kind: 'ring' });
+        this.effects.push({ x: mob.x, y: mob.y, radius: radius * 0.65, color: '#c084fc', life: 0.28, maxLife: 0.28, kind: 'ring' });
+        this.spawnParticles(mob.x, mob.y, '#67e8f9', 10);
+        this.pushFloatingNum({
+          x: mob.x,
+          y: mob.y - mob.radius - 26,
+          text: this.lang === 'ko' ? '초전도! 방어파괴' : 'SUPERCONDUCT! DEF↓',
+          color: '#c4b5fd',
+          life: 1.05,
+          isCrit: true,
+        });
+        const aoe = this.queryMobsInRadius(mob.x, mob.y, radius + 34, this.reactionQueryBuf);
+        for (let i = 0; i < aoe.length; i++) {
+          const foe = aoe[i];
+          if (foe.hp <= 0) continue;
+          const dx = foe.x - mob.x;
+          const dy = foe.y - mob.y;
+          const lim = radius + foe.radius;
+          if (dx * dx + dy * dy <= lim * lim) {
+            foe.defShredUntil = Math.max(foe.defShredUntil || 0, now + 4500);
+            this.damageMob(foe, arcDmg, stats, now, 20);
+            if (this.status !== 'running') return;
+          }
+        }
+        return;
+      }
+
+      if ((element === 'lightning' && hasBurn) || (element === 'flame' && hasShock)) {
+        // 3) OVERLOAD BLAST (과부하 폭발)
+        mob.elemReactCdUntil = now + 650;
+        if (element === 'lightning') {
+          mob.burnTimer = 0;
+        } else {
+          mob.shockUntil = 0;
+        }
+        const blastDmg = Math.max(40, Math.round(baseDmg * 0.72));
+        const radius = 114;
+        this.audio?.playCombatFoley('elem_reaction', 0.84);
+        this.triggerHitstop(0.028, 260);
+        this.triggerShake(4.4, 0.2);
+        this.pulseMobileHaptic(18);
+        this.pushGroundDecal(mob.x, mob.y, 58, 'scorch', 5200);
+        this.effects.push({ x: mob.x, y: mob.y, radius, color: '#f43f5e', life: 0.38, maxLife: 0.38, kind: 'ring' });
+        this.effects.push({ x: mob.x, y: mob.y, radius: radius * 0.62, color: '#fb923c', life: 0.28, maxLife: 0.28, kind: 'ring' });
+        this.spawnParticles(mob.x, mob.y, '#fb7185', 12);
+        this.pushFloatingNum({
+          x: mob.x,
+          y: mob.y - mob.radius - 26,
+          text: this.lang === 'ko' ? '과부하 폭발!' : 'OVERLOAD!',
+          color: '#fda4af',
+          life: 1.05,
+          isCrit: true,
+        });
+        const aoe = this.queryMobsInRadius(mob.x, mob.y, radius + 34, this.reactionQueryBuf);
+        for (let i = 0; i < aoe.length; i++) {
+          const foe = aoe[i];
+          if (foe.hp <= 0) continue;
+          const dx = foe.x - mob.x;
+          const dy = foe.y - mob.y;
+          const dist = Math.hypot(dx, dy);
+          if (dist <= radius + foe.radius) {
+            this.damageMob(foe, blastDmg, stats, now, 32);
+            if (this.status !== 'running') return;
+            if (!foe.isBoss && foe.hp > 0) {
+              const nx = dist > 0.1 ? dx / dist : Math.cos(i * 1.7);
+              const ny = dist > 0.1 ? dy / dist : Math.sin(i * 1.7);
+              foe.x += nx * 28;
+              foe.y += ny * 28;
+              if (this.config.mode === 'colosseum') {
+                const cd = Math.hypot(foe.x, foe.y);
+                if (cd > COLOSSEUM_ARENA_RADIUS - 24) {
+                  const sc = (COLOSSEUM_ARENA_RADIUS - 24) / cd;
+                  foe.x *= sc;
+                  foe.y *= sc;
+                }
+              }
+            }
+          }
+        }
+        return;
+      }
+
+      if (element === 'astral' && (hasBurn || hasChill || hasShock)) {
+        // 4) ASTRAL RESONANCE (성광 공명 · 대시 쿨감)
+        mob.elemReactCdUntil = now + 650;
+        const resDmg = Math.max(30, Math.round(baseDmg * 0.55));
+        this.dashCooldown = Math.max(0, this.dashCooldown - 0.45);
+        if (this.feverTimer > 0) {
+          this.feverTimer = Math.min(8.0, this.feverTimer + 0.6);
+        }
+        this.audio?.playCombatFoley('elem_reaction', 1.22);
+        this.pulseMobileHaptic(10);
+        this.effects.push({ x: mob.x, y: mob.y, radius: 78, color: '#fde047', life: 0.32, maxLife: 0.32, kind: 'ring' });
+        this.spawnParticles(mob.x, mob.y, '#fde047', 10);
+        this.pushFloatingNum({
+          x: mob.x,
+          y: mob.y - mob.radius - 26,
+          text: this.lang === 'ko' ? '성광 공명!' : 'ASTRAL RESONANCE!',
+          color: '#fde047',
+          life: 1.0,
+          isCrit: true,
+        });
+        this.damageMob(mob, resDmg, stats, now, 22);
+        return;
+      }
+    }
+
+    // No reaction triggered -> apply or refresh elemental mark
+    if (element === 'flame') {
+      mob.burnTimer = Math.max(mob.burnTimer || 0, 3.0);
+      mob.burnDps = Math.max(mob.burnDps || 0, Math.max(16, Math.round(baseDmg * 0.28)));
+    } else if (element === 'frost') {
+      mob.chillUntil = Math.max(mob.chillUntil || 0, now + 2800);
+    } else if (element === 'lightning') {
+      mob.shockUntil = Math.max(mob.shockUntil || 0, now + 3200);
     }
   }
 
@@ -3630,10 +3860,12 @@ export class QuestArenaEngine {
     const effectiveCritChance = stats.critChance + (this.feverTimer > 0 ? 12 : 0);
     const isCrit = Math.random() * 100 < effectiveCritChance;
     const isStaggered = mob.isBoss && (mob.staggerBrokenUntil || 0) > now;
+    const isDefShred = (mob.defShredUntil || 0) > now;
     const buffMult =
       (this.slotAtkBuffTimer > 0 ? 1.45 : 1) *
       (this.perfectDodgeBuffTimer > 0 ? 1.3 : 1) *
-      (isStaggered ? 1.45 : 1);
+      (isStaggered ? 1.45 : 1) *
+      (isDefShred ? 1.25 : 1);
     const dmg = Math.max(1, Math.round(rawDmg * buffMult * (isCrit ? stats.critDamage / 100 : 1)));
     mob.hp -= dmg;
     mob.hitFlashUntil = now + 130;
@@ -3657,7 +3889,7 @@ export class QuestArenaEngine {
       x: mob.x + (Math.random() - 0.5) * 26,
       y: mob.y - mob.radius - (Math.random() * 8),
       text: isCrit ? `${formatted}!` : formatted,
-      color: isStaggered ? '#fbbf24' : isCrit ? '#fde047' : '#ffffff',
+      color: isStaggered ? '#fbbf24' : isCrit ? '#fde047' : isDefShred ? '#e9d5ff' : '#ffffff',
       life: 0.78,
       isCrit: isCrit || isStaggered,
     });
@@ -3678,8 +3910,7 @@ export class QuestArenaEngine {
             z.detonated = true;
           }
         }
-        this.audio?.playCombatFoley('boss_roar', 0.78);
-        this.audio?.playCombatFoley('crit', 0.88);
+        this.audio?.playCombatFoley('stagger_break', 1.0);
         this.triggerHitstop(0.07, 0);
         this.triggerShake(7.2, 0.34, true);
         this.pulseMobileHaptic(32);
@@ -5518,6 +5749,36 @@ export class QuestArenaEngine {
           ctx.restore();
         }
         const bossDrawSize = mob.isBoss ? Math.round(86 * (actBossSpec?.scaleMult || 1)) : 48;
+        // Diegetic Elemental Mark & Superconduct Def-Shred Ring beneath feet (AAA-025)
+        if (this.perfTier !== 'low') {
+          const hasBurn = (mob.burnTimer || 0) > 0;
+          const hasChill = mob.chillUntil > now || (mob.slowTimer || 0) > 0;
+          const hasShock = (mob.shockUntil || 0) > now;
+          const hasShred = (mob.defShredUntil || 0) > now;
+          if (hasBurn || hasChill || hasShock || hasShred) {
+            const elemPulse = this.isReducedMotion() ? 1 : 0.94 + Math.sin(now * 0.009 + mob.x * 0.04) * 0.06;
+            const er = (mob.isBoss ? Math.max(32, mob.radius + 4) : mob.radius + 7) * elemPulse;
+            ctx.save();
+            ctx.translate(mob.x, mob.y + (mob.isBoss ? 18 : 14));
+            ctx.scale(1, 0.44);
+            ctx.lineWidth = hasShred ? 2.4 : 2.0;
+            ctx.globalAlpha = 0.72;
+            if (hasShred) {
+              ctx.setLineDash([6, 4]);
+              ctx.strokeStyle = '#c084fc';
+            } else if (hasBurn) {
+              ctx.strokeStyle = '#fb923c';
+            } else if (hasShock) {
+              ctx.strokeStyle = '#60a5fa';
+            } else {
+              ctx.strokeStyle = '#38bdf8';
+            }
+            ctx.beginPath();
+            ctx.arc(0, 0, er, 0, Math.PI * 2);
+            ctx.stroke();
+            ctx.restore();
+          }
+        }
         // Diegetic Boss Stagger / Guard-Break Arc beneath feet (AAA-017)
         if (mob.isBoss && (mob.maxStagger || 0) > 0) {
           const isBroken = (mob.staggerBrokenUntil || 0) > now;
