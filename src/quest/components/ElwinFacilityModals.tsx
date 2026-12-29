@@ -26,6 +26,7 @@ import { getEpisodeRankings } from '../rankingStore';
 import { getQuestStrings } from '../i18n';
 import {
   ELWIN_ALTAR_UPGRADES,
+  getAltarDevotionSummary,
   QUEST_HEROES,
   RARITY_COLORS,
   formatStatLabel,
@@ -481,9 +482,37 @@ export const ElwinFacilityModal: React.FC<ElwinFacilityModalProps> = ({
           {facility === 'altar' && (
             <div className="space-y-2.5">
               <div className="border border-[#365f4d] bg-[#eaf3ee] p-3 text-xs leading-relaxed text-[#286044]">
-                {isKo
-                  ? '성진의 제단에 골드를 봉헌해 모든 영웅에게 공유되는 영구 축복을 해금하세요.'
-                  : 'Offer Gold at the Star Altar for permanent account-wide blessings shared across all heroes.'}
+                <div>
+                  {isKo
+                    ? '성진의 제단에 골드를 봉헌해 모든 영웅에게 공유되는 영구 축복을 해금하세요.'
+                    : 'Offer Gold at the Star Altar for permanent account-wide blessings shared across all heroes.'}
+                </div>
+                {(() => {
+                  const devotion = getAltarDevotionSummary(hud.altarLevels);
+                  return (
+                    <div
+                      data-testid="altar-devotion-summary"
+                      className="mt-1.5 flex flex-wrap items-center justify-between gap-1 border-t border-[#365f4d]/25 pt-1.5 text-[11px] font-bold tabular-nums"
+                    >
+                      <span>
+                        {devotion.activeTier
+                          ? isKo
+                            ? `성소 헌신: ${devotion.activeTier.nameKo} (총 Lv.${devotion.totalLevel} · 공격 +${Math.round((devotion.activeTier.atkMult - 1) * 100)}% · 골드/경험치 +${devotion.activeTier.goldExpBonus}%)`
+                            : `Sanctum: ${devotion.activeTier.nameEn} (Lv.${devotion.totalLevel} · ATK +${Math.round((devotion.activeTier.atkMult - 1) * 100)}% · Gold/XP +${devotion.activeTier.goldExpBonus}%)`
+                          : isKo
+                            ? `성소 헌신: 총 제단 Lv.${devotion.totalLevel}`
+                            : `Sanctum Devotion: Total Altar Lv.${devotion.totalLevel}`}
+                      </span>
+                      {devotion.nextTier && (
+                        <span className="text-[#704c24]">
+                          {isKo
+                            ? `다음 단계: Lv.${devotion.nextTier.minTotalLevel} (${devotion.nextTier.nameKo})`
+                            : `Next: Lv.${devotion.nextTier.minTotalLevel} (${devotion.nextTier.nameEn})`}
+                        </span>
+                      )}
+                    </div>
+                  );
+                })()}
               </div>
               {ELWIN_ALTAR_UPGRADES.map((alt) => {
                 const lv = hud.altarLevels[alt.id] || 0;

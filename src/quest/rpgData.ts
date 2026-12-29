@@ -1248,6 +1248,47 @@ export function getEnhanceResonanceSummary(
   return { totalEnhance, activeTier, nextTier };
 }
 
+const LOOT_PITY_STORAGE_KEY = 'snshero_quest_loot_pity_v1';
+
+interface LootPityState {
+  sinceLegendary: number;
+  sinceMythic: number;
+}
+
+let cachedLootPity: LootPityState | null = null;
+
+function loadLootPity(): LootPityState {
+  if (cachedLootPity) return cachedLootPity;
+  try {
+    if (typeof window !== 'undefined') {
+      const raw = window.localStorage.getItem(LOOT_PITY_STORAGE_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw) as Partial<LootPityState>;
+        cachedLootPity = {
+          sinceLegendary: Math.max(0, Math.floor(Number(parsed.sinceLegendary) || 0)),
+          sinceMythic: Math.max(0, Math.floor(Number(parsed.sinceMythic) || 0)),
+        };
+        return cachedLootPity;
+      }
+    }
+  } catch {
+    // ignore storage errors
+  }
+  cachedLootPity = { sinceLegendary: 0, sinceMythic: 0 };
+  return cachedLootPity;
+}
+
+function saveLootPity(state: LootPityState): void {
+  cachedLootPity = state;
+  try {
+    if (typeof window !== 'undefined') {
+      window.localStorage.setItem(LOOT_PITY_STORAGE_KEY, JSON.stringify(state));
+    }
+  } catch {
+    // ignore storage errors
+  }
+}
+
 export function rollEquipmentDrop(
   level: number,
   isBoss = false,
@@ -1260,18 +1301,34 @@ export function rollEquipmentDrop(
   const roll = Math.random();
   let rarity: ItemRarity = forcedRarity || 'common';
   if (!forcedRarity) {
-    if (isBoss) {
-      if (roll < Math.min(0.008, 0.003 * mfMult)) rarity = 'mythic';
-      else if (roll < Math.min(0.11, 0.05 * mfMult)) rarity = 'legendary';
-      else if (roll < Math.min(0.50, 0.34 * mfMult)) rarity = 'rare';
+    const pity = loadLootPity();
+    const step = isBoss ? 3 : 1;
+    const nextSinceLeg = pity.sinceLegendary + step;
+    const nextSinceMyth = pity.sinceMythic + step;
+    const mythSoftBonus = nextSinceMyth > 85 ? (nextSinceMyth - 85) * 0.015 : 0;
+    const legSoftBonus = nextSinceLeg > 16 ? (nextSinceLeg - 16) * 0.06 : 0;
+
+    if (nextSinceMyth >= 130) {
+      rarity = 'mythic';
+    } else if (nextSinceLeg >= 26) {
+      rarity = 'legendary';
+    } else if (isBoss) {
+      if (roll < Math.min(0.25, 0.003 * mfMult + mythSoftBonus)) rarity = 'mythic';
+      else if (roll < Math.min(0.65, 0.05 * mfMult + legSoftBonus)) rarity = 'legendary';
+      else if (roll < Math.min(0.55, 0.34 * mfMult)) rarity = 'rare';
       else if (roll < 0.86) rarity = 'magic';
       else rarity = 'common';
     } else {
-      if (roll < Math.min(0.0012, 0.0004 * mfMult)) rarity = 'mythic';
-      else if (roll < Math.min(0.022, 0.008 * mfMult)) rarity = 'legendary';
-      else if (roll < Math.min(0.16, 0.08 * mfMult)) rarity = 'rare';
+      if (roll < Math.min(0.18, 0.0004 * mfMult + mythSoftBonus)) rarity = 'mythic';
+      else if (roll < Math.min(0.55, 0.008 * mfMult + legSoftBonus)) rarity = 'legendary';
+      else if (roll < Math.min(0.18, 0.08 * mfMult)) rarity = 'rare';
       else if (roll < Math.min(0.52, 0.36 * mfMult)) rarity = 'magic';
     }
+
+    saveLootPity({
+      sinceLegendary: rarity === 'legendary' || rarity === 'mythic' ? 0 : nextSinceLeg,
+      sinceMythic: rarity === 'mythic' ? 0 : nextSinceMyth,
+    });
   }
 
   const candidates = forcedSlot
@@ -2282,6 +2339,81 @@ export interface ComputedHeroStats {
   activeSets: ActiveEquipSetState[];
   discoverySummary: DiscoveryMilestoneSummary;
   enhanceResonance: EnhanceResonanceSummary;
+  altarDevotion: AltarDevotionSummary;
+}
+
+export interface AltarDevotionTier {
+  minTotalLevel: number;
+  nameKo: string;
+  nameEn: string;
+  atkMult: number;
+  defMult: number;
+  goldExpBonus: number;
+  magicFindBonus: number;
+}
+
+export interface AltarDevotionSummary {
+  totalLevel: number;
+  activeTier: AltarDevotionTier | null;
+  nextTier: AltarDevotionTier | null;
+}
+
+export const ALTAR_DEVOTION_TIERS: AltarDevotionTier[] = [
+  {
+    minTotalLevel: 10,
+    nameKo: '수련의 성소',
+    nameEn: "Initiate's Sanctum",
+    atkMult: 1.05,
+    defMult: 1.05,
+    goldExpBonus: 8,
+    magicFindBonus: 5,
+  },
+  {
+    minTotalLevel: 24,
+    nameKo: '백은의 성소',
+    nameEn: 'Silver Sanctum',
+    atkMult: 1.11,
+    defMult: 1.1,
+    goldExpBonus: 16,
+    magicFindBonus: 10,
+  },
+  {
+    minTotalLevel: 42,
+    nameKo: '성진의 성소',
+    nameEn: 'Starlight Sanctum',
+    atkMult: 1.18,
+    defMult: 1.16,
+    goldExpBonus: 25,
+    magicFindBonus: 16,
+  },
+  {
+    minTotalLevel: 60,
+    nameKo: '영원의 성소',
+    nameEn: 'Eternal Sanctum',
+    atkMult: 1.28,
+    defMult: 1.24,
+    goldExpBonus: 38,
+    magicFindBonus: 24,
+  },
+];
+
+export function getAltarDevotionSummary(
+  altarLevels: Record<string, number> | undefined,
+): AltarDevotionSummary {
+  const totalLevel = ELWIN_ALTAR_UPGRADES.reduce(
+    (acc, alt) => acc + Math.max(0, Math.floor(altarLevels?.[alt.id] || 0)),
+    0,
+  );
+  let activeTier: AltarDevotionTier | null = null;
+  let nextTier: AltarDevotionTier | null = null;
+  for (const tier of ALTAR_DEVOTION_TIERS) {
+    if (totalLevel >= tier.minTotalLevel) {
+      activeTier = tier;
+    } else if (!nextTier) {
+      nextTier = tier;
+    }
+  }
+  return { totalLevel, activeTier, nextTier };
 }
 
 export function computeHeroTotalStats(save: QuestSaveData): ComputedHeroStats {
@@ -2290,6 +2422,7 @@ export function computeHeroTotalStats(save: QuestSaveData): ComputedHeroStats {
   const reincBonus = Math.max(0, save.reincarnation || 0);
   const discoverySummary = getDiscoveryMilestoneSummary(save);
   const enhanceResonance = getEnhanceResonanceSummary(save.equipped);
+  const altarDevotion = getAltarDevotionSummary(save.altarLevels);
 
   const stats: ComputedHeroStats = {
     maxHp: hero.baseStats.maxHp + lvBonus * 8 + reincBonus * 45 + (save.blessings?.bonusMaxHp || 0),
@@ -2312,6 +2445,7 @@ export function computeHeroTotalStats(save: QuestSaveData): ComputedHeroStats {
     activeSets: [],
     discoverySummary,
     enhanceResonance,
+    altarDevotion,
   };
 
   const applyStat = (key: QuestStatKey, val: number) => {
@@ -2398,6 +2532,15 @@ export function computeHeroTotalStats(save: QuestSaveData): ComputedHeroStats {
       if (typeof v === 'number') applyStat(k as QuestStatKey, v);
     }
     stats.attackPower *= enhanceResonance.activeTier.attackPowerMult;
+  }
+
+  // Account-Wide Elwin Altar Sanctuary Devotion Tier (Total Altar Lv. 10 / 24 / 42 / 60)
+  if (altarDevotion.activeTier) {
+    stats.attackPower *= altarDevotion.activeTier.atkMult;
+    stats.armor *= altarDevotion.activeTier.defMult;
+    stats.goldGain += altarDevotion.activeTier.goldExpBonus;
+    stats.expGain += altarDevotion.activeTier.goldExpBonus;
+    stats.magicFind += altarDevotion.activeTier.magicFindBonus;
   }
 
   // Elemental Skill Synergies (Base Lv.1+1 -> Awakened Resonance Lv.3+2 at 1.5x potency)

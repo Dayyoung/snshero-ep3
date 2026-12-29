@@ -506,3 +506,17 @@
   - `src/dia/DiaRpgOverlay.tsx`
     - 성역 확인 모달 백드롭을 차가운 `bg-black/60`에서 웜 세피아 잉크(`bg-[#241c17]/55`)로 통일.
 - **빌드 검증 결과**: `npx tsc --noEmit` 통과(에러 0건), `npm run build` 성공(`vite build` 45.44s + `post-build.js`), `public/version.json`·`public/sitemap.xml` 원복 완료.
+
+## AAA-023
+- **일시**: 2026-12-29 13:34 KST
+- **작업 브랜치**: `dev`
+- **선정 축**: (3) 기획·성장·콘텐츠 루프 (Systems & Progression)
+- **핵심 테마**: 전설·신화 장비 드롭 천장(Bad-Luck Protection) 엔진 + 엘윈 성진의 제단 4단계 성소 헌신(Sanctuary Devotion) 영구 계정 시너지
+- **안티-클러터 설계 원칙 준수**: 신규 HUD 버튼·모달·배지·팝업 0개. 드롭 천장은 독립 `localStorage` 키(`snshero_quest_loot_pity_v1`)로 기존 세이브 스키마를 건드리지 않고 모든 자연 장비 드롭에 무음 적용되며, 성소 헌신 진행도는 기존 제단 상단 안내 박스 내부에 1줄 요약(`altar-devotion-summary`, Zero-Emoji, 한/영 이중 언어)으로만 통합.
+- **수정 파일**:
+  - `src/quest/rpgData.ts`
+    - **전설·신화 장비 드롭 천장 (`rollEquipmentDrop`, `snshero_quest_loot_pity_v1`)**: 일반 드롭(+1)과 보스 드롭(+3)을 누적해 16회 초과 시 전설 소프트 천장(26회 확정 전설), 85회 초과 시 신화 소프트 천장(130회 확정 신화)을 적용하고 획득 시 자동 초기화해 파밍 보상 체감을 근본적으로 개선.
+    - **엘윈 제단 성소 헌신 4단계 시너지 (`ALTAR_DEVOTION_TIERS`, `getAltarDevotionSummary`, `computeHeroTotalStats`)**: 제단 총합 레벨(`10 / 24 / 42 / 60`) 달성 시 공격력 `+5%~+28%`, 방어력 `+5%~+24%`, 골드/경험치 획득 `+8%~+38%`, 매직파인드 `+5%~+24%` 영구 계정 보너스를 기존 `save.altarLevels`에서 자동 계산·적용.
+  - `src/quest/components/ElwinFacilityModals.tsx`
+    - 제단 탭 상단 기존 안내 박스 하단에 `altar-devotion-summary` 1줄 요약(현재 성소 헌신 단계·총 제단 레벨·보너스·다음 목표 단계) 통합.
+- **빌드 검증 결과**: `npx tsc --noEmit` 통과(에러 0건), `npm run build` 성공(`vite build` 47.73s + `post-build.js`), `public/version.json`·`public/sitemap.xml` 원복 완료.
