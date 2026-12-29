@@ -681,3 +681,22 @@
   - `src/quest/components/InventoryModal.tsx`
     - `inv-share-build-btn` 빌드 공유 시 해금된 4대 계정 마스터리(`towerAscension`, `raidSlayer`, `colosseumPrestige`, `townProsperity`) 활성 티어 라벨을 집계해 `shareHeroBuild`에 전달.
 - **빌드 검증 결과**: `npx tsc --noEmit` 통과(에러 0건), `npm run build` 성공(`vite build` 45.49s + `post-build.js`), `public/version.json`·`public/sitemap.xml` 원복 완료.
+
+## AAA-033
+- **실행 일시**: 2026-12-29 23:30 KST
+- **선정 영역**: 영역 (1) 전투 타격감·액션·게임플레이 깊이 (4대 영웅 궁극기 원소 반응·무력화 통합, 엘윈 콜로세움 1v1 검투사 가드 브레이크 결투, 공성전 포격 저스트 회피·전장 물리 연동)
+- **안티-클러터 준수**: 신규 HUD 버튼·모달·배지·장문 텍스트 0건. 순수 캔버스 전투 엔진·절차적 WebAudio 폴레이·모바일 햅틱·다이제틱 피드백만 고도화(`prefers-reduced-motion` 및 `perfTier === 'low'` 호환, `localStorage` 100% 하위 호환).
+- **핵심 변경 파일 및 내용**:
+  - `src/quest/arenaEngine.ts`
+    - **4대 영웅 궁극기 AAA 타격감·원소 반응·무력화 통합 (`applySlotOutcome`, `ultMeteors`, `meteor_burn`)**:
+      - 카단(`kadan_ice`): `skill_frost` 폴레이, `0.036s` 히트스톱, `20ms` 햅틱, 서리 바닥 데칼, 이중 충격파 링, 스태거 `32` 및 `'frost'` 원소 반응 연동.
+      - 실리아(`silia_wind`): `skill_astral` 폴레이, `0.032s` 히트스톱, `16ms` 햅틱, 이중 에메랄드 링, 스태거 `24` 및 `'astral'` 방어력 감소·원소 반응 연동.
+      - 이그니스(`ignis_flame`, `ultMeteors`, `meteor_burn`): 시전 및 운석 착탄 `skill_flame` 폴레이, `0.036s` 히트스톱, `22ms` 햅틱, 이중 점화 링·착탄 화염 링, 운석 착탄 스태거 `26` 및 착탄·화염 분화구 틱 `'flame'` 원소 반응 연동.
+      - 그림리(`grimli_whirl`): `stagger_break` 폴레이, `0.048s` 히트스톱, `28ms` 햅틱, 지진 바닥 데칼, 이중 지진 링, 최고 스태거 `44` 및 `'frost'` 둔화 원소 반응 연동.
+    - **엘윈 콜로세움 1v1 검투사 가드 브레이크 & 예고 강타 결투 (`spawnColosseumGladiator`, `update`, `damageMob`, `handleMobKilled`, `render`)**:
+      - AI 검투사에게 무력화 게이지(`maxStagger: 95 + tier * 12`, 브레이크 지속 `2.6s`, `+45%` 추가 피해, 다이제틱 발밑 스태거 아크·머리 위 기절 별)를 부여해 보스급 결투 호흡 구현.
+      - `3.2초` 주기의 예고 광역 강타(`boss_telegraph`, 반경 `76`, 예고 `1.15s`, 저스트 회피 대응)를 추가하고, 검투사 격파 시 `level_up` 폴레이·`0.045s` 히트스톱·`22ms` 햅틱·이중 황금/에메랄드 승리 링 연출 적용.
+    - **공성전 포격(Cannonball) 타격감·저스트 회피·전장 물리 연동 (`updateSiegeBattlefieldFx`)**:
+      - 포탄 착탄 시 `skill_flame` 폴레이, `scorch` 바닥 데칼, `14ms` 햅틱 추가.
+      - 폭발 반경(`1.1x`) 내 저스트 회피(`perfectDodgeWindow`) 성공 시 카운터 버프 발동, 반경 내 비보스 공성 몬스터에게 범위 폭발 피해(`attackPower * 0.55`)와 방사형 넉백(`24px`)·스태거(`10`) 적용.
+- **빌드 검증 결과**: `npx tsc --noEmit` 통과(에러 0건), `npm run build` 성공(`vite build` 45.60s + `post-build.js`), `public/version.json`·`public/sitemap.xml` 원복 완료.
