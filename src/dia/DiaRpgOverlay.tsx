@@ -1527,7 +1527,7 @@ export const DiaRpgOverlay: React.FC = () => {
               aria-modal="true"
               aria-labelledby="dia-sanctuary-confirm-title"
               data-testid="dia-sanctuary-confirm-modal"
-              className="fixed inset-0 z-[10120] flex items-center justify-center bg-black/60 p-3"
+              className="fixed inset-0 z-[10120] flex items-center justify-center bg-[#241c17]/55 p-3"
               onClick={(e) => {
                 if (e.target === e.currentTarget) {
                   setSanctuaryConfirm(null);

@@ -450,6 +450,9 @@ export class BrowserQuestEngine {
   private fieldDamageFlash = 0;
   private fieldCritFlash = 0;
   private fieldLastHapticAtMs = 0;
+  private fieldRaidComboStep = 0;
+  private fieldRaidComboResetAt = 0;
+  private fieldDashGhosts: Array<{ x: number; y: number; color: string; life: number; maxLife: number }> = [];
   private fieldSparks: Array<{ x: number; y: number; vx: number; vy: number; color: string; size: number; life: number; maxLife: number }> = [];
   private fieldShockwaves: Array<{ x: number; y: number; maxRadius: number; color: string; life: number; maxLife: number; lineWidth: number }> = [];
 
@@ -7181,10 +7184,75 @@ export class BrowserQuestEngine {
     if (moved) {
       const endX = this.player.x + TILE_SIZE * 0.5;
       const endY = this.player.y + TILE_SIZE * 0.5;
+      const hasEnigma = getEquippedMythicEffects(this.save).has('enigma_dash_1s');
+      const ghostColor = hasEnigma ? '#fde047' : '#7dd3fc';
+      for (let gi = 0; gi < 3; gi++) {
+        const frac = (gi + 0.5) / 3;
+        if (this.fieldDashGhosts.length >= 10) this.fieldDashGhosts.shift();
+        this.fieldDashGhosts.push({
+          x: startX + (endX - startX) * frac,
+          y: startY + (endY - startY) * frac,
+          color: ghostColor,
+          life: 0.22 + gi * 0.045,
+          maxLife: 0.22 + gi * 0.045,
+        });
+      }
       this.spawnFieldSparks(startX, startY, '#bae6fd', 6, 36);
       this.spawnFieldSparks(endX, endY, '#e0f2fe', 7, 46);
-      this.spawnFieldShockwave(endX, endY, 16, '#7dd3fc', 0.24, 1.8);
+      this.spawnFieldShockwave(endX, endY, 16, ghostColor, 0.24, 1.8);
       this.triggerFieldCamKick(dx, dy, 3.2);
+
+      // Field Dash-Strike: cleaving past or landing beside an active World Raid Boss or Rainbow Goblin
+      let dashStrikeLanded = false;
+      const raid = this.worldRaid;
+      if (
+        this.worldMode === 'field' &&
+        raid &&
+        raid.status === 'active' &&
+        raid.def.regionId === this.currentRegionId
+      ) {
+        const rdx = raid.x + TILE_SIZE * 0.5 - endX;
+        const rdy = raid.y + TILE_SIZE * 0.5 - endY;
+        if (Math.hypot(rdx, rdy) <= TILE_SIZE * 4.2) {
+          const stats = this.getHeroTotalStats(now);
+          const isCrit = hasEnigma || Math.random() * 100 < stats.critChance + 25;
+          const baseDmg = Math.max(150, Math.min(520, Math.round(stats.attackPower * 4.2)));
+          const dmg = isCrit ? Math.round(baseDmg * (stats.critDamage / 100)) : baseDmg;
+          this.player.orientation = raid.x < this.player.x ? 'left' : 'right';
+          this.player.facingLeft = raid.x < this.player.x;
+          this.player.animState = 'atk';
+          this.player.animFrame = 0;
+          this.playerInCombatUntil = now + 4500;
+          this.damageWorldRaidBoss(dmg, this.player.name, true, now, isCrit);
+          this.coop.broadcastRaidBossHit(raid.raidId, dmg, raid.hp, this.player.name);
+          dashStrikeLanded = true;
+        }
+      }
+      const gob = this.rainbowGoblin;
+      if (this.worldMode === 'field' && gob && gob.hp > 0) {
+        const gdx = gob.x + TILE_SIZE * 0.5 - endX;
+        const gdy = gob.y + TILE_SIZE * 0.5 - endY;
+        if (Math.hypot(gdx, gdy) <= TILE_SIZE * 3.4) {
+          this.hitRainbowGoblin(now);
+          dashStrikeLanded = true;
+        }
+      }
+      if (dashStrikeLanded) {
+        this.triggerFieldHitstop(0.028, 200);
+        this.triggerFieldShake(3.6, 0.16);
+        this.fieldCritFlash = Math.max(this.fieldCritFlash, 0.55);
+        this.spawnFieldShockwave(endX, endY, 30, '#fde047', 0.32, 2.4);
+        this.spawnFieldSparks(endX, endY, '#fde047', 11, 66);
+        this.pulseFieldHaptic(12);
+        this.pushFloatingText(
+          endX,
+          endY - 22,
+          this.lang === 'ko' ? '대시 강타!' : 'DASH STRIKE!',
+          '#fde047',
+          now,
+          true,
+        );
+      }
     }
     this.emitHud();
     return true;
@@ -10841,10 +10909,37 @@ export class BrowserQuestEngine {
     this.player.animTimer = 0;
     this.playerInCombatUntil = now + 4500;
 
-    const isCrit = Math.random() * 100 < stats.critChance;
-    const baseDmg = Math.max(110, Math.min(380, Math.round(stats.attackPower * 3.2)));
+    // 3-Hit Combo Finisher cadence on World Raid Boss
+    if (now > this.fieldRaidComboResetAt) {
+      this.fieldRaidComboStep = 0;
+    }
+    const isFinisher = this.fieldRaidComboStep === 2;
+    this.fieldRaidComboStep = (this.fieldRaidComboStep + 1) % 3;
+    this.fieldRaidComboResetAt = now + 2800;
+
+    const isCrit = Math.random() * 100 < stats.critChance + (isFinisher ? 18 : 0);
+    const rawBase = Math.max(110, Math.min(380, Math.round(stats.attackPower * 3.2)));
+    const baseDmg = isFinisher ? Math.round(rawBase * 1.38) : rawBase;
     const dmg = isCrit ? Math.round(baseDmg * (stats.critDamage / 100)) : baseDmg;
     this.damageWorldRaidBoss(dmg, this.player.name, true, now, isCrit);
+    if (isFinisher) {
+      this.triggerFieldHitstop(0.032, 180);
+      this.triggerFieldCamKick(raid.x - this.player.x, raid.y - this.player.y, 5.6);
+      this.triggerFieldShake(4.4, 0.18);
+      this.fieldCritFlash = Math.max(this.fieldCritFlash, 0.64);
+      this.spawnFieldShockwave(raid.x + 8, raid.y + 4, 34, '#fde047', 0.34, 2.6);
+      this.spawnFieldShockwave(raid.x + 8, raid.y + 4, 22, '#f43f5e', 0.26, 2.0);
+      this.spawnFieldSparks(raid.x + 8, raid.y + 4, '#fde047', 12, 74);
+      this.pulseFieldHaptic(14);
+      this.pushFloatingText(
+        raid.x + 8,
+        raid.y - 34,
+        this.lang === 'ko' ? '3타 강타!' : 'FINISHER!',
+        '#fde047',
+        now,
+        true,
+      );
+    }
     this.coop.broadcastRaidBossHit(raid.raidId, dmg, raid.hp, this.player.name);
   }
 
@@ -15709,6 +15804,16 @@ export class BrowserQuestEngine {
       }
     }
     this.fieldShockwaves.length = wWrite;
+
+    let gWrite = 0;
+    for (let i = 0; i < this.fieldDashGhosts.length; i++) {
+      const g = this.fieldDashGhosts[i];
+      g.life -= dt;
+      if (g.life > 0) {
+        this.fieldDashGhosts[gWrite++] = g;
+      }
+    }
+    this.fieldDashGhosts.length = gWrite;
   }
 
   private renderFieldCombatVfx(ctx: CanvasRenderingContext2D): void {

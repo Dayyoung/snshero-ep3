@@ -473,3 +473,50 @@
   - `scripts/generate-seo-pages.mjs`
     - `/en/game/index.html` 빌드 시 한국어로 남아 있던 `<html lang="ko">`, `og:locale`, `og:url`, `og:site_name`, `og:title`, `og:description`, `og:image`(`openworld_en.webp`), `twitter:*` 태그와 구버전 `10-track OST` 문구를 100% 최신 영문 메타(40-episode, 4 Legendary Sets, 8 Runewords, Forge Resonance, Boss Stagger, 16-track OST)로 교정.
 - **빌드 검증 결과**: `npx tsc --noEmit` 통과(에러 0건), `npm run build` 성공(`vite build` 1m + `post-build.js`), `dist/en/game/index.html` 영문 OG/Twitter/locale 정합성 검증 및 `public/version.json`·`public/sitemap.xml` 원복 완료.
+
+## AAA-021
+- **일시**: 2026-12-29 11:25 KST
+- **작업 브랜치**: `dev`
+- **선정 축**: (1) 전투 타격감·액션·게임플레이 깊이 (Gameplay & Juice)
+- **핵심 테마**: 오픈월드 3D 쿼터뷰 전투 타격감 풀 파이프라인 통합(카메라 쉐이크·방향 반동 킥·등각 충격파·속도선 스파크·크리티컬/피격 비네트) + 필드 대시 잔상·대시 강타(Dash-Strike) + 월드 레이드 3타 강타 피니셔(3-Hit Finisher)
+- **안티-클러터 설계 원칙 준수**: 신규 HUD 버튼·모달·배지·텍스트 패널 0개. 모든 타격감 연출(잔상·충격파·스파크·카메라 반동·화면 가장자리 비네트·한/영 플로팅 콜아웃)은 100% 캔버스 다이에제틱 파이프라인으로 처리하며 `prefers-reduced-motion`, `perfTier === 'low'`, Zero-Emoji, `localStorage` 100% 하위 호환 준수.
+- **수정 파일**:
+  - `src/dia/quarterViewPatch.ts`
+    - **쿼터뷰 카메라 쉐이크 & 방향 반동 킥 (`makeProjection`)**: 그동안 2D 모드에만 머물러 있던 `fieldShakeTime`/`fieldShakeIntensity`/`fieldCamKickX`/`fieldCamKickY`를 쿼터뷰 카메라 투영 중심에 직접 연결해 모든 타격·스킬·대시·보스 강타에 물리적 카메라 무게감 부여(`reducedMotion` 자동 존중).
+    - **쿼터뷰 등각 전투 VFX 풀 패스**: `fieldDashGhosts`(3단 대시 잔상 실루엣), `fieldShockwaves`(등각 지면 타원 이중 충격파 링), `fieldSparks`(속도 벡터 방향 발광 스파크 궤적), `fieldCritFlash`/`fieldDamageFlash`(골드·크림슨 화면 가장자리 비네트)를 쿼터뷰 캔버스에 제로-할당 통합 렌더링(`perfTier === 'low'` 자동 경량화).
+  - `src/quest/engine.ts`
+    - **필드 대시 잔상 & 대시 강타 (`triggerDash`, `fieldDashGhosts`)**: 필드 대시 이동 경로에 3단 잔상을 생성하고, 월드 레이드 보스(`4.2`타일) 또는 무지개 고블린(`3.4`타일) 근접 돌파 시 자동 **대시 강타 (`DASH STRIKE!`)** 발동(`enigma_dash_1s` 착용 시 확정 치명타, 28ms 히트스톱·이중 충격파·스파크·모바일 햅틱 12ms).
+    - **월드 레이드 3타 강타 피니셔 (`performPlayerAttackOnWorldRaid`)**: 2.8초 내 연속 공격 시 3타마다 피해 **1.38배**·치명타 확률 **+18%** 피니셔(`3타 강타!` / `FINISHER!`)와 32ms 히트스톱·골드/크림슨 이중 충격파·카메라 킥·햅틱 14ms 발동.
+- **빌드 검증 결과**: `npx tsc --noEmit` 통과(에러 0건), `npm run build` 성공(`vite build` 47.31s + `post-build.js`), `public/version.json`·`public/sitemap.xml` 원복 완료.
+
+## AAA-022
+- **일시**: 2026-12-29 12:12 KST
+- **작업 브랜치**: `dev`
+- **선정 축**: (2) 비주얼·UI/UX·아트 완성도 (Design & Polish)
+- **핵심 테마**: 쿼터뷰 야간 달빛 수면 반짝임·황혼/야간 반딧불 대기 연출 + 오프-팔레트 UI(오토 잠금 배지·성역 모달 백드롭) 웜 파치먼트 통일 및 Apple HIG 44px 터치 타깃 보정
+- **안티-클러터 설계 원칙 준수**: 신규 HUD 버튼·모달·배지·텍스트 패널 0개. 기존 쿼터뷰 수면·야간 라이팅 파이프라인과 기존 UI 컨트롤의 팔레트·터치 타깃만 정제·대체했으며 `prefers-reduced-motion`, `perfTier === 'low'`, Zero-Emoji, 한/영 이중 언어, `localStorage` 100% 하위 호환 준수.
+- **수정 파일**:
+  - `src/dia/quarterViewPatch.ts`
+    - **야간 달빛 수면 반짝임**: 주간 전용이던 수면 스페큘러 글린트를 황혼·야간(`18:48~06:12`)까지 확장해 호수·바다 위로 은청색 달빛(`#dbeafe`/`#e0e7ff`)이 은은하게 일렁이도록 제로-할당 렌더링(`perfTier === 'low'`·`reducedMotion` 자동 억제).
+    - **황혼·야간 반딧불 대기 연출**: 야외 필드 황혼·야간(`18:12~05:48`, 비 날씨 제외)에 14마리의 황금빛 반딧불이 부드럽게 부유·명멸하는 이중 글로우 패스 추가.
+  - `src/quest/components/QuestAiAutoButton.tsx`
+    - EP 1 튜토리얼 강제 AUTO 잠금 배지의 다크 네이비(`#0b172a` / `sky-200`)를 웜 잉크·단조 브래스(`#241c17` / `#f4d483`) 팔레트로 통일.
+  - `src/dia/DiaCharacterAndInventory.tsx`
+    - 일괄 처분 보호 체크박스 터치 영역을 `min-w-[36px]` → `min-w-[44px]`(`44×44px` Apple HIG 기준)로 상향하고 호버 색상을 웜 잉크(`hover:bg-[#241c17]/5`)로 통일.
+  - `src/dia/DiaRpgOverlay.tsx`
+    - 성역 확인 모달 백드롭을 차가운 `bg-black/60`에서 웜 세피아 잉크(`bg-[#241c17]/55`)로 통일.
+- **빌드 검증 결과**: `npx tsc --noEmit` 통과(에러 0건), `npm run build` 성공(`vite build` 45.44s + `post-build.js`), `public/version.json`·`public/sitemap.xml` 원복 완료.
+
+## AAA-023
+- **일시**: 2026-12-29 13:34 KST
+- **작업 브랜치**: `dev`
+- **선정 축**: (3) 기획·성장·콘텐츠 루프 (Systems & Progression)
+- **핵심 테마**: 전설·신화 장비 드롭 천장(Bad-Luck Protection) 엔진 + 엘윈 성진의 제단 4단계 성소 헌신(Sanctuary Devotion) 영구 계정 시너지
+- **안티-클러터 설계 원칙 준수**: 신규 HUD 버튼·모달·배지·팝업 0개. 드롭 천장은 독립 `localStorage` 키(`snshero_quest_loot_pity_v1`)로 기존 세이브 스키마를 건드리지 않고 모든 자연 장비 드롭에 무음 적용되며, 성소 헌신 진행도는 기존 제단 상단 안내 박스 내부에 1줄 요약(`altar-devotion-summary`, Zero-Emoji, 한/영 이중 언어)으로만 통합.
+- **수정 파일**:
+  - `src/quest/rpgData.ts`
+    - **전설·신화 장비 드롭 천장 (`rollEquipmentDrop`, `snshero_quest_loot_pity_v1`)**: 일반 드롭(+1)과 보스 드롭(+3)을 누적해 16회 초과 시 전설 소프트 천장(26회 확정 전설), 85회 초과 시 신화 소프트 천장(130회 확정 신화)을 적용하고 획득 시 자동 초기화해 파밍 보상 체감을 근본적으로 개선.
+    - **엘윈 제단 성소 헌신 4단계 시너지 (`ALTAR_DEVOTION_TIERS`, `getAltarDevotionSummary`, `computeHeroTotalStats`)**: 제단 총합 레벨(`10 / 24 / 42 / 60`) 달성 시 공격력 `+5%~+28%`, 방어력 `+5%~+24%`, 골드/경험치 획득 `+8%~+38%`, 매직파인드 `+5%~+24%` 영구 계정 보너스를 기존 `save.altarLevels`에서 자동 계산·적용.
+  - `src/quest/components/ElwinFacilityModals.tsx`
+    - 제단 탭 상단 기존 안내 박스 하단에 `altar-devotion-summary` 1줄 요약(현재 성소 헌신 단계·총 제단 레벨·보너스·다음 목표 단계) 통합.
+- **빌드 검증 결과**: `npx tsc --noEmit` 통과(에러 0건), `npm run build` 성공(`vite build` 47.73s + `post-build.js`), `public/version.json`·`public/sitemap.xml` 원복 완료.

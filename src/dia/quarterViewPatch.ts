@@ -423,8 +423,22 @@ function makeProjection(engine: any, state: IsoCameraState): IsoProjection {
   const isoH = Math.round(isoW * 0.5);
   const halfW = isoW * 0.5;
   const halfH = isoH * 0.5;
-  const viewCenterX = (engine.viewportW || 800) * 0.5;
-  const viewCenterY = (engine.viewportH || 600) * 0.52;
+  let shakeOffX = 0;
+  let shakeOffY = 0;
+  if (!engine.reducedMotion?.matches) {
+    if (engine.fieldShakeTime > 0 && engine.fieldShakeDuration > 0) {
+      const ratio = engine.fieldShakeTime / engine.fieldShakeDuration;
+      const amp = engine.fieldShakeIntensity * ratio * ratio;
+      shakeOffX += (Math.random() * 2 - 1) * amp;
+      shakeOffY += (Math.random() * 2 - 1) * amp;
+    }
+    if (engine.fieldCamKickX || engine.fieldCamKickY) {
+      shakeOffX += engine.fieldCamKickX || 0;
+      shakeOffY += engine.fieldCamKickY || 0;
+    }
+  }
+  const viewCenterX = (engine.viewportW || 800) * 0.5 + shakeOffX;
+  const viewCenterY = (engine.viewportH || 600) * 0.52 + shakeOffY;
   const { camTx, camTy } = state;
 
   return {
@@ -2147,35 +2161,40 @@ function renderQuarterViewSnshero(engine: any, now: number): void {
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   ctx.imageSmoothingEnabled = true;
 
-  // Sunlit Water Specular Shimmers (delicate sparkling glints on visible lakes & ocean tiles during daylight)
+  // Sunlit & Moonlit Water Specular Shimmers (sparkling glints on visible lakes & ocean tiles day and night)
   const waterLowPerf = engine.perfTier === 'low';
   const waterReduced = Boolean(engine.reducedMotion?.matches);
   if (
     isField &&
     !waterLowPerf &&
     !waterReduced &&
-    clockHour >= 6.2 &&
-    clockHour <= 18.8 &&
     state.cachedWaterCells.length > 0
   ) {
-    const daySun =
-      clockHour < 8.0
+    const isDayWindow = clockHour >= 6.2 && clockHour <= 18.8;
+    const daySun = isDayWindow
+      ? clockHour < 8.0
         ? (clockHour - 6.2) / 1.8
         : clockHour > 16.8
           ? (18.8 - clockHour) / 2.0
-          : 1.0;
+          : 1.0
+      : 0;
+    const nightMoon = !isDayWindow
+      ? clockHour > 18.8
+        ? Math.min(1, (clockHour - 18.8) / 1.6)
+        : Math.min(1, (6.2 - clockHour) / 1.6)
+      : 0;
     const weatherGlint = engine.weather === 'rain' ? 0.35 : engine.weather === 'snow' ? 0.45 : 1.0;
-    const glintStrength = daySun * weatherGlint;
+    const glintStrength = (isDayWindow ? daySun : nightMoon * 0.72) * weatherGlint;
     if (glintStrength > 0.08) {
       const cells = state.cachedWaterCells;
-      const stride = Math.max(1, Math.floor(cells.length / 26));
+      const stride = Math.max(1, Math.floor(cells.length / (isDayWindow ? 26 : 20)));
       const tSecW = (sceneTime > 0 ? sceneTime : 0) * 0.001;
       ctx.save();
       ctx.globalCompositeOperation = 'lighter';
       for (let i = 0; i < cells.length; i += stride) {
         const cell = cells[i];
         const seed = (cell.gx * 73.1 + cell.gy * 151.7) % 100;
-        const pulse = Math.pow(Math.max(0, Math.sin(tSecW * (1.7 + (seed % 5) * 0.28) + seed)), 6);
+        const pulse = Math.pow(Math.max(0, Math.sin(tSecW * (isDayWindow ? 1.7 : 1.25 + (seed % 5) * 0.24) + seed)), 6);
         if (pulse < 0.22) continue;
         const wPos = proj.worldToScreen(
           cell.gx + 0.25 + ((seed * 0.13) % 0.5),
@@ -2185,7 +2204,13 @@ function renderQuarterViewSnshero(engine: any, now: number): void {
         const rx = (2.8 + pulse * 4.2) * (halfW / 32);
         const ry = Math.max(1.1, rx * 0.28);
         ctx.globalAlpha = Math.min(0.68, pulse * 0.58 * glintStrength);
-        ctx.fillStyle = clockHour > 16.0 || clockHour < 8.2 ? '#fde68a' : '#fffbeb';
+        ctx.fillStyle = isDayWindow
+          ? clockHour > 16.0 || clockHour < 8.2
+            ? '#fde68a'
+            : '#fffbeb'
+          : seed % 2 === 0
+            ? '#dbeafe'
+            : '#e0e7ff';
         ctx.beginPath();
         ctx.ellipse(wPos.sx, wPos.sy, rx, ry, 0, 0, Math.PI * 2);
         ctx.fill();
@@ -4319,6 +4344,110 @@ function renderQuarterViewSnshero(engine: any, now: number): void {
     );
   }
 
+  // AAA Quarter-View Combat Kinesthetics: Dash Afterimages, Isometric Shockwaves, Velocity Sparks & Edge Vignettes
+  if (!engine.worldMapOverview) {
+    const lowPerf = engine.perfTier === 'low';
+    const reduced = Boolean(engine.reducedMotion?.matches);
+    const dashGhosts = engine.fieldDashGhosts as Array<{ x: number; y: number; color: string; life: number; maxLife: number }> | undefined;
+    const shockwaves = engine.fieldShockwaves as Array<{ x: number; y: number; maxRadius: number; color: string; life: number; maxLife: number; lineWidth: number }> | undefined;
+    const sparks = engine.fieldSparks as Array<{ x: number; y: number; vx: number; vy: number; color: string; size: number; life: number; maxLife: number }> | undefined;
+
+    if (dashGhosts && dashGhosts.length > 0 && !reduced) {
+      ctx.save();
+      if (!lowPerf) ctx.globalCompositeOperation = 'lighter';
+      for (let i = 0; i < dashGhosts.length; i++) {
+        const g = dashGhosts[i];
+        const alpha = Math.max(0, Math.min(1, g.life / Math.max(0.001, g.maxLife)));
+        const { sx, sy } = proj.worldToScreen(g.x / TILE_SIZE, g.y / TILE_SIZE);
+        ctx.globalAlpha = alpha * 0.42;
+        ctx.fillStyle = g.color;
+        ctx.beginPath();
+        ctx.ellipse(sx, sy - tilePx * 0.55, tilePx * 0.24 * (0.7 + 0.3 * alpha), tilePx * 0.58 * (0.75 + 0.25 * alpha), 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.globalAlpha = alpha * 0.28;
+        ctx.beginPath();
+        ctx.ellipse(sx, sy, tilePx * 0.34, tilePx * 0.14, 0, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+
+    if (shockwaves && shockwaves.length > 0) {
+      ctx.save();
+      if (!lowPerf) ctx.globalCompositeOperation = 'lighter';
+      for (let i = 0; i < shockwaves.length; i++) {
+        const sw = shockwaves[i];
+        const prog = 1 - Math.max(0, sw.life / Math.max(0.001, sw.maxLife));
+        const eased = 1 - (1 - prog) * (1 - prog);
+        const rx = Math.max(4, (sw.maxRadius / TILE_SIZE) * halfW * (0.28 + 0.85 * eased));
+        const ry = rx * 0.48;
+        const alpha = Math.max(0, (1 - prog) * 0.82);
+        const { sx, sy } = proj.worldToScreen(sw.x / TILE_SIZE, sw.y / TILE_SIZE);
+        ctx.globalAlpha = alpha;
+        ctx.strokeStyle = sw.color;
+        ctx.lineWidth = Math.max(1.4, sw.lineWidth * (1 - prog * 0.55) * (zoom * 0.55));
+        ctx.beginPath();
+        ctx.ellipse(sx, sy, rx, ry, 0, 0, Math.PI * 2);
+        ctx.stroke();
+        if (!lowPerf && prog < 0.6) {
+          ctx.globalAlpha = alpha * 0.55;
+          ctx.strokeStyle = '#fffbeb';
+          ctx.lineWidth = Math.max(1, ctx.lineWidth * 0.5);
+          ctx.beginPath();
+          ctx.ellipse(sx, sy, rx * 0.78, ry * 0.78, 0, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+      }
+      ctx.restore();
+    }
+
+    if (sparks && sparks.length > 0 && !reduced) {
+      ctx.save();
+      if (!lowPerf) ctx.globalCompositeOperation = 'lighter';
+      ctx.lineCap = 'round';
+      for (let i = 0; i < sparks.length; i++) {
+        const p = sparks[i];
+        const alpha = Math.max(0, Math.min(1, p.life / Math.max(0.001, p.maxLife)));
+        const { sx, sy } = proj.worldToScreen(p.x / TILE_SIZE, p.y / TILE_SIZE);
+        const tailX = sx - ((p.vx - p.vy) / TILE_SIZE) * halfW * 0.045;
+        const tailY = sy - ((p.vx + p.vy) / TILE_SIZE) * halfH * 0.045;
+        const py = sy - tilePx * 0.35;
+        ctx.globalAlpha = alpha * 0.92;
+        ctx.strokeStyle = p.color;
+        ctx.lineWidth = Math.max(1.2, p.size * (0.55 + 0.45 * alpha) * (zoom * 0.48));
+        ctx.beginPath();
+        ctx.moveTo(tailX, tailY - tilePx * 0.35);
+        ctx.lineTo(sx, py);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    if (!lowPerf && !reduced) {
+      const critFlash = Number(engine.fieldCritFlash || 0);
+      const dmgFlash = Number(engine.fieldDamageFlash || 0);
+      if (critFlash > 0.02 || dmgFlash > 0.02) {
+        ctx.save();
+        const outerR = Math.hypot(vw, vh) * 0.56;
+        if (critFlash > 0.02) {
+          const g = ctx.createRadialGradient(vw * 0.5, vh * 0.5, outerR * 0.56, vw * 0.5, vh * 0.5, outerR);
+          g.addColorStop(0, 'rgba(253, 224, 71, 0)');
+          g.addColorStop(1, `rgba(253, 224, 71, ${(Math.min(1, critFlash) * 0.22).toFixed(3)})`);
+          ctx.fillStyle = g;
+          ctx.fillRect(0, 0, vw, vh);
+        }
+        if (dmgFlash > 0.02) {
+          const g = ctx.createRadialGradient(vw * 0.5, vh * 0.5, outerR * 0.52, vw * 0.5, vh * 0.5, outerR);
+          g.addColorStop(0, 'rgba(225, 29, 72, 0)');
+          g.addColorStop(1, `rgba(225, 29, 72, ${(Math.min(1, dmgFlash) * 0.28).toFixed(3)})`);
+          ctx.fillStyle = g;
+          ctx.fillRect(0, 0, vw, vh);
+        }
+        ctx.restore();
+      }
+    }
+  }
+
   if (!engine.worldMapOverview && (engine.floatingTexts || []).length > 0) {
     ctx.save();
     const fontSize = Math.max(12, Math.round(7.5 * zoom));
@@ -4498,6 +4627,28 @@ function renderQuarterViewSnshero(engine: any, now: number): void {
       }
 
       if (!isLowPerf) {
+        // 1b) Ambient Dusk/Night Golden Fireflies drifting gently in outdoor fields
+        if (isField && !isIndoor && !isReducedMotion && (clockHour >= 18.2 || clockHour <= 5.8) && engine.weather !== 'rain') {
+          const tFf = now * 0.001;
+          for (let fi = 0; fi < 14; fi++) {
+            const seed = fi * 1.73205;
+            const fx = ((Math.sin(seed * 7.1 + tFf * 0.19) * 0.44 + 0.5) * vw + Math.cos(tFf * 0.55 + seed * 3.1) * 26 + vw) % vw;
+            const fy = ((Math.cos(seed * 5.3 + tFf * 0.15) * 0.42 + 0.5) * vh + Math.sin(tFf * 0.72 + seed * 2.4) * 18 + vh) % vh;
+            const blink = 0.25 + 0.75 * Math.pow(Math.max(0, Math.sin(tFf * (1.4 + (fi % 4) * 0.35) + seed * 4.2)), 3);
+            const r = 1.6 + (fi % 3) * 0.55;
+            ctx.globalAlpha = blink * 0.62 * glowStrength;
+            ctx.fillStyle = fi % 3 === 0 ? '#fef08a' : '#fde047';
+            ctx.beginPath();
+            ctx.arc(fx, fy, r * 2.4, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.globalAlpha = blink * 0.92 * glowStrength;
+            ctx.fillStyle = '#fffbeb';
+            ctx.beginPath();
+            ctx.arc(fx, fy, r * 0.85, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+
         // 2) Visible Campfires (rich flickering orange-gold firelight pools)
         for (let i = 0; i < campfires.length; i++) {
           const cf = campfires[i];
