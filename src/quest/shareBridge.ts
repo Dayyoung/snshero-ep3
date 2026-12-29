@@ -1,6 +1,6 @@
 import type { ArenaLaunchRequest, QuestLang } from './types';
 
-export type QuestDeepLinkKind = 'challenge' | 'webtoon' | 'novel' | 'episode';
+export type QuestDeepLinkKind = 'challenge' | 'webtoon' | 'novel' | 'cinema' | 'ost' | 'episode';
 
 export interface QuestDeepLinkIntent {
   kind: QuestDeepLinkKind;
@@ -91,7 +91,10 @@ export function parseQuestDeepLink(search: string): QuestDeepLinkIntent | null {
   const powerScore = parsePositiveInt(sp.get('pwr'), 1, 9999999);
   const utmSource = sanitizeShortLabel(sp.get('utm_source'), 40)?.toLowerCase() ?? null;
 
-  if (!episode && !towerFloor && !challengeFlag && !streak && !actNumber && !powerScore) {
+  const isCinemaUtm = Boolean(utmSource && utmSource.includes('cinema'));
+  const isOstUtm = Boolean(utmSource && utmSource.includes('ost'));
+
+  if (!episode && !towerFloor && !challengeFlag && !streak && !actNumber && !powerScore && !isCinemaUtm && !isOstUtm) {
     return null;
   }
 
@@ -102,6 +105,10 @@ export function parseQuestDeepLink(search: string): QuestDeepLinkIntent | null {
     kind = 'webtoon';
   } else if (utmSource && (utmSource.includes('novel') || utmSource.includes('book'))) {
     kind = 'novel';
+  } else if (isCinemaUtm) {
+    kind = 'cinema';
+  } else if (isOstUtm) {
+    kind = 'ost';
   }
 
   return {
@@ -211,6 +218,16 @@ export function buildDeepLinkEntryToast(intent: QuestDeepLinkIntent, lang: Quest
     return isKo
       ? `웹소설 EP ${ep} 무대에 바로 입장했습니다!`
       : `Entered EP ${ep} straight from the Webnovel!`;
+  }
+  if (intent.kind === 'cinema') {
+    return isKo
+      ? '엘윈 극장판 초대로 카단의 여정에 합류했습니다!'
+      : "Joined Kadan's Journey from the Elwin Cinema invitation!";
+  }
+  if (intent.kind === 'ost') {
+    return isKo
+      ? 'SNSHero 공식 OST 링크로 모험을 시작했습니다!'
+      : 'Started your adventure from the Official SNSHero OST!';
   }
   return isKo
     ? `EP ${ep} 에피소드 무대에 바로 입장했습니다!`
@@ -384,6 +401,12 @@ export function buildDeepLinkCtaLabel(intent: QuestDeepLinkIntent, lang: QuestLa
   if (intent.kind === 'novel') {
     return isKo ? `웹소설 EP ${ep} 무대 바로 시작` : `Play Novel EP ${ep} Now`;
   }
+  if (intent.kind === 'cinema') {
+    return isKo ? '극장판 속 세계로 바로 출정' : 'Enter the World of the Film';
+  }
+  if (intent.kind === 'ost') {
+    return isKo ? 'OST와 함께 모험 바로 시작' : 'Play With Official OST Now';
+  }
   return isKo ? `EP ${ep} 에피소드 바로 시작` : `Play Episode ${ep} Now`;
 }
 
@@ -490,6 +513,109 @@ export async function shareLibraryVolume(params: {
   }
 
   return 'failed';
+}
+
+async function shareTextWithFallback(
+  title: string,
+  text: string,
+  url: string,
+  eventName: string,
+  eventMeta: Record<string, string | number | boolean>,
+): Promise<VictoryShareStatus> {
+  const fullCopyText = `${text}\n${url}`;
+  if (typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
+    try {
+      await navigator.share({ title, text, url });
+      trackQuestGrowthEvent(eventName, { method: 'web_share', ...eventMeta });
+      return 'shared';
+    } catch (err) {
+      if (err instanceof Error && err.name === 'AbortError') return 'cancelled';
+    }
+  }
+  if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
+    try {
+      await navigator.clipboard.writeText(fullCopyText);
+      trackQuestGrowthEvent(eventName, { method: 'clipboard', ...eventMeta });
+      return 'copied';
+    } catch {
+      // Fall through to legacy textarea copy
+    }
+  }
+  if (typeof document !== 'undefined') {
+    try {
+      const ta = document.createElement('textarea');
+      ta.value = fullCopyText;
+      ta.setAttribute('readonly', 'true');
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      const ok = document.execCommand('copy');
+      document.body.removeChild(ta);
+      if (ok) {
+        trackQuestGrowthEvent(eventName, { method: 'exec_copy', ...eventMeta });
+        return 'copied';
+      }
+    } catch {
+      // ignore fallback errors
+    }
+  }
+  return 'failed';
+}
+
+export async function shareCinemaScreening(params: {
+  seatLabel?: string | null;
+  lang: QuestLang;
+}): Promise<VictoryShareStatus> {
+  const isKo = params.lang === 'ko';
+  const origin =
+    typeof window !== 'undefined' && /^https?:\/\//i.test(window.location.origin)
+      ? window.location.origin
+      : 'https://snshero.com';
+  const u = new URL('/game/cinema', origin);
+  u.searchParams.set('lang', params.lang);
+  u.searchParams.set('utm_source', 'elwin_cinema');
+  const url = u.toString();
+  const seatTag = params.seatLabel ? ` (${params.seatLabel})` : '';
+  const title = isKo ? `엘윈 3D 극장판${seatTag} · SNSHero` : `Elwin 3D Cinema${seatTag} · SNSHero`;
+  const text = isKo
+    ? `[SNSHero 엘윈 3D 극장]${seatTag} 무료 브라우저 극장판 감상 후 카단의 여정 RPG를 바로 플레이해 보세요!`
+    : `[SNSHero Elwin 3D Cinema]${seatTag} Watch the feature film in 3D and jump straight into the free browser RPG!`;
+  return shareTextWithFallback(title, text, url, 'quest_cinema_share', {
+    seat: params.seatLabel || 'lobby',
+    lang: params.lang,
+  });
+}
+
+export async function shareOstAlbumTrack(params: {
+  trackTitle?: string | null;
+  trackId?: string | null;
+  lang: QuestLang;
+}): Promise<VictoryShareStatus> {
+  const isKo = params.lang === 'ko';
+  const base = params.lang === 'en' ? CANONICAL_EN_GAME_URL : CANONICAL_KO_GAME_URL;
+  const u = new URL(base);
+  u.searchParams.set('ep', '1');
+  u.searchParams.set('lang', params.lang);
+  u.searchParams.set('utm_source', 'ost_album');
+  const url = u.toString();
+  const cleanTrack = params.trackTitle?.trim();
+  const title = cleanTrack
+    ? `SNSHero OST · ${cleanTrack}`
+    : isKo
+      ? 'SNSHero 공식 오리지널 사운드트랙 (16곡)'
+      : 'SNSHero Official Original Soundtrack (16 Tracks)';
+  const text = cleanTrack
+    ? isKo
+      ? `[SNSHero 공식 OST] 지금 감상 중인 트랙: ${cleanTrack} — 무료 브라우저 정통 판타지 RPG와 함께 들어보세요!`
+      : `[SNSHero Official OST] Now listening: ${cleanTrack} — play the free browser fantasy RPG with the full 16-track soundtrack!`
+    : isKo
+      ? '[SNSHero 공식 OST] 전 16곡 오리지널 사운드트랙과 함께 무설치 정통 판타지 RPG를 무료로 플레이해 보세요!'
+      : '[SNSHero Official OST] Listen to all 16 original tracks and play the free browser fantasy RPG!';
+  return shareTextWithFallback(title, text, url, 'quest_ost_share', {
+    track_id: params.trackId || 'album',
+    lang: params.lang,
+  });
 }
 
 export async function renderVictoryShareCardBlob(params: VictoryShareParams): Promise<Blob | null> {

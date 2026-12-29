@@ -2235,9 +2235,17 @@ export class BrowserQuestEngine {
   }
 
   public grantDeepLinkWelcomeSupply(
-    kind: 'challenge' | 'webtoon' | 'novel' | 'episode',
+    kind: 'challenge' | 'webtoon' | 'novel' | 'cinema' | 'ost' | 'episode',
   ): { gold: number; hpPotions: number; mpPotions: number } | null {
-    if (kind !== 'challenge' && kind !== 'webtoon' && kind !== 'novel') return null;
+    if (
+      kind !== 'challenge' &&
+      kind !== 'webtoon' &&
+      kind !== 'novel' &&
+      kind !== 'cinema' &&
+      kind !== 'ost'
+    ) {
+      return null;
+    }
     const todayKey = new Date().toISOString().slice(0, 10);
     const storageKey = 'snshero_quest_deeplink_supply_day';
     try {

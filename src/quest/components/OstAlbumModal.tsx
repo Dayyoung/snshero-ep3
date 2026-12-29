@@ -1,6 +1,7 @@
 import React, { useEffect, useId, useRef, useState } from 'react';
-import { Disc3, Music2, Pause, Play, ShieldCheck, SkipBack, SkipForward, Volume2 } from 'lucide-react';
+import { Check, Disc3, Music2, Pause, Play, Share2, ShieldCheck, SkipBack, SkipForward, Volume2 } from 'lucide-react';
 import { type OstTrackMeta, SNSHERO_OST_ALBUM } from '../ostCatalog';
+import { shareOstAlbumTrack } from '../shareBridge';
 import type { QuestLang } from '../types';
 import {
   QuestOverlayClose,
@@ -34,6 +35,7 @@ export const OstAlbumModal: React.FC<OstAlbumModalProps> = ({
   const [currentTime, setCurrentTime] = useState(0);
   const [duration, setDuration] = useState(0);
   const [volume, setVolume] = useState(0.7);
+  const [shareStatus, setShareStatus] = useState<'idle' | 'shared' | 'copied'>('idle');
   const audioElRef = useRef<HTMLAudioElement | null>(null);
   const playingIdRef = useRef<string | null>(playingId);
   playingIdRef.current = playingId;
@@ -197,19 +199,59 @@ export const OstAlbumModal: React.FC<OstAlbumModalProps> = ({
                 : 'Applied across all zones & bosses in-game'}
             </span>
           </span>
-          <label className="flex min-h-[44px] items-center gap-2 text-[#574b42]">
-            <Volume2 className="h-4 w-4 text-[#704c24]" aria-hidden="true" />
-            <input
-              type="range"
-              aria-label={isKo ? '음량 조절' : 'Volume'}
-              min={0}
-              max={1}
-              step={0.05}
-              value={volume}
-              onChange={(e) => setVolume(Number(e.target.value))}
-              className="w-24 accent-[#a12f35] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#a12f35]"
-            />
-          </label>
+          <div className="flex items-center gap-2">
+            <label className="flex min-h-[44px] items-center gap-2 text-[#574b42]">
+              <Volume2 className="h-4 w-4 text-[#704c24]" aria-hidden="true" />
+              <input
+                type="range"
+                aria-label={isKo ? '음량 조절' : 'Volume'}
+                min={0}
+                max={1}
+                step={0.05}
+                value={volume}
+                onChange={(e) => setVolume(Number(e.target.value))}
+                className="w-24 accent-[#a12f35] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#a12f35]"
+              />
+            </label>
+            <button
+              type="button"
+              data-testid="ost-share-btn"
+              onClick={async () => {
+                const activeTrack = playingId
+                  ? SNSHERO_OST_ALBUM.find((t) => t.id === playingId) || null
+                  : null;
+                const res = await shareOstAlbumTrack({
+                  trackTitle: activeTrack ? (isKo ? activeTrack.titleKo : activeTrack.titleEn) : null,
+                  trackId: activeTrack?.id || null,
+                  lang,
+                });
+                if (res === 'shared' || res === 'copied') {
+                  setShareStatus(res);
+                  window.setTimeout(() => setShareStatus('idle'), 2600);
+                }
+              }}
+              className="inline-flex min-h-[44px] shrink-0 cursor-pointer items-center gap-1 rounded-sm border border-[#9c7432] bg-[#efe3ce] px-2.5 text-[11px] font-extrabold text-[#704c24] hover:bg-[#e6d5b8] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#9c7432]"
+            >
+              {shareStatus === 'idle' ? (
+                <Share2 className="h-3.5 w-3.5" aria-hidden="true" />
+              ) : (
+                <Check className="h-3.5 w-3.5 text-[#365f4d]" aria-hidden="true" />
+              )}
+              <span>
+                {shareStatus === 'copied'
+                  ? isKo
+                    ? '복사됨'
+                    : 'Copied'
+                  : shareStatus === 'shared'
+                    ? isKo
+                      ? '공유됨'
+                      : 'Shared'
+                    : isKo
+                      ? '공유'
+                      : 'Share'}
+              </span>
+            </button>
+          </div>
         </div>
 
         {/* Tracklist */}

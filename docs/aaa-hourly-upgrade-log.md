@@ -593,3 +593,23 @@
   - `src/quest/components/ElwinKingsmarchModal.tsx`
     - 영지 경영소 헤더 부제 하단에 `kingsmarch-prosperity-summary` 1줄 요약 통합(현재 번영 단계·총 구역 레벨·전투/골드/경험치 오라·다음 목표).
 - **빌드 검증 결과**: `npx tsc --noEmit` 통과(에러 0건), `npm run build` 성공(`vite build` 58.40s + `post-build.js`), `public/version.json`·`public/sitemap.xml` 원복 완료.
+
+## AAA-028
+- **일시**: 2026-12-29 18:15 KST
+- **작업 브랜치**: `dev`
+- **선정 축**: (4) 마케팅·바이럴·유입 전환 (Growth & Marketing)
+- **핵심 테마**: 무한의 탑 정복 PNG 도전장 원탭 공유 + 엘윈 3D 극장판(YouTube)·공식 OST(16곡) 크로스미디어 바이럴 공유 & 딥링크 유입 보급품 전환 퍼널 완결
+- **안티-클러터 설계 원칙 준수**: 신규 모달·배너·HUD 버튼·팝업 0개. 무한의 탑 공유 버튼은 기존 최고 층수 행 우측에 기록 보유 유저(`highestInfiniteFloor > 0`)에게만 조건부 배치하고, 극장·OST 공유 버튼도 기존 헤더·음량 컨트롤 바 내부에 `min-h-[44px]` 웜 파치먼트 버튼(`Share2`/`Check`, Zero-Emoji, 한/영 이중 언어) 1개씩만 자연스럽게 통합. 기존 `localStorage` 세이브 100% 하위 호환 유지.
+- **수정 파일**:
+  - `src/quest/shareBridge.ts`
+    - `QuestDeepLinkKind`에 `'cinema' | 'ost'` 추가 및 `parseQuestDeepLink`·`buildDeepLinkEntryToast`·`buildDeepLinkCtaLabel`에 극장(`utm_source=elwin_cinema`)·OST(`utm_source=ost_album`) 딥링크 개인화 문구·타이틀 CTA 통합.
+    - `shareCinemaScreening`(`/game/cinema?lang=...&utm_source=elwin_cinema`) 및 `shareOstAlbumTrack`(`/game?ep=1&utm_source=ost_album`) 원탭 공유 헬퍼(Web Share API → 클립보드 → 레거시 복사 폴백 + GA4 `quest_cinema_share`/`quest_ost_share` 추적) 추가.
+  - `src/quest/engine.ts`
+    - `grantDeepLinkWelcomeSupply`가 `'cinema'`·`'ost'` 딥링크 유입 유저에게도 일일 환영 보급품(골드·포션)을 자동 지급하도록 확장.
+  - `src/quest/components/ElwinFacilityModals.tsx`
+    - 무한의 탑 최고 정복 층수 행 우측에 `infinite-tower-share-btn`(`min-h-[44px]`) 통합, 원탭으로 `1200×630` 웜 파치먼트 PNG 정복 도전장(`shareQuestVictory`) 공유 지원.
+  - `src/quest/components/ElwinCinema3DModal.tsx`
+    - 극장 헤더 우측에 `cinema-share-btn`(`min-h-[44px]`) 통합 및 20석 좌석 선택 시 `quest_cinema_seat_enter` GA4 이벤트 추적 연동.
+  - `src/quest/components/OstAlbumModal.tsx`
+    - OST 모달 음량 바 우측에 `ost-share-btn`(`min-h-[44px]`) 통합, 현재 재생 중인 트랙명(또는 전체 16곡 앨범)과 `/game` 딥링크 원탭 공유 지원.
+- **빌드 검증 결과**: `npx tsc --noEmit` 통과(에러 0건), `npm run build` 성공(`vite build` 46.88s + `post-build.js`), `public/version.json`·`public/sitemap.xml` 원복 완료.
