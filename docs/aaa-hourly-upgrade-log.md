@@ -700,3 +700,17 @@
       - 포탄 착탄 시 `skill_flame` 폴레이, `scorch` 바닥 데칼, `14ms` 햅틱 추가.
       - 폭발 반경(`1.1x`) 내 저스트 회피(`perfectDodgeWindow`) 성공 시 카운터 버프 발동, 반경 내 비보스 공성 몬스터에게 범위 폭발 피해(`attackPower * 0.55`)와 방사형 넉백(`24px`)·스태거(`10`) 적용.
 - **빌드 검증 결과**: `npx tsc --noEmit` 통과(에러 0건), `npm run build` 성공(`vite build` 45.60s + `post-build.js`), `public/version.json`·`public/sitemap.xml` 원복 완료.
+
+## AAA-034
+- **실행 일시**: 2026-12-30 00:31 KST
+- **작업 브랜치**: `dev`
+- **선정 영역**: 영역 (2) 비주얼·UI/UX·아트 완성도 (그랜드 콜로세움 이중 황동 링·화로 라이팅, 공성전 성채 마당 볼류메트릭 화로·왕실 깃발, 웜 파치먼트 입체감·포커스 링·숫자 정렬 고도화)
+- **안티-클러터 준수**: 신규 HUD 버튼·모달·배지·장문 텍스트 0건. 콜로세움·공성전 모드에서 이질적이던 무한 격자 룬 앵커를 제거(Replace & Refine)하고 전장 고유 건축 디테일로 대체, `prefers-reduced-motion`·`perfTier === 'low'` 및 `localStorage` 100% 하위 호환.
+- **핵심 변경 파일 및 내용**:
+  - `src/quest/arenaEngine.ts`
+    - **그랜드 콜로세움 투기장 라이팅·건축 디테일 (`render`)**: 단선 호박색 원 테두리를 이중 황동/금박 링(`COLOSSEUM_ARENA_RADIUS` + 내곽 상감 링), 8방위 나침반 눈금, 중앙 결투 메달리온, 그리고 외곽 8개 전장 화로(Zero-GC 캐시 앰버 글로우 스탬프·단철 화로대·흔들리는 불꽃)로 고도화.
+    - **전장 모드별 바닥 노이즈 정리 & 보스 원점 크레스트 (`render`)**: 콜로세움·공성전 모드에서는 이질적인 무한 격자 룬 앵커를 숨기고, `infinite_tower`·`episode` 모드에는 `(0, 0)` 원점의 보스 소환 메달리온 크레스트를 추가해 공간 기준점 강화.
+    - **공성전 성채 마당 볼류메트릭 화로 & 왕실 깃발 (`drawSiegeCourtyardBackground`)**: 8개 성채 화로에 Zero-GC 캐시 불빛 글로우(`r = 76 * flicker`)와 단철·황동 화로대를 적용하고, 북/남 성벽에 바람에 나부끼는 왕실 진홍·금박 깃발 4기를 배치(`isReducedMotion()` 시 정적 유지).
+  - `src/quest/quest.css`
+    - **웜 파치먼트 입체감·가독성·Apple HIG 포커스 링**: `.bq-parchment-sheet`, `.bq-scroll-body`, `.bq-stone-hud`에 상단 음각 하이라이트(`inset 0 1px 0 rgba(255, 252, 244, 0.72)`)와 따뜻한 세피아 깊이 그림자를 적용하고, `.bq-stone-slot`에 `font-variant-numeric: tabular-nums`를 추가해 실시간 수치 흔들림 제거. `.bq-btn-*` 및 `.bq-row*` 인터랙티브 요소에 황동 골드 `:focus-visible` 아웃라인 통일.
+- **빌드 검증 결과**: `npx tsc --noEmit` 통과(에러 0건), `npm run build` 성공(`vite build` 45.10s + `post-build.js`), `public/version.json`·`public/sitemap.xml` 원복 완료.

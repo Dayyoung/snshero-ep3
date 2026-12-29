@@ -5206,11 +5206,66 @@ export class QuestArenaEngine {
         ctx.arc(0, 0, COLOSSEUM_ARENA_RADIUS, 0, Math.PI * 2);
         ctx.fill();
       }
-      ctx.strokeStyle = 'rgba(245, 158, 11, 0.72)';
-      ctx.lineWidth = 4;
+      // AAA-034: Grand Colosseum engraved double brass ring, central tournament medallion & 8 perimeter war braziers
+      ctx.save();
+      ctx.strokeStyle = 'rgba(156, 116, 50, 0.85)';
+      ctx.lineWidth = 4.5;
       ctx.beginPath();
       ctx.arc(0, 0, COLOSSEUM_ARENA_RADIUS, 0, Math.PI * 2);
       ctx.stroke();
+      ctx.strokeStyle = 'rgba(244, 212, 131, 0.42)';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.arc(0, 0, COLOSSEUM_ARENA_RADIUS - 14, 0, Math.PI * 2);
+      ctx.stroke();
+      // Central duel crest & cardinal compass lines
+      ctx.strokeStyle = 'rgba(244, 212, 131, 0.24)';
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.arc(0, 0, 88, 0, Math.PI * 2);
+      ctx.moveTo(42, 0);
+      ctx.arc(0, 0, 42, 0, Math.PI * 2);
+      ctx.stroke();
+      const reducedMotion = this.isReducedMotion();
+      const colBrazierGlow = this.getGlowStamp('#f59e0b', 0.34);
+      const colRingR = COLOSSEUM_ARENA_RADIUS + 12;
+      for (let bi = 0; bi < 8; bi++) {
+        const ang = (bi * Math.PI) / 4;
+        const cosA = Math.cos(ang);
+        const sinA = Math.sin(ang);
+        // Subtle compass notch on inner ring
+        ctx.strokeStyle = 'rgba(244, 212, 131, 0.35)';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(cosA * (COLOSSEUM_ARENA_RADIUS - 24), sinA * (COLOSSEUM_ARENA_RADIUS - 24));
+        ctx.lineTo(cosA * (COLOSSEUM_ARENA_RADIUS - 6), sinA * (COLOSSEUM_ARENA_RADIUS - 6));
+        ctx.stroke();
+        // Perimeter war brazier with Zero-GC cached firelight glow
+        const bx = cosA * colRingR;
+        const by = sinA * colRingR;
+        if (bx < viewMinX - 80 || bx > viewMaxX + 80 || by < viewMinY - 80 || by > viewMaxY + 80) continue;
+        const flk = reducedMotion ? 1 : 0.88 + Math.sin(now * 0.013 + bi * 1.3) * 0.12;
+        if (colBrazierGlow && this.perfTier !== 'low') {
+          const gr = 68 * flk;
+          ctx.drawImage(colBrazierGlow, bx - gr, by - gr, gr * 2, gr * 2);
+        }
+        ctx.fillStyle = '#241c17';
+        ctx.strokeStyle = '#9c7432';
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.arc(bx, by, 10, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = '#f97316';
+        ctx.beginPath();
+        ctx.arc(bx, by - 1.5, 6.2 * flk, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#fef08a';
+        ctx.beginPath();
+        ctx.arc(bx, by - 2.8, 3.2 * flk, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
     } else if (this.config.mode === 'siege') {
       this.drawSiegeCourtyardBackground(ctx, camX, camY, viewW, viewH, now);
     } else {
@@ -5241,34 +5296,56 @@ export class QuestArenaEngine {
       }
     }
 
-    // 2. Infinite Battlefield Ambient Ground Rune Anchors (Cached Glow Stamp - Zero Per-Frame Gradients)
-    ctx.save();
-    const cellStep = 420;
-    const minGX = Math.floor((camX - cellStep) / cellStep) * cellStep;
-    const maxGX = camX + viewW + cellStep;
-    const minGY = Math.floor((camY - cellStep) / cellStep) * cellStep;
-    const maxGY = camY + viewH + cellStep;
-    const runeStamp = this.getGlowStamp(theme.accent, 0.16);
-    ctx.strokeStyle = theme.border;
-    ctx.lineWidth = 1.25;
-    for (let gy = minGY; gy <= maxGY; gy += cellStep) {
-      for (let gx = minGX; gx <= maxGX; gx += cellStep) {
-        const seed = Math.sin(gx * 0.013 + gy * 0.029);
-        const rx = gx + seed * 85;
-        const ry = gy + Math.cos(gx * 0.019 - gy * 0.017) * 85;
-        if (rx < viewMinX || rx > viewMaxX || ry < viewMinY || ry > viewMaxY) continue;
-        const glowR = 46 + Math.sin(this.elapsedSec * 1.6 + gx) * 6;
-        if (runeStamp) {
-          ctx.drawImage(runeStamp, rx - glowR, ry - glowR, glowR * 2, glowR * 2);
+    // 2. Infinite Battlefield Ambient Ground Rune Anchors (Field/Tower/Boss only — kept clean in Colosseum & Siege)
+    if (this.config.mode !== 'colosseum' && this.config.mode !== 'siege') {
+      ctx.save();
+      const cellStep = 420;
+      const minGX = Math.floor((camX - cellStep) / cellStep) * cellStep;
+      const maxGX = camX + viewW + cellStep;
+      const minGY = Math.floor((camY - cellStep) / cellStep) * cellStep;
+      const maxGY = camY + viewH + cellStep;
+      const runeStamp = this.getGlowStamp(theme.accent, 0.16);
+      ctx.strokeStyle = theme.border;
+      ctx.lineWidth = 1.25;
+      for (let gy = minGY; gy <= maxGY; gy += cellStep) {
+        for (let gx = minGX; gx <= maxGX; gx += cellStep) {
+          const seed = Math.sin(gx * 0.013 + gy * 0.029);
+          const rx = gx + seed * 85;
+          const ry = gy + Math.cos(gx * 0.019 - gy * 0.017) * 85;
+          if (rx < viewMinX || rx > viewMaxX || ry < viewMinY || ry > viewMaxY) continue;
+          const glowR = 46 + Math.sin(this.elapsedSec * 1.6 + gx) * 6;
+          if (runeStamp) {
+            ctx.drawImage(runeStamp, rx - glowR, ry - glowR, glowR * 2, glowR * 2);
+          }
+          ctx.globalAlpha = 0.24;
+          ctx.beginPath();
+          ctx.arc(rx, ry, 22, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.globalAlpha = 1;
         }
-        ctx.globalAlpha = 0.24;
-        ctx.beginPath();
-        ctx.arc(rx, ry, 22, 0, Math.PI * 2);
-        ctx.stroke();
-        ctx.globalAlpha = 1;
       }
+      // AAA-034: Diegetic Boss/Tower arena origin crest at (0, 0) for architectural spatial grounding
+      if (
+        this.perfTier !== 'low' &&
+        (this.config.mode === 'infinite_tower' || this.config.mode === 'episode') &&
+        viewMinX <= 130 &&
+        viewMaxX >= -130 &&
+        viewMinY <= 130 &&
+        viewMaxY >= -130
+      ) {
+        ctx.strokeStyle = this.bossSpawned ? 'rgba(161, 47, 53, 0.34)' : 'rgba(156, 116, 50, 0.28)';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(0, 0, 112, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.strokeStyle = this.bossSpawned ? 'rgba(244, 212, 131, 0.26)' : 'rgba(244, 212, 131, 0.18)';
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.arc(0, 0, 84, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+      ctx.restore();
     }
-    ctx.restore();
 
     // 2b. Persistent Combat Ground Decals (Scorch / Frost / Blood Rune / Lightning / Poison)
     if (this.__diaGroundDecals.length > 0 && this.perfTier !== 'low') {
@@ -7090,30 +7167,41 @@ export class QuestArenaEngine {
       ctx.drawImage(cached, -672, -504);
     }
 
-    // Flickering Courtyard War Brazier Flames (animated layer only)
-    const flicker = 0.85 + Math.sin(now * 0.015) * 0.15;
+    // AAA-034: Volumetric Courtyard War Braziers (Zero-GC cached firelight glow + forged iron basins) & Royal Castle Banners
+    const reducedMotion = this.isReducedMotion();
+    const flicker = reducedMotion ? 0.94 : 0.86 + Math.sin(now * 0.015) * 0.14;
     const braziers: Array<[number, number]> = [
       [-120, -350], [120, -350],
       [-480, -180], [480, -180],
       [-480, 180], [480, 180],
       [-120, 350], [120, 350],
     ];
-    ctx.fillStyle = `rgba(251, 146, 60, ${(0.32 * flicker).toFixed(2)})`;
-    ctx.beginPath();
-    for (const [bx, by] of braziers) {
-      ctx.moveTo(bx + 34 * flicker, by);
-      ctx.arc(bx, by, 34 * flicker, 0, Math.PI * 2);
+    const fireGlow = this.getGlowStamp('#fb923c', 0.38);
+    if (fireGlow && this.perfTier !== 'low') {
+      for (let i = 0; i < braziers.length; i++) {
+        const [bx, by] = braziers[i];
+        const localFlk = reducedMotion ? 1 : 0.9 + Math.sin(now * 0.014 + i * 1.1) * 0.1;
+        const gr = 76 * localFlk;
+        ctx.drawImage(fireGlow, bx - gr, by - gr, gr * 2, gr * 2);
+      }
     }
-    ctx.fill();
-
+    // Forged iron brazier basins with warm brass rim
+    ctx.fillStyle = '#241c17';
+    ctx.strokeStyle = '#9c7432';
+    ctx.lineWidth = 1.8;
+    for (const [bx, by] of braziers) {
+      ctx.beginPath();
+      ctx.arc(bx, by, 11.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+    }
     ctx.fillStyle = '#f97316';
     ctx.beginPath();
     for (const [bx, by] of braziers) {
-      ctx.moveTo(bx + 8 * flicker, by - 2);
-      ctx.arc(bx, by - 2, 8 * flicker, 0, Math.PI * 2);
+      ctx.moveTo(bx + 8.5 * flicker, by - 2);
+      ctx.arc(bx, by - 2, 8.5 * flicker, 0, Math.PI * 2);
     }
     ctx.fill();
-
     ctx.fillStyle = '#fef08a';
     ctx.beginPath();
     for (const [bx, by] of braziers) {
@@ -7121,6 +7209,38 @@ export class QuestArenaEngine {
       ctx.arc(bx, by - 4, 4.5 * flicker, 0, Math.PI * 2);
     }
     ctx.fill();
+
+    // Royal Crimson & Brass Castle Wall Banners along North/South Bastions
+    const banners: Array<[number, number, number]> = [
+      [-260, -408, 1], [260, -408, 1],
+      [-260, 408, -1], [260, 408, -1],
+    ];
+    for (let i = 0; i < banners.length; i++) {
+      const [x, y, dir] = banners[i];
+      const sway = reducedMotion ? 0 : Math.sin(now * 0.004 + i * 1.4) * 3.5;
+      ctx.save();
+      // Brass crossbar
+      ctx.strokeStyle = '#9c7432';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(x - 15, y);
+      ctx.lineTo(x + 15, y);
+      ctx.stroke();
+      // Crimson swallowtail pennant
+      ctx.fillStyle = '#a12f35';
+      ctx.strokeStyle = '#d4af37';
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.moveTo(x - 12, y);
+      ctx.lineTo(x + 12, y);
+      ctx.lineTo(x + 11 + sway, y + dir * 32);
+      ctx.lineTo(x + sway * 0.7, y + dir * 24);
+      ctx.lineTo(x - 11 + sway, y + dir * 32);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+    }
   }
 
   private renderSiegeBattlefieldFx(ctx: CanvasRenderingContext2D, now: number): void {
