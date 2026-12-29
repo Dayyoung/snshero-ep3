@@ -298,7 +298,116 @@ export function loadTownState(now = Date.now()): TownManagementState {
   }
 }
 
+export interface TownProsperityTier {
+  minTotalLevel: number;
+  nameKo: string;
+  nameEn: string;
+  atkMult: number;
+  hpMult: number;
+  goldBonus: number;
+  expBonus: number;
+}
+
+export interface TownProsperitySummary {
+  totalDistrictLevel: number;
+  activeTier: TownProsperityTier | null;
+  nextTier: TownProsperityTier | null;
+}
+
+export const KINGSMARCH_PROSPERITY_TIERS: TownProsperityTier[] = [
+  {
+    minTotalLevel: 8,
+    nameKo: '개척지 번영',
+    nameEn: 'Frontier Prosperity',
+    atkMult: 1.04,
+    hpMult: 1.05,
+    goldBonus: 10,
+    expBonus: 8,
+  },
+  {
+    minTotalLevel: 16,
+    nameKo: '성채 교역로',
+    nameEn: 'Citadel Tradeway',
+    atkMult: 1.09,
+    hpMult: 1.1,
+    goldBonus: 20,
+    expBonus: 16,
+  },
+  {
+    minTotalLevel: 26,
+    nameKo: '황금 영지',
+    nameEn: 'Golden Domain',
+    atkMult: 1.14,
+    hpMult: 1.16,
+    goldBonus: 30,
+    expBonus: 24,
+  },
+  {
+    minTotalLevel: 36,
+    nameKo: '불멸의 왕도',
+    nameEn: 'Sovereign Capital',
+    atkMult: 1.2,
+    hpMult: 1.22,
+    goldBonus: 40,
+    expBonus: 32,
+  },
+];
+
+let cachedTownProsperity: TownProsperitySummary | null = null;
+
+export function getTownProsperitySummary(
+  state: Pick<TownManagementState, 'districts'> | null | undefined,
+): TownProsperitySummary {
+  const totalDistrictLevel = TOWN_DISTRICT_ORDER.reduce(
+    (sum, id) => sum + Math.max(1, Math.floor(state?.districts?.[id]?.level || 1)),
+    0,
+  );
+  let activeTier: TownProsperityTier | null = null;
+  let nextTier: TownProsperityTier | null = null;
+  for (const tier of KINGSMARCH_PROSPERITY_TIERS) {
+    if (totalDistrictLevel >= tier.minTotalLevel) {
+      activeTier = tier;
+    } else if (!nextTier) {
+      nextTier = tier;
+    }
+  }
+  return { totalDistrictLevel, activeTier, nextTier };
+}
+
+export function getCachedTownProsperitySummary(): TownProsperitySummary {
+  if (cachedTownProsperity) return cachedTownProsperity;
+  if (typeof window === 'undefined') {
+    return {
+      totalDistrictLevel: 4,
+      activeTier: null,
+      nextTier: KINGSMARCH_PROSPERITY_TIERS[0],
+    };
+  }
+  try {
+    const raw = window.localStorage.getItem(TOWN_STORAGE_KEY);
+    if (!raw) {
+      cachedTownProsperity = {
+        totalDistrictLevel: 4,
+        activeTier: null,
+        nextTier: KINGSMARCH_PROSPERITY_TIERS[0],
+      };
+      return cachedTownProsperity;
+    }
+    const parsed = JSON.parse(raw) as Partial<TownManagementState>;
+    cachedTownProsperity = getTownProsperitySummary(parsed as TownManagementState);
+    return cachedTownProsperity;
+  } catch {
+    cachedTownProsperity = {
+      totalDistrictLevel: 4,
+      activeTier: null,
+      nextTier: KINGSMARCH_PROSPERITY_TIERS[0],
+    };
+    return cachedTownProsperity;
+  }
+}
+
 export function saveTownState(state: TownManagementState): void {
+  cachedTownProsperity = getTownProsperitySummary(state);
   if (typeof window === 'undefined') return;
   try {
     window.localStorage.setItem(TOWN_STORAGE_KEY, JSON.stringify(state));

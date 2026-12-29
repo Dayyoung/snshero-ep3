@@ -575,3 +575,21 @@
   - `src/quest/components/ScarecrowTutorialOverlay.tsx`, `src/quest/components/ElwinKingsmarchModal.tsx`, `src/quest/components/QuestItemArt.tsx`, `src/quest/quest.css`
     - 튜토리얼 폴백 백드롭(`bg-black/72`), 영지 헤더 배지(`bg-black/30`), 장비 강화 수치 배지(`bg-black/85`), `.quest-zelda-a-btn` 하단 음영(`rgba(15,23,42,0.65)`)을 모두 웜 파치먼트 에스프레소·골드 팔레트로 마감.
 - **빌드 검증 결과**: `npx tsc --noEmit` 통과(에러 0건), `npm run build` 성공(`vite build` 1m 35s + `post-build.js`), `public/version.json`·`public/sitemap.xml` 원복 완료.
+
+## AAA-027
+- **일시**: 2026-12-29 17:28 KST
+- **작업 브랜치**: `dev`
+- **선정 축**: (3) 기획·성장·콘텐츠 루프 (Systems & Progression)
+- **핵심 테마**: 무한의 탑 5단계 승천 마일스톤(Infinite Tower Ascension) + 엘윈 영지 4단계 왕국 번영 오라(Kingsmarch Prosperity) 영구 계정 전투 시너지 통합
+- **안티-클러터 설계 원칙 준수**: 신규 HUD 버튼·모달·배지·팝업 0개. 기존 세이브(`highestInfiniteFloor`, `snshero_quest_kingsmarch_v1`)에서 즉시 파생 계산되어 마이그레이션 없이 100% 하위 호환되며, 무한의 탑 진입 카드 하단(`tower-ascension-summary`)과 영지 경영소 헤더 하단(`kingsmarch-prosperity-summary`)에 1줄 웜 파치먼트 요약(Zero-Emoji, 한/영 이중 언어)으로만 자연스럽게 통합. 영지 번영 조회는 메모리 캐시(`getCachedTownProsperitySummary`, `saveTownState` 시 자동 갱신)로 프레임당 파싱 비용 0 유지.
+- **수정 파일**:
+  - `src/quest/townManagement.ts`
+    - **엘윈 영지 4단계 왕국 번영 오라 (`KINGSMARCH_PROSPERITY_TIERS`, `getTownProsperitySummary`, `getCachedTownProsperitySummary`)**: 4개 구역(회관·광산·농장·무역) 총합 레벨(`8 / 16 / 26 / 36`) 달성 시 영웅 공격력 `+4%~+20%`, 최대 체력 `+5%~+22%`, 골드 획득 `+10%~+40%`, 경험치 획득 `+8%~+32%` 영구 계정 오라 부여해 마을 경영 루프를 RPG 전투 성장과 직결.
+  - `src/quest/rpgData.ts`
+    - **무한의 탑 5단계 승천 마일스톤 (`TOWER_ASCENSION_TIERS`, `getTowerAscensionSummary`)**: 최고 정복 층수(`5F / 15F / 30F / 50F / 100F`) 달성 시 영구 공격력 `+5%~+30%`, 최대 체력 `+5%~+28%`, 치명타 확률 `+2%~+10%`, 매직파인드 `+8%~+40%` 보너스 부여.
+    - `ComputedHeroStats` 및 `computeHeroTotalStats(save)`에 `towerAscension`·`townProsperity` 영구 시너지 합산 파이프라인 통합.
+  - `src/quest/components/ElwinFacilityModals.tsx`
+    - 무한의 탑 최고 층수 행 하단에 `tower-ascension-summary` 1줄 요약 통합(현재 단계·효과·다음 목표 층수).
+  - `src/quest/components/ElwinKingsmarchModal.tsx`
+    - 영지 경영소 헤더 부제 하단에 `kingsmarch-prosperity-summary` 1줄 요약 통합(현재 번영 단계·총 구역 레벨·전투/골드/경험치 오라·다음 목표).
+- **빌드 검증 결과**: `npx tsc --noEmit` 통과(에러 0건), `npm run build` 성공(`vite build` 58.40s + `post-build.js`), `public/version.json`·`public/sitemap.xml` 원복 완료.

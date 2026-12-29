@@ -27,6 +27,7 @@ import { getQuestStrings } from '../i18n';
 import {
   ELWIN_ALTAR_UPGRADES,
   getAltarDevotionSummary,
+  getTowerAscensionSummary,
   QUEST_HEROES,
   RARITY_COLORS,
   formatStatLabel,
@@ -948,6 +949,39 @@ export const ElwinFacilityModal: React.FC<ElwinFacilityModalProps> = ({
                       {hud.highestInfiniteFloor}F
                     </span>
                   </div>
+                  {(() => {
+                    const asc = getTowerAscensionSummary(hud.highestInfiniteFloor);
+                    return (
+                      <div
+                        data-testid="tower-ascension-summary"
+                        className="rounded-sm border border-[#d6c29d]/80 bg-[#f5eee3] px-2.5 py-1.5 text-[11px] font-bold text-[#574b42]"
+                      >
+                        {asc.activeTier ? (
+                          <span>
+                            <strong className="text-[#704c24]">
+                              {isKo ? `탑 승천 · ${asc.activeTier.nameKo}` : `Ascension · ${asc.activeTier.nameEn}`}
+                            </strong>
+                            {isKo
+                              ? ` · 공격 +${Math.round((asc.activeTier.atkMult - 1) * 100)}% · 체력 +${Math.round((asc.activeTier.hpMult - 1) * 100)}% · 치명 +${asc.activeTier.critChanceBonus}% · 매찬 +${asc.activeTier.magicFindBonus}%`
+                              : ` · ATK +${Math.round((asc.activeTier.atkMult - 1) * 100)}% · HP +${Math.round((asc.activeTier.hpMult - 1) * 100)}% · Crit +${asc.activeTier.critChanceBonus}% · MF +${asc.activeTier.magicFindBonus}%`}
+                            {asc.nextTier
+                              ? isKo
+                                ? ` (다음: ${asc.nextTier.minFloor}F)`
+                                : ` (Next: ${asc.nextTier.minFloor}F)`
+                              : isKo
+                                ? ' (최고 단계)'
+                                : ' (MAX)'}
+                          </span>
+                        ) : asc.nextTier ? (
+                          <span>
+                            {isKo
+                              ? `탑 승천 보너스: ${asc.nextTier.minFloor}F 돌파 시 영구 공격 +${Math.round((asc.nextTier.atkMult - 1) * 100)}% · 체력 +${Math.round((asc.nextTier.hpMult - 1) * 100)}% 해금`
+                              : `Tower Ascension: Clear ${asc.nextTier.minFloor}F for permanent ATK +${Math.round((asc.nextTier.atkMult - 1) * 100)}% & HP +${Math.round((asc.nextTier.hpMult - 1) * 100)}%`}
+                          </span>
+                        ) : null}
+                      </div>
+                    );
+                  })()}
                   <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:gap-2">
                     <div className="flex items-center justify-between gap-2 sm:justify-start">
                       <label htmlFor="infinite-tower-floor-input" className="text-xs font-bold text-[#241c17]">

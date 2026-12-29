@@ -5,6 +5,7 @@ import {
   TRADE_ROUTES,
   getNextWorkerOffer,
   getSectorOutputPerMin,
+  getTownProsperitySummary,
   loadTownState,
   resolveShipmentRewards,
   saveTownState,
@@ -329,6 +330,25 @@ export const ElwinKingsmarchModal: React.FC<ElwinKingsmarchModalProps> = ({
                   ? '주민을 고용해 농사·채광 자원을 모으고 무역선으로 골드와 전설 장비를 획득하세요.'
                   : 'Hire villagers to farm & mine resources, then dispatch trade ships for Gold & Mythic gear.'}
               </p>
+              {(() => {
+                const pros = getTownProsperitySummary(town);
+                return (
+                  <p
+                    data-testid="kingsmarch-prosperity-summary"
+                    className="mt-1 text-[11px] font-bold text-[#704c24]"
+                  >
+                    {pros.activeTier
+                      ? isKo
+                        ? `영지 번영 · ${pros.activeTier.nameKo} (총 Lv.${pros.totalDistrictLevel}): 공격 +${Math.round((pros.activeTier.atkMult - 1) * 100)}% · 체력 +${Math.round((pros.activeTier.hpMult - 1) * 100)}% · 골드 +${pros.activeTier.goldBonus}% · 경험치 +${pros.activeTier.expBonus}%${pros.nextTier ? ` (다음: 총 Lv.${pros.nextTier.minTotalLevel})` : ' (최고 단계)'}`
+                        : `Prosperity · ${pros.activeTier.nameEn} (Total Lv.${pros.totalDistrictLevel}): ATK +${Math.round((pros.activeTier.atkMult - 1) * 100)}% · HP +${Math.round((pros.activeTier.hpMult - 1) * 100)}% · Gold +${pros.activeTier.goldBonus}% · EXP +${pros.activeTier.expBonus}%${pros.nextTier ? ` (Next: Total Lv.${pros.nextTier.minTotalLevel})` : ' (MAX)'}`
+                      : pros.nextTier
+                        ? isKo
+                          ? `영지 번영 오라: 구역 합산 Lv.${pros.nextTier.minTotalLevel} 달성 시 영웅 공격 +${Math.round((pros.nextTier.atkMult - 1) * 100)}% · 체력 +${Math.round((pros.nextTier.hpMult - 1) * 100)}% · 골드 +${pros.nextTier.goldBonus}% (현재 총 Lv.${pros.totalDistrictLevel})`
+                          : `Kingdom Prosperity: Reach Total District Lv.${pros.nextTier.minTotalLevel} for Hero ATK +${Math.round((pros.nextTier.atkMult - 1) * 100)}% · HP +${Math.round((pros.nextTier.hpMult - 1) * 100)}% · Gold +${pros.nextTier.goldBonus}% (Now Lv.${pros.totalDistrictLevel})`
+                        : null}
+                  </p>
+                );
+              })()}
             </div>
           </div>
         </div>
