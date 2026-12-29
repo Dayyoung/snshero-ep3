@@ -473,3 +473,18 @@
   - `scripts/generate-seo-pages.mjs`
     - `/en/game/index.html` 빌드 시 한국어로 남아 있던 `<html lang="ko">`, `og:locale`, `og:url`, `og:site_name`, `og:title`, `og:description`, `og:image`(`openworld_en.webp`), `twitter:*` 태그와 구버전 `10-track OST` 문구를 100% 최신 영문 메타(40-episode, 4 Legendary Sets, 8 Runewords, Forge Resonance, Boss Stagger, 16-track OST)로 교정.
 - **빌드 검증 결과**: `npx tsc --noEmit` 통과(에러 0건), `npm run build` 성공(`vite build` 1m + `post-build.js`), `dist/en/game/index.html` 영문 OG/Twitter/locale 정합성 검증 및 `public/version.json`·`public/sitemap.xml` 원복 완료.
+
+## AAA-021
+- **일시**: 2026-12-29 11:25 KST
+- **작업 브랜치**: `dev`
+- **선정 축**: (1) 전투 타격감·액션·게임플레이 깊이 (Gameplay & Juice)
+- **핵심 테마**: 오픈월드 3D 쿼터뷰 전투 타격감 풀 파이프라인 통합(카메라 쉐이크·방향 반동 킥·등각 충격파·속도선 스파크·크리티컬/피격 비네트) + 필드 대시 잔상·대시 강타(Dash-Strike) + 월드 레이드 3타 강타 피니셔(3-Hit Finisher)
+- **안티-클러터 설계 원칙 준수**: 신규 HUD 버튼·모달·배지·텍스트 패널 0개. 모든 타격감 연출(잔상·충격파·스파크·카메라 반동·화면 가장자리 비네트·한/영 플로팅 콜아웃)은 100% 캔버스 다이에제틱 파이프라인으로 처리하며 `prefers-reduced-motion`, `perfTier === 'low'`, Zero-Emoji, `localStorage` 100% 하위 호환 준수.
+- **수정 파일**:
+  - `src/dia/quarterViewPatch.ts`
+    - **쿼터뷰 카메라 쉐이크 & 방향 반동 킥 (`makeProjection`)**: 그동안 2D 모드에만 머물러 있던 `fieldShakeTime`/`fieldShakeIntensity`/`fieldCamKickX`/`fieldCamKickY`를 쿼터뷰 카메라 투영 중심에 직접 연결해 모든 타격·스킬·대시·보스 강타에 물리적 카메라 무게감 부여(`reducedMotion` 자동 존중).
+    - **쿼터뷰 등각 전투 VFX 풀 패스**: `fieldDashGhosts`(3단 대시 잔상 실루엣), `fieldShockwaves`(등각 지면 타원 이중 충격파 링), `fieldSparks`(속도 벡터 방향 발광 스파크 궤적), `fieldCritFlash`/`fieldDamageFlash`(골드·크림슨 화면 가장자리 비네트)를 쿼터뷰 캔버스에 제로-할당 통합 렌더링(`perfTier === 'low'` 자동 경량화).
+  - `src/quest/engine.ts`
+    - **필드 대시 잔상 & 대시 강타 (`triggerDash`, `fieldDashGhosts`)**: 필드 대시 이동 경로에 3단 잔상을 생성하고, 월드 레이드 보스(`4.2`타일) 또는 무지개 고블린(`3.4`타일) 근접 돌파 시 자동 **대시 강타 (`DASH STRIKE!`)** 발동(`enigma_dash_1s` 착용 시 확정 치명타, 28ms 히트스톱·이중 충격파·스파크·모바일 햅틱 12ms).
+    - **월드 레이드 3타 강타 피니셔 (`performPlayerAttackOnWorldRaid`)**: 2.8초 내 연속 공격 시 3타마다 피해 **1.38배**·치명타 확률 **+18%** 피니셔(`3타 강타!` / `FINISHER!`)와 32ms 히트스톱·골드/크림슨 이중 충격파·카메라 킥·햅틱 14ms 발동.
+- **빌드 검증 결과**: `npx tsc --noEmit` 통과(에러 0건), `npm run build` 성공(`vite build` 47.31s + `post-build.js`), `public/version.json`·`public/sitemap.xml` 원복 완료.

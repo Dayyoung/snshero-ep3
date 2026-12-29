@@ -423,8 +423,22 @@ function makeProjection(engine: any, state: IsoCameraState): IsoProjection {
   const isoH = Math.round(isoW * 0.5);
   const halfW = isoW * 0.5;
   const halfH = isoH * 0.5;
-  const viewCenterX = (engine.viewportW || 800) * 0.5;
-  const viewCenterY = (engine.viewportH || 600) * 0.52;
+  let shakeOffX = 0;
+  let shakeOffY = 0;
+  if (!engine.reducedMotion?.matches) {
+    if (engine.fieldShakeTime > 0 && engine.fieldShakeDuration > 0) {
+      const ratio = engine.fieldShakeTime / engine.fieldShakeDuration;
+      const amp = engine.fieldShakeIntensity * ratio * ratio;
+      shakeOffX += (Math.random() * 2 - 1) * amp;
+      shakeOffY += (Math.random() * 2 - 1) * amp;
+    }
+    if (engine.fieldCamKickX || engine.fieldCamKickY) {
+      shakeOffX += engine.fieldCamKickX || 0;
+      shakeOffY += engine.fieldCamKickY || 0;
+    }
+  }
+  const viewCenterX = (engine.viewportW || 800) * 0.5 + shakeOffX;
+  const viewCenterY = (engine.viewportH || 600) * 0.52 + shakeOffY;
   const { camTx, camTy } = state;
 
   return {
@@ -4317,6 +4331,110 @@ function renderQuarterViewSnshero(engine: any, now: number): void {
       dw,
       dh,
     );
+  }
+
+  // AAA Quarter-View Combat Kinesthetics: Dash Afterimages, Isometric Shockwaves, Velocity Sparks & Edge Vignettes
+  if (!engine.worldMapOverview) {
+    const lowPerf = engine.perfTier === 'low';
+    const reduced = Boolean(engine.reducedMotion?.matches);
+    const dashGhosts = engine.fieldDashGhosts as Array<{ x: number; y: number; color: string; life: number; maxLife: number }> | undefined;
+    const shockwaves = engine.fieldShockwaves as Array<{ x: number; y: number; maxRadius: number; color: string; life: number; maxLife: number; lineWidth: number }> | undefined;
+    const sparks = engine.fieldSparks as Array<{ x: number; y: number; vx: number; vy: number; color: string; size: number; life: number; maxLife: number }> | undefined;
+
+    if (dashGhosts && dashGhosts.length > 0 && !reduced) {
+      ctx.save();
+      if (!lowPerf) ctx.globalCompositeOperation = 'lighter';
+      for (let i = 0; i < dashGhosts.length; i++) {
+        const g = dashGhosts[i];
+        const alpha = Math.max(0, Math.min(1, g.life / Math.max(0.001, g.maxLife)));
+        const { sx, sy } = proj.worldToScreen(g.x / TILE_SIZE, g.y / TILE_SIZE);
+        ctx.globalAlpha = alpha * 0.42;
+        ctx.fillStyle = g.color;
+        ctx.beginPath();
+        ctx.ellipse(sx, sy - tilePx * 0.55, tilePx * 0.24 * (0.7 + 0.3 * alpha), tilePx * 0.58 * (0.75 + 0.25 * alpha), 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.globalAlpha = alpha * 0.28;
+        ctx.beginPath();
+        ctx.ellipse(sx, sy, tilePx * 0.34, tilePx * 0.14, 0, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+
+    if (shockwaves && shockwaves.length > 0) {
+      ctx.save();
+      if (!lowPerf) ctx.globalCompositeOperation = 'lighter';
+      for (let i = 0; i < shockwaves.length; i++) {
+        const sw = shockwaves[i];
+        const prog = 1 - Math.max(0, sw.life / Math.max(0.001, sw.maxLife));
+        const eased = 1 - (1 - prog) * (1 - prog);
+        const rx = Math.max(4, (sw.maxRadius / TILE_SIZE) * halfW * (0.28 + 0.85 * eased));
+        const ry = rx * 0.48;
+        const alpha = Math.max(0, (1 - prog) * 0.82);
+        const { sx, sy } = proj.worldToScreen(sw.x / TILE_SIZE, sw.y / TILE_SIZE);
+        ctx.globalAlpha = alpha;
+        ctx.strokeStyle = sw.color;
+        ctx.lineWidth = Math.max(1.4, sw.lineWidth * (1 - prog * 0.55) * (zoom * 0.55));
+        ctx.beginPath();
+        ctx.ellipse(sx, sy, rx, ry, 0, 0, Math.PI * 2);
+        ctx.stroke();
+        if (!lowPerf && prog < 0.6) {
+          ctx.globalAlpha = alpha * 0.55;
+          ctx.strokeStyle = '#fffbeb';
+          ctx.lineWidth = Math.max(1, ctx.lineWidth * 0.5);
+          ctx.beginPath();
+          ctx.ellipse(sx, sy, rx * 0.78, ry * 0.78, 0, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+      }
+      ctx.restore();
+    }
+
+    if (sparks && sparks.length > 0 && !reduced) {
+      ctx.save();
+      if (!lowPerf) ctx.globalCompositeOperation = 'lighter';
+      ctx.lineCap = 'round';
+      for (let i = 0; i < sparks.length; i++) {
+        const p = sparks[i];
+        const alpha = Math.max(0, Math.min(1, p.life / Math.max(0.001, p.maxLife)));
+        const { sx, sy } = proj.worldToScreen(p.x / TILE_SIZE, p.y / TILE_SIZE);
+        const tailX = sx - ((p.vx - p.vy) / TILE_SIZE) * halfW * 0.045;
+        const tailY = sy - ((p.vx + p.vy) / TILE_SIZE) * halfH * 0.045;
+        const py = sy - tilePx * 0.35;
+        ctx.globalAlpha = alpha * 0.92;
+        ctx.strokeStyle = p.color;
+        ctx.lineWidth = Math.max(1.2, p.size * (0.55 + 0.45 * alpha) * (zoom * 0.48));
+        ctx.beginPath();
+        ctx.moveTo(tailX, tailY - tilePx * 0.35);
+        ctx.lineTo(sx, py);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    if (!lowPerf && !reduced) {
+      const critFlash = Number(engine.fieldCritFlash || 0);
+      const dmgFlash = Number(engine.fieldDamageFlash || 0);
+      if (critFlash > 0.02 || dmgFlash > 0.02) {
+        ctx.save();
+        const outerR = Math.hypot(vw, vh) * 0.56;
+        if (critFlash > 0.02) {
+          const g = ctx.createRadialGradient(vw * 0.5, vh * 0.5, outerR * 0.56, vw * 0.5, vh * 0.5, outerR);
+          g.addColorStop(0, 'rgba(253, 224, 71, 0)');
+          g.addColorStop(1, `rgba(253, 224, 71, ${(Math.min(1, critFlash) * 0.22).toFixed(3)})`);
+          ctx.fillStyle = g;
+          ctx.fillRect(0, 0, vw, vh);
+        }
+        if (dmgFlash > 0.02) {
+          const g = ctx.createRadialGradient(vw * 0.5, vh * 0.5, outerR * 0.52, vw * 0.5, vh * 0.5, outerR);
+          g.addColorStop(0, 'rgba(225, 29, 72, 0)');
+          g.addColorStop(1, `rgba(225, 29, 72, ${(Math.min(1, dmgFlash) * 0.28).toFixed(3)})`);
+          ctx.fillStyle = g;
+          ctx.fillRect(0, 0, vw, vh);
+        }
+        ctx.restore();
+      }
+    }
   }
 
   if (!engine.worldMapOverview && (engine.floatingTexts || []).length > 0) {
