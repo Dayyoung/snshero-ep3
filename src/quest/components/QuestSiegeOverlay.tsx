@@ -716,82 +716,209 @@ export const QuestSiegeOverlay: React.FC<QuestSiegeOverlayProps> = ({
       if (ctx) {
         ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
         ctx.save();
-        if (st.shake > 0.2) {
+        const reducedMotion =
+          typeof window !== 'undefined' &&
+          typeof window.matchMedia === 'function' &&
+          window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        if (st.shake > 0.2 && !reducedMotion) {
           ctx.translate((Math.random() - 0.5) * st.shake, (Math.random() - 0.5) * st.shake);
         }
-        // Stone Siege Battlefield Background
-        ctx.fillStyle = '#292524';
+        // AAA-038: Medieval Citadel Flagstone Courtyard & Royal Siege Approach Road
+        const bgGrad = ctx.createLinearGradient(0, 0, WORLD_W, 0);
+        bgGrad.addColorStop(0, '#2a221c');
+        bgGrad.addColorStop(0.55, '#241c17');
+        bgGrad.addColorStop(1, '#1d1612');
+        ctx.fillStyle = bgGrad;
         ctx.fillRect(0, 0, WORLD_W, WORLD_H);
-        ctx.strokeStyle = 'rgba(255,255,255,0.05)';
+
+        // Staggered stone masonry courtyard tiles
+        ctx.strokeStyle = 'rgba(245, 238, 227, 0.045)';
         ctx.lineWidth = 1;
-        for (let gx = 0; gx < WORLD_W; gx += 40) {
-          ctx.beginPath(); ctx.moveTo(gx, 0); ctx.lineTo(gx, WORLD_H); ctx.stroke();
-        }
-        for (let gy = 0; gy < WORLD_H; gy += 40) {
-          ctx.beginPath(); ctx.moveTo(0, gy); ctx.lineTo(WORLD_W, gy); ctx.stroke();
+        for (let gy = 0; gy < WORLD_H; gy += 36) {
+          ctx.beginPath();
+          ctx.moveTo(0, gy);
+          ctx.lineTo(WORLD_W, gy);
+          ctx.stroke();
+          const rowOff = (Math.floor(gy / 36) % 2) * 28;
+          for (let gx = rowOff; gx < WORLD_W; gx += 56) {
+            ctx.beginPath();
+            ctx.moveTo(gx, gy);
+            ctx.lineTo(gx, gy + 36);
+            ctx.stroke();
+          }
         }
 
-        // Draw 3 Siege Walls
+        // Central Royal Approach Road leading to the Citadel Gate
+        ctx.fillStyle = 'rgba(156, 116, 50, 0.09)';
+        ctx.fillRect(0, WORLD_H / 2 - 44, WORLD_W, 88);
+        ctx.strokeStyle = 'rgba(156, 116, 50, 0.26)';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(0, WORLD_H / 2 - 44);
+        ctx.lineTo(WORLD_W, WORLD_H / 2 - 44);
+        ctx.moveTo(0, WORLD_H / 2 + 44);
+        ctx.lineTo(WORLD_W, WORLD_H / 2 + 44);
+        ctx.stroke();
+
+        // Draw 3 Fortified Masonry Siege Walls (Progressive Cracks + Breached Rubble + War Braziers)
+        const flicker = reducedMotion ? 0.94 : 0.88 + Math.sin(now * 0.014) * 0.12;
         for (const w of st.walls) {
           if (w.destroyed) {
-            ctx.fillStyle = 'rgba(120, 113, 108, 0.22)';
-            ctx.fillRect(w.x - 10, 24, 20, WORLD_H - 48);
+            // Breached rubble & charred gate debris
+            ctx.fillStyle = 'rgba(68, 60, 52, 0.55)';
+            ctx.fillRect(w.x - 14, 24, 28, WORLD_H - 48);
+            ctx.fillStyle = 'rgba(120, 113, 108, 0.45)';
+            for (let ry = 38; ry < WORLD_H - 36; ry += 42) {
+              const offset = ((ry * 7 + w.index * 13) % 14) - 7;
+              ctx.fillRect(w.x - 10 + offset, ry, 14, 10);
+              ctx.fillStyle = 'rgba(24, 18, 14, 0.55)';
+              ctx.fillRect(w.x - 6 - offset * 0.5, ry + 14, 10, 7);
+              ctx.fillStyle = 'rgba(120, 113, 108, 0.45)';
+            }
             continue;
           }
-          ctx.fillStyle = '#57534e';
-          ctx.fillRect(w.x - 16, 20, 32, WORLD_H - 40);
-          ctx.strokeStyle = '#1c1917';
-          ctx.lineWidth = 3;
-          ctx.strokeRect(w.x - 16, 20, 32, WORLD_H - 40);
-          // Battlements
-          ctx.fillStyle = '#78716c';
-          for (let by = 28; by < WORLD_H - 36; by += 34) {
-            ctx.fillRect(w.x - 18, by, 36, 16);
-          }
-          // Wall HP Bar
           const pct = Math.max(0, w.hp / Math.max(1, w.maxHp));
+          // Wall cast shadow
+          ctx.fillStyle = 'rgba(12, 9, 7, 0.48)';
+          ctx.fillRect(w.x - 22, 22, 10, WORLD_H - 44);
+          // Stone masonry body with bevel
+          const wallGrad = ctx.createLinearGradient(w.x - 17, 0, w.x + 17, 0);
+          wallGrad.addColorStop(0, '#7c7267');
+          wallGrad.addColorStop(0.35, '#5e564d');
+          wallGrad.addColorStop(1, '#3d3630');
+          ctx.fillStyle = wallGrad;
+          ctx.fillRect(w.x - 17, 20, 34, WORLD_H - 40);
+          ctx.strokeStyle = '#1c1917';
+          ctx.lineWidth = 2.5;
+          ctx.strokeRect(w.x - 17, 20, 34, WORLD_H - 40);
+
+          // Battlement merlons with brass studs
+          for (let by = 28; by < WORLD_H - 36; by += 34) {
+            ctx.fillStyle = '#8b8175';
+            ctx.fillRect(w.x - 19, by, 38, 16);
+            ctx.strokeStyle = '#241c17';
+            ctx.lineWidth = 1.2;
+            ctx.strokeRect(w.x - 19, by, 38, 16);
+            ctx.fillStyle = '#9c7432';
+            ctx.fillRect(w.x - 3, by + 6, 6, 4);
+          }
+
+          // Reinforced Iron-Bound Gate Archway in center
+          ctx.fillStyle = '#3b2416';
+          ctx.fillRect(w.x - 15, WORLD_H / 2 - 34, 30, 68);
+          ctx.strokeStyle = '#9c7432';
+          ctx.lineWidth = 2;
+          ctx.strokeRect(w.x - 15, WORLD_H / 2 - 34, 30, 68);
+
+          // Progressive structural damage cracks glowing with embers
+          if (pct < 0.72) {
+            ctx.strokeStyle = pct < 0.35 ? 'rgba(249, 115, 22, 0.85)' : 'rgba(24, 18, 14, 0.78)';
+            ctx.lineWidth = pct < 0.35 ? 2.4 : 1.8;
+            ctx.beginPath();
+            ctx.moveTo(w.x - 14, WORLD_H / 2 - 18);
+            ctx.lineTo(w.x + 2, WORLD_H / 2 - 6);
+            ctx.lineTo(w.x - 8, WORLD_H / 2 + 12);
+            ctx.lineTo(w.x + 12, WORLD_H / 2 + 24);
+            ctx.stroke();
+          }
+          if (pct < 0.38) {
+            ctx.strokeStyle = 'rgba(253, 224, 71, 0.75)';
+            ctx.lineWidth = 1.6;
+            ctx.beginPath();
+            ctx.moveTo(w.x - 12, 110);
+            ctx.lineTo(w.x + 8, 134);
+            ctx.lineTo(w.x - 5, 162);
+            ctx.moveTo(w.x + 10, WORLD_H - 120);
+            ctx.lineTo(w.x - 9, WORLD_H - 96);
+            ctx.stroke();
+          }
+
+          // Top & Bottom Rampart War Braziers
+          for (const by of [32, WORLD_H - 32]) {
+            const bGrad = ctx.createRadialGradient(w.x, by, 2, w.x, by, 34 * flicker);
+            bGrad.addColorStop(0, 'rgba(251, 146, 60, 0.55)');
+            bGrad.addColorStop(1, 'rgba(251, 146, 60, 0)');
+            ctx.fillStyle = bGrad;
+            ctx.beginPath();
+            ctx.arc(w.x, by, 34 * flicker, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillStyle = '#241c17';
+            ctx.strokeStyle = '#9c7432';
+            ctx.lineWidth = 1.5;
+            ctx.beginPath();
+            ctx.arc(w.x, by, 7, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+            ctx.fillStyle = '#f97316';
+            ctx.beginPath();
+            ctx.arc(w.x, by - 1, 4.5 * flicker, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillStyle = '#fef08a';
+            ctx.beginPath();
+            ctx.arc(w.x, by - 2, 2.2 * flicker, 0, Math.PI * 2);
+            ctx.fill();
+          }
+
+          // Warm Parchment & Brass Wall HP Bar
           ctx.fillStyle = '#1c1917';
-          ctx.fillRect(w.x - 36, 6, 72, 10);
-          ctx.fillStyle = '#ef4444';
-          ctx.fillRect(w.x - 34, 8, 68 * pct, 6);
+          ctx.fillRect(w.x - 38, 6, 76, 11);
+          ctx.strokeStyle = '#9c7432';
+          ctx.lineWidth = 1.2;
+          ctx.strokeRect(w.x - 38, 6, 76, 11);
+          ctx.fillStyle = pct < 0.35 ? '#f59e0b' : '#a12f35';
+          ctx.fillRect(w.x - 36, 8, 72 * pct, 7);
         }
 
-        // Draw Defenders (AI Engineer / Archer / Guard)
+        // Draw Defenders (AI Engineer / Archer / Guard) with Contact Shadows
         for (const def of st.defenders) {
           if (def.hp <= 0) continue;
           const wall = st.walls[def.wallIndex];
           if (wall?.destroyed) continue;
-          ctx.fillStyle = def.role === 'engineer' ? '#f59e0b' : def.role === 'archer' ? '#ef4444' : '#991b1b';
+          ctx.fillStyle = 'rgba(12, 9, 7, 0.52)';
+          ctx.beginPath();
+          ctx.ellipse(def.x, def.y + 11, 11, 5, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = def.role === 'engineer' ? '#d97706' : def.role === 'archer' ? '#dc2626' : '#881337';
           ctx.beginPath();
           ctx.arc(def.x, def.y, 12, 0, Math.PI * 2);
           ctx.fill();
-          ctx.strokeStyle = '#fef2f2';
+          ctx.strokeStyle = '#faf7f0';
           ctx.lineWidth = 2;
           ctx.stroke();
           ctx.font = 'bold 10px ui-monospace, monospace';
           ctx.textAlign = 'center';
-          ctx.fillStyle = '#fef08a';
+          ctx.lineWidth = 2.5;
+          ctx.strokeStyle = 'rgba(24, 18, 14, 0.85)';
           const isKoNow = langRef.current === 'ko';
           const tag = def.role === 'engineer' ? (isKoNow ? '공병' : 'ENG') : def.role === 'archer' ? (isKoNow ? '궁수' : 'ARC') : (isKoNow ? '호위대' : 'GRD');
+          ctx.strokeText(tag, def.x, def.y - 16);
+          ctx.fillStyle = '#fef08a';
           ctx.fillText(tag, def.x, def.y - 16);
         }
 
-        // Draw Attacking Allies (Kadan AI + Realtime Peers + Vanguard)
+        // Draw Attacking Allies (Kadan AI + Realtime Peers + Vanguard) with Contact Shadows
         for (const ally of st.allies) {
+          ctx.fillStyle = 'rgba(12, 9, 7, 0.52)';
+          ctx.beginPath();
+          ctx.ellipse(ally.x, ally.y + (ally.isKadan ? 13 : 10), ally.isKadan ? 13 : 10, 5, 0, 0, Math.PI * 2);
+          ctx.fill();
           ctx.fillStyle = ally.color;
           ctx.beginPath();
           ctx.arc(ally.x, ally.y, ally.isKadan ? 14 : 11, 0, Math.PI * 2);
           ctx.fill();
-          ctx.strokeStyle = '#ffffff';
-          ctx.lineWidth = 2;
+          ctx.strokeStyle = ally.isKadan ? '#f4d483' : '#faf7f0';
+          ctx.lineWidth = ally.isKadan ? 2.4 : 2;
           ctx.stroke();
           ctx.font = 'bold 10px ui-monospace, monospace';
           ctx.textAlign = 'center';
+          ctx.lineWidth = 2.5;
+          ctx.strokeStyle = 'rgba(24, 18, 14, 0.85)';
+          ctx.strokeText(ally.name, ally.x, ally.y - 17);
           ctx.fillStyle = '#e0f2fe';
           ctx.fillText(ally.name, ally.x, ally.y - 17);
         }
 
-        // Draw Player + Red Energy Aura Flash when using Infinite Potion
+        // Draw Player + Contact Shadow + Diegetic 3-Hit Breaker Combo Pips + Red Energy Aura
         if (st.player.redFlash > 0) {
           const grad = ctx.createRadialGradient(st.player.x, st.player.y, 4, st.player.x, st.player.y, 46);
           grad.addColorStop(0, `rgba(239, 68, 68, ${Math.min(0.85, st.player.redFlash * 1.4)})`);
@@ -801,25 +928,70 @@ export const QuestSiegeOverlay: React.FC<QuestSiegeOverlayProps> = ({
           ctx.arc(st.player.x, st.player.y, 46, 0, Math.PI * 2);
           ctx.fill();
         }
+        ctx.fillStyle = 'rgba(12, 9, 7, 0.56)';
+        ctx.beginPath();
+        ctx.ellipse(st.player.x, st.player.y + 14, 15, 6, 0, 0, Math.PI * 2);
+        ctx.fill();
+        // Diegetic 3-Hit Siege Breaker Pips beneath player feet (AAA-038)
+        if (st.comboStep > 0) {
+          for (let ci = 0; ci < 3; ci++) {
+            const px = st.player.x + (ci - 1) * 9;
+            const py = st.player.y + 22;
+            const filled = ci < st.comboStep;
+            const readyBreaker = st.comboStep === 2;
+            ctx.fillStyle = filled ? (readyBreaker ? '#fb923c' : '#fde047') : 'rgba(245, 238, 227, 0.25)';
+            ctx.beginPath();
+            ctx.arc(px, py, readyBreaker && filled ? 3.2 : 2.5, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
         ctx.fillStyle = st.player.redFlash > 0 ? '#ef4444' : '#facc15';
         ctx.beginPath();
         ctx.arc(st.player.x, st.player.y, 15, 0, Math.PI * 2);
         ctx.fill();
-        ctx.strokeStyle = '#231e19';
+        ctx.strokeStyle = st.comboStep === 2 ? '#fb923c' : '#231e19';
         ctx.lineWidth = 3;
         ctx.stroke();
         ctx.font = 'bold 11px ui-monospace, monospace';
         ctx.textAlign = 'center';
+        ctx.lineWidth = 2.8;
+        ctx.strokeStyle = 'rgba(24, 18, 14, 0.88)';
+        ctx.strokeText(playerNameRef.current, st.player.x, st.player.y - 20);
         ctx.fillStyle = '#fef08a';
         ctx.fillText(playerNameRef.current, st.player.x, st.player.y - 20);
 
-        // Draw Projectiles
+        // Draw Motion-Streaked Flaming Arrows for Projectiles
         for (const p of st.projectiles) {
-          ctx.fillStyle = p.color;
+          const ang = Math.atan2(p.vy, p.vx);
+          ctx.save();
+          ctx.translate(p.x, p.y);
+          ctx.rotate(ang);
+          ctx.strokeStyle = 'rgba(251, 146, 60, 0.65)';
+          ctx.lineWidth = 2;
           ctx.beginPath();
-          ctx.arc(p.x, p.y, 4.5, 0, Math.PI * 2);
+          ctx.moveTo(-16, 0);
+          ctx.lineTo(0, 0);
+          ctx.stroke();
+          ctx.fillStyle = '#fef08a';
+          ctx.beginPath();
+          ctx.arc(2, 0, 3.2, 0, Math.PI * 2);
           ctx.fill();
+          ctx.restore();
         }
+
+        // Subtle Atmospheric Battlefield Vignette
+        const vig = ctx.createRadialGradient(
+          WORLD_W * 0.5,
+          WORLD_H * 0.5,
+          WORLD_H * 0.36,
+          WORLD_W * 0.5,
+          WORLD_H * 0.5,
+          WORLD_W * 0.62,
+        );
+        vig.addColorStop(0, 'rgba(0, 0, 0, 0)');
+        vig.addColorStop(1, 'rgba(18, 12, 9, 0.42)');
+        ctx.fillStyle = vig;
+        ctx.fillRect(0, 0, WORLD_W, WORLD_H);
 
         // Draw Expanding Energy Rings
         for (const rg of st.rings) {
