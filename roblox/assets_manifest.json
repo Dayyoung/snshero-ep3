@@ -1,0 +1,167 @@
+{
+  "audio": {},
+  "images": {
+    "cls_barbarian_atk": {
+      "assetId": "137808739390668",
+      "cellH": 256,
+      "cellW": 256,
+      "cols": 3,
+      "file": "roblox/build/upload_ready/images/cls_barbarian_atk.png",
+      "frames": 6,
+      "height": 512,
+      "key": "cls_barbarian_atk",
+      "moderationState": "Approved",
+      "rows": 2,
+      "sha256": "c3f461ff70d1b79a6dc232e128e0877a784a11088a61306448a3790fcc3ca6c6",
+      "source": "public/dia-assets/classes/barbarian_anim_6x3.webp",
+      "width": 768
+    },
+    "cls_barbarian_idle": {
+      "assetId": "102824764283107",
+      "cellH": 256,
+      "cellW": 256,
+      "cols": 3,
+      "file": "roblox/build/upload_ready/images/cls_barbarian_idle.png",
+      "frames": 6,
+      "height": 512,
+      "key": "cls_barbarian_idle",
+      "moderationState": "Approved",
+      "rows": 2,
+      "sha256": "901b655ae668f64efdc0098796dbc341a1452903418e3fa831fe5cea83148101",
+      "source": "public/dia-assets/classes/barbarian_anim_6x3.webp",
+      "width": 768
+    },
+    "cls_barbarian_walk": {
+      "assetId": "77098234962990",
+      "cellH": 256,
+      "cellW": 256,
+      "cols": 3,
+      "file": "roblox/build/upload_ready/images/cls_barbarian_walk.png",
+      "frames": 6,
+      "height": 512,
+      "key": "cls_barbarian_walk",
+      "moderationState": "Approved",
+      "rows": 2,
+      "sha256": "c8abce428be65056985225f938bf93daa914d2a4c1e7734e176a52304cf81a5f",
+      "source": "public/dia-assets/classes/barbarian_anim_6x3.webp",
+      "width": 768
+    },
+    "mob_frostwolf_atk": {
+      "assetId": "96619606856218",
+      "cellH": 256,
+      "cellW": 256,
+      "cols": 4,
+      "file": "roblox/build/upload_ready/images/mob_frostwolf_atk.png",
+      "frames": 8,
+      "height": 512,
+      "key": "mob_frostwolf_atk",
+      "moderationState": "Approved",
+      "rows": 2,
+      "sha256": "8d1974264b30746dbefc2db560634d3d5ddbdf92d898595c43593f97eb774d8f",
+      "source": "public/quest-assets/snshero/hd-sprites/frostwolf_8x3.webp",
+      "width": 1024
+    },
+    "mob_frostwolf_idle": {
+      "assetId": "112544439228025",
+      "cellH": 256,
+      "cellW": 256,
+      "cols": 4,
+      "file": "roblox/build/upload_ready/images/mob_frostwolf_idle.png",
+      "frames": 8,
+      "height": 512,
+      "key": "mob_frostwolf_idle",
+      "moderationState": "Approved",
+      "rows": 2,
+      "sha256": "e255c46a65c04d6b58efeff365a9930f0ede5e3ffa5b415c0353ebbef8b4400d",
+      "source": "public/quest-assets/snshero/hd-sprites/frostwolf_8x3.webp",
+      "width": 1024
+    },
+    "mob_frostwolf_walk": {
+      "assetId": "102058887501610",
+      "cellH": 256,
+      "cellW": 256,
+      "cols": 4,
+      "file": "roblox/build/upload_ready/images/mob_frostwolf_walk.png",
+      "frames": 8,
+      "height": 512,
+      "key": "mob_frostwolf_walk",
+      "moderationState": "Approved",
+      "rows": 2,
+      "sha256": "4bed63a6f047f54370828be4f577a405cc627d8b1c261a31dac4042f45ce39b7",
+      "source": "public/quest-assets/snshero/hd-sprites/frostwolf_8x3.webp",
+      "width": 1024
+    },
+    "shadow_blob": {
+      "assetId": "71048590395886",
+      "file": "roblox/build/upload_ready/images/shadow_blob.png",
+      "height": 128,
+      "key": "shadow_blob",
+      "moderationState": "Approved",
+      "sha256": "4fa6326375081b8724c1873880e902a7898f56813eb35deaac01ac9480ee5916",
+      "source": "generated:shadow_blob",
+      "width": 128
+    },
+    "tile_meadow_grass": {
+      "assetId": "73860464078832",
+      "file": "roblox/build/upload_ready/images/tile_meadow_grass.png",
+      "height": 512,
+      "key": "tile_meadow_grass",
+      "moderationState": "Approved",
+      "sha256": "cbb46e3a4ac5451215fa65dd522e8e3f648dd65e030fa49bdeae5853180b5b31",
+      "source": "public/dia-assets/world/tiles/meadow_grass.webp",
+      "width": 512
+    },
+    "vfx_bar_whirlwind": {
+      "assetId": "125359770177178",
+      "file": "roblox/build/upload_ready/images/vfx_bar_whirlwind.png",
+      "height": 384,
+      "key": "vfx_bar_whirlwind",
+      "moderationState": "Approved",
+      "sha256": "1f6056b51b20c5c5b2deb86296c208af7ead5e85cf0ba9e224dc70ae8d4d445f",
+      "source": "public/dia-assets/skill-vfx/vfx_bar_whirlwind.webp",
+      "width": 384
+    },
+    "vfx_hit_slash_crit": {
+      "assetId": "102280895798627",
+      "file": "roblox/build/upload_ready/images/vfx_hit_slash_crit.png",
+      "height": 256,
+      "key": "vfx_hit_slash_crit",
+      "moderationState": "Approved",
+      "sha256": "e207ef4e58af450e6dfd8146eb632981150440bf5ca118ca9bb068bc5cef70a9",
+      "source": "public/dia-assets/ui-vfx/vfx_hit_slash_crit.webp",
+      "width": 256
+    }
+  },
+  "models": {
+    "prop_moss_boulder": {
+      "assetId": "121876751833833",
+      "expectedHeightStuds": 4.99,
+      "file": "roblox/build/upload_ready/models/prop_moss_boulder.glb",
+      "key": "prop_moss_boulder",
+      "meshCount": 2,
+      "moderationState": "Approved",
+      "sha256": "c36af1b4295b9abe112a4b34932595863a2866fca7255e58f0dfea3842eb8e83",
+      "tris": 180
+    },
+    "prop_pine_tree_snow": {
+      "assetId": "78234722646711",
+      "expectedHeightStuds": 15.11,
+      "file": "roblox/build/upload_ready/models/prop_pine_tree_snow.glb",
+      "key": "prop_pine_tree_snow",
+      "meshCount": 3,
+      "moderationState": "Approved",
+      "sha256": "20cb5b162d10ca250f95ddd08d26736e9991d2858dac9fd7ce53f3656aad2c51",
+      "tris": 240
+    },
+    "prop_war_brazier": {
+      "assetId": "107122397520741",
+      "expectedHeightStuds": 6.38,
+      "file": "roblox/build/upload_ready/models/prop_war_brazier.glb",
+      "key": "prop_war_brazier",
+      "meshCount": 4,
+      "moderationState": "Approved",
+      "sha256": "155d8e0172246a45ef30f25df2d6252bb4159ae5df4bd29be638fd11f60630a8",
+      "tris": 320
+    }
+  }
+}
