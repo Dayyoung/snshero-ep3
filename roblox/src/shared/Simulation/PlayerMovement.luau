@@ -1,66 +1,135 @@
 --!strict
 -- ReplicatedStorage/Simulation/PlayerMovement (ModuleScript)
--- Server Authority group: 2.5D movement facing, walk/idle state, and Barbarian Dash (i-frames)
+-- Compact Server Authority HRP attributes (<400B total):
+--   V=Vec3(hp,maxHp,mp), V2=Vec3(maxMp,lv,slot), St=Vec3(atk,def,crit),
+--   Cls, An, F=Vec2(fx,fz), DD=Vec2(dx,dz), InB=bitmask(1=Dash..128=Downed),
+--   CD2.Y=dashReadyAt, CD3.Y=invulnEndsAt, CD3.Z=buffEndsAt,
+--   TM1=Vec3(dashEndsAt,atkEndsAt,whirlEndsAt), TM2.Z=deadUntil, RP=reviveProg
 
 local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
+
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local ClassesData = require(Shared:WaitForChild("ClassesData"))
+local WorldConfig = require(Shared:WaitForChild("WorldConfig"))
 
 local group = {}
 
-local WALK_SPEED = 18
-local DASH_SPEED = 48
+local DASH_SPEED = 50
 local DASH_DURATION = 0.20
 local DASH_COOLDOWN = 1.25
-local ARENA_LIMIT = 27.5
+local REVIVE_RADIUS = 6.5
+local REVIVE_RATE = 0.42
 
 group.Actions = {
-	{
-		Name = "DashAction",
-		Type = Enum.InputActionType.Bool,
-		Keys = { Enum.KeyCode.Space, Enum.KeyCode.LeftShift, Enum.KeyCode.ButtonB },
-	},
+	{ Name = "DashAction", Type = Enum.InputActionType.Bool, Keys = { Enum.KeyCode.Space, Enum.KeyCode.LeftShift, Enum.KeyCode.ButtonB } },
+	{ Name = "AimDir", Type = Enum.InputActionType.Direction2D, Scriptable = true },
 }
 
 local function getAction(context: Instance, name: string): InputAction?
 	return context:FindFirstChild(name) :: InputAction?
 end
 
+local function setBit(mask: number, bit: number, on: boolean): number
+	return if on then bit32.bor(mask, bit) else bit32.band(mask, bit32.bnot(bit))
+end
+
+local function clampToZone(pos: Vector3, sessionSlot: number): (number, number)
+	if sessionSlot == 1 then return math.clamp(pos.X, -38, 38), math.clamp(pos.Z, -738, -662)
+	elseif sessionSlot == 2 then return math.clamp(pos.X, 322, 398), math.clamp(pos.Z, -738, -662)
+	elseif sessionSlot == 11 then return math.clamp(pos.X, -38, 38), math.clamp(pos.Z, 662, 738)
+	elseif sessionSlot == 12 then return math.clamp(pos.X, 322, 398), math.clamp(pos.Z, 662, 738) end
+	return math.clamp(pos.X, -58, 360), math.clamp(pos.Z, -46, 46)
+end
+
 function group.SimulatePlayer(player: Player, humanoid: Humanoid, root: BasePart, context: Instance, deltaTime: number)
 	local now = time()
+	local classId = (root:GetAttribute("Cls") :: string?) or "barbarian"
+	local cls = ClassesData[classId] or ClassesData.barbarian
 
-	-- Initialize player vital attributes once inside simulation with deterministic defaults
-	local maxHp = (root:GetAttribute("MaxHp") :: number?) or 160
-	local hp = (root:GetAttribute("Hp") :: number?) or maxHp
-	local maxMp = (root:GetAttribute("MaxMp") :: number?) or 80
-	local mp = (root:GetAttribute("Mp") :: number?) or maxMp
-	local facingX = (root:GetAttribute("FacingX") :: number?) or 1
-	local facingZ = (root:GetAttribute("FacingZ") :: number?) or 0
+	local v = (root:GetAttribute("V") :: Vector3?) or Vector3.new(cls.baseHp, cls.baseHp, cls.baseMp)
+	local v2 = (root:GetAttribute("V2") :: Vector3?) or Vector3.new(cls.baseMp, 1, 0)
+	local f = (root:GetAttribute("F") :: Vector2?) or Vector2.new(1, 0)
+	local dd = (root:GetAttribute("DD") :: Vector2?) or Vector2.new(1, 0)
+	local inB = (root:GetAttribute("InB") :: number?) or 0
+	local cd2 = (root:GetAttribute("CD2") :: Vector3?) or Vector3.zero
+	local cd3 = (root:GetAttribute("CD3") :: Vector3?) or Vector3.zero
+	local tm1 = (root:GetAttribute("TM1") :: Vector3?) or Vector3.zero
+	local tm2 = (root:GetAttribute("TM2") :: Vector3?) or Vector3.zero
 
-	-- Passive mana regeneration (6 MP/s)
-	if hp > 0 and mp < maxMp then
-		mp = math.min(maxMp, mp + 6 * deltaTime)
+	local hp, baseMaxHp, mp = v.X, math.max(1, v.Y), v.Z
+	local maxMp, sessionSlot = math.max(1, v2.X), math.floor(v2.Z + 0.5)
+	local buffEndsAt = cd3.Z
+	local effectiveMaxHp = math.floor(baseMaxHp * (if now < buffEndsAt then 1.30 else 1.0))
+	local facingX, facingZ = f.X, f.Y
+
+	local inTown = sessionSlot == 0 and root.Position.X < 62
+	if hp > 0 then
+		if inTown then
+			hp = math.min(effectiveMaxHp, hp + effectiveMaxHp * 0.16 * deltaTime)
+			mp = math.min(maxMp, mp + maxMp * 0.25 * deltaTime)
+		else
+			mp = math.min(maxMp, mp + (5 + maxMp * 0.04) * deltaTime)
+		end
 	end
 
-	-- Keep dead player immobilized until respawn
-	local deadUntil = (root:GetAttribute("DeadUntil") :: number?) or 0
+	local downed = bit32.band(inB, 128) ~= 0
+	local reviveProg = (root:GetAttribute("RP") :: number?) or 0
+	local deadUntil = tm2.Z
+	local invulnEndsAt = cd3.Y
+
 	if hp <= 0 then
-		if deadUntil <= 0 then
-			deadUntil = now + 2.5
-		end
-		if now >= deadUntil then
-			hp = maxHp
-			mp = maxMp
-			deadUntil = 0
-			root.CFrame = CFrame.new(0, 4, 8)
-			root.AssemblyLinearVelocity = Vector3.zero
-		else
+		if sessionSlot > 0 then
+			downed = true
 			humanoid.WalkSpeed = 0
-			root:SetAttribute("Hp", hp)
-			root:SetAttribute("Mp", mp)
-			root:SetAttribute("DeadUntil", deadUntil)
-			root:SetAttribute("AnimState", "idle")
+			local beingRevived = false
+			for _, other in Players:GetPlayers() do
+				if other == player then continue end
+				local oroot = other.Character and other.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
+				if not oroot then continue end
+				local ov = (oroot:GetAttribute("V") :: Vector3?) or Vector3.zero
+				local ov2 = (oroot:GetAttribute("V2") :: Vector3?) or Vector3.zero
+				if math.floor(ov2.Z + 0.5) == sessionSlot and ov.X > 0 and (oroot.Position - root.Position).Magnitude <= REVIVE_RADIUS then
+					beingRevived = true
+					break
+				end
+			end
+			if beingRevived then
+				reviveProg += REVIVE_RATE * deltaTime
+				if reviveProg >= 1.0 then
+					hp = math.floor(effectiveMaxHp * 0.55)
+					mp = math.floor(maxMp * 0.55)
+					downed = false
+					reviveProg = 0
+					invulnEndsAt = now + 2.0
+				end
+			else
+				reviveProg = math.max(0, reviveProg - 0.15 * deltaTime)
+			end
+			root:SetAttribute("V", Vector3.new(hp, baseMaxHp, mp))
+			root:SetAttribute("CD3", Vector3.new(cd3.X, invulnEndsAt, cd3.Z))
+			root:SetAttribute("InB", setBit(inB, 128, downed))
+			root:SetAttribute("RP", reviveProg)
+			root:SetAttribute("An", if downed then "dead" else "idle")
 			return
+		else
+			if deadUntil <= 0 then deadUntil = now + 2.5 end
+			if now >= deadUntil then
+				hp = effectiveMaxHp; mp = maxMp; deadUntil = 0; downed = false
+				root.CFrame = CFrame.new(WorldConfig.SPAWN_TOWN)
+				root.AssemblyLinearVelocity = Vector3.zero
+			else
+				humanoid.WalkSpeed = 0
+				root:SetAttribute("V", Vector3.new(0, baseMaxHp, mp))
+				root:SetAttribute("TM2", Vector3.new(tm2.X, tm2.Y, deadUntil))
+				root:SetAttribute("InB", setBit(inB, 128, true))
+				root:SetAttribute("An", "dead")
+				return
+			end
 		end
+	else
+		downed = false; reviveProg = 0; deadUntil = 0
 	end
 
 	local moveDir = humanoid.MoveDirection
@@ -68,78 +137,59 @@ function group.SimulatePlayer(player: Player, humanoid: Humanoid, root: BasePart
 	local moving = horizMove.Magnitude > 0.1
 	if moving then
 		local u = horizMove.Unit
-		if math.abs(u.X) > 0.12 then
-			facingX = if u.X >= 0 then 1 else -1
-		end
+		if math.abs(u.X) > 0.12 then facingX = if u.X >= 0 then 1 else -1 end
 		facingZ = u.Z
 	end
 
-	-- Dash mechanic (edge triggered)
 	local dashAction = getAction(context, "DashAction")
 	local held = dashAction ~= nil and dashAction:GetState() == true
-	local wasHeld = root:GetAttribute("DashWasHeld") == true
-	local dashReadyAt = (root:GetAttribute("DashReadyAt") :: number?) or 0
-	local dashEndsAt = (root:GetAttribute("DashEndsAt") :: number?) or 0
-	local invulnEndsAt = (root:GetAttribute("InvulnEndsAt") :: number?) or 0
+	local wasHeld = bit32.band(inB, 1) ~= 0
+	local dashReadyAt = cd2.Y
+	local dashEndsAt = tm1.X
 
 	if held and not wasHeld and now >= dashReadyAt then
 		dashEndsAt = now + DASH_DURATION
 		dashReadyAt = now + DASH_COOLDOWN
-		invulnEndsAt = now + DASH_DURATION + 0.08
+		invulnEndsAt = now + DASH_DURATION + 0.10
 		local dashVec = if moving then horizMove.Unit else Vector3.new(facingX, 0, facingZ)
-		if dashVec.Magnitude < 0.01 then
-			dashVec = Vector3.new(facingX, 0, 0)
-		else
-			dashVec = dashVec.Unit
-		end
-		root:SetAttribute("DashDirX", dashVec.X)
-		root:SetAttribute("DashDirZ", dashVec.Z)
+		if dashVec.Magnitude < 0.01 then dashVec = Vector3.new(facingX, 0, 0) else dashVec = dashVec.Unit end
+		dd = Vector2.new(dashVec.X, dashVec.Z)
 	end
 
 	local dashing = now < dashEndsAt
-	local whirlEndsAt = (root:GetAttribute("WhirlEndsAt") :: number?) or 0
-	local atkEndsAt = (root:GetAttribute("AtkEndsAt") :: number?) or 0
+	local atkEndsAt = tm1.Y
+	local whirlEndsAt = tm1.Z
 
 	if dashing then
-		local dx = (root:GetAttribute("DashDirX") :: number?) or facingX
-		local dz = (root:GetAttribute("DashDirZ") :: number?) or 0
 		humanoid.WalkSpeed = DASH_SPEED
-		root.AssemblyLinearVelocity = Vector3.new(dx * DASH_SPEED, root.AssemblyLinearVelocity.Y, dz * DASH_SPEED)
+		root.AssemblyLinearVelocity = Vector3.new(dd.X * DASH_SPEED, root.AssemblyLinearVelocity.Y, dd.Y * DASH_SPEED)
 	elseif now < whirlEndsAt then
-		humanoid.WalkSpeed = WALK_SPEED * 0.88
+		humanoid.WalkSpeed = cls.walkSpeed * 0.90
 	else
-		humanoid.WalkSpeed = WALK_SPEED
+		humanoid.WalkSpeed = cls.walkSpeed
 	end
 
-	-- Clamp position softly inside Phase 0 glade bounds
 	local pos = root.Position
-	if math.abs(pos.X) > ARENA_LIMIT or math.abs(pos.Z) > ARENA_LIMIT then
-		local cx = math.clamp(pos.X, -ARENA_LIMIT, ARENA_LIMIT)
-		local cz = math.clamp(pos.Z, -ARENA_LIMIT, ARENA_LIMIT)
-		root.CFrame = CFrame.new(cx, math.max(pos.Y, 3), cz)
+	local cx, cz = clampToZone(pos, sessionSlot)
+	if math.abs(cx - pos.X) > 0.05 or math.abs(cz - pos.Z) > 0.05 then
+		root.CFrame = CFrame.new(cx, math.max(pos.Y, 2.5), cz)
 	end
 
-	-- Animation state for SpriteView renderer
 	local animState = "idle"
-	if now < whirlEndsAt or now < atkEndsAt then
-		animState = "atk"
-	elseif moving or dashing then
-		animState = "walk"
-	end
+	if now < whirlEndsAt or now < atkEndsAt then animState = "atk"
+	elseif moving or dashing then animState = "walk" end
 
-	root:SetAttribute("ClassId", "barbarian")
-	root:SetAttribute("MaxHp", maxHp)
-	root:SetAttribute("Hp", hp)
-	root:SetAttribute("MaxMp", maxMp)
-	root:SetAttribute("Mp", mp)
-	root:SetAttribute("FacingX", facingX)
-	root:SetAttribute("FacingZ", facingZ)
-	root:SetAttribute("DashWasHeld", held)
-	root:SetAttribute("DashReadyAt", dashReadyAt)
-	root:SetAttribute("DashEndsAt", dashEndsAt)
-	root:SetAttribute("InvulnEndsAt", invulnEndsAt)
-	root:SetAttribute("DeadUntil", deadUntil)
-	root:SetAttribute("AnimState", animState)
+	inB = setBit(setBit(inB, 1, held), 128, downed)
+	root:SetAttribute("V", Vector3.new(math.min(hp, effectiveMaxHp), baseMaxHp, mp))
+	root:SetAttribute("F", Vector2.new(facingX, facingZ))
+	root:SetAttribute("DD", dd)
+	root:SetAttribute("InB", inB)
+	root:SetAttribute("CD2", Vector3.new(cd2.X, dashReadyAt, cd2.Z))
+	root:SetAttribute("CD3", Vector3.new(cd3.X, invulnEndsAt, cd3.Z))
+	root:SetAttribute("TM1", Vector3.new(dashEndsAt, atkEndsAt, whirlEndsAt))
+	root:SetAttribute("TM2", Vector3.new(tm2.X, tm2.Y, deadUntil))
+	root:SetAttribute("RP", reviveProg)
+	root:SetAttribute("An", animState)
 end
 
 function group.Start()
@@ -150,13 +200,11 @@ function group.Start()
 				local root = ch and ch:FindFirstChild("HumanoidRootPart")
 				local hum = ch and ch:FindFirstChildOfClass("Humanoid")
 				if root and hum then
-					local hp = root:GetAttribute("Hp")
-					local maxHp = root:GetAttribute("MaxHp")
-					if type(maxHp) == "number" and hum.MaxHealth ~= maxHp then
-						hum.MaxHealth = maxHp
-					end
-					if type(hp) == "number" and math.abs(hum.Health - hp) > 0.01 then
-						hum.Health = math.clamp(hp, 1, hum.MaxHealth)
+					local v = root:GetAttribute("V") :: Vector3?
+					if v then
+						local mhp = math.max(1, v.Y)
+						if hum.MaxHealth ~= mhp then hum.MaxHealth = mhp end
+						hum.Health = math.clamp(v.X, 1, hum.MaxHealth)
 					end
 				end
 			end

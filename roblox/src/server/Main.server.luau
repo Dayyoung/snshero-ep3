@@ -1,86 +1,86 @@
 --!strict
 -- ServerScriptService/Main (Script)
--- Bootstraps Phase 0 HD-2D Tech Spike: Player collision/no-jump, Lighting mood, and Northern Frostwolf spawner.
+-- SNSHero v1.0 Act 1 Master Server Bootstrap:
+--   * CollisionGroups & No-Jump 2.5D Footing
+--   * ProfileStore (User_{UserId}) + LeaderboardService + LootService + CoopDirector
+--   * Elwin Village 5 NPCs + Open-World Act 1 Field/Courtyard Mobs + Warp Portals
 
 local PhysicsService = game:GetService("PhysicsService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local StarterPlayer = game:GetService("StarterPlayer")
 
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local WorldConfig = require(Shared:WaitForChild("WorldConfig"))
+
+local ProfileStore = require(script.Parent:WaitForChild("ProfileStore"))
+local LeaderboardService = require(script.Parent:WaitForChild("LeaderboardService"))
+local LootService = require(script.Parent:WaitForChild("LootService"))
+local CoopDirector = require(script.Parent:WaitForChild("CoopDirector"))
+
 local PLAYER_GROUP = "SNSHeroPlayers"
 local ENEMY_GROUP = "SNSHeroEnemies"
 
--- 1. Register collision groups (players don't bump each other; enemies don't push players off paths)
 local function ensureGroup(name: string)
 	if not PhysicsService:IsCollisionGroupRegistered(name) then
 		PhysicsService:RegisterCollisionGroup(name)
 	end
 end
-
 ensureGroup(PLAYER_GROUP)
 ensureGroup(ENEMY_GROUP)
 PhysicsService:CollisionGroupSetCollidable(PLAYER_GROUP, PLAYER_GROUP, false)
 PhysicsService:CollisionGroupSetCollidable(PLAYER_GROUP, ENEMY_GROUP, false)
 PhysicsService:CollisionGroupSetCollidable(ENEMY_GROUP, ENEMY_GROUP, false)
 
--- 2. Configure 2.5D character footing (no jump -> hides default touch jump button & keeps 2.5D elevation clean)
 StarterPlayer.CharacterUseJumpPower = true
 StarterPlayer.CharacterJumpPower = 0
 StarterPlayer.CharacterJumpHeight = 0
 StarterPlayer.CharacterMaxSlopeAngle = 42
 
-local function setupPlayerCharacter(character: Model)
-	local function tagPart(inst: Instance)
-		if inst:IsA("BasePart") then
-			inst.CollisionGroup = PLAYER_GROUP
-		end
+-- Ensure core folders exist
+local function ensureFolder(parent: Instance, name: string): Folder
+	local f = parent:FindFirstChild(name) :: Folder?
+	if not f then
+		f = Instance.new("Folder")
+		f.Name = name
+		f.Parent = parent
 	end
-	character.DescendantAdded:Connect(tagPart)
-	for _, d in character:GetDescendants() do
-		tagPart(d)
-	end
-	local hum = character:WaitForChild("Humanoid", 10) :: Humanoid?
-	if hum then
-		hum.UseJumpPower = true
-		hum.JumpPower = 0
-		hum.JumpHeight = 0
-		hum.MaxSlopeAngle = 42
-		hum.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.None
-	end
-	character:SetAttribute("SpriteCharacter", "barbarian")
+	return f
 end
 
-local function onPlayerAdded(player: Player)
-	player.CharacterAdded:Connect(setupPlayerCharacter)
-	if player.Character then
-		task.spawn(setupPlayerCharacter, player.Character)
-	end
-end
+local remotes = ensureFolder(ReplicatedStorage, "Remotes")
+local npcEvent = (remotes:FindFirstChild("NpcInteract") or Instance.new("RemoteEvent", remotes)) :: RemoteEvent
+npcEvent.Name = "NpcInteract"
+local enemiesFolder = ensureFolder(workspace, "Enemies")
+local npcsFolder = ensureFolder(workspace, "NPCs")
 
-Players.PlayerAdded:Connect(onPlayerAdded)
-for _, p in Players:GetPlayers() do
-	onPlayerAdded(p)
-end
+-- Shared Enemy Spawner (Open World + Boss Arena + Tower Waves)
+local function spawnEnemy(
+	name: string,
+	spriteKey: string,
+	i18nKey: string,
+	pos: Vector3,
+	level: number,
+	maxHp: number,
+	baseDmg: number,
+	rewardXp: number,
+	rewardGold: number,
+	sessionSlot: number,
+	isBoss: boolean,
+	bossKind: string?,
+	noRespawn: boolean
+): Model
+	local existing = enemiesFolder:FindFirstChild(name)
+	if existing then existing:Destroy() end
 
--- 3. Spawn Phase 0 Frostwolf enemy inside workspace.Enemies
-local enemiesFolder = workspace:FindFirstChild("Enemies")
-if not enemiesFolder then
-	enemiesFolder = Instance.new("Folder")
-	enemiesFolder.Name = "Enemies"
-	enemiesFolder.Parent = workspace
-end
-
-local function spawnFrostwolf(name: string, pos: Vector3)
-	if enemiesFolder:FindFirstChild(name) then
-		return
-	end
 	local model = Instance.new("Model")
 	model.Name = name
-	model:SetAttribute("SpriteCharacter", "frostwolf")
+	model:SetAttribute("SpriteCharacter", spriteKey)
+	model:SetAttribute("I18nKey", i18nKey)
 
 	local root = Instance.new("Part")
 	root.Name = "HumanoidRootPart"
-	root.Size = Vector3.new(3.2, 3.6, 3.2)
+	root.Size = if isBoss then Vector3.new(4.6, 5.2, 4.6) else Vector3.new(3.2, 3.6, 3.2)
 	root.Position = pos
 	root.Transparency = 1
 	root.Anchored = false
@@ -88,8 +88,16 @@ local function spawnFrostwolf(name: string, pos: Vector3)
 	root.CastShadow = false
 	root.CollisionGroup = ENEMY_GROUP
 	root.CustomPhysicalProperties = PhysicalProperties.new(1.0, 0.05, 0.0, 1.0, 1.0)
-	root:SetAttribute("MaxHp", 140)
-	root:SetAttribute("Hp", 140)
+	root:SetAttribute("MaxHp", maxHp)
+	root:SetAttribute("Hp", maxHp)
+	root:SetAttribute("BaseDmg", baseDmg)
+	root:SetAttribute("EnemyLevel", level)
+	root:SetAttribute("RewardXp", rewardXp)
+	root:SetAttribute("RewardGold", rewardGold)
+	root:SetAttribute("SessionSlot", sessionSlot)
+	root:SetAttribute("IsBoss", isBoss)
+	if bossKind then root:SetAttribute("BossKind", bossKind) end
+	root:SetAttribute("NoRespawn", noRespawn)
 	root:SetAttribute("SpawnX", pos.X)
 	root:SetAttribute("SpawnZ", pos.Z)
 	root:SetAttribute("FacingX", -1)
@@ -97,11 +105,8 @@ local function spawnFrostwolf(name: string, pos: Vector3)
 	root:SetAttribute("HitSeq", 0)
 	root.Parent = model
 
-	-- Keep upright at all times under AssemblyLinearVelocity movement & knockback
 	local att = Instance.new("Attachment")
-	att.Name = "UprightAttachment"
 	att.Parent = root
-
 	local align = Instance.new("AlignOrientation")
 	align.Mode = Enum.OrientationAlignmentMode.OneAttachment
 	align.Attachment0 = att
@@ -111,15 +116,87 @@ local function spawnFrostwolf(name: string, pos: Vector3)
 
 	model.PrimaryPart = root
 	model.Parent = enemiesFolder
+	return model
 end
 
-spawnFrostwolf("Frostwolf_1", Vector3.new(10, 3.2, -6))
+-- Spawn Elwin Village 5 Interactive NPCs
+for _, spec in WorldConfig.NPCS do
+	local old = npcsFolder:FindFirstChild(spec.id)
+	if old then old:Destroy() end
+	local m = Instance.new("Model")
+	m.Name = spec.id
+	m:SetAttribute("SpriteCharacter", spec.spriteKey)
+	m:SetAttribute("I18nKey", spec.i18nKey)
+	m:SetAttribute("IsNpc", true)
 
--- Ensure Remotes folder exists early
-if not ReplicatedStorage:FindFirstChild("Remotes") then
-	local r = Instance.new("Folder")
-	r.Name = "Remotes"
-	r.Parent = ReplicatedStorage
+	local root = Instance.new("Part")
+	root.Name = "HumanoidRootPart"
+	root.Anchored = true
+	root.CanCollide = false
+	root.Transparency = 1
+	root.Size = Vector3.new(3.2, 4.0, 3.2)
+	root.Position = spec.pos
+	root:SetAttribute("FacingX", 1)
+	root:SetAttribute("AnimState", "idle")
+	root.Parent = m
+
+	local prompt = Instance.new("ProximityPrompt")
+	prompt.ActionText = "Talk"
+	prompt.ObjectText = spec.id
+	prompt.MaxActivationDistance = 12
+	prompt.HoldDuration = 0
+	prompt.RequiresLineOfSight = false
+	prompt.Parent = root
+
+	prompt.Triggered:Connect(function(player: Player)
+		npcEvent:FireClient(player, { npcId = spec.id, action = spec.action, i18nKey = spec.i18nKey })
+	end)
+
+	m.PrimaryPart = root
+	m.Parent = npcsFolder
 end
 
-print("[SNSHero Phase0 Server] Ready — Barbarian vs Northern Frostwolf (Server Authority)")
+-- Spawn Open-World Act 1 Field & Courtyard Monsters
+for _, m in WorldConfig.FIELD_SPAWNS do
+	spawnEnemy(m.name, m.sprite, m.i18nKey, m.pos, m.lv, m.hp, m.dmg, m.xp, m.gold, 0, false, nil, false)
+end
+
+-- Player Lifecycle
+local function setupCharacter(player: Player, character: Model)
+	local function tagPart(inst: Instance)
+		if inst:IsA("BasePart") then inst.CollisionGroup = PLAYER_GROUP end
+	end
+	character.DescendantAdded:Connect(tagPart)
+	for _, d in character:GetDescendants() do tagPart(d) end
+
+	local hum = character:WaitForChild("Humanoid", 10) :: Humanoid?
+	if hum then
+		hum.UseJumpPower = true
+		hum.JumpPower = 0
+		hum.JumpHeight = 0
+		hum.MaxSlopeAngle = 42
+		hum.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.None
+	end
+	local root = character:WaitForChild("HumanoidRootPart", 10) :: BasePart?
+	if root then
+		root.CFrame = CFrame.new(WorldConfig.SPAWN_TOWN)
+	end
+	LootService.syncPlayer(player, true)
+end
+
+local function onPlayerAdded(player: Player)
+	local prof = ProfileStore.load(player)
+	LeaderboardService.setupPlayer(player, prof.level, prof.towerBestFloor, prof.lucianKills)
+	player.CharacterAdded:Connect(function(ch) setupCharacter(player, ch) end)
+	if player.Character then task.spawn(setupCharacter, player, player.Character) end
+end
+
+Players.PlayerAdded:Connect(onPlayerAdded)
+for _, p in Players:GetPlayers() do onPlayerAdded(p) end
+Players.PlayerRemoving:Connect(function(p) ProfileStore.save(p, true) end)
+
+-- Start authoritative services
+LootService.start()
+CoopDirector.start(spawnEnemy)
+
+print("[SNSHero v1.0 Server] Elwin Hub + Act 1 Wilds + Lucian Boss + Boss-Nearby Co-op Tower READY!")

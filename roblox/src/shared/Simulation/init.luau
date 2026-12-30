@@ -1,7 +1,6 @@
 --!strict
 -- ReplicatedStorage/Simulation (ModuleScript)
--- Single Server Authority entry point for SNSHero 2.5D ARPG.
--- Started by child Scripts: Client (RunContext=Client) & Server (RunContext=Server).
+-- Single Server Authority entry point for SNSHero v1.0 Act 1
 
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
@@ -11,6 +10,7 @@ local CONTEXT_NAME = "GameplayContext"
 local GROUPS: { any } = {
 	require(script.PlayerMovement),
 	require(script.Combat),
+	require(script.Projectiles),
 	require(script.Enemies),
 }
 
@@ -30,11 +30,18 @@ local function ensureInputContext(player: Player)
 				local action = Instance.new("InputAction")
 				action.Name = spec.Name
 				action.Type = spec.Type
-				for _, key in spec.Keys do
-					local binding = Instance.new("InputBinding")
-					binding.Name = "Key_" .. key.Name
-					binding.KeyCode = key
-					binding.Parent = action
+				if spec.Scriptable then
+					local b = Instance.new("InputBinding")
+					b.Name = "ScriptableBinding"
+					b.Type = Enum.InputBindingType.Scriptable
+					b.Parent = action
+				else
+					for _, key in spec.Keys or {} do
+						local binding = Instance.new("InputBinding")
+						binding.Name = "Key_" .. key.Name
+						binding.KeyCode = key
+						binding.Parent = action
+					end
 				end
 				action.Parent = context
 			end
@@ -42,17 +49,6 @@ local function ensureInputContext(player: Player)
 	end
 	if isNew then
 		context.Parent = player
-	end
-end
-
-local function checkActionNames()
-	local seen = {}
-	for _, group in GROUPS do
-		for _, spec in group.Actions or {} do
-			assert(not seen[spec.Name], "Duplicate action name: " .. spec.Name)
-			assert(spec.Name ~= "JumpAction", "JumpAction is a built-in action name")
-			seen[spec.Name] = true
-		end
 	end
 end
 
@@ -79,7 +75,6 @@ function module.Simulate(deltaTime: number)
 end
 
 function module.Start()
-	checkActionNames()
 	for _, group in GROUPS do
 		if group.Start then
 			group.Start()

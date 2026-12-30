@@ -1,19 +1,108 @@
 --!strict
 -- ReplicatedStorage/Simulation/Enemies (ModuleScript)
--- Server Authority group: Northern Frostwolf chase, telegraph attack, death & respawn loop
+-- Server Authority: Act 1 Open-World Mobs + Tower Wave Mobs + Chancellor Lucian 3-Pattern Boss AI + Artus Mini-Boss
+-- Zero math.hypot (pure Luau math.sqrt) & compact telegraph attributes (<450B per enemy)
 
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 
+local Projectiles = require(script.Parent:WaitForChild("Projectiles"))
+
 local group = {}
 
-local AGGRO_RANGE = 26
-local ATTACK_RANGE = 4.8
-local CHASE_SPEED = 10.5
-local ATTACK_COOLDOWN = 1.45
-local ATTACK_ANIM_DUR = 0.48
-local ENEMY_DMG = 14
-local RESPAWN_TIME = 3.5
+local function dist2D(ax: number, az: number, bx: number, bz: number): number
+	local dx = ax - bx
+	local dz = az - bz
+	return math.sqrt(dx * dx + dz * dz)
+end
+
+local function distPointToSegment2D(px: number, pz: number, x1: number, z1: number, x2: number, z2: number): number
+	local dx = x2 - x1
+	local dz = z2 - z1
+	local lenSq = dx * dx + dz * dz
+	if lenSq <= 0.0001 then return dist2D(px, pz, x1, z1) end
+	local t = math.clamp(((px - x1) * dx + (pz - z1) * dz) / lenSq, 0, 1)
+	return dist2D(px, pz, x1 + dx * t, z1 + dz * t)
+end
+
+local function damagePlayer(proot: BasePart, rawDmg: number, now: number)
+	if RunService:GetPredictionStatus(proot) == Enum.PredictionStatus.None then return end
+	local pcd3 = (proot:GetAttribute("CD3") :: Vector3?) or Vector3.zero
+	if now < pcd3.Y then return end
+	local pv = (proot:GetAttribute("V") :: Vector3?) or Vector3.zero
+	if pv.X <= 0 then return end
+	local pst = (proot:GetAttribute("St") :: Vector3?) or Vector3.new(20, 10, 15)
+	local dmg = math.max(4, math.floor(rawDmg * (100 / (100 + pst.Y * 2.2))))
+	proot:SetAttribute("V", Vector3.new(math.max(0, pv.X - dmg), pv.Y, pv.Z))
+	proot:SetAttribute("LD", now)
+end
+
+local function runBossPatterns(root: BasePart, targetRoot: BasePart, slot: number, bossKind: string, baseDmg: number, now: number)
+	local telT = (root:GetAttribute("TelT") :: Vector3?) or Vector3.zero -- (telEndsAt, telSeq, patReadyAt)
+	local telP = (root:GetAttribute("TelP") :: Vector3?) or Vector3.zero -- (telX, telZ, radiusOrAngle)
+	local telActive = telT.X > 0
+
+	if telActive and now >= telT.X then
+		local pat = (root:GetAttribute("TelKind") :: string?) or "poison_nova"
+		local tx, tz, param = telP.X, telP.Y, telP.Z
+		for _, player in Players:GetPlayers() do
+			local proot = player.Character and player.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
+			if not proot then continue end
+			local pv2 = (proot:GetAttribute("V2") :: Vector3?) or Vector3.zero
+			if math.floor(pv2.Z + 0.5) ~= slot then continue end
+			if pat == "poison_nova" or pat == "frost_slam" then
+				if dist2D(proot.Position.X, proot.Position.Z, tx, tz) <= param then
+					damagePlayer(proot, baseDmg * 1.45, now)
+				end
+			elseif pat == "crimson_beam" then
+				local x2 = tx + math.cos(param) * 34
+				local z2 = tz + math.sin(param) * 34
+				if distPointToSegment2D(proot.Position.X, proot.Position.Z, tx, tz, x2, z2) <= 3.6 then
+					damagePlayer(proot, baseDmg * 1.75, now)
+				end
+			end
+		end
+		root:SetAttribute("TelT", Vector3.new(0, telT.Y, telT.Z))
+		root:SetAttribute("AtkEndsAt", now + 0.45)
+		return
+	end
+
+	if telActive or now < telT.Z then return end
+
+	local hp = (root:GetAttribute("Hp") :: number?) or 100
+	local maxHp = math.max(1, (root:GetAttribute("MaxHp") :: number?) or 100)
+	local cd = if (hp / maxHp) < 0.5 then 2.8 else 3.6
+	local patSeq = ((root:GetAttribute("PatSeq") :: number?) or 0) + 1
+	root:SetAttribute("PatSeq", patSeq)
+
+	local diff = Vector3.new(targetRoot.Position.X - root.Position.X, 0, targetRoot.Position.Z - root.Position.Z)
+	local aimAngle = math.atan2(diff.Z, diff.X)
+
+	if bossKind == "lucian" then
+		local idx = (patSeq - 1) % 3
+		if idx == 0 then
+			root:SetAttribute("TelKind", "poison_nova")
+			root:SetAttribute("TelP", Vector3.new(root.Position.X, root.Position.Z, 19))
+			root:SetAttribute("TelT", Vector3.new(now + 1.15, telT.Y + 1, now + cd))
+		elseif idx == 1 then
+			for _, deg in { -44, -22, 0, 22, 44 } do
+				local a = aimAngle + math.rad(deg)
+				local dir = Vector3.new(math.cos(a), 0, math.sin(a))
+				Projectiles.spawn(0, "enemy", "proj_poison_cloud", root.Position + dir * 2.5, dir, 30, baseDmg * 1.1, 1.3, 0, 0, slot)
+			end
+			root:SetAttribute("TelT", Vector3.new(0, telT.Y, now + cd))
+			root:SetAttribute("AtkEndsAt", now + 0.55)
+		else
+			root:SetAttribute("TelKind", "crimson_beam")
+			root:SetAttribute("TelP", Vector3.new(root.Position.X, root.Position.Z, aimAngle))
+			root:SetAttribute("TelT", Vector3.new(now + 1.20, telT.Y + 1, now + cd))
+		end
+	else
+		root:SetAttribute("TelKind", "frost_slam")
+		root:SetAttribute("TelP", Vector3.new(root.Position.X, root.Position.Z, 14))
+		root:SetAttribute("TelT", Vector3.new(now + 1.05, telT.Y + 1, now + cd))
+	end
+end
 
 function group.Simulate(_deltaTime: number)
 	local enemiesFolder = workspace:FindFirstChild("Enemies")
@@ -22,11 +111,14 @@ function group.Simulate(_deltaTime: number)
 
 	for _, enemy in enemiesFolder:GetChildren() do
 		local root = enemy:FindFirstChild("HumanoidRootPart") :: BasePart?
-		if not root then continue end
-		if RunService:GetPredictionStatus(root) == Enum.PredictionStatus.None then continue end
+		if not root or RunService:GetPredictionStatus(root) == Enum.PredictionStatus.None then continue end
 
+		local slot = (root:GetAttribute("SessionSlot") :: number?) or 0
 		local maxHp = (root:GetAttribute("MaxHp") :: number?) or 140
 		local hp = (root:GetAttribute("Hp") :: number?) or maxHp
+		local baseDmg = (root:GetAttribute("BaseDmg") :: number?) or 14
+		local isBoss = root:GetAttribute("IsBoss") == true
+		local noRespawn = root:GetAttribute("NoRespawn") == true
 		local deadUntil = (root:GetAttribute("DeadUntil") :: number?) or 0
 		local spawnX = (root:GetAttribute("SpawnX") :: number?) or root.Position.X
 		local spawnZ = (root:GetAttribute("SpawnZ") :: number?) or root.Position.Z
@@ -34,116 +126,83 @@ function group.Simulate(_deltaTime: number)
 		local atkReadyAt = (root:GetAttribute("AtkReadyAt") :: number?) or 0
 		local atkEndsAt = (root:GetAttribute("AtkEndsAt") :: number?) or 0
 
-		-- Death & respawn timer
 		if hp <= 0 then
-			if deadUntil <= 0 then
-				deadUntil = now + RESPAWN_TIME
-			end
+			if noRespawn then root.AssemblyLinearVelocity = Vector3.zero; root:SetAttribute("AnimState", "dead"); continue end
+			if deadUntil <= 0 then deadUntil = now + 5.5 end
 			if now >= deadUntil then
-				hp = maxHp
-				deadUntil = 0
-				root.CFrame = CFrame.new(spawnX, 3.5, spawnZ)
-				root.AssemblyLinearVelocity = Vector3.zero
-				root:SetAttribute("AnimState", "idle")
+				hp = maxHp; deadUntil = 0; root.CFrame = CFrame.new(spawnX, 3.2, spawnZ); root.AssemblyLinearVelocity = Vector3.zero; root:SetAttribute("AnimState", "idle")
 			else
 				root.AssemblyLinearVelocity = Vector3.new(0, root.AssemblyLinearVelocity.Y, 0)
-				root:SetAttribute("Hp", 0)
-				root:SetAttribute("DeadUntil", deadUntil)
-				root:SetAttribute("AnimState", "dead")
-				continue
+				root:SetAttribute("Hp", 0); root:SetAttribute("DeadUntil", deadUntil); root:SetAttribute("AnimState", "dead"); continue
 			end
 		end
 
-		-- Find closest living player within aggro range
+		local aggroRange = if slot > 0 then 90 else 28
+		local atkRange = if isBoss then 6.4 else 4.8
 		local targetRoot: BasePart? = nil
-		local bestDist = AGGRO_RANGE
+		local bestDist = aggroRange
+
 		for _, player in Players:GetPlayers() do
-			local ch = player.Character
-			local pRoot = ch and ch:FindFirstChild("HumanoidRootPart") :: BasePart?
-			if not pRoot then continue end
-			local pHp = (pRoot:GetAttribute("Hp") :: number?) or 160
-			if pHp <= 0 then continue end
-			local d = Vector3.new(pRoot.Position.X - root.Position.X, 0, pRoot.Position.Z - root.Position.Z).Magnitude
-			if d < bestDist then
-				bestDist = d
-				targetRoot = pRoot
-			end
+			local proot = player.Character and player.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
+			if not proot then continue end
+			local pv2 = (proot:GetAttribute("V2") :: Vector3?) or Vector3.zero
+			if math.floor(pv2.Z + 0.5) ~= slot then continue end
+			local pv = (proot:GetAttribute("V") :: Vector3?) or Vector3.zero
+			if pv.X <= 0 then continue end
+			if slot == 0 and proot.Position.X < 62 then continue end
+			local d = Vector3.new(proot.Position.X - root.Position.X, 0, proot.Position.Z - root.Position.Z).Magnitude
+			if d < bestDist then bestDist = d; targetRoot = proot end
 		end
 
-		local animState = "idle"
-		local vx, vz = 0, 0
+		local animState = "idle"; local vx, vz = 0, 0
+		local slowed = now < ((root:GetAttribute("SlowUntil") :: number?) or 0)
+		local moveSpeed = (if isBoss then 10.5 else 11.2) * (if slowed then 0.55 else 1.0)
+
 		if targetRoot then
 			local diff = Vector3.new(targetRoot.Position.X - root.Position.X, 0, targetRoot.Position.Z - root.Position.Z)
-			if math.abs(diff.X) > 0.25 then
-				facingX = if diff.X >= 0 then 1 else -1
+			if math.abs(diff.X) > 0.25 then facingX = if diff.X >= 0 then 1 else -1 end
+			if isBoss then
+				runBossPatterns(root, targetRoot, slot, (root:GetAttribute("BossKind") :: string?) or "lucian", baseDmg, now)
 			end
-			if bestDist > ATTACK_RANGE then
-				local dir = diff.Unit
-				vx = dir.X * CHASE_SPEED
-				vz = dir.Z * CHASE_SPEED
-				animState = "walk"
+			local telT = (root:GetAttribute("TelT") :: Vector3?) or Vector3.zero
+			if telT.X > 0 then
+				animState = "atk"; vx, vz = 0, 0
+			elseif bestDist > atkRange then
+				local dir = diff.Unit; vx = dir.X * moveSpeed; vz = dir.Z * moveSpeed; animState = "walk"
 			elseif now >= atkReadyAt then
-				atkReadyAt = now + ATTACK_COOLDOWN
-				atkEndsAt = now + ATTACK_ANIM_DUR
-				animState = "atk"
-				-- Apply damage if player is predicted/authoritative and not i-framed
-				local invuln = (targetRoot:GetAttribute("InvulnEndsAt") :: number?) or 0
-				if now >= invuln and RunService:GetPredictionStatus(targetRoot) ~= Enum.PredictionStatus.None then
-					local pHp = (targetRoot:GetAttribute("Hp") :: number?) or 160
-					targetRoot:SetAttribute("Hp", math.max(0, pHp - ENEMY_DMG))
-					targetRoot:SetAttribute("LastDamagedAt", now)
-				end
+				atkReadyAt = now + 1.45; atkEndsAt = now + 0.48; animState = "atk"
+				damagePlayer(targetRoot, baseDmg, now)
+			end
+		elseif slot == 0 then
+			local homeDiff = Vector3.new(spawnX - root.Position.X, 0, spawnZ - root.Position.Z)
+			if homeDiff.Magnitude > 5 then
+				local dir = homeDiff.Unit; vx = dir.X * 9.0; vz = dir.Z * 9.0
+				facingX = if dir.X >= 0 then 1 else -1; animState = "walk"
 			end
 		end
 
-		if now < atkEndsAt then
-			animState = "atk"
-			vx, vz = 0, 0
-		end
-
-		-- Don't overwrite recent knockback velocity within 0.14s of being hit
-		local lastHitAt = (root:GetAttribute("LastHitAt") :: number?) or 0
-		if now - lastHitAt > 0.14 then
+		if now < atkEndsAt then animState = "atk"; vx, vz = 0, 0 end
+		if now - ((root:GetAttribute("LastHitAt") :: number?) or 0) > 0.14 then
 			root.AssemblyLinearVelocity = Vector3.new(vx, root.AssemblyLinearVelocity.Y, vz)
 		end
 
-		root:SetAttribute("MaxHp", maxHp)
-		root:SetAttribute("Hp", hp)
-		root:SetAttribute("DeadUntil", deadUntil)
-		root:SetAttribute("SpawnX", spawnX)
-		root:SetAttribute("SpawnZ", spawnZ)
-		root:SetAttribute("FacingX", facingX)
-		root:SetAttribute("AtkReadyAt", atkReadyAt)
-		root:SetAttribute("AtkEndsAt", atkEndsAt)
-		root:SetAttribute("AnimState", animState)
+		root:SetAttribute("Hp", hp); root:SetAttribute("DeadUntil", deadUntil); root:SetAttribute("FacingX", facingX)
+		root:SetAttribute("AtkReadyAt", atkReadyAt); root:SetAttribute("AtkEndsAt", atkEndsAt); root:SetAttribute("AnimState", animState)
 	end
 end
 
 function group.Start()
-	-- On client, force prediction ON for nearby enemies so melee hits feel 0ms responsive
 	if RunService:IsClient() then
 		local function watchEnemies(folder: Instance)
 			local function enablePred(enemy: Instance)
 				local root = enemy:WaitForChild("HumanoidRootPart", 5)
-				if root then
-					RunService:SetPredictionMode(root, Enum.PredictionMode.On)
-				end
+				if root then RunService:SetPredictionMode(root, Enum.PredictionMode.On) end
 			end
-			for _, child in folder:GetChildren() do
-				task.spawn(enablePred, child)
-			end
+			for _, child in folder:GetChildren() do task.spawn(enablePred, child) end
 			folder.ChildAdded:Connect(enablePred)
 		end
 		local existing = workspace:FindFirstChild("Enemies")
-		if existing then
-			watchEnemies(existing)
-		else
-			workspace.ChildAdded:Connect(function(c)
-				if c.Name == "Enemies" then
-					watchEnemies(c)
-				end
-			end)
-		end
+		if existing then watchEnemies(existing) else workspace.ChildAdded:Connect(function(c) if c.Name == "Enemies" then watchEnemies(c) end end) end
 	end
 end
 

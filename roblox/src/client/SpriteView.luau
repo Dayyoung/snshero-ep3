@@ -1,13 +1,15 @@
 --!strict
--- StarterPlayerScripts/Client/SpriteView (ModuleScript)
--- Dual-path HD-2D Sprite Renderer:
---   * Probes Early Access AnimationPlayer once at startup (telemetry, matching Roblox 2.5D Demo)
---   * Renders every player & enemy using universal cross-platform BillboardGui flipbooks (<=1024px lossless PNGs)
---   * Supports seamless negative-X mirroring, ground contact shadow, hit flash, enemy HP bar, and Whirlwind/Crit VFX
+-- StarterPlayerScripts/SpriteView (ModuleScript)
+-- Full v1.0 HD-2D Renderer:
+--   * Dynamic 3-Class Swapping (Barbarian / Sorceress / Amazon) + 7 Enemies/Bosses + 5 Elwin NPCs
+--   * Predicted 2D Projectiles (Fireball, Arrows, Lightning, Lucian Venom Bolts)
+--   * Floor Telegraphs for Chancellor Lucian (Poison Nova ring, Crimson Execution Beam) & Artus Frost Slam
+--   * Skill VFX (Whirlwind, Frost Nova, Meteor, Lightning Fury, Battle Orders, Level Up Pillar)
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
+local TweenService = game:GetService("TweenService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local AssetIds = require(Shared:WaitForChild("AssetIds"))
@@ -19,10 +21,10 @@ type SpriteRecord = {
 	model: Model,
 	root: BasePart,
 	spriteKey: string,
-	isEnemy: boolean,
+	kind: "player" | "enemy" | "npc",
+	i18nKey: string?,
 	gui: BillboardGui,
 	label: ImageLabel,
-	fallbackFrame: Frame,
 	hpBg: Frame?,
 	hpFill: Frame?,
 	nameLabel: TextLabel?,
@@ -38,71 +40,37 @@ type SpriteRecord = {
 }
 
 local records: { [Model]: SpriteRecord } = {}
+local projVisuals: { [BasePart]: BillboardGui } = {}
 local currentLang: I18n.Lang = I18n.detectLocale(Players.LocalPlayer.LocaleId)
-
--- Probe AnimationPlayer Early Access capability (exact pattern from Roblox official 2.5d-demo)
-local function probeAnimationPlayer(): boolean
-	local ok, err = pcall(function()
-		local probe = Instance.new("AnimationPlayer")
-		probe:SetParameter("Clip", "")
-		probe:Destroy()
-	end)
-	print("[SNSHero Phase0] AnimationPlayer Early Access probe:", ok, ok and "AVAILABLE" or tostring(err))
-	return ok
-end
 
 local function hidePhysicsVisual(inst: Instance)
 	if inst:IsA("BasePart") or inst:IsA("Decal") then
 		(inst :: BasePart | Decal).Transparency = 1
-		if inst:IsA("BasePart") then
-			inst.CastShadow = false
-		end
+		if inst:IsA("BasePart") then inst.CastShadow = false end
 	end
 end
 
 local function makeShadowPart(width: number): Part
 	local p = Instance.new("Part")
 	p.Name = "HD2D_Shadow"
-	p.Anchored = true
-	p.CanCollide = false
-	p.CanQuery = false
-	p.CanTouch = false
-	p.CastShadow = false
+	p.Anchored = true; p.CanCollide = false; p.CanQuery = false; p.CanTouch = false; p.CastShadow = false
 	p.Transparency = 1
 	p.Size = Vector3.new(width, 0.06, width * 0.62)
 
-	-- Zero-latency soft layered oval ground contact shadow (no CDN Decal lag)
 	local sg = Instance.new("SurfaceGui")
-	sg.Name = "ShadowSurface"
-	sg.Face = Enum.NormalId.Top
-	sg.AlwaysOnTop = false
-	sg.LightInfluence = 0
-	sg.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
-	sg.PixelsPerStud = 32
+	sg.Name = "ShadowSurface"; sg.Face = Enum.NormalId.Top; sg.LightInfluence = 0
+	sg.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud; sg.PixelsPerStud = 32
 	sg.Parent = p
 
 	local outer = Instance.new("Frame")
-	outer.Name = "OuterShadow"
-	outer.Size = UDim2.fromScale(1, 1)
-	outer.BackgroundColor3 = Color3.fromRGB(8, 12, 18)
-	outer.BackgroundTransparency = 0.62
-	outer.BorderSizePixel = 0
-	local c1 = Instance.new("UICorner")
-	c1.CornerRadius = UDim.new(1, 0)
-	c1.Parent = outer
+	outer.Size = UDim2.fromScale(1, 1); outer.BackgroundColor3 = Color3.fromRGB(8, 12, 18); outer.BackgroundTransparency = 0.60; outer.BorderSizePixel = 0
+	local c1 = Instance.new("UICorner"); c1.CornerRadius = UDim.new(1, 0); c1.Parent = outer
 	outer.Parent = sg
 
 	local inner = Instance.new("Frame")
-	inner.Name = "InnerShadow"
-	inner.AnchorPoint = Vector2.new(0.5, 0.5)
-	inner.Position = UDim2.fromScale(0.5, 0.5)
-	inner.Size = UDim2.fromScale(0.68, 0.68)
-	inner.BackgroundColor3 = Color3.fromRGB(4, 6, 12)
-	inner.BackgroundTransparency = 0.45
-	inner.BorderSizePixel = 0
-	local c2 = Instance.new("UICorner")
-	c2.CornerRadius = UDim.new(1, 0)
-	c2.Parent = inner
+	inner.AnchorPoint = Vector2.new(0.5, 0.5); inner.Position = UDim2.fromScale(0.5, 0.5)
+	inner.Size = UDim2.fromScale(0.68, 0.68); inner.BackgroundColor3 = Color3.fromRGB(4, 6, 12); inner.BackgroundTransparency = 0.42; inner.BorderSizePixel = 0
+	local c2 = Instance.new("UICorner"); c2.CornerRadius = UDim.new(1, 0); c2.Parent = inner
 	inner.Parent = outer
 
 	p.Parent = workspace.CurrentCamera
@@ -111,200 +79,207 @@ end
 
 local function makeWhirlFloorPart(): (Part, ImageLabel)
 	local p = Instance.new("Part")
-	p.Name = "HD2D_WhirlwindVFX"
-	p.Anchored = true
-	p.CanCollide = false
-	p.CanQuery = false
-	p.CanTouch = false
-	p.CastShadow = false
+	p.Name = "HD2D_WhirlVFX"
+	p.Anchored = true; p.CanCollide = false; p.CanQuery = false; p.CanTouch = false; p.CastShadow = false
 	p.Transparency = 1
-	p.Size = Vector3.new(14, 0.06, 14)
-
+	p.Size = Vector3.new(15, 0.06, 15)
 	local sg = Instance.new("SurfaceGui")
-	sg.Face = Enum.NormalId.Top
-	sg.LightInfluence = 0
-	sg.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
-	sg.PixelsPerStud = 32
+	sg.Face = Enum.NormalId.Top; sg.LightInfluence = 0
+	sg.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud; sg.PixelsPerStud = 32
 	sg.Parent = p
-
 	local img = Instance.new("ImageLabel")
-	img.Size = UDim2.fromScale(1, 1)
-	img.AnchorPoint = Vector2.new(0.5, 0.5)
-	img.Position = UDim2.fromScale(0.5, 0.5)
-	img.BackgroundTransparency = 1
-	img.Visible = false
-	local uri = AssetIds.Images["vfx_bar_whirlwind"] or ""
-	img.Image = uri
+	img.Size = UDim2.fromScale(1, 1); img.AnchorPoint = Vector2.new(0.5, 0.5); img.Position = UDim2.fromScale(0.5, 0.5)
+	img.BackgroundTransparency = 1; img.Visible = false
+	img.Image = AssetIds.Images["vfx_bar_whirlwind"] or ""
 	img.Parent = sg
-
 	p.Parent = workspace.CurrentCamera
 	return p, img
 end
 
-function SpriteView.spawnHitVfx(worldPos: Vector3, isCrit: boolean)
-	local uri = AssetIds.Images["vfx_hit_slash_crit"] or ""
+-- Spawn one-shot floor or billboard VFX
+function SpriteView.spawnBillboardVfx(worldPos: Vector3, imageKey: string, sizeStuds: number, dur: number, tint: Color3?)
+	local uri = AssetIds.Images[imageKey] or ""
 	local anchor = Instance.new("Part")
-	anchor.Name = "HD2D_HitVFX"
-	anchor.Anchored = true
-	anchor.CanCollide = false
-	anchor.CanQuery = false
-	anchor.CanTouch = false
-	anchor.Transparency = 1
-	anchor.Size = Vector3.new(0.2, 0.2, 0.2)
-	anchor.Position = worldPos + Vector3.new(0, 1.4, 0.8)
+	anchor.Anchored = true; anchor.CanCollide = false; anchor.CanQuery = false; anchor.CanTouch = false
+	anchor.Transparency = 1; anchor.Size = Vector3.new(0.2, 0.2, 0.2)
+	anchor.Position = worldPos + Vector3.new(0, 1.8, 0.6)
 	anchor.Parent = workspace.CurrentCamera
 
 	local bb = Instance.new("BillboardGui")
-	bb.Adornee = anchor
-	bb.AlwaysOnTop = true
-	bb.LightInfluence = 0
-	bb.Size = UDim2.fromScale(if isCrit then 5.2 else 3.6, if isCrit then 5.2 else 3.6)
+	bb.Adornee = anchor; bb.AlwaysOnTop = true; bb.LightInfluence = 0
+	bb.Size = UDim2.fromScale(sizeStuds, sizeStuds)
 	bb.Parent = anchor
 
 	local img = Instance.new("ImageLabel")
-	img.Size = UDim2.fromScale(1, 1)
-	img.BackgroundTransparency = 1
+	img.Size = UDim2.fromScale(1, 1); img.BackgroundTransparency = 1
 	img.Image = uri
-	img.ImageColor3 = if isCrit then Color3.fromRGB(255, 224, 96) else Color3.fromRGB(255, 255, 255)
-	if uri == "" then
-		img.BackgroundTransparency = 0.2
-		img.BackgroundColor3 = if isCrit then Color3.fromRGB(255, 200, 64) else Color3.fromRGB(255, 110, 90)
-	end
+	img.ImageColor3 = tint or Color3.new(1, 1, 1)
 	img.Parent = bb
 
-	task.delay(0.22, function()
-		anchor:Destroy()
+	task.delay(dur * 0.55, function()
+		if img.Parent then TweenService:Create(img, TweenInfo.new(dur * 0.45), { ImageTransparency = 1 }):Play() end
 	end)
+	task.delay(dur, function() anchor:Destroy() end)
 end
 
-local function attach(model: Model, spriteKey: string, isEnemy: boolean)
-	if records[model] then return end
-	local spec = (AssetIds.Sprites :: any)[spriteKey]
-	if not spec then return end
+function SpriteView.spawnFloorRingVfx(x: number, z: number, diameter: number, imageKey: string, tint: Color3, dur: number)
+	local p = Instance.new("Part")
+	p.Anchored = true; p.CanCollide = false; p.CanQuery = false; p.CanTouch = false; p.CastShadow = false
+	p.Transparency = 1; p.Size = Vector3.new(diameter, 0.08, diameter)
+	p.CFrame = CFrame.new(x, 0.22, z)
+	p.Parent = workspace.CurrentCamera
 
+	local sg = Instance.new("SurfaceGui")
+	sg.Face = Enum.NormalId.Top; sg.LightInfluence = 0
+	sg.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud; sg.PixelsPerStud = 24
+	sg.Parent = p
+
+	local uri = AssetIds.Images[imageKey] or ""
+	if uri ~= "" then
+		local img = Instance.new("ImageLabel")
+		img.Size = UDim2.fromScale(1, 1); img.BackgroundTransparency = 1; img.Image = uri; img.ImageColor3 = tint
+		img.Parent = sg
+	else
+		local f = Instance.new("Frame")
+		f.Size = UDim2.fromScale(1, 1); f.BackgroundColor3 = tint; f.BackgroundTransparency = 0.55; f.BorderSizePixel = 0
+		local c = Instance.new("UICorner"); c.CornerRadius = UDim.new(1, 0); c.Parent = f
+		f.Parent = sg
+	end
+	task.delay(dur, function() p:Destroy() end)
+end
+
+function SpriteView.spawnBeamTelegraph(x: number, z: number, angle: number, len: number, dur: number)
+	local p = Instance.new("Part")
+	p.Anchored = true; p.CanCollide = false; p.CanQuery = false; p.CanTouch = false; p.CastShadow = false
+	p.Material = Enum.Material.Neon
+	p.Color = Color3.fromRGB(244, 63, 94)
+	p.Transparency = 0.52
+	p.Size = Vector3.new(len, 0.14, 6.2)
+	local cx = x + math.cos(angle) * (len * 0.5)
+	local cz = z + math.sin(angle) * (len * 0.5)
+	p.CFrame = CFrame.new(cx, 0.25, cz) * CFrame.Angles(0, -angle, 0)
+	p.Parent = workspace.CurrentCamera
+	task.delay(dur - 0.12, function()
+		if p.Parent then
+			p.Transparency = 0.12
+			p.Color = Color3.fromRGB(255, 190, 120)
+		end
+	end)
+	task.delay(dur + 0.22, function() p:Destroy() end)
+end
+
+function SpriteView.handleCombatEvent(payload: any)
+	if type(payload) ~= "table" then return end
+	if payload.kind == "hit" and typeof(payload.pos) == "Vector3" then
+		local isCrit = payload.crit == true
+		SpriteView.spawnBillboardVfx(payload.pos, "vfx_hit_slash_crit", if isCrit then 5.2 else 3.6, 0.24, if isCrit then Color3.fromRGB(255, 224, 96) else Color3.new(1, 1, 1))
+	elseif payload.kind == "skill_vfx" and typeof(payload.pos) == "Vector3" then
+		local sid = tostring(payload.skillId)
+		local tpos = if typeof(payload.targetPos) == "Vector3" then payload.targetPos else payload.pos
+		if sid == "bar_battle_orders" then
+			SpriteView.spawnFloorRingVfx(payload.pos.X, payload.pos.Z, 22, "vfx_bar_battle_orders", Color3.fromRGB(255, 212, 92), 0.75)
+		elseif sid == "sor_frost_nova" then
+			SpriteView.spawnFloorRingVfx(payload.pos.X, payload.pos.Z, 26, "vfx_sor_frost_nova", Color3.fromRGB(160, 228, 255), 0.55)
+		elseif sid == "sor_teleport" then
+			SpriteView.spawnBillboardVfx(payload.pos, "vfx_portal_blue", 7.0, 0.40, Color3.fromRGB(140, 220, 255))
+		elseif sid == "sor_meteor" then
+			SpriteView.spawnFloorRingVfx(tpos.X, tpos.Z, 22, "vfx_sor_meteor_flame", Color3.fromRGB(255, 165, 92), 0.75)
+			SpriteView.spawnBillboardVfx(tpos, "vfx_sor_meteor_flame", 11.0, 0.65, Color3.new(1, 1, 1))
+		elseif sid == "ama_lightning_fury" then
+			SpriteView.spawnBillboardVfx(tpos, "vfx_ama_lightning_fury", 11.5, 0.50, Color3.fromRGB(210, 236, 255))
+		end
+	elseif payload.kind == "telegraph" then
+		local pat = tostring(payload.pat)
+		local x = tonumber(payload.x) or 0
+		local z = tonumber(payload.z) or 0
+		local dur = tonumber(payload.dur) or 1.15
+		if pat == "poison_nova" then
+			local r = tonumber(payload.radius) or 19
+			SpriteView.spawnFloorRingVfx(x, z, r * 2, "vfx_boss_poison_ring", Color3.fromRGB(52, 240, 148), dur)
+		elseif pat == "frost_slam" then
+			local r = tonumber(payload.radius) or 14
+			SpriteView.spawnFloorRingVfx(x, z, r * 2, "vfx_sor_frost_nova", Color3.fromRGB(108, 212, 255), dur)
+		elseif pat == "crimson_beam" then
+			SpriteView.spawnBeamTelegraph(x, z, tonumber(payload.angle) or 0, tonumber(payload.len) or 34, dur)
+		end
+	end
+end
+
+local function attach(model: Model, spriteKey: string, kind: "player" | "enemy" | "npc")
+	if records[model] then return end
+	local spec = (AssetIds.Sprites :: any)[spriteKey] or AssetIds.Sprites.barbarian
 	local root = model:WaitForChild("HumanoidRootPart", 8) :: BasePart?
 	if not root or records[model] then return end
 
-	for _, d in model:GetDescendants() do
-		hidePhysicsVisual(d)
-	end
+	for _, d in model:GetDescendants() do hidePhysicsVisual(d) end
 	local hidingConn = model.DescendantAdded:Connect(hidePhysicsVisual)
 
 	local bb = Instance.new("BillboardGui")
-	bb.Name = "HD2D_SpriteGui"
-	bb.Adornee = root
-	bb.AlwaysOnTop = false
-	bb.LightInfluence = 0.22
-	bb.Brightness = 1.08
-	bb.MaxDistance = 180
+	bb.Name = "HD2D_SpriteGui"; bb.Adornee = root; bb.AlwaysOnTop = false
+	bb.LightInfluence = 0.22; bb.Brightness = 1.08; bb.MaxDistance = 210
 	bb.Size = UDim2.fromScale(spec.studWidth, spec.studHeight)
 	bb.StudsOffsetWorldSpace = Vector3.new(0, spec.yOffset or 0.4, 0)
 	bb.Parent = root
 
 	local img = Instance.new("ImageLabel")
-	img.Name = "SpriteImage"
-	img.Size = UDim2.fromScale(1, 1)
-	img.BackgroundTransparency = 1
-	img.ScaleType = Enum.ScaleType.Stretch
-	img.ResampleMode = Enum.ResamplerMode.Default
+	img.Name = "SpriteImage"; img.Size = UDim2.fromScale(1, 1)
+	img.BackgroundTransparency = 1; img.ScaleType = Enum.ScaleType.Stretch
 	img.Parent = bb
-
-	local fallback = Instance.new("Frame")
-	fallback.Name = "FallbackPlaceholder"
-	fallback.Size = UDim2.fromScale(0.65, 0.8)
-	fallback.Position = UDim2.fromScale(0.175, 0.1)
-	fallback.BackgroundColor3 = if isEnemy then Color3.fromRGB(84, 168, 224) else Color3.fromRGB(210, 72, 62)
-	fallback.BorderSizePixel = 0
-	fallback.Visible = false
-	local fc = Instance.new("UICorner")
-	fc.CornerRadius = UDim.new(0.16, 0)
-	fc.Parent = fallback
-	local ft = Instance.new("TextLabel")
-	ft.Size = UDim2.fromScale(1, 1)
-	ft.BackgroundTransparency = 1
-	ft.TextColor3 = Color3.new(1, 1, 1)
-	ft.TextScaled = true
-	ft.Font = Enum.Font.GothamBold
-	ft.Text = string.upper(spriteKey)
-	ft.Parent = fallback
-	fallback.Parent = bb
 
 	local hpBg: Frame? = nil
 	local hpFill: Frame? = nil
 	local nameLabel: TextLabel? = nil
-	if isEnemy then
+	local i18nKey = model:GetAttribute("I18nKey") :: string?
+
+	if kind == "enemy" or kind == "npc" then
 		local barGui = Instance.new("BillboardGui")
-		barGui.Name = "EnemyHpBar"
-		barGui.Adornee = root
-		barGui.AlwaysOnTop = true
-		barGui.Size = UDim2.fromOffset(118, 30)
-		barGui.StudsOffsetWorldSpace = Vector3.new(0, (spec.yOffset or 0.5) + spec.studHeight * 0.58, 0)
+		barGui.Name = "OverheadPlate"; barGui.Adornee = root; barGui.AlwaysOnTop = false; barGui.LightInfluence = 0; barGui.MaxDistance = 180
+		barGui.Size = if kind == "npc" then UDim2.fromScale(5.4, 0.85) else UDim2.fromScale(4.8, 1.15)
+		barGui.StudsOffsetWorldSpace = Vector3.new(0, (spec.yOffset or 0.6) + spec.studHeight * 0.44, 0)
 		barGui.Parent = root
 
 		local nl = Instance.new("TextLabel")
-		nl.Size = UDim2.new(1, 0, 0, 14)
-		nl.BackgroundTransparency = 1
-		nl.Font = Enum.Font.GothamBold
-		nl.TextSize = 12
-		nl.TextColor3 = Color3.fromRGB(240, 248, 255)
+		nl.Size = if kind == "npc" then UDim2.fromScale(1, 1) else UDim2.fromScale(1, 0.56)
+		nl.BackgroundTransparency = if kind == "npc" then 0.25 else 1
+		nl.BackgroundColor3 = Color3.fromRGB(16, 18, 26)
+		nl.Font = Enum.Font.GothamBold; nl.TextScaled = true
+		nl.TextColor3 = if kind == "npc" then Color3.fromRGB(250, 218, 120) else Color3.fromRGB(244, 248, 255)
 		nl.TextStrokeTransparency = 0.2
-		nl.Text = I18n.t(currentLang, "mob_frostwolf")
+		nl.Text = if i18nKey then I18n.t(currentLang, i18nKey) else model.Name
 		nl.Parent = barGui
+		if kind == "npc" then
+			local c = Instance.new("UICorner"); c.CornerRadius = UDim.new(0.25, 0); c.Parent = nl
+		end
 		nameLabel = nl
 
-		local bg = Instance.new("Frame")
-		bg.Position = UDim2.fromOffset(4, 16)
-		bg.Size = UDim2.new(1, -8, 0, 10)
-		bg.BackgroundColor3 = Color3.fromRGB(22, 24, 30)
-		bg.BorderSizePixel = 0
-		local bc = Instance.new("UICorner")
-		bc.CornerRadius = UDim.new(0, 4)
-		bc.Parent = bg
-		local stroke = Instance.new("UIStroke")
-		stroke.Color = Color3.fromRGB(160, 210, 245)
-		stroke.Thickness = 1
-		stroke.Parent = bg
-		bg.Parent = barGui
-		hpBg = bg
+		if kind == "enemy" then
+			local bg = Instance.new("Frame")
+			bg.Position = UDim2.fromScale(0.06, 0.62); bg.Size = UDim2.fromScale(0.88, 0.34)
+			bg.BackgroundColor3 = Color3.fromRGB(22, 24, 30); bg.BorderSizePixel = 0
+			local bc = Instance.new("UICorner"); bc.CornerRadius = UDim.new(0.4, 0); bc.Parent = bg
+			local stroke = Instance.new("UIStroke"); stroke.Color = Color3.fromRGB(180, 195, 220); stroke.Thickness = 1; stroke.Parent = bg
+			bg.Parent = barGui
+			hpBg = bg
 
-		local fill = Instance.new("Frame")
-		fill.Size = UDim2.fromScale(1, 1)
-		fill.BackgroundColor3 = Color3.fromRGB(226, 62, 74)
-		fill.BorderSizePixel = 0
-		local fillC = Instance.new("UICorner")
-		fillC.CornerRadius = UDim.new(0, 4)
-		fillC.Parent = fill
-		fill.Parent = bg
-		hpFill = fill
+			local fill = Instance.new("Frame")
+			fill.Size = UDim2.fromScale(1, 1); fill.BackgroundColor3 = Color3.fromRGB(226, 62, 74); fill.BorderSizePixel = 0
+			local fc = Instance.new("UICorner"); fc.CornerRadius = UDim.new(0.4, 0); fc.Parent = fill
+			fill.Parent = bg
+			hpFill = fill
+		end
 	end
 
 	local shadowPart = makeShadowPart(spec.shadowWidth)
 	local whirlPart: Part? = nil
 	local whirlLabel: ImageLabel? = nil
-	if not isEnemy then
-		whirlPart, whirlLabel = makeWhirlFloorPart()
-	end
+	if kind == "player" then whirlPart, whirlLabel = makeWhirlFloorPart() end
 
 	records[model] = {
-		model = model,
-		root = root,
-		spriteKey = spriteKey,
-		isEnemy = isEnemy,
-		gui = bb,
-		label = img,
-		fallbackFrame = fallback,
-		hpBg = hpBg,
-		hpFill = hpFill,
-		nameLabel = nameLabel,
-		shadowPart = shadowPart,
-		whirlPart = whirlPart,
-		whirlLabel = whirlLabel,
-		hidingConn = hidingConn,
-		animClock = 0,
-		lastClip = "idle",
-		lastHitSeq = (root:GetAttribute("HitSeq") :: number?) or 0,
-		flashTimer = 0,
-		hitstopTimer = 0,
+		model = model, root = root, spriteKey = spriteKey, kind = kind, i18nKey = i18nKey,
+		gui = bb, label = img, hpBg = hpBg, hpFill = hpFill, nameLabel = nameLabel,
+		shadowPart = shadowPart, whirlPart = whirlPart, whirlLabel = whirlLabel,
+		hidingConn = hidingConn, animClock = 0, lastClip = "idle",
+		lastHitSeq = (root:GetAttribute("HitSeq") :: number?) or 0, flashTimer = 0, hitstopTimer = 0,
 	}
 
 	model.AncestryChanged:Connect(function(_, parent)
@@ -320,113 +295,131 @@ local function attach(model: Model, spriteKey: string, isEnemy: boolean)
 	end)
 end
 
+local function attachProjectile(part: BasePart)
+	if projVisuals[part] then return end
+	local pkey = (part:GetAttribute("PK") :: string?) or "proj_fireball"
+	local uri = AssetIds.Images[pkey] or ""
+	local bb = Instance.new("BillboardGui")
+	bb.Name = "ProjVisual"; bb.Adornee = part; bb.AlwaysOnTop = false; bb.LightInfluence = 0
+	bb.Size = UDim2.fromScale(3.4, 3.4)
+	bb.Parent = part
+
+	local img = Instance.new("ImageLabel")
+	img.Size = UDim2.fromScale(1, 1); img.BackgroundTransparency = 1; img.Image = uri
+	if uri == "" then
+		img.BackgroundTransparency = 0; img.BackgroundColor3 = Color3.fromRGB(255, 160, 50)
+		local c = Instance.new("UICorner"); c.CornerRadius = UDim.new(1, 0); c.Parent = img
+	end
+	img.Parent = bb
+	projVisuals[part] = bb
+	part.AncestryChanged:Connect(function(_, parent)
+		if parent == nil then projVisuals[part] = nil end
+	end)
+end
+
 function SpriteView.setLanguage(lang: I18n.Lang)
 	currentLang = lang
 	for _, rec in records do
-		if rec.nameLabel then
-			rec.nameLabel.Text = I18n.t(lang, "mob_frostwolf")
+		if rec.nameLabel and rec.i18nKey then
+			rec.nameLabel.Text = I18n.t(lang, rec.i18nKey)
 		end
 	end
 end
 
 function SpriteView.start()
-	probeAnimationPlayer()
-
-	-- Track players
 	local function trackPlayer(player: Player)
 		player.CharacterAdded:Connect(function(ch)
-			task.spawn(attach, ch, "barbarian", false)
+			local sk = (ch:GetAttribute("SpriteCharacter") :: string?) or "barbarian"
+			task.spawn(attach, ch, sk, "player")
 		end)
 		if player.Character then
-			task.spawn(attach, player.Character, "barbarian", false)
+			local sk = (player.Character:GetAttribute("SpriteCharacter") :: string?) or "barbarian"
+			task.spawn(attach, player.Character, sk, "player")
 		end
 	end
 	Players.PlayerAdded:Connect(trackPlayer)
-	for _, p in Players:GetPlayers() do
-		trackPlayer(p)
-	end
+	for _, p in Players:GetPlayers() do trackPlayer(p) end
 
-	-- Track enemies
-	local function watchEnemies(folder: Instance)
-		for _, enemy in folder:GetChildren() do
-			if enemy:IsA("Model") then
-				local key = (enemy:GetAttribute("SpriteCharacter") :: string?) or "frostwolf"
-				task.spawn(attach, enemy, key, true)
+	local function watchModels(folderName: string, kind: "enemy" | "npc")
+		local function hook(folder: Instance)
+			for _, m in folder:GetChildren() do
+				if m:IsA("Model") then
+					task.spawn(attach, m, (m:GetAttribute("SpriteCharacter") :: string?) or "frostwolf", kind)
+				end
 			end
+			folder.ChildAdded:Connect(function(m)
+				if m:IsA("Model") then
+					task.spawn(attach, m, (m:GetAttribute("SpriteCharacter") :: string?) or "frostwolf", kind)
+				end
+			end)
 		end
-		folder.ChildAdded:Connect(function(enemy)
-			if enemy:IsA("Model") then
-				local key = (enemy:GetAttribute("SpriteCharacter") :: string?) or "frostwolf"
-				task.spawn(attach, enemy, key, true)
-			end
-		end)
-	end
-	local existingEnemies = workspace:FindFirstChild("Enemies")
-	if existingEnemies then
-		watchEnemies(existingEnemies)
-	else
-		workspace.ChildAdded:Connect(function(c)
-			if c.Name == "Enemies" then
-				watchEnemies(c)
-			end
-		end)
+		local f = workspace:FindFirstChild(folderName)
+		if f then hook(f) else
+			workspace.ChildAdded:Connect(function(c) if c.Name == folderName then hook(c) end end)
+		end
 	end
 
-	-- Per-frame flipbook stepping, mirroring, shadows, hit flash & whirlwind floor VFX
-	local rayParams = RaycastParams.new()
-	rayParams.FilterType = Enum.RaycastFilterType.Include
+	watchModels("Enemies", "enemy")
+	watchModels("NPCs", "npc")
+
+	local function watchProjectiles(folder: Instance)
+		for _, p in folder:GetChildren() do if p:IsA("BasePart") then attachProjectile(p) end end
+		folder.ChildAdded:Connect(function(p) if p:IsA("BasePart") then attachProjectile(p) end end)
+	end
+	local pf = workspace:FindFirstChild("Projectiles")
+	if pf then watchProjectiles(pf) else
+		workspace.ChildAdded:Connect(function(c) if c.Name == "Projectiles" then watchProjectiles(c) end end)
+	end
 
 	RunService.RenderStepped:Connect(function(dt: number)
 		local now = time()
-		local envFolder = workspace:FindFirstChild("Phase0Environment")
-		if envFolder then
-			rayParams.FilterDescendantsInstances = { envFolder }
-		else
-			local bp = workspace:FindFirstChild("Baseplate")
-			rayParams.FilterDescendantsInstances = if bp then { bp } else {}
+		for part, bb in projVisuals do
+			if part.Parent then
+				bb.Enabled = (part:GetAttribute("Removed") ~= true)
+			end
 		end
-
 		for _, rec in records do
 			local root = rec.root
 			if not root.Parent then continue end
 
-			local animState = (root:GetAttribute("AnimState") :: string?) or "idle"
-			local facingX = (root:GetAttribute("FacingX") :: number?) or 1
-			local isDead = animState == "dead"
-
-			-- Hide sprite cleanly while dead/respawning
-			rec.gui.Enabled = not isDead
-			rec.shadowPart.Transparency = 1
-			local shadowSg = rec.shadowPart:FindFirstChild("ShadowSurface") :: SurfaceGui?
-			if shadowSg then
-				shadowSg.Enabled = not isDead
+			-- Hot-swap player sprite seamlessly on Gawain class switch!
+			if rec.kind == "player" then
+				local liveCls = (root:GetAttribute("Cls") :: string?) or rec.spriteKey
+				if liveCls ~= rec.spriteKey and (AssetIds.Sprites :: any)[liveCls] then
+					rec.spriteKey = liveCls
+					rec.animClock = 0
+				end
 			end
 
+			local animState = if rec.kind == "player"
+				then ((root:GetAttribute("An") :: string?) or "idle")
+				else ((root:GetAttribute("AnimState") :: string?) or "idle")
+			local facingX = if rec.kind == "player"
+				then (((root:GetAttribute("F") :: Vector2?) or Vector2.new(1, 0)).X)
+				else ((root:GetAttribute("FacingX") :: number?) or 1)
+			local isDead = animState == "dead"
+
+			rec.gui.Enabled = not isDead
+			local shadowSg = rec.shadowPart:FindFirstChild("ShadowSurface") :: SurfaceGui?
+			if shadowSg then shadowSg.Enabled = not isDead end
+
 			if rec.hpBg and rec.hpFill then
-				local hp = (root:GetAttribute("Hp") :: number?) or 140
-				local maxHp = math.max(1, (root:GetAttribute("MaxHp") :: number?) or 140)
+				local hp = (root:GetAttribute("Hp") :: number?) or 100
+				local maxHp = math.max(1, (root:GetAttribute("MaxHp") :: number?) or 100)
 				rec.hpBg.Visible = not isDead
 				if rec.nameLabel then rec.nameLabel.Visible = not isDead end
 				rec.hpFill.Size = UDim2.fromScale(math.clamp(hp / maxHp, 0, 1), 1)
 			end
+			if isDead then continue end
 
-			if isDead then
-				continue
-			end
-
-			-- Detect hit flash / hitstop
 			local hitSeq = (root:GetAttribute("HitSeq") :: number?) or 0
 			if hitSeq > rec.lastHitSeq then
 				rec.lastHitSeq = hitSeq
 				rec.flashTimer = 0.14
-				rec.hitstopTimer = 0.045
+				rec.hitstopTimer = 0.04
 			end
-			if rec.flashTimer > 0 then
-				rec.flashTimer = math.max(0, rec.flashTimer - dt)
-			end
-			if rec.hitstopTimer > 0 then
-				rec.hitstopTimer = math.max(0, rec.hitstopTimer - dt)
-			end
+			if rec.flashTimer > 0 then rec.flashTimer = math.max(0, rec.flashTimer - dt) end
+			if rec.hitstopTimer > 0 then rec.hitstopTimer = math.max(0, rec.hitstopTimer - dt) end
 
 			local clipName = if animState == "atk" then "atk" elseif animState == "walk" then "walk" else "idle"
 			if clipName ~= rec.lastClip then
@@ -436,50 +429,40 @@ function SpriteView.start()
 				rec.animClock += dt
 			end
 
-			local spec = (AssetIds.Sprites :: any)[rec.spriteKey]
+			local spec = (AssetIds.Sprites :: any)[rec.spriteKey] or AssetIds.Sprites.barbarian
 			local clip = spec.clips[clipName] or spec.clips.idle
 			local uri = AssetIds.Images[clip.imageKey] or ""
-
 			if uri ~= "" then
-				rec.fallbackFrame.Visible = false
-				rec.label.Visible = true
-				if rec.label.Image ~= uri then
-					rec.label.Image = uri
-				end
+				if rec.label.Image ~= uri then rec.label.Image = uri end
 				local frameIdx = math.floor(rec.animClock * clip.fps) % clip.frames
 				local col = frameIdx % clip.cols
 				local row = math.floor(frameIdx / clip.cols)
 				if facingX < 0 then
-					-- Negative ImageRectSize.X flips sprite cleanly without duplicate mirrored textures
 					rec.label.ImageRectOffset = Vector2.new((col + 1) * clip.cellW, row * clip.cellH)
 					rec.label.ImageRectSize = Vector2.new(-clip.cellW, clip.cellH)
 				else
 					rec.label.ImageRectOffset = Vector2.new(col * clip.cellW, row * clip.cellH)
 					rec.label.ImageRectSize = Vector2.new(clip.cellW, clip.cellH)
 				end
-				if rec.flashTimer > 0 then
-					rec.label.ImageColor3 = Color3.fromRGB(255, 165, 155)
-				else
-					rec.label.ImageColor3 = Color3.new(1, 1, 1)
-				end
-			else
-				rec.label.Visible = false
-				rec.fallbackFrame.Visible = true
 			end
 
-			-- Ground contact shadow raycast
-			local footY = root.Position.Y - (root.Size.Y * 0.5)
-			local rayRes = workspace:Raycast(root.Position + Vector3.new(0, 1, 0), Vector3.new(0, -14, 0), rayParams)
-			local groundY = if rayRes then rayRes.Position.Y + 0.05 else math.max(0.05, footY)
-			rec.shadowPart.CFrame = CFrame.new(root.Position.X, groundY, root.Position.Z)
+			local slowed = now < ((root:GetAttribute("SlowUntil") :: number?) or 0)
+			if rec.flashTimer > 0 then
+				rec.label.ImageColor3 = Color3.fromRGB(255, 165, 155)
+			elseif slowed then
+				rec.label.ImageColor3 = Color3.fromRGB(142, 206, 255)
+			else
+				rec.label.ImageColor3 = Color3.new(1, 1, 1)
+			end
 
-			-- Barbarian Whirlwind floor VFX
+			rec.shadowPart.CFrame = CFrame.new(root.Position.X, 0.14, root.Position.Z)
+
 			if rec.whirlPart and rec.whirlLabel then
-				local whirlEndsAt = (root:GetAttribute("WhirlEndsAt") :: number?) or 0
-				local active = now < whirlEndsAt
+				local tm1 = (root:GetAttribute("TM1") :: Vector3?) or Vector3.zero
+				local active = now < tm1.Z
 				rec.whirlLabel.Visible = active
 				if active then
-					rec.whirlPart.CFrame = CFrame.new(root.Position.X, groundY + 0.08, root.Position.Z)
+					rec.whirlPart.CFrame = CFrame.new(root.Position.X, 0.24, root.Position.Z)
 					rec.whirlLabel.Rotation = (now * 540) % 360
 				end
 			end

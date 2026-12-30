@@ -1,0 +1,141 @@
+--!strict
+-- ReplicatedStorage/Simulation/Projectiles (ModuleScript)
+-- Server Authority deterministic projectiles (compact attributes)
+
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+
+local group = {}
+
+local function getFolder(): Folder?
+	return workspace:FindFirstChild("Projectiles") :: Folder?
+end
+
+function group.spawn(
+	ownerId: number, team: string, projKey: string, origin: Vector3, dirXZ: Vector3,
+	speed: number, dmg: number, ttl: number, splashRadius: number, freezeSec: number, sessionSlot: number
+)
+	local folder = getFolder()
+	if not folder then return end
+	local d = Vector3.new(dirXZ.X, 0, dirXZ.Z)
+	if d.Magnitude < 0.001 then d = Vector3.new(1, 0, 0) else d = d.Unit end
+
+	local p = Instance.new("Part")
+	p.Name = team .. "_" .. projKey
+	p.Size = Vector3.new(1.4, 1.4, 1.4)
+	p.Transparency = 1; p.Anchored = true; p.CanCollide = false; p.CanQuery = false; p.CanTouch = false; p.CastShadow = false
+	p.CFrame = CFrame.new(origin.X, 2.8, origin.Z)
+	p:SetAttribute("Tm", team)
+	p:SetAttribute("PK", projKey)
+	p:SetAttribute("Dir", Vector3.new(d.X, d.Z, speed))
+	p:SetAttribute("Hit", Vector3.new(dmg, splashRadius, freezeSec))
+	p:SetAttribute("Own", Vector3.new(ownerId, sessionSlot, time() + ttl))
+	p:SetAttribute("Removed", false)
+	p.Parent = folder
+	if RunService:IsClient() then
+		task.defer(function() if p.Parent then RunService:SetPredictionMode(p, Enum.PredictionMode.On) end end)
+	end
+end
+
+local function damageEnemy(enemyRoot: BasePart, dmg: number, ownerId: number, freezeSec: number, isCrit: boolean)
+	if RunService:GetPredictionStatus(enemyRoot) == Enum.PredictionStatus.None then return end
+	local hp = (enemyRoot:GetAttribute("Hp") :: number?) or 0
+	if hp <= 0 then return end
+	enemyRoot:SetAttribute("Hp", math.max(0, hp - dmg))
+	enemyRoot:SetAttribute("HitSeq", ((enemyRoot:GetAttribute("HitSeq") :: number?) or 0) + 1)
+	enemyRoot:SetAttribute("LastHitDmg", dmg)
+	enemyRoot:SetAttribute("LastHitCrit", isCrit)
+	enemyRoot:SetAttribute("LastHitAt", time())
+	enemyRoot:SetAttribute("LastAttackerId", ownerId)
+	if freezeSec > 0 then enemyRoot:SetAttribute("SlowUntil", time() + freezeSec) end
+end
+
+function group.Simulate(deltaTime: number)
+	local folder = getFolder()
+	if not folder then return end
+	local now = time()
+	local enemiesFolder = workspace:FindFirstChild("Enemies")
+
+	for _, inst in folder:GetChildren() do
+		if not inst:IsA("BasePart") or inst:GetAttribute("Removed") == true then continue end
+		if RunService:GetPredictionStatus(inst) == Enum.PredictionStatus.None then continue end
+
+		local own = (inst:GetAttribute("Own") :: Vector3?) or Vector3.zero
+		if now >= own.Z then inst:SetAttribute("Removed", true); continue end
+
+		local dv = (inst:GetAttribute("Dir") :: Vector3?) or Vector3.new(1, 0, 42)
+		local hv = (inst:GetAttribute("Hit") :: Vector3?) or Vector3.new(20, 0, 0)
+		local nextPos = inst.Position + Vector3.new(dv.X * dv.Z * deltaTime, 0, dv.Y * dv.Z * deltaTime)
+		inst.CFrame = CFrame.new(nextPos.X, 2.8, nextPos.Z)
+
+		local team = (inst:GetAttribute("Tm") :: string?) or "player"
+		local dmg, splash, freezeSec = hv.X, hv.Y, hv.Z
+		local ownerId, slot = math.floor(own.X + 0.5), math.floor(own.Y + 0.5)
+
+		if team == "player" and enemiesFolder then
+			local hitEnemy: BasePart? = nil
+			for _, enemy in enemiesFolder:GetChildren() do
+				local eroot = enemy:FindFirstChild("HumanoidRootPart") :: BasePart?
+				if not eroot or (eroot:GetAttribute("SessionSlot") or 0) ~= slot or ((eroot:GetAttribute("Hp") :: number?) or 0) <= 0 then continue end
+				local hitR = if eroot:GetAttribute("IsBoss") == true then 4.6 else 3.1
+				if Vector3.new(eroot.Position.X - nextPos.X, 0, eroot.Position.Z - nextPos.Z).Magnitude <= hitR then hitEnemy = eroot; break end
+			end
+			if hitEnemy then
+				local step = math.floor(now * 60 + 0.5)
+				local isCrit = Random.new(step * 1000003 + ownerId):NextNumber() < 0.22
+				local finalDmg = if isCrit then math.floor(dmg * 1.6) else dmg
+				if splash > 0 then
+					for _, enemy in enemiesFolder:GetChildren() do
+						local eroot = enemy:FindFirstChild("HumanoidRootPart") :: BasePart?
+						if not eroot or (eroot:GetAttribute("SessionSlot") or 0) ~= slot then continue end
+						if Vector3.new(eroot.Position.X - nextPos.X, 0, eroot.Position.Z - nextPos.Z).Magnitude <= splash then
+							damageEnemy(eroot, finalDmg, ownerId, freezeSec, isCrit)
+						end
+					end
+				else
+					damageEnemy(hitEnemy, finalDmg, ownerId, freezeSec, isCrit)
+				end
+				inst:SetAttribute("Removed", true)
+			end
+		elseif team == "enemy" then
+			for _, player in Players:GetPlayers() do
+				local proot = player.Character and player.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
+				if not proot or RunService:GetPredictionStatus(proot) == Enum.PredictionStatus.None then continue end
+				local pv2 = (proot:GetAttribute("V2") :: Vector3?) or Vector3.zero
+				if math.floor(pv2.Z + 0.5) ~= slot then continue end
+				local pv = (proot:GetAttribute("V") :: Vector3?) or Vector3.zero
+				local pcd3 = (proot:GetAttribute("CD3") :: Vector3?) or Vector3.zero
+				if pv.X <= 0 or now < pcd3.Y then continue end
+				if Vector3.new(proot.Position.X - nextPos.X, 0, proot.Position.Z - nextPos.Z).Magnitude <= 2.8 then
+					local pst = (proot:GetAttribute("St") :: Vector3?) or Vector3.new(20, 10, 15)
+					local mitigated = math.max(4, math.floor(dmg * (100 / (100 + pst.Y * 2.2))))
+					proot:SetAttribute("V", Vector3.new(math.max(0, pv.X - mitigated), pv.Y, pv.Z))
+					proot:SetAttribute("CD3", Vector3.new(pcd3.X, math.max(pcd3.Y, now + 0.25), pcd3.Z))
+					proot:SetAttribute("LD", now)
+					inst:SetAttribute("Removed", true)
+					break
+				end
+			end
+		end
+	end
+end
+
+function group.Start()
+	if RunService:IsServer() then
+		if not workspace:FindFirstChild("Projectiles") then local f = Instance.new("Folder"); f.Name = "Projectiles"; f.Parent = workspace end
+		RunService.PostSimulation:Connect(function()
+			local folder = getFolder()
+			if not folder then return end
+			for _, inst in folder:GetChildren() do if inst:GetAttribute("Removed") == true then inst:Destroy() end end
+		end)
+	else
+		local function watch(folder: Instance)
+			for _, c in folder:GetChildren() do if c:IsA("BasePart") then RunService:SetPredictionMode(c, Enum.PredictionMode.On) end end
+			folder.ChildAdded:Connect(function(c) if c:IsA("BasePart") then RunService:SetPredictionMode(c, Enum.PredictionMode.On) end end)
+		end
+		local f = getFolder()
+		if f then watch(f) else workspace.ChildAdded:Connect(function(c) if c.Name == "Projectiles" then watch(c) end end) end
+	end
+end
+
+return group

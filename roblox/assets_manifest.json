@@ -1,6 +1,365 @@
 {
   "audio": {},
   "images": {
+    "atlas_items_v1": {
+      "assetId": "104787892081090",
+      "cellH": 128,
+      "cellW": 128,
+      "cols": 4,
+      "file": "roblox/build/upload_ready/images/atlas_items_v1.png",
+      "height": 512,
+      "key": "atlas_items_v1",
+      "moderationState": "Approved",
+      "rows": 4,
+      "sha256": "224c50cae4ccf6bedf5452c64e04ddc6ebab9d865e928c8fc16f44ae7b0f7e40",
+      "slots": {
+        "amulet": {
+          "col": 0,
+          "row": 3,
+          "x": 0,
+          "y": 384
+        },
+        "arm_gold": {
+          "col": 0,
+          "row": 2,
+          "x": 0,
+          "y": 256
+        },
+        "arm_leather": {
+          "col": 2,
+          "row": 1,
+          "x": 256,
+          "y": 128
+        },
+        "arm_plate": {
+          "col": 3,
+          "row": 1,
+          "x": 384,
+          "y": 128
+        },
+        "belt": {
+          "col": 2,
+          "row": 2,
+          "x": 256,
+          "y": 256
+        },
+        "boots": {
+          "col": 3,
+          "row": 2,
+          "x": 384,
+          "y": 256
+        },
+        "gloves": {
+          "col": 1,
+          "row": 2,
+          "x": 128,
+          "y": 256
+        },
+        "helm_iron": {
+          "col": 1,
+          "row": 1,
+          "x": 128,
+          "y": 128
+        },
+        "off_shield": {
+          "col": 0,
+          "row": 1,
+          "x": 0,
+          "y": 128
+        },
+        "pot_heal": {
+          "col": 2,
+          "row": 3,
+          "x": 256,
+          "y": 384
+        },
+        "pot_mana": {
+          "col": 3,
+          "row": 3,
+          "x": 384,
+          "y": 384
+        },
+        "ring": {
+          "col": 1,
+          "row": 3,
+          "x": 128,
+          "y": 384
+        },
+        "wpn_axe": {
+          "col": 1,
+          "row": 0,
+          "x": 128,
+          "y": 0
+        },
+        "wpn_bow": {
+          "col": 3,
+          "row": 0,
+          "x": 384,
+          "y": 0
+        },
+        "wpn_staff": {
+          "col": 2,
+          "row": 0,
+          "x": 256,
+          "y": 0
+        },
+        "wpn_sword": {
+          "col": 0,
+          "row": 0,
+          "x": 0,
+          "y": 0
+        }
+      },
+      "source": "atlas:4x4",
+      "width": 512
+    },
+    "atlas_skills_v1": {
+      "assetId": "107522476121321",
+      "cellH": 128,
+      "cellW": 128,
+      "cols": 4,
+      "file": "roblox/build/upload_ready/images/atlas_skills_v1.png",
+      "height": 512,
+      "key": "atlas_skills_v1",
+      "moderationState": "Approved",
+      "rows": 4,
+      "sha256": "20c67aa0f475a053f1a6fe17f53dfc0f9d1179da96a3736b3b0fbe6e5a0bd1c4",
+      "slots": {
+        "ama_freezing_arrow": {
+          "col": 2,
+          "row": 2,
+          "x": 256,
+          "y": 256
+        },
+        "ama_lightning_fury": {
+          "col": 3,
+          "row": 2,
+          "x": 384,
+          "y": 256
+        },
+        "ama_magic_arrow": {
+          "col": 0,
+          "row": 2,
+          "x": 0,
+          "y": 256
+        },
+        "ama_multiple_shot": {
+          "col": 1,
+          "row": 2,
+          "x": 128,
+          "y": 256
+        },
+        "bar_bash": {
+          "col": 0,
+          "row": 0,
+          "x": 0,
+          "y": 0
+        },
+        "bar_battle_orders": {
+          "col": 3,
+          "row": 0,
+          "x": 384,
+          "y": 0
+        },
+        "bar_leap_attack": {
+          "col": 2,
+          "row": 0,
+          "x": 256,
+          "y": 0
+        },
+        "bar_whirlwind": {
+          "col": 1,
+          "row": 0,
+          "x": 128,
+          "y": 0
+        },
+        "pot_hp": {
+          "col": 1,
+          "row": 3,
+          "x": 128,
+          "y": 384
+        },
+        "pot_mp": {
+          "col": 2,
+          "row": 3,
+          "x": 256,
+          "y": 384
+        },
+        "pot_rejuv": {
+          "col": 3,
+          "row": 3,
+          "x": 384,
+          "y": 384
+        },
+        "sor_fire_ball": {
+          "col": 0,
+          "row": 1,
+          "x": 0,
+          "y": 128
+        },
+        "sor_frost_nova": {
+          "col": 1,
+          "row": 1,
+          "x": 128,
+          "y": 128
+        },
+        "sor_meteor": {
+          "col": 3,
+          "row": 1,
+          "x": 384,
+          "y": 128
+        },
+        "sor_teleport": {
+          "col": 2,
+          "row": 1,
+          "x": 256,
+          "y": 128
+        },
+        "ui_dash": {
+          "col": 0,
+          "row": 3,
+          "x": 0,
+          "y": 384
+        }
+      },
+      "source": "atlas:4x4",
+      "width": 512
+    },
+    "boss_artus_atk": {
+      "assetId": "83990148083853",
+      "cellH": 256,
+      "cellW": 256,
+      "cols": 4,
+      "file": "roblox/build/upload_ready/images/boss_artus_atk.png",
+      "frames": 8,
+      "height": 512,
+      "key": "boss_artus_atk",
+      "moderationState": "Approved",
+      "rows": 2,
+      "sha256": "e4e74020fc0225f53ac19b3c177cfb03682168307516fbf3a8fcd4cf4ef7649f",
+      "source": "public/quest-assets/snshero/hd-sprites/deathknight_8x3.webp",
+      "width": 1024
+    },
+    "boss_artus_idle": {
+      "assetId": "99106333659635",
+      "cellH": 256,
+      "cellW": 256,
+      "cols": 4,
+      "file": "roblox/build/upload_ready/images/boss_artus_idle.png",
+      "frames": 8,
+      "height": 512,
+      "key": "boss_artus_idle",
+      "moderationState": "Approved",
+      "rows": 2,
+      "sha256": "92c6de613d1970b0cb70efd553e587e64f54648590ad7b39d47fc454fcf01ad0",
+      "source": "public/quest-assets/snshero/hd-sprites/deathknight_8x3.webp",
+      "width": 1024
+    },
+    "boss_artus_walk": {
+      "assetId": "76636809945960",
+      "cellH": 256,
+      "cellW": 256,
+      "cols": 4,
+      "file": "roblox/build/upload_ready/images/boss_artus_walk.png",
+      "frames": 8,
+      "height": 512,
+      "key": "boss_artus_walk",
+      "moderationState": "Approved",
+      "rows": 2,
+      "sha256": "e12b56eec23e9fcd009ea2fa0fb582abfe532d0f1e94f5e351d49deacc9a9dad",
+      "source": "public/quest-assets/snshero/hd-sprites/deathknight_8x3.webp",
+      "width": 1024
+    },
+    "boss_lucian_atk": {
+      "assetId": "92592771093188",
+      "cellH": 256,
+      "cellW": 256,
+      "cols": 4,
+      "file": "roblox/build/upload_ready/images/boss_lucian_atk.png",
+      "frames": 8,
+      "height": 512,
+      "key": "boss_lucian_atk",
+      "moderationState": "Approved",
+      "rows": 2,
+      "sha256": "36523208632e6180a835f63255d7c022d1268031ee54476401b7f5d79acf5ede",
+      "source": "public/quest-assets/snshero/hd-sprites/chancellor_lucian_8x3.webp",
+      "width": 1024
+    },
+    "boss_lucian_idle": {
+      "assetId": "130610434744533",
+      "cellH": 256,
+      "cellW": 256,
+      "cols": 4,
+      "file": "roblox/build/upload_ready/images/boss_lucian_idle.png",
+      "frames": 8,
+      "height": 512,
+      "key": "boss_lucian_idle",
+      "moderationState": "Approved",
+      "rows": 2,
+      "sha256": "c5e5c976f9f25dd4b01478d1138e812699a58984a8030928024a535a33276a76",
+      "source": "public/quest-assets/snshero/hd-sprites/chancellor_lucian_8x3.webp",
+      "width": 1024
+    },
+    "boss_lucian_walk": {
+      "assetId": "132938262325060",
+      "cellH": 256,
+      "cellW": 256,
+      "cols": 4,
+      "file": "roblox/build/upload_ready/images/boss_lucian_walk.png",
+      "frames": 8,
+      "height": 512,
+      "key": "boss_lucian_walk",
+      "moderationState": "Approved",
+      "rows": 2,
+      "sha256": "dc376d43c3e41ebfdbdbdbbbd019d3240267974df902866b1d45cda65a5f2a01",
+      "source": "public/quest-assets/snshero/hd-sprites/chancellor_lucian_8x3.webp",
+      "width": 1024
+    },
+    "cls_amazon_atk": {
+      "assetId": "129606196627397",
+      "cellH": 256,
+      "cellW": 256,
+      "cols": 3,
+      "file": "roblox/build/upload_ready/images/cls_amazon_atk.png",
+      "frames": 6,
+      "height": 512,
+      "key": "cls_amazon_atk",
+      "moderationState": "Approved",
+      "rows": 2,
+      "sha256": "f41f5cad2357906fb524c8bfce031ccc8b0dff13c8c9e0607dca1f117f17af5a",
+      "source": "public/dia-assets/classes/amazon_anim_6x3.webp",
+      "width": 768
+    },
+    "cls_amazon_idle": {
+      "assetId": "130195811223535",
+      "cellH": 256,
+      "cellW": 256,
+      "cols": 3,
+      "file": "roblox/build/upload_ready/images/cls_amazon_idle.png",
+      "frames": 6,
+      "height": 512,
+      "key": "cls_amazon_idle",
+      "moderationState": "Approved",
+      "rows": 2,
+      "sha256": "3b6a0a56e9a973c6748146dfa586669e9fde11f6b53a86dfca305c58c3bf8c96",
+      "source": "public/dia-assets/classes/amazon_anim_6x3.webp",
+      "width": 768
+    },
+    "cls_amazon_walk": {
+      "assetId": "115210015585275",
+      "cellH": 256,
+      "cellW": 256,
+      "cols": 3,
+      "file": "roblox/build/upload_ready/images/cls_amazon_walk.png",
+      "frames": 6,
+      "height": 512,
+      "key": "cls_amazon_walk",
+      "moderationState": "Approved",
+      "rows": 2,
+      "sha256": "1db9ea157b9d6d156428fe10b6abb03d267d30adb23c382908b5dede66bc65a5",
+      "source": "public/dia-assets/classes/amazon_anim_6x3.webp",
+      "width": 768
+    },
     "cls_barbarian_atk": {
       "assetId": "137808739390668",
       "cellH": 256,
@@ -45,6 +404,96 @@
       "sha256": "c8abce428be65056985225f938bf93daa914d2a4c1e7734e176a52304cf81a5f",
       "source": "public/dia-assets/classes/barbarian_anim_6x3.webp",
       "width": 768
+    },
+    "cls_sorceress_atk": {
+      "assetId": "73514460886949",
+      "cellH": 256,
+      "cellW": 256,
+      "cols": 3,
+      "file": "roblox/build/upload_ready/images/cls_sorceress_atk.png",
+      "frames": 6,
+      "height": 512,
+      "key": "cls_sorceress_atk",
+      "moderationState": "Approved",
+      "rows": 2,
+      "sha256": "1a2e32a08b2257f146791c040631717ad68727d261363c292a7b35f2b67004e2",
+      "source": "public/dia-assets/classes/sorceress_anim_6x3.webp",
+      "width": 768
+    },
+    "cls_sorceress_idle": {
+      "assetId": "84245760660086",
+      "cellH": 256,
+      "cellW": 256,
+      "cols": 3,
+      "file": "roblox/build/upload_ready/images/cls_sorceress_idle.png",
+      "frames": 6,
+      "height": 512,
+      "key": "cls_sorceress_idle",
+      "moderationState": "Approved",
+      "rows": 2,
+      "sha256": "59715603b86f7432bc9f068d96f72ff9cef2d9b8d528ed1cf6a7028745688ab0",
+      "source": "public/dia-assets/classes/sorceress_anim_6x3.webp",
+      "width": 768
+    },
+    "cls_sorceress_walk": {
+      "assetId": "91786678180308",
+      "cellH": 256,
+      "cellW": 256,
+      "cols": 3,
+      "file": "roblox/build/upload_ready/images/cls_sorceress_walk.png",
+      "frames": 6,
+      "height": 512,
+      "key": "cls_sorceress_walk",
+      "moderationState": "Approved",
+      "rows": 2,
+      "sha256": "d5186865e1b79e635a5d46a9c751161fd99928b64392ccea68abe288cf9a4fb8",
+      "source": "public/dia-assets/classes/sorceress_anim_6x3.webp",
+      "width": 768
+    },
+    "mob_crimsonraider_atk": {
+      "assetId": "83795332282944",
+      "cellH": 256,
+      "cellW": 256,
+      "cols": 4,
+      "file": "roblox/build/upload_ready/images/mob_crimsonraider_atk.png",
+      "frames": 8,
+      "height": 512,
+      "key": "mob_crimsonraider_atk",
+      "moderationState": "Approved",
+      "rows": 2,
+      "sha256": "c8285b555c1140b9f144997b224130fa93181e294311e8652bb8430f1c8fde90",
+      "source": "public/quest-assets/snshero/hd-sprites/crimsonraider_8x3.webp",
+      "width": 1024
+    },
+    "mob_crimsonraider_idle": {
+      "assetId": "80139393690682",
+      "cellH": 256,
+      "cellW": 256,
+      "cols": 4,
+      "file": "roblox/build/upload_ready/images/mob_crimsonraider_idle.png",
+      "frames": 8,
+      "height": 512,
+      "key": "mob_crimsonraider_idle",
+      "moderationState": "Approved",
+      "rows": 2,
+      "sha256": "ec1a35deec7557780759372436811599fbe1ba0e9d70a63bb3e2e128c61215c0",
+      "source": "public/quest-assets/snshero/hd-sprites/crimsonraider_8x3.webp",
+      "width": 1024
+    },
+    "mob_crimsonraider_walk": {
+      "assetId": "114347484900820",
+      "cellH": 256,
+      "cellW": 256,
+      "cols": 4,
+      "file": "roblox/build/upload_ready/images/mob_crimsonraider_walk.png",
+      "frames": 8,
+      "height": 512,
+      "key": "mob_crimsonraider_walk",
+      "moderationState": "Approved",
+      "rows": 2,
+      "sha256": "2c1cd1ff315cf651e7f2521729232eb70c74e789f278b907e7f2e63233bf3758",
+      "source": "public/quest-assets/snshero/hd-sprites/crimsonraider_8x3.webp",
+      "width": 1024
     },
     "mob_frostwolf_atk": {
       "assetId": "96619606856218",
@@ -91,6 +540,276 @@
       "source": "public/quest-assets/snshero/hd-sprites/frostwolf_8x3.webp",
       "width": 1024
     },
+    "mob_necrotic_viper_atk": {
+      "assetId": "136443676089266",
+      "cellH": 256,
+      "cellW": 256,
+      "cols": 4,
+      "file": "roblox/build/upload_ready/images/mob_necrotic_viper_atk.png",
+      "frames": 8,
+      "height": 512,
+      "key": "mob_necrotic_viper_atk",
+      "moderationState": "Approved",
+      "rows": 2,
+      "sha256": "41ae5374e929cf8c40ab7a618df9dfa67b2c56432aa8a831cbe0c9df71d61855",
+      "source": "public/quest-assets/snshero/hd-sprites/necrotic_viper_8x3.webp",
+      "width": 1024
+    },
+    "mob_necrotic_viper_idle": {
+      "assetId": "81125565222472",
+      "cellH": 256,
+      "cellW": 256,
+      "cols": 4,
+      "file": "roblox/build/upload_ready/images/mob_necrotic_viper_idle.png",
+      "frames": 8,
+      "height": 512,
+      "key": "mob_necrotic_viper_idle",
+      "moderationState": "Approved",
+      "rows": 2,
+      "sha256": "2f7d4433f91b34e44d03659f1bfc8ca9c5f2d353d3315a1069e50414ad4f8bda",
+      "source": "public/quest-assets/snshero/hd-sprites/necrotic_viper_8x3.webp",
+      "width": 1024
+    },
+    "mob_necrotic_viper_walk": {
+      "assetId": "82946135928980",
+      "cellH": 256,
+      "cellW": 256,
+      "cols": 4,
+      "file": "roblox/build/upload_ready/images/mob_necrotic_viper_walk.png",
+      "frames": 8,
+      "height": 512,
+      "key": "mob_necrotic_viper_walk",
+      "moderationState": "Approved",
+      "rows": 2,
+      "sha256": "9cc8c92aa294197431efe1c9cdbc1b7e660fea3dd338fce7948a41082227aa31",
+      "source": "public/quest-assets/snshero/hd-sprites/necrotic_viper_8x3.webp",
+      "width": 1024
+    },
+    "mob_palaceguard_atk": {
+      "assetId": "96686748941359",
+      "cellH": 256,
+      "cellW": 256,
+      "cols": 4,
+      "file": "roblox/build/upload_ready/images/mob_palaceguard_atk.png",
+      "frames": 8,
+      "height": 512,
+      "key": "mob_palaceguard_atk",
+      "moderationState": "Approved",
+      "rows": 2,
+      "sha256": "7e37110215c2874a7c0df28aaac7e2b5ba088133f2771cc7d3b403bb45bc12e4",
+      "source": "public/quest-assets/snshero/hd-sprites/palaceguard_8x3.webp",
+      "width": 1024
+    },
+    "mob_palaceguard_idle": {
+      "assetId": "136868824354833",
+      "cellH": 256,
+      "cellW": 256,
+      "cols": 4,
+      "file": "roblox/build/upload_ready/images/mob_palaceguard_idle.png",
+      "frames": 8,
+      "height": 512,
+      "key": "mob_palaceguard_idle",
+      "moderationState": "Approved",
+      "rows": 2,
+      "sha256": "f2caeea4e02955adbb3d709be5e8c37bf79bf15e62339385bf31a165e54a6f12",
+      "source": "public/quest-assets/snshero/hd-sprites/palaceguard_8x3.webp",
+      "width": 1024
+    },
+    "mob_palaceguard_walk": {
+      "assetId": "96232874416961",
+      "cellH": 256,
+      "cellW": 256,
+      "cols": 4,
+      "file": "roblox/build/upload_ready/images/mob_palaceguard_walk.png",
+      "frames": 8,
+      "height": 512,
+      "key": "mob_palaceguard_walk",
+      "moderationState": "Approved",
+      "rows": 2,
+      "sha256": "457efdbfdcafa53d7d5d6b03c6e104b78942bdff95bbd97e8b6af52513c050d4",
+      "source": "public/quest-assets/snshero/hd-sprites/palaceguard_8x3.webp",
+      "width": 1024
+    },
+    "mob_redglass_lancer_atk": {
+      "assetId": "132034596558137",
+      "cellH": 256,
+      "cellW": 256,
+      "cols": 4,
+      "file": "roblox/build/upload_ready/images/mob_redglass_lancer_atk.png",
+      "frames": 8,
+      "height": 512,
+      "key": "mob_redglass_lancer_atk",
+      "moderationState": "Approved",
+      "rows": 2,
+      "sha256": "71ea53fd172b200e41b0a391ebbbf4077f32a8d1610310708fbc82b5d7b60b1f",
+      "source": "public/quest-assets/snshero/hd-sprites/redglass_lancer_8x3.webp",
+      "width": 1024
+    },
+    "mob_redglass_lancer_idle": {
+      "assetId": "123014754274826",
+      "cellH": 256,
+      "cellW": 256,
+      "cols": 4,
+      "file": "roblox/build/upload_ready/images/mob_redglass_lancer_idle.png",
+      "frames": 8,
+      "height": 512,
+      "key": "mob_redglass_lancer_idle",
+      "moderationState": "Approved",
+      "rows": 2,
+      "sha256": "2dddd89f15601ba132bc5c7fc5062091a15907bf1cf79aebd187f05588c7ad36",
+      "source": "public/quest-assets/snshero/hd-sprites/redglass_lancer_8x3.webp",
+      "width": 1024
+    },
+    "mob_redglass_lancer_walk": {
+      "assetId": "108630793136727",
+      "cellH": 256,
+      "cellW": 256,
+      "cols": 4,
+      "file": "roblox/build/upload_ready/images/mob_redglass_lancer_walk.png",
+      "frames": 8,
+      "height": 512,
+      "key": "mob_redglass_lancer_walk",
+      "moderationState": "Approved",
+      "rows": 2,
+      "sha256": "ec4574070f92655d4c2d5d4aad6d6bc8b3ebebb1adb0e746610818ff69e7e884",
+      "source": "public/quest-assets/snshero/hd-sprites/redglass_lancer_8x3.webp",
+      "width": 1024
+    },
+    "npc_balian_idle": {
+      "assetId": "111313647438172",
+      "cellH": 256,
+      "cellW": 256,
+      "cols": 4,
+      "file": "roblox/build/upload_ready/images/npc_balian_idle.png",
+      "frames": 8,
+      "height": 512,
+      "key": "npc_balian_idle",
+      "moderationState": "Approved",
+      "rows": 2,
+      "sha256": "a7b731fcc52fdd852847ea4675e98053390d32885cf03aaa8a64643d8de9d6f1",
+      "source": "public/quest-assets/snshero/hd-sprites/npc_balian_8x3.webp",
+      "width": 1024
+    },
+    "npc_elwin_idle": {
+      "assetId": "105258333963583",
+      "cellH": 256,
+      "cellW": 256,
+      "cols": 4,
+      "file": "roblox/build/upload_ready/images/npc_elwin_idle.png",
+      "frames": 8,
+      "height": 512,
+      "key": "npc_elwin_idle",
+      "moderationState": "Approved",
+      "rows": 2,
+      "sha256": "839469093dc7d89ad5495885052dbe86e73e7ba2bb5596b0f057d049d82cba81",
+      "source": "public/quest-assets/snshero/hd-sprites/villagegirl_8x3.webp",
+      "width": 1024
+    },
+    "npc_gawain_idle": {
+      "assetId": "108943964418139",
+      "cellH": 256,
+      "cellW": 256,
+      "cols": 4,
+      "file": "roblox/build/upload_ready/images/npc_gawain_idle.png",
+      "frames": 8,
+      "height": 512,
+      "key": "npc_gawain_idle",
+      "moderationState": "Approved",
+      "rows": 2,
+      "sha256": "178be438a710c31b5347a0979f274753a36ba1007ebe0638ff3fa7fa3ff7488d",
+      "source": "public/quest-assets/snshero/hd-sprites/gawain_8x3.webp",
+      "width": 1024
+    },
+    "npc_grimli_idle": {
+      "assetId": "125757862550618",
+      "cellH": 256,
+      "cellW": 256,
+      "cols": 4,
+      "file": "roblox/build/upload_ready/images/npc_grimli_idle.png",
+      "frames": 8,
+      "height": 512,
+      "key": "npc_grimli_idle",
+      "moderationState": "Approved",
+      "rows": 2,
+      "sha256": "655935748f706e5adee21bf76e3ce174cfa076ce67569c8b1c98ca67ec75d4b4",
+      "source": "public/quest-assets/snshero/hd-sprites/grimli_8x3.webp",
+      "width": 1024
+    },
+    "npc_malfuon_idle": {
+      "assetId": "137375155939088",
+      "cellH": 256,
+      "cellW": 256,
+      "cols": 4,
+      "file": "roblox/build/upload_ready/images/npc_malfuon_idle.png",
+      "frames": 8,
+      "height": 512,
+      "key": "npc_malfuon_idle",
+      "moderationState": "Approved",
+      "rows": 2,
+      "sha256": "d755afc302a03aa81c96df670a9a9f9c760326a37589251e11c7e0be68ab0a97",
+      "source": "public/quest-assets/snshero/hd-sprites/sorcerer_8x3.webp",
+      "width": 1024
+    },
+    "proj_arrow": {
+      "assetId": "84696183708660",
+      "file": "roblox/build/upload_ready/images/proj_arrow.png",
+      "height": 256,
+      "key": "proj_arrow",
+      "moderationState": "Approved",
+      "sha256": "c3739e852124a08e7688596e12e1dabd139d8f74e765183010f7394b1fbca15f",
+      "source": "public/dia-assets/combat/proj_arrow.png",
+      "width": 256
+    },
+    "proj_fireball": {
+      "assetId": "103461494140041",
+      "file": "roblox/build/upload_ready/images/proj_fireball.png",
+      "height": 224,
+      "key": "proj_fireball",
+      "moderationState": "Approved",
+      "sha256": "76e050c033298630f07f44126191c6d2f70fe509052a07003342809d1050fa0c",
+      "source": "public/dia-assets/combat/proj_fireball.png",
+      "width": 224
+    },
+    "proj_frozen_orb": {
+      "assetId": "117186076728334",
+      "file": "roblox/build/upload_ready/images/proj_frozen_orb.png",
+      "height": 224,
+      "key": "proj_frozen_orb",
+      "moderationState": "Approved",
+      "sha256": "87800d96e69411f5624085c2d272b63eb60513299cdfe2653727b070e7d46575",
+      "source": "public/dia-assets/combat/proj_frozen_orb.png",
+      "width": 224
+    },
+    "proj_ice_arrow": {
+      "assetId": "106467943314685",
+      "file": "roblox/build/upload_ready/images/proj_ice_arrow.png",
+      "height": 256,
+      "key": "proj_ice_arrow",
+      "moderationState": "Approved",
+      "sha256": "9e3c23e0d36542d5fed8fb706e1e3d685bca5753392ddaca73681add3d07df48",
+      "source": "public/dia-assets/combat/proj_ice_arrow.png",
+      "width": 256
+    },
+    "proj_lightning_bolt": {
+      "assetId": "103258873926768",
+      "file": "roblox/build/upload_ready/images/proj_lightning_bolt.png",
+      "height": 256,
+      "key": "proj_lightning_bolt",
+      "moderationState": "Approved",
+      "sha256": "21b28853f4e869ff69bd2f60421b09d13976cd3321298e66c27343006bf98863",
+      "source": "public/dia-assets/combat/proj_lightning_bolt.png",
+      "width": 256
+    },
+    "proj_poison_cloud": {
+      "assetId": "116287569969349",
+      "file": "roblox/build/upload_ready/images/proj_poison_cloud.png",
+      "height": 224,
+      "key": "proj_poison_cloud",
+      "moderationState": "Approved",
+      "sha256": "78e03019d663e9c6ac9f15a6a818ecbc94256f2d5f53bd8e368d76062eeee02c",
+      "source": "public/dia-assets/combat/proj_poison_cloud.png",
+      "width": 224
+    },
     "shadow_blob": {
       "assetId": "71048590395886",
       "file": "roblox/build/upload_ready/images/shadow_blob.png",
@@ -111,6 +830,56 @@
       "source": "public/dia-assets/world/tiles/meadow_grass.webp",
       "width": 512
     },
+    "tile_red_palace": {
+      "assetId": "135519894896605",
+      "file": "roblox/build/upload_ready/images/tile_red_palace.png",
+      "height": 512,
+      "key": "tile_red_palace",
+      "moderationState": "Approved",
+      "sha256": "167eaa1e2f58c9c7d49619540f5c6844644b6d36999818ec82928efdc68ab538",
+      "source": "public/quest-assets/arena/ep_tiles/ep_tile_red_palace.webp",
+      "width": 512
+    },
+    "tile_starlight_shrine": {
+      "assetId": "78254725492392",
+      "file": "roblox/build/upload_ready/images/tile_starlight_shrine.png",
+      "height": 512,
+      "key": "tile_starlight_shrine",
+      "moderationState": "Approved",
+      "sha256": "27f37b85fda3ca21e122bdb712383c0cbc865e3f8ac70a8a47bb81ae604efc25",
+      "source": "public/quest-assets/arena/ep_tiles/ep_tile_starlight_shrine.webp",
+      "width": 512
+    },
+    "tile_village_cobble": {
+      "assetId": "111542127949302",
+      "file": "roblox/build/upload_ready/images/tile_village_cobble.png",
+      "height": 512,
+      "key": "tile_village_cobble",
+      "moderationState": "Approved",
+      "sha256": "403453d359869a39d5f2cb49739084fb6565e8adf47299b728b8543564cdeaf4",
+      "source": "public/dia-assets/world/tiles/village_cobble.webp",
+      "width": 512
+    },
+    "vfx_ama_lightning_fury": {
+      "assetId": "81069006567397",
+      "file": "roblox/build/upload_ready/images/vfx_ama_lightning_fury.png",
+      "height": 256,
+      "key": "vfx_ama_lightning_fury",
+      "moderationState": "Approved",
+      "sha256": "a3561e7ccecbf525b6c562198ce1dfc869fd8974f1c055e1444a9029cb5bbcc6",
+      "source": "public/dia-assets/skill-vfx/vfx_ama_lightning_fury.webp",
+      "width": 256
+    },
+    "vfx_bar_battle_orders": {
+      "assetId": "83204462335989",
+      "file": "roblox/build/upload_ready/images/vfx_bar_battle_orders.png",
+      "height": 256,
+      "key": "vfx_bar_battle_orders",
+      "moderationState": "Approved",
+      "sha256": "82bef807f0f5d1f3ef68492e507f1a47a51545d3b845d6dfd74dd36d8c2f328f",
+      "source": "public/dia-assets/skill-vfx/vfx_bar_battle_orders.webp",
+      "width": 256
+    },
     "vfx_bar_whirlwind": {
       "assetId": "125359770177178",
       "file": "roblox/build/upload_ready/images/vfx_bar_whirlwind.png",
@@ -121,6 +890,36 @@
       "source": "public/dia-assets/skill-vfx/vfx_bar_whirlwind.webp",
       "width": 384
     },
+    "vfx_boss_poison_ring": {
+      "assetId": "101888616715300",
+      "file": "roblox/build/upload_ready/images/vfx_boss_poison_ring.png",
+      "height": 384,
+      "key": "vfx_boss_poison_ring",
+      "moderationState": "Approved",
+      "sha256": "12c9e0d67c7638a8fd7e4632786c6bdc410d2f6e9c215f9cea1184761a05abe8",
+      "source": "public/dia-assets/ui-vfx/vfx_boss_poison_ring.webp",
+      "width": 384
+    },
+    "vfx_boss_telegraph_sigil": {
+      "assetId": "100877465560220",
+      "file": "roblox/build/upload_ready/images/vfx_boss_telegraph_sigil.png",
+      "height": 320,
+      "key": "vfx_boss_telegraph_sigil",
+      "moderationState": "Approved",
+      "sha256": "9be6d16b809a1b6df8818524d48164400f05383ec1ba50e0204b835b64b7f7f6",
+      "source": "public/dia-assets/ui-vfx/vfx_boss_telegraph_sigil.webp",
+      "width": 320
+    },
+    "vfx_fire_beam": {
+      "assetId": "96949673403454",
+      "file": "roblox/build/upload_ready/images/vfx_fire_beam.png",
+      "height": 224,
+      "key": "vfx_fire_beam",
+      "moderationState": "Approved",
+      "sha256": "b772d9e732e2e86a99d7b539406931cb4291e58affb21b1d0875ab9100d40a77",
+      "source": "public/dia-assets/ui-vfx/vfx_fire_beam.webp",
+      "width": 512
+    },
     "vfx_hit_slash_crit": {
       "assetId": "102280895798627",
       "file": "roblox/build/upload_ready/images/vfx_hit_slash_crit.png",
@@ -130,9 +929,119 @@
       "sha256": "e207ef4e58af450e6dfd8146eb632981150440bf5ca118ca9bb068bc5cef70a9",
       "source": "public/dia-assets/ui-vfx/vfx_hit_slash_crit.webp",
       "width": 256
+    },
+    "vfx_levelup_pillar": {
+      "assetId": "98590856743589",
+      "file": "roblox/build/upload_ready/images/vfx_levelup_pillar.png",
+      "height": 256,
+      "key": "vfx_levelup_pillar",
+      "moderationState": "Approved",
+      "sha256": "647a7fa4722448c0dab4b832ad4cb8065f0c975325637c5014b362d978592393",
+      "source": "public/dia-assets/ui-vfx/vfx_levelup_pillar.webp",
+      "width": 256
+    },
+    "vfx_portal_blue": {
+      "assetId": "87305079436154",
+      "file": "roblox/build/upload_ready/images/vfx_portal_blue.png",
+      "height": 256,
+      "key": "vfx_portal_blue",
+      "moderationState": "Approved",
+      "sha256": "fdf91e99abce8b2d7fb227c059221746e59f7cc97df59f4c633233e9ddcf65e5",
+      "source": "public/dia-assets/ui-vfx/vfx_portal_blue.webp",
+      "width": 256
+    },
+    "vfx_portal_red": {
+      "assetId": "112832700756467",
+      "file": "roblox/build/upload_ready/images/vfx_portal_red.png",
+      "height": 256,
+      "key": "vfx_portal_red",
+      "moderationState": "Approved",
+      "sha256": "9ead0ecbf6be1302f2feee5f7d86b2f00024f6e96837df80923ad49238c6b468",
+      "source": "public/dia-assets/ui-vfx/vfx_portal_red.webp",
+      "width": 256
+    },
+    "vfx_sor_frost_nova": {
+      "assetId": "88545873458459",
+      "file": "roblox/build/upload_ready/images/vfx_sor_frost_nova.png",
+      "height": 256,
+      "key": "vfx_sor_frost_nova",
+      "moderationState": "Approved",
+      "sha256": "1f6c78ced0c986d983ed632c0c2d656eb3d5a43c863100dea05ac6f0b9c7e8b1",
+      "source": "public/dia-assets/skill-vfx/vfx_sor_frost_nova.webp",
+      "width": 256
+    },
+    "vfx_sor_meteor_flame": {
+      "assetId": "140248191363864",
+      "file": "roblox/build/upload_ready/images/vfx_sor_meteor_flame.png",
+      "height": 256,
+      "key": "vfx_sor_meteor_flame",
+      "moderationState": "Approved",
+      "sha256": "f9f263bd041fdf5af6e9255a89f797f699089b74d7fefe440c67c4070d2f0c96",
+      "source": "public/dia-assets/skill-vfx/vfx_sor_meteor_flame.webp",
+      "width": 256
     }
   },
   "models": {
+    "bldg_elwin_cottage": {
+      "assetId": "131652685427693",
+      "expectedHeightStuds": 16.79,
+      "file": "roblox/build/upload_ready/models/bldg_elwin_cottage.glb",
+      "key": "bldg_elwin_cottage",
+      "meshCount": 5,
+      "moderationState": "Approved",
+      "sha256": "e4819b4d9b2292caee69a26e0f89c5fdf6379996bc27b3cc49578c831407d477",
+      "tris": 168
+    },
+    "bldg_portal_arch": {
+      "assetId": "103204813221671",
+      "expectedHeightStuds": 17.77,
+      "file": "roblox/build/upload_ready/models/bldg_portal_arch.glb",
+      "key": "bldg_portal_arch",
+      "meshCount": 2,
+      "moderationState": "Approved",
+      "sha256": "2958e653def61911826076608e5c26df42556925159d0b1365700eeba2445a7f",
+      "tris": 112
+    },
+    "bldg_tower_obelisk": {
+      "assetId": "103804136408042",
+      "expectedHeightStuds": 22.61,
+      "file": "roblox/build/upload_ready/models/bldg_tower_obelisk.glb",
+      "key": "bldg_tower_obelisk",
+      "meshCount": 3,
+      "moderationState": "Approved",
+      "sha256": "7fdcc33390251d7aded1fda7b028f97c7295f2b5586a36faa2c611403241d069",
+      "tris": 180
+    },
+    "env_redglass_throne": {
+      "assetId": "119431328954788",
+      "expectedHeightStuds": 17.95,
+      "file": "roblox/build/upload_ready/models/env_redglass_throne.glb",
+      "key": "env_redglass_throne",
+      "meshCount": 3,
+      "moderationState": "Approved",
+      "sha256": "89e3e387ee03ddab87e0021911b7c728e7044db8426a7ca3cf887056d2b179ea",
+      "tris": 128
+    },
+    "loot_chest_gold": {
+      "assetId": "73643567414997",
+      "expectedHeightStuds": 3.25,
+      "file": "roblox/build/upload_ready/models/loot_chest_gold.glb",
+      "key": "loot_chest_gold",
+      "meshCount": 2,
+      "moderationState": "Approved",
+      "sha256": "ab0cab73c19480b0cf419d4e1f557d048438b00f75a4f22e4d6b0cf0411520e6",
+      "tris": 60
+    },
+    "loot_drop_pouch": {
+      "assetId": "99836688462971",
+      "expectedHeightStuds": 2.58,
+      "file": "roblox/build/upload_ready/models/loot_drop_pouch.glb",
+      "key": "loot_drop_pouch",
+      "meshCount": 2,
+      "moderationState": "Approved",
+      "sha256": "3d4d6a6f0f982e8facd9598461034c8b67b56fce2351ef7c2cfd5d752a9ab97a",
+      "tris": 136
+    },
     "prop_moss_boulder": {
       "assetId": "121876751833833",
       "expectedHeightStuds": 4.99,
