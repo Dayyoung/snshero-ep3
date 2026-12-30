@@ -57,6 +57,7 @@ interface ArenaMob {
   vx: number;
   vy: number;
   hp: number;
+  displayHp?: number;
   maxHp: number;
   dmg: number;
   speed: number;
@@ -103,6 +104,7 @@ interface ArenaProjectile {
   staggerPower?: number;
   element?: 'flame' | 'frost' | 'lightning' | 'astral';
   shape?: 'arrow' | 'flame' | 'lance' | 'crescent' | 'boss_shard' | 'blade';
+  canExecute?: boolean;
 }
 
 interface ArenaZone {
@@ -1347,7 +1349,9 @@ export class QuestArenaEngine {
             life: 1.05,
             pierce: 2,
             staggerPower: 16,
+            element: 'lightning',
             shape: 'arrow',
+            canExecute: true,
           });
         }
         this.triggerCamKick(dx, dy, 2.2);
@@ -1374,7 +1378,7 @@ export class QuestArenaEngine {
           const mdy = m.y - this.playerY;
           const lim = slamR + m.radius;
           if (mdx * mdx + mdy * mdy <= lim * lim) {
-            this.damageMob(m, slamDmg, dashStats, dashNow, 26);
+            this.damageMob(m, slamDmg, dashStats, dashNow, 26, true);
             dashHits += 1;
             if (this.status !== 'running') break;
           }
@@ -1402,7 +1406,7 @@ export class QuestArenaEngine {
           const mdy = m.y - dashMidY;
           const lim = wakeR + m.radius;
           if (mdx * mdx + mdy * mdy <= lim * lim) {
-            this.damageMob(m, wakeDmg, dashStats, dashNow, 22);
+            this.damageMob(m, wakeDmg, dashStats, dashNow, 22, true);
             if (this.status !== 'running') break;
             if (m.hp > 0) this.applyElementalEffect(m, 'flame', wakeDmg, dashStats, dashNow);
             dashHits += 1;
@@ -1424,7 +1428,7 @@ export class QuestArenaEngine {
           const closestY = startY + segY * projT;
           const distToSeg = Math.hypot(m.x - closestX, m.y - closestY);
           if (distToSeg <= m.radius + 36) {
-            this.damageMob(m, chargeDmg, dashStats, dashNow, 26);
+            this.damageMob(m, chargeDmg, dashStats, dashNow, 26, true);
             if (this.status !== 'running') break;
             if (m.hp > 0) this.applyElementalEffect(m, 'astral', chargeDmg, dashStats, dashNow);
             dashHits += 1;
@@ -2703,7 +2707,9 @@ export class QuestArenaEngine {
               pierce: 3,
               staggerPower: 22,
               shape: 'blade',
+              canExecute: true,
             });
+            this.triggerCompanionFollowUpAssist();
             // 2 flanking mini-bolts
             const sideDmg = Math.max(1, Math.round(stats.attackPower * 0.55));
             for (const spread of [-0.16, 0.16]) {
@@ -2770,6 +2776,7 @@ export class QuestArenaEngine {
             this.triggerCamKick(dx, dy, 3.6);
             this.triggerHitstop(0.018, 220);
             this.pulseMobileHaptic(10);
+            this.triggerCompanionFollowUpAssist();
           }
 
           const hitDmg = Math.max(1, Math.round(stats.attackPower * comboDmgMult));
@@ -2781,7 +2788,7 @@ export class QuestArenaEngine {
             const mdy = m.y - this.playerY;
             const lim = slashRange + m.radius;
             if (mdx * mdx + mdy * mdy <= lim * lim) {
-              this.damageMob(m, hitDmg, stats, now, isFinisher ? 22 : 6);
+              this.damageMob(m, hitDmg, stats, now, isFinisher ? 22 : 6, isFinisher);
               if (this.status !== 'running') return;
               if (isFinisher && !m.isBoss && m.hp > 0) {
                 const md = Math.max(1, Math.hypot(mdx, mdy));
@@ -2894,6 +2901,14 @@ export class QuestArenaEngine {
         continue;
       }
       const dist = Math.max(1, Math.sqrt(distSq));
+      // AAA-042: Smooth trailing-damage ghost HP bar decay
+      const curDisplayHp = mob.displayHp ?? mob.hp;
+      if (curDisplayHp > mob.hp) {
+        const hpDiff = curDisplayHp - mob.hp;
+        mob.displayHp = Math.max(mob.hp, curDisplayHp - Math.max(mob.maxHp * 0.45, hpDiff * 4.2) * dt);
+      } else {
+        mob.displayHp = mob.hp;
+      }
       if ((mob.slowTimer || 0) > 0) {
         mob.slowTimer = Math.max(0, (mob.slowTimer || 0) - dt);
       }
@@ -3373,7 +3388,35 @@ export class QuestArenaEngine {
         if (pdx * pdx + pdy * pdy <= pr * pr) {
           if (this.perfectDodgeWindow > 0 && this.perfectDodgeCd <= 0) {
             this.triggerPerfectDodge(proj.x, proj.y, now);
-            proj.life = 0;
+            // AAA-041: Perfect-Dodge Projectile Deflection — reflect enemy projectile back as empowered Astral blade
+            proj.fromEnemy = false;
+            proj.vx = -proj.vx * 1.9;
+            proj.vy = -proj.vy * 1.9;
+            proj.dmg = Math.max(proj.dmg * 2, Math.round(stats.attackPower * 1.65));
+            proj.pierce = 2;
+            proj.life = 1.4;
+            proj.staggerPower = 36;
+            proj.element = 'astral';
+            proj.color = '#7dd3fc';
+            proj.shape = 'blade';
+            proj.canExecute = true;
+            this.effects.push({
+              x: proj.x,
+              y: proj.y,
+              radius: 68,
+              color: '#7dd3fc',
+              life: 0.3,
+              maxLife: 0.3,
+              kind: 'ring',
+            });
+            this.pushFloatingNum({
+              x: proj.x,
+              y: proj.y - 26,
+              text: this.lang === 'ko' ? '탄환 반사!' : 'DEFLECT!',
+              color: '#fde047',
+              life: 1.05,
+              isCrit: true,
+            });
           } else if (this.invincibleTimer <= 0) {
             (this as any).__diaIncomingDmgKind = 'projectile';
             (this as any).__diaIncomingAttackerMob = null;
@@ -3390,7 +3433,7 @@ export class QuestArenaEngine {
           const mdy = proj.y - mob.y;
           const hitR = proj.radius + mob.radius;
           if (mdx * mdx + mdy * mdy <= hitR * hitR) {
-            this.damageMob(mob, proj.dmg, stats, now, proj.staggerPower ?? 6);
+            this.damageMob(mob, proj.dmg, stats, now, proj.staggerPower ?? 6, Boolean(proj.canExecute));
             if (this.status !== 'running') return;
             if (proj.element && mob.hp > 0) {
               this.applyElementalEffect(mob, proj.element, proj.dmg, stats, now);
@@ -3929,6 +3972,7 @@ export class QuestArenaEngine {
     stats: ReturnType<typeof computeHeroTotalStats>,
     now: number,
     staggerPower = 6,
+    canExecute = false,
   ): void {
     if (mob.hp <= 0) return;
     const effectiveCritChance = stats.critChance + (this.feverTimer > 0 ? 12 : 0);
@@ -3941,10 +3985,79 @@ export class QuestArenaEngine {
       (this.perfectDodgeBuffTimer > 0 ? 1.3 : 1) *
       (isStaggered ? 1.45 : 1) *
       (isDefShred ? 1.25 : 1);
-    const dmg = Math.max(1, Math.round(rawDmg * buffMult * (isCrit ? stats.critDamage / 100 : 1)));
+    const hpPctBefore = mob.hp / Math.max(1, mob.maxHp);
+    let dmg = Math.max(1, Math.round(rawDmg * buffMult * (isCrit ? stats.critDamage / 100 : 1)));
+    let executed = false;
+    let bossExecBoost = false;
+    // AAA-041: Execution Finisher on low-HP targets hit by 3rd-combo finishers, dash-strikes, or deflected blades
+    if (canExecute) {
+      if (!hasStagger && (hpPctBefore <= 0.22 || (mob.hp - dmg) / Math.max(1, mob.maxHp) < 0.12)) {
+        dmg = Math.max(dmg, mob.hp);
+        executed = true;
+      } else if (hasStagger && hpPctBefore <= 0.15) {
+        dmg = Math.max(1, Math.round(dmg * 1.35));
+        bossExecBoost = true;
+      }
+    }
     mob.hp -= dmg;
     mob.hitFlashUntil = now + 130;
-    if (isCrit) {
+    if (executed) {
+      const execAng = Math.atan2(mob.y - this.playerY, mob.x - this.playerX);
+      this.audio?.playCombatFoley('crit', 1.24);
+      this.triggerHitstop(0.024, 180);
+      this.pulseMobileHaptic(12);
+      this.effects.push({
+        x: mob.x,
+        y: mob.y,
+        radius: Math.max(44, mob.radius * 2.1),
+        color: '#fb7185',
+        life: 0.28,
+        maxLife: 0.28,
+        kind: 'slash',
+        angle: execAng,
+      });
+      this.effects.push({
+        x: mob.x,
+        y: mob.y,
+        radius: Math.max(38, mob.radius * 1.8),
+        color: '#fde047',
+        life: 0.24,
+        maxLife: 0.24,
+        kind: 'slash',
+        angle: execAng + Math.PI / 2,
+      });
+      this.goldEarned += Math.max(2, Math.round((mob.isElite ? 18 : 6) * this.config.goldMult * 0.15));
+      this.pushFloatingNum({
+        x: mob.x,
+        y: mob.y - mob.radius - 24,
+        text: this.lang === 'ko' ? '처형!' : 'EXECUTE!',
+        color: '#fda4af',
+        life: 0.96,
+        isCrit: true,
+      });
+    } else if (bossExecBoost) {
+      const execAng = Math.atan2(mob.y - this.playerY, mob.x - this.playerX);
+      this.audio?.playCombatFoley('crit', 1.18);
+      this.triggerHitstop(0.022, 200);
+      this.effects.push({
+        x: mob.x,
+        y: mob.y,
+        radius: Math.max(54, mob.radius * 1.75),
+        color: '#fde047',
+        life: 0.26,
+        maxLife: 0.26,
+        kind: 'slash',
+        angle: execAng,
+      });
+      this.pushFloatingNum({
+        x: mob.x,
+        y: mob.y - mob.radius - 28,
+        text: this.lang === 'ko' ? '마무리 일격!' : 'EXECUTE +35%!',
+        color: '#fde047',
+        life: 1.0,
+        isCrit: true,
+      });
+    } else if (isCrit) {
       this.triggerHitstop(0.022, 240);
       this.__diaCritFlash = Math.max(this.__diaCritFlash, 0.55);
       this.triggerCamKick(mob.x - this.playerX, mob.y - this.playerY, 4.5);
@@ -3953,7 +4066,7 @@ export class QuestArenaEngine {
     } else {
       this.audio?.playCombatFoley('hit');
     }
-    this.spawnParticles(mob.x, mob.y, isCrit || isStaggered ? '#fde047' : '#f8fafc', isCrit ? 7 : 4);
+    this.spawnParticles(mob.x, mob.y, executed ? '#fb7185' : isCrit || isStaggered || bossExecBoost ? '#fde047' : '#f8fafc', executed || isCrit ? 7 : 4);
     if (stats.lifesteal > 0) {
       const stealCap = Math.max(2, Math.round(this.maxHp * 0.06));
       const stealHeal = Math.min(stealCap, Math.max(1, Math.round((dmg * stats.lifesteal) / 100)));
@@ -3963,10 +4076,10 @@ export class QuestArenaEngine {
     this.pushFloatingNum({
       x: mob.x + (Math.random() - 0.5) * 26,
       y: mob.y - mob.radius - (Math.random() * 8),
-      text: isCrit ? `${formatted}!` : formatted,
-      color: isStaggered ? '#fbbf24' : isCrit ? '#fde047' : isDefShred ? '#e9d5ff' : '#ffffff',
+      text: isCrit || executed || bossExecBoost ? `${formatted}!` : formatted,
+      color: executed ? '#fda4af' : isStaggered ? '#fbbf24' : isCrit || bossExecBoost ? '#fde047' : isDefShred ? '#e9d5ff' : '#ffffff',
       life: 0.78,
-      isCrit: isCrit || isStaggered,
+      isCrit: isCrit || isStaggered || executed || bossExecBoost,
     });
     // Boss & Colosseum Gladiator Stagger & Guard-Break accumulation (AAA-017, AAA-033)
     if (hasStagger && mob.hp > 0 && !isStaggered && (mob.maxStagger || 0) > 0 && staggerPower > 0) {
@@ -4019,6 +4132,7 @@ export class QuestArenaEngine {
           maxLife: 1.7,
           isCrit: true,
         });
+        this.triggerCompanionFollowUpAssist();
       }
     }
     if (mob.hp <= 0) {
@@ -4512,9 +4626,12 @@ export class QuestArenaEngine {
             color: '#34d399',
             life: 1.25,
             pierce: 3,
+            staggerPower: 14,
+            element: 'lightning',
             shape: 'arrow',
           });
           this.effects.push({ x: comp.x, y: comp.y, radius: 44, color: '#34d399', life: 0.24, maxLife: 0.24, kind: 'slash', angle: ang });
+          this.audio?.playCombatFoley('slash', 1.26);
         } else if (comp.id === 'ignis') {
           comp.cdTimer = 2.05;
           this.projectiles.push({
@@ -4527,12 +4644,15 @@ export class QuestArenaEngine {
             color: '#fb923c',
             life: 1.35,
             pierce: 2,
+            staggerPower: 16,
+            element: 'flame',
             shape: 'flame',
           });
           this.effects.push({ x: comp.x, y: comp.y, radius: 36, color: '#fb923c', life: 0.28, maxLife: 0.28, kind: 'ring' });
           this.spawnParticles(comp.x, comp.y, '#fb923c', 6);
+          this.audio?.playCombatFoley('skill_flame', 1.18);
         } else {
-          // Grimli heavy golden axe cleave (Spatial Hash)
+          // Grimli heavy golden axe cleave (Spatial Hash + Frost synergy + Guard-Break stagger + knockback)
           comp.cdTimer = 1.9;
           const cleaveDmg = Math.max(10, Math.round(stats.attackPower * 0.8));
           const nearCleave = this.queryMobsInRadius(comp.x, comp.y, 160, this.queryBuf);
@@ -4543,13 +4663,43 @@ export class QuestArenaEngine {
             const dy = m.y - comp.y;
             const r = 120 + m.radius;
             if (dx * dx + dy * dy <= r * r) {
-              this.damageMob(m, cleaveDmg, stats, now);
+              this.damageMob(m, cleaveDmg, stats, now, 22);
+              if (this.status !== 'running') return;
+              if (m.hp > 0) {
+                this.applyElementalEffect(m, 'frost', cleaveDmg, stats, now);
+                if (this.status !== 'running') return;
+                if (!m.isBoss && m.hp > 0) {
+                  const md = Math.max(1, Math.hypot(dx, dy));
+                  m.x += (dx / md) * 18;
+                  m.y += (dy / md) * 18;
+                  if (this.config.mode === 'colosseum') {
+                    const cd = Math.hypot(m.x, m.y);
+                    if (cd > COLOSSEUM_ARENA_RADIUS - 24) {
+                      const sc = (COLOSSEUM_ARENA_RADIUS - 24) / cd;
+                      m.x *= sc;
+                      m.y *= sc;
+                    }
+                  }
+                }
+              }
             }
           }
           this.effects.push({ x: comp.x, y: comp.y, radius: 74, color: '#facc15', life: 0.28, maxLife: 0.28, kind: 'slash', angle: ang });
+          this.effects.push({ x: comp.x, y: comp.y, radius: 96, color: '#fde047', life: 0.3, maxLife: 0.3, kind: 'ring' });
           this.spawnParticles(comp.x, comp.y, '#fde047', 6);
+          this.audio?.playCombatFoley('slash', 0.78);
         }
       }
+    }
+  }
+
+  /** AAA-041: Accelerate party companion follow-up attacks on player 3rd-combo finishers & Guard-Breaks */
+  private triggerCompanionFollowUpAssist(): void {
+    if (this.companions.length === 0) return;
+    for (let i = 0; i < this.companions.length; i++) {
+      const c = this.companions[i];
+      if (c.independent) continue;
+      c.cdTimer = Math.max(0, c.cdTimer - 0.85);
     }
   }
 
@@ -5324,25 +5474,67 @@ export class QuestArenaEngine {
           ctx.globalAlpha = 1;
         }
       }
-      // AAA-034: Diegetic Boss/Tower arena origin crest at (0, 0) for architectural spatial grounding
+      // AAA-034 & AAA-042: Diegetic Boss/Tower Sanctuary Origin Crest & 4 Corner Biome War Braziers
       if (
         this.perfTier !== 'low' &&
         (this.config.mode === 'infinite_tower' || this.config.mode === 'episode') &&
-        viewMinX <= 130 &&
-        viewMaxX >= -130 &&
-        viewMinY <= 130 &&
-        viewMaxY >= -130
+        viewMinX <= 260 &&
+        viewMaxX >= -260 &&
+        viewMinY <= 260 &&
+        viewMaxY >= -260
       ) {
-        ctx.strokeStyle = this.bossSpawned ? 'rgba(161, 47, 53, 0.34)' : 'rgba(156, 116, 50, 0.28)';
-        ctx.lineWidth = 2;
+        const reducedMotion = this.isReducedMotion();
+        const outerRingColor = this.bossSpawned ? 'rgba(161, 47, 53, 0.42)' : 'rgba(156, 116, 50, 0.34)';
+        const innerRingColor = this.bossSpawned ? 'rgba(244, 212, 131, 0.32)' : 'rgba(244, 212, 131, 0.22)';
+        ctx.strokeStyle = outerRingColor;
+        ctx.lineWidth = 2.4;
         ctx.beginPath();
-        ctx.arc(0, 0, 112, 0, Math.PI * 2);
+        ctx.arc(0, 0, 124, 0, Math.PI * 2);
         ctx.stroke();
-        ctx.strokeStyle = this.bossSpawned ? 'rgba(244, 212, 131, 0.26)' : 'rgba(244, 212, 131, 0.18)';
-        ctx.lineWidth = 1.2;
+        ctx.strokeStyle = innerRingColor;
+        ctx.lineWidth = 1.3;
         ctx.beginPath();
-        ctx.arc(0, 0, 84, 0, Math.PI * 2);
+        ctx.arc(0, 0, 92, 0, Math.PI * 2);
         ctx.stroke();
+        // 8-point cardinal compass ticks
+        ctx.strokeStyle = innerRingColor;
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        for (let ti = 0; ti < 8; ti++) {
+          const tang = (ti * Math.PI) / 4;
+          ctx.moveTo(Math.cos(tang) * 94, Math.sin(tang) * 94);
+          ctx.lineTo(Math.cos(tang) * 122, Math.sin(tang) * 122);
+        }
+        ctx.stroke();
+        // 4 diagonal Sanctuary War Braziers with Zero-GC cached firelight glow
+        const brazierGlow = this.getGlowStamp(this.bossSpawned ? '#dc2626' : '#f59e0b', 0.3);
+        const brazierR = 176;
+        for (let bi = 0; bi < 4; bi++) {
+          const bang = Math.PI * 0.25 + (bi * Math.PI) / 2;
+          const bx = Math.cos(bang) * brazierR;
+          const by = Math.sin(bang) * brazierR;
+          if (bx < viewMinX - 80 || bx > viewMaxX + 80 || by < viewMinY - 80 || by > viewMaxY + 80) continue;
+          const flk = reducedMotion ? 1 : 0.88 + Math.sin(now * 0.012 + bi * 1.7) * 0.12;
+          if (brazierGlow) {
+            const gr = 64 * flk;
+            ctx.drawImage(brazierGlow, bx - gr, by - gr, gr * 2, gr * 2);
+          }
+          ctx.fillStyle = '#241c17';
+          ctx.strokeStyle = this.bossSpawned ? '#a12f35' : '#9c7432';
+          ctx.lineWidth = 1.6;
+          ctx.beginPath();
+          ctx.arc(bx, by, 9.5, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+          ctx.fillStyle = this.bossSpawned ? '#ef4444' : '#f97316';
+          ctx.beginPath();
+          ctx.arc(bx, by - 1.4, 5.6 * flk, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = '#fef08a';
+          ctx.beginPath();
+          ctx.arc(bx, by - 2.6, 2.8 * flk, 0, Math.PI * 2);
+          ctx.fill();
+        }
       }
       ctx.restore();
     }
@@ -6000,41 +6192,94 @@ export class QuestArenaEngine {
           }
           ctx.restore();
         }
+        // AAA-042: Zero-GC cached Burn & Chill ground aura stamps (eliminates per-mob per-frame radial gradient allocations)
         if ((mob.burnTimer || 0) > 0) {
-          const br = mob.isBoss ? 36 : 21;
-          ctx.save();
-          ctx.translate(mob.x, mob.y + 12);
-          ctx.scale(1, 0.46);
-          const bg = ctx.createRadialGradient(0, 0, br * 0.1, 0, 0, br);
-          bg.addColorStop(0, 'rgba(251, 146, 60, 0.55)');
-          bg.addColorStop(0.6, 'rgba(239, 68, 68, 0.25)');
-          bg.addColorStop(1, 'rgba(0, 0, 0, 0)');
-          ctx.fillStyle = bg;
-          ctx.beginPath();
-          ctx.arc(0, 0, br, 0, Math.PI * 2);
-          ctx.fill();
-          ctx.restore();
+          const burnStamp = this.getGlowStamp('#fb923c', 0.48);
+          if (burnStamp) {
+            const br = mob.isBoss ? 38 : 22;
+            ctx.save();
+            ctx.translate(mob.x, mob.y + 12);
+            ctx.scale(1, 0.46);
+            ctx.drawImage(burnStamp, -br, -br, br * 2, br * 2);
+            ctx.restore();
+          }
         }
         if (mob.chillUntil > now || (mob.slowTimer || 0) > 0) {
-          const cr = mob.isBoss ? 34 : 19;
+          const chillStamp = this.getGlowStamp('#38bdf8', 0.45);
+          if (chillStamp) {
+            const cr = mob.isBoss ? 36 : 20;
+            ctx.save();
+            ctx.translate(mob.x, mob.y + 14);
+            ctx.scale(1, 0.44);
+            ctx.drawImage(chillStamp, -cr, -cr, cr * 2, cr * 2);
+            ctx.restore();
+          }
+        }
+        // AAA-042: Diegetic Execution-Ready Threshold Cue (<=22% normal/elite, <=15% boss/gladiator)
+        const mobHpRatio = Math.max(0, Math.min(1, mob.hp / Math.max(1, mob.maxHp)));
+        const execThreshold = hasStaggerRender ? 0.15 : 0.22;
+        const isExecReady = mob.hp > 0 && mobHpRatio <= execThreshold;
+        if (isExecReady && this.perfTier !== 'low') {
+          const execPulse = this.isReducedMotion() ? 1 : 0.92 + Math.sin(now * 0.015 + mob.x * 0.05) * 0.08;
+          const er = (mob.isBoss ? Math.max(38, mob.radius + 12) : mob.radius + 9) * execPulse;
           ctx.save();
-          ctx.translate(mob.x, mob.y + 14);
+          ctx.translate(mob.x, mob.y + (mob.isBoss ? 20 : 14));
           ctx.scale(1, 0.44);
-          const cg = ctx.createRadialGradient(0, 0, cr * 0.1, 0, 0, cr);
-          cg.addColorStop(0, 'rgba(125, 211, 252, 0.52)');
-          cg.addColorStop(0.6, 'rgba(56, 189, 248, 0.22)');
-          cg.addColorStop(1, 'rgba(0, 0, 0, 0)');
-          ctx.fillStyle = cg;
+          ctx.strokeStyle = '#fb7185';
+          ctx.lineWidth = mob.isBoss ? 2.8 : 2.0;
+          ctx.setLineDash([5, 4]);
           ctx.beginPath();
-          ctx.arc(0, 0, cr, 0, Math.PI * 2);
-          ctx.fill();
+          ctx.arc(0, 0, er, 0, Math.PI * 2);
+          ctx.stroke();
           ctx.restore();
         }
         if (this.config.mode !== 'siege' && !mob.isBoss && mob.hp < mob.maxHp) {
-          ctx.fillStyle = 'rgba(0,0,0,0.8)';
-          ctx.fillRect(mob.x - 20, mob.y - 34, 40, 5);
-          ctx.fillStyle = mob.chillUntil > now || (mob.slowTimer || 0) > 0 ? '#38bdf8' : '#ef4444';
-          ctx.fillRect(mob.x - 20, mob.y - 34, 40 * Math.max(0, mob.hp / mob.maxHp), 5);
+          const barW = mob.isElite ? 48 : 40;
+          const barH = mob.isElite ? 6 : 5;
+          const bx = mob.x - barW / 2;
+          const by = mob.y - 35;
+          const displayRatio = Math.max(mobHpRatio, Math.min(1, (mob.displayHp ?? mob.hp) / Math.max(1, mob.maxHp)));
+          ctx.fillStyle = 'rgba(36, 28, 23, 0.9)';
+          ctx.fillRect(bx - 1, by - 1, barW + 2, barH + 2);
+          if (mob.isElite || isExecReady) {
+            ctx.strokeStyle = isExecReady ? '#fb7185' : '#9c7432';
+            ctx.lineWidth = 1;
+            ctx.strokeRect(bx - 1, by - 1, barW + 2, barH + 2);
+          }
+          // Trailing damage ghost bar
+          if (displayRatio > mobHpRatio + 0.005) {
+            ctx.fillStyle = '#f4d483';
+            ctx.fillRect(bx, by, barW * displayRatio, barH);
+          }
+          ctx.fillStyle = isExecReady
+            ? '#fb7185'
+            : mob.chillUntil > now || (mob.slowTimer || 0) > 0
+              ? '#38bdf8'
+              : '#a12f35';
+          ctx.fillRect(bx, by, barW * mobHpRatio, barH);
+          // Execution threshold tick (22% normal/elite, 15% Colosseum gladiator)
+          ctx.fillStyle = 'rgba(250, 247, 240, 0.72)';
+          ctx.fillRect(bx + Math.round(barW * execThreshold), by, 1, barH);
+        }
+        // Crisp crimson-gold Execution Diamond above primed non-boss or boss target
+        if (isExecReady && this.config.mode !== 'siege') {
+          const pulseScale = this.isReducedMotion() ? 1 : 0.9 + Math.sin(now * 0.016) * 0.14;
+          const dy = (mob.isBoss ? mob.y - bossDrawSize * 0.62 : mob.y - 43);
+          const r = (mob.isBoss ? 6.2 : 4.2) * pulseScale;
+          ctx.save();
+          ctx.translate(mob.x, dy);
+          ctx.fillStyle = '#fb7185';
+          ctx.strokeStyle = '#fde047';
+          ctx.lineWidth = 1.3;
+          ctx.beginPath();
+          ctx.moveTo(0, -r);
+          ctx.lineTo(r * 0.85, 0);
+          ctx.lineTo(0, r);
+          ctx.lineTo(-r * 0.85, 0);
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+          ctx.restore();
         }
         if (this.config.mode !== 'siege' && !mob.isBoss && mob.isElite && mob.eliteAffix) {
           const affixText =
@@ -6058,7 +6303,7 @@ export class QuestArenaEngine {
           ctx.textAlign = 'center';
           ctx.lineWidth = 2.6;
           ctx.strokeStyle = 'rgba(6, 10, 18, 0.92)';
-          const tagY = mob.hp < mob.maxHp ? mob.y - 38 : mob.y - 31;
+          const tagY = mob.hp < mob.maxHp ? (isExecReady ? mob.y - 50 : mob.y - 39) : mob.y - 31;
           ctx.strokeText(affixText, mob.x, tagY);
           ctx.fillStyle = affixColor;
           ctx.fillText(affixText, mob.x, tagY);
@@ -6068,6 +6313,21 @@ export class QuestArenaEngine {
         const comp = ent.comp;
         const anim: 'idle' | 'walk' | 'atk' =
           now < comp.atkUntil ? 'atk' : comp.isMoving ? 'walk' : 'idle';
+        // AAA-042: Diegetic Companion Elemental Ground Crest & Follow-Up Assist Ready Flare
+        if (!comp.independent && this.perfTier !== 'low') {
+          const compElemColor = comp.id === 'celia' ? '#34d399' : comp.id === 'ignis' ? '#fb923c' : '#38bdf8';
+          const readyFlare = comp.cdTimer <= 0.18;
+          ctx.save();
+          ctx.translate(comp.x, comp.y + 15);
+          ctx.scale(1, 0.45);
+          ctx.strokeStyle = readyFlare ? '#fde047' : compElemColor;
+          ctx.globalAlpha = readyFlare ? 0.85 : 0.48;
+          ctx.lineWidth = readyFlare ? 2.4 : 1.6;
+          ctx.beginPath();
+          ctx.arc(0, 0, readyFlare ? 21 : 17, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.restore();
+        }
         this.drawArenaSprite(
           ctx,
           comp.spriteId,
@@ -6115,20 +6375,15 @@ export class QuestArenaEngine {
         ctx.save();
         ctx.translate(this.playerX, this.playerY + 18);
         ctx.scale(1, 0.46);
-        const pFoot = ctx.createRadialGradient(0, 0, 3, 0, 0, this.feverTimer > 0 ? 30 : 24);
-        pFoot.addColorStop(
-          0,
-          this.perfectDodgeBuffTimer > 0
-            ? 'rgba(56, 189, 248, 0.42)'
-            : this.feverTimer > 0
-              ? 'rgba(250, 204, 21, 0.48)'
-              : 'rgba(250, 204, 21, 0.24)',
+        // AAA-042: Zero-GC cached player foot aura glow
+        const pFootR = this.feverTimer > 0 ? 32 : 25;
+        const pFootStamp = this.getGlowStamp(
+          this.perfectDodgeBuffTimer > 0 ? '#38bdf8' : '#facc15',
+          this.perfectDodgeBuffTimer > 0 ? 0.42 : this.feverTimer > 0 ? 0.48 : 0.24,
         );
-        pFoot.addColorStop(1, 'rgba(0, 0, 0, 0)');
-        ctx.fillStyle = pFoot;
-        ctx.beginPath();
-        ctx.arc(0, 0, this.feverTimer > 0 ? 30 : 24, 0, Math.PI * 2);
-        ctx.fill();
+        if (pFootStamp) {
+          ctx.drawImage(pFootStamp, -pFootR, -pFootR, pFootR * 2, pFootR * 2);
+        }
         if (this.feverTimer > 0 && this.perfTier !== 'low') {
           const feverRatio = Math.max(0, Math.min(1, this.feverTimer / Math.max(1, this.feverMaxDuration)));
           const feverPulse = this.isReducedMotion() ? 1 : 0.96 + Math.sin(this.elapsedSec * 9) * 0.04;
@@ -6146,6 +6401,32 @@ export class QuestArenaEngine {
           ctx.stroke();
         }
         ctx.restore();
+        // AAA-042: Diegetic 3-Hit Combo Pip Arc beneath hero (pip 3 primes crimson-gold Execution Finisher)
+        if (this.primaryComboStep > 0) {
+          const finisherPrimed = this.primaryComboStep === 2;
+          const pipY = this.playerY + 29;
+          ctx.save();
+          for (let pi = 0; pi < 3; pi++) {
+            const px = this.playerX + (pi - 1) * 9.5;
+            const filled = pi < this.primaryComboStep;
+            const isGold = finisherPrimed || this.primaryComboStep === 3;
+            const pr = pi === 2 ? 3.5 : 2.8;
+            ctx.beginPath();
+            ctx.moveTo(px, pipY - pr);
+            ctx.lineTo(px + pr, pipY);
+            ctx.lineTo(px, pipY + pr);
+            ctx.lineTo(px - pr, pipY);
+            ctx.closePath();
+            ctx.fillStyle = filled
+              ? (isGold ? '#fde047' : '#faf7f0')
+              : (finisherPrimed && pi === 2 ? 'rgba(253, 224, 71, 0.35)' : 'rgba(36, 28, 23, 0.55)');
+            ctx.fill();
+            ctx.strokeStyle = isGold ? '#9c7432' : '#241c17';
+            ctx.lineWidth = 1.1;
+            ctx.stroke();
+          }
+          ctx.restore();
+        }
         if (typeof (this as any).__drawDiaPlayerUnderfootAura === 'function') {
           (this as any).__drawDiaPlayerUnderfootAura(ctx, this.playerX, this.playerY + 18, 46, now);
           (this as any).__diaPlayerAuraDrawnThisFrame = true;

@@ -1210,7 +1210,11 @@ export const QuestArenaOverlay: React.FC<QuestArenaOverlayProps> = ({
                     backgroundImage: `linear-gradient(90deg, ${accent}, ${secondary})`,
                   }}
                 />
-                {/* Diegetic Boss Phase Threshold Notches (30% Phase 3 · 65% Phase 2) */}
+                {/* Diegetic Boss Threshold Notches (15% Execution +35% · 30% Phase 3 · 65% Phase 2) */}
+                <div
+                  aria-hidden="true"
+                  className={`pointer-events-none absolute inset-y-0 left-[15%] z-[2] w-[2px] ${actBossHpPct <= 15 ? 'bg-[#fde047] shadow-[0_0_6px_rgba(251,113,133,0.9)]' : 'bg-[#fda4af]/80 shadow-[0_0_4px_rgba(36,28,23,0.65)]'}`}
+                />
                 <div
                   aria-hidden="true"
                   className={`pointer-events-none absolute inset-y-0 left-[30%] z-[2] w-[2px] ${actBossHpPct > 30 ? 'bg-[#faf7f0]/90 shadow-[0_0_4px_rgba(36,28,23,0.7)]' : 'bg-[#241c17]/25'}`}
@@ -1281,7 +1285,11 @@ export const QuestArenaOverlay: React.FC<QuestArenaOverlayProps> = ({
                     className="relative z-[1] h-full bg-gradient-to-r from-[#b91c1c] via-[#dc2626] to-[#f43f5e] transition-[width] duration-100 motion-reduce:transition-none"
                     style={{ width: `${bossHpPct}%` }}
                   />
-                  {/* Diegetic Boss Phase Threshold Notches (30% Phase 3 · 65% Phase 2) */}
+                  {/* Diegetic Boss Threshold Notches (15% Execution +35% · 30% Phase 3 · 65% Phase 2) */}
+                  <div
+                    aria-hidden="true"
+                    className={`pointer-events-none absolute inset-y-0 left-[15%] z-[2] w-[2px] ${bossHpPct <= 15 ? 'bg-[#fde047] shadow-[0_0_6px_rgba(251,113,133,0.9)]' : 'bg-[#fda4af]/80 shadow-[0_0_4px_rgba(36,28,23,0.65)]'}`}
+                  />
                   <div
                     aria-hidden="true"
                     className={`pointer-events-none absolute inset-y-0 left-[30%] z-[2] w-[2px] ${bossHpPct > 30 ? 'bg-[#faf7f0]/90 shadow-[0_0_4px_rgba(36,28,23,0.7)]' : 'bg-[#241c17]/25'}`}
