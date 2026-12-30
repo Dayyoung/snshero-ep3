@@ -5,13 +5,16 @@ import {
   ArrowLeft,
   ArrowRight,
   ArrowUp,
+  Check,
   Film,
   Glasses,
   Minus,
   Plus,
   RotateCcw,
+  Share2,
   X,
 } from 'lucide-react';
+import { shareCinemaScreening, trackQuestGrowthEvent } from '../shareBridge';
 import type { QuestLang } from '../types';
 
 interface ElwinCinema3DModalProps {
@@ -42,6 +45,7 @@ export const ElwinCinema3DModal: React.FC<ElwinCinema3DModalProps> = ({ lang, on
   const onCloseRef = useRef(onClose);
   onCloseRef.current = onClose;
   const [selectedSeat, setSelectedSeat] = useState<number | null>(null);
+  const [shareStatus, setShareStatus] = useState<'idle' | 'shared' | 'copied'>('idle');
   const [yaw, setYaw] = useState<number>(0); // degrees left/right
   const [pitch, setPitch] = useState<number>(0); // degrees up/down
   const [zoom, setZoom] = useState<number>(1.0);
@@ -442,6 +446,38 @@ export const ElwinCinema3DModal: React.FC<ElwinCinema3DModalProps> = ({ lang, on
           )}
           <button
             type="button"
+            data-testid="cinema-share-btn"
+            onClick={async () => {
+              const seatLabel = selectedSeat !== null ? getSeatCoords(selectedSeat).label : null;
+              const res = await shareCinemaScreening({ seatLabel, lang });
+              if (res === 'shared' || res === 'copied') {
+                setShareStatus(res);
+                window.setTimeout(() => setShareStatus('idle'), 2600);
+              }
+            }}
+            className="flex min-h-[44px] items-center gap-1 rounded-sm border border-[#9c7432] bg-[#efe3ce] px-2.5 text-[11px] font-black text-[#704c24] hover:bg-[#e6d5b8]"
+          >
+            {shareStatus === 'idle' ? (
+              <Share2 className="h-4 w-4" aria-hidden="true" />
+            ) : (
+              <Check className="h-4 w-4 text-[#365f4d]" aria-hidden="true" />
+            )}
+            <span>
+              {shareStatus === 'copied'
+                ? isKo
+                  ? '복사됨'
+                  : 'Copied'
+                : shareStatus === 'shared'
+                  ? isKo
+                    ? '공유됨'
+                    : 'Shared'
+                  : isKo
+                    ? '공유'
+                    : 'Share'}
+            </span>
+          </button>
+          <button
+            type="button"
             data-testid="cinema-close-btn"
             aria-label={isKo ? '영화관 닫기' : 'Close Cinema'}
             onClick={onClose}
@@ -480,6 +516,10 @@ export const ElwinCinema3DModal: React.FC<ElwinCinema3DModalProps> = ({ lang, on
                   onClick={() => {
                     resetView();
                     setSelectedSeat(idx);
+                    trackQuestGrowthEvent('quest_cinema_seat_enter', {
+                      seat: sc.label,
+                      lang,
+                    });
                   }}
                   className={`flex min-h-[60px] flex-col items-center justify-center gap-1 rounded-sm border p-2 transition hover:scale-105 ${
                     isOptimal

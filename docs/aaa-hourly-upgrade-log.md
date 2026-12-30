@@ -593,3 +593,210 @@
   - `src/quest/components/ElwinKingsmarchModal.tsx`
     - 영지 경영소 헤더 부제 하단에 `kingsmarch-prosperity-summary` 1줄 요약 통합(현재 번영 단계·총 구역 레벨·전투/골드/경험치 오라·다음 목표).
 - **빌드 검증 결과**: `npx tsc --noEmit` 통과(에러 0건), `npm run build` 성공(`vite build` 58.40s + `post-build.js`), `public/version.json`·`public/sitemap.xml` 원복 완료.
+
+## AAA-028
+- **일시**: 2026-12-29 18:15 KST
+- **작업 브랜치**: `dev`
+- **선정 축**: (4) 마케팅·바이럴·유입 전환 (Growth & Marketing)
+- **핵심 테마**: 무한의 탑 정복 PNG 도전장 원탭 공유 + 엘윈 3D 극장판(YouTube)·공식 OST(16곡) 크로스미디어 바이럴 공유 & 딥링크 유입 보급품 전환 퍼널 완결
+- **안티-클러터 설계 원칙 준수**: 신규 모달·배너·HUD 버튼·팝업 0개. 무한의 탑 공유 버튼은 기존 최고 층수 행 우측에 기록 보유 유저(`highestInfiniteFloor > 0`)에게만 조건부 배치하고, 극장·OST 공유 버튼도 기존 헤더·음량 컨트롤 바 내부에 `min-h-[44px]` 웜 파치먼트 버튼(`Share2`/`Check`, Zero-Emoji, 한/영 이중 언어) 1개씩만 자연스럽게 통합. 기존 `localStorage` 세이브 100% 하위 호환 유지.
+- **수정 파일**:
+  - `src/quest/shareBridge.ts`
+    - `QuestDeepLinkKind`에 `'cinema' | 'ost'` 추가 및 `parseQuestDeepLink`·`buildDeepLinkEntryToast`·`buildDeepLinkCtaLabel`에 극장(`utm_source=elwin_cinema`)·OST(`utm_source=ost_album`) 딥링크 개인화 문구·타이틀 CTA 통합.
+    - `shareCinemaScreening`(`/game/cinema?lang=...&utm_source=elwin_cinema`) 및 `shareOstAlbumTrack`(`/game?ep=1&utm_source=ost_album`) 원탭 공유 헬퍼(Web Share API → 클립보드 → 레거시 복사 폴백 + GA4 `quest_cinema_share`/`quest_ost_share` 추적) 추가.
+  - `src/quest/engine.ts`
+    - `grantDeepLinkWelcomeSupply`가 `'cinema'`·`'ost'` 딥링크 유입 유저에게도 일일 환영 보급품(골드·포션)을 자동 지급하도록 확장.
+  - `src/quest/components/ElwinFacilityModals.tsx`
+    - 무한의 탑 최고 정복 층수 행 우측에 `infinite-tower-share-btn`(`min-h-[44px]`) 통합, 원탭으로 `1200×630` 웜 파치먼트 PNG 정복 도전장(`shareQuestVictory`) 공유 지원.
+  - `src/quest/components/ElwinCinema3DModal.tsx`
+    - 극장 헤더 우측에 `cinema-share-btn`(`min-h-[44px]`) 통합 및 20석 좌석 선택 시 `quest_cinema_seat_enter` GA4 이벤트 추적 연동.
+  - `src/quest/components/OstAlbumModal.tsx`
+    - OST 모달 음량 바 우측에 `ost-share-btn`(`min-h-[44px]`) 통합, 현재 재생 중인 트랙명(또는 전체 16곡 앨범)과 `/game` 딥링크 원탭 공유 지원.
+- **빌드 검증 결과**: `npx tsc --noEmit` 통과(에러 0건), `npm run build` 성공(`vite build` 46.88s + `post-build.js`), `public/version.json`·`public/sitemap.xml` 원복 완료.
+
+## AAA-029
+- **일시**: 2026-12-29 19:22 KST
+- **작업 브랜치**: `dev`
+- **선정 축**: (1) 전투 타격감·액션·게임플레이 깊이 (Gameplay & Juice)
+- **핵심 테마**: 오픈월드 거대 월드 레이드 보스 2페이즈 광폭화(Enrage) · 대시 저스트 회피 성광 반격(Perfect Dodge Counter) · 보스 무력화(Guard-Break Stagger) 전투 심화
+- **안티-클러터 설계 원칙 준수**: 신규 HUD 버튼·모달·배지·팝업 0개. 광폭화 페이즈 전환, 저스트 회피 반격, 무력화(Guard Break)는 모두 기존 오픈월드 캔버스 충격파·스파크·카메라 쉐이크·미세 히트스톱·절차적 WebAudio(`boss_roar`/`parry`/`stagger_break`/`skill_flame`)·모바일 햅틱·한/영 플로팅 콜아웃으로만 전달. 기존 `localStorage` 세이브 100% 하위 호환 유지.
+- **수정 파일**:
+  - `src/quest/engine.ts`
+    - **2페이즈 광폭화 (`<50% HP`)**: 보스 체력 50% 이하 도달 시 `boss_roar`·이중 크림슨/골드 충격파·카메라 쉐이크·스파크·`광폭화! 2페이즈`/`ENRAGED! PHASE 2` 콜아웃과 함께 이동 속도(`1.45→1.8`), 광역 강타(`5.6s→4.2s`), 베기(`2.2s→1.75s`) 템포 가속 및 광역 폭발에 전용 오디오(`skill_flame`/`stagger_break`)·이중 충격파·진동 연동.
+    - **월드 레이드 저스트 회피 반격 (`triggerRaidPerfectDodge`)**: 필드 대시(`fieldPerfectDodgeUntil` 460ms 창)로 보스 광역 강타나 베기를 회피 시 피해 무효화 + `parry` 오디오·히트스톱(`0.036s`)·황금 충격파 + 즉시 **성광 카운터 강타**(확정 치명타 + 스태거 `+28`, 코옵 브로드캐스트) + 4.5초 반격 강화(`+40%` 레이드 피해) + 대시 쿨타임 `1.2s` 환급.
+    - **월드 레이드 보스 무력화 (`stagger / maxStagger = 100`)**: 기본 타격(`+8`), 필드 스킬(`+18`), 대시 강타(`+24`), 저스트 회피 반격(`+28`)으로 스태거가 누적되어 100 도달 시 시전 중인 광역 강타 즉시 캔슬 + 3.6초 기절·받는 피해 `+35%` + `stagger_break` 오디오·`0.06s` 히트스톱·`6.2` 쉐이크·이중 황금/아이보리 충격파 연출.
+- **빌드 검증 결과**: `npx tsc --noEmit` 통과(에러 0건), `npm run build` 성공(`vite build` 49.15s + `post-build.js`), `public/version.json`·`public/sitemap.xml` 원복 완료.
+
+## AAA-030
+- **일시**: 2026-12-29 20:20 KST
+- **작업 브랜치**: `dev`
+- **선정 축**: (2) 비주얼·UI/UX·아트 완성도 (Design & Polish)
+- **핵심 테마**: 3D 쿼터뷰 월드 레이드 보스 디제틱 전투 시인성 고도화 — 2페이즈 광폭화 크림슨 바닥 오라·발밑 스태거/무력화 아이소메트릭 아크·기절 헤일로·저스트 회피 임박 텔레그래프 펄스·보스 HP바 50% 페이즈 노치
+- **안티-클러터 설계 원칙 준수**: 신규 HUD 패널·버튼·배지·설명 문구 0개. 광폭화 상태, 스태거 누적/무력화 잔여 시간, 저스트 회피 직전 타이밍, 50% 페이즈 경계를 모두 3D 필드 월드 레이드 보스 발밑·텔레그래프 테두리·기존 머리 위 보스 HP바 내부의 디제틱 비주얼(Zero-Emoji, 웜 파치먼트 `#faf7f0`/`#c8a66a`/`#241c17` 톤)로만 표현. `perfTier === 'low'` 및 `prefers-reduced-motion` 분기 준수, `localStorage` 100% 하위 호환 유지.
+- **수정 파일**:
+  - `src/dia/quarterViewPatch.ts`
+    - **보스 HP바 50% 페이즈 경계 노치 (`drawNameplateAndHp`)**: 선택적 `phaseThreshold` 매개변수를 추가해 월드 레이드 보스 머리 위 HP바를 웜 파치먼트 금테(`#c8a66a`)·에스프레소 바탕(`#241c17`)·50% 광폭화 경계선(`#faf7f0`)으로 고도화하고, 50% 이하 진입 시 크림슨-오렌지 그라데이션 및 네임플레이트 크림슨 악센트(`#fca5a5`/`#ef4444`)로 자동 전환.
+    - **2페이즈 광폭화 크림슨 바닥 오라 & 가속 봉인진**: `raid.enraged` 활성화 시(`perfTier !== 'low'`) 보스 발밑에 2:1 아이소메트릭 크림슨-앰버 방사형 열기 오라를 렌더링하고 바닥 위협 봉인진 회전 속도(`0.0008→0.0016`)와 스케일을 가속.
+    - **발밑 아이소메트릭 스태거 / 무력화(Guard-Break) 아크 & 기절 헤일로**: `raid.stagger / raid.maxStagger` 누적 시 발밑 에스프레소 트랙 위에 황금색(`#f59e0b`→75%+ `#fde047`) 아크를 표시하고, 무력화(`staggerBrokenUntil > now`) 발동 시 3.6초 잔여 카운트다운 아이보리-골드 아크 + 보스 자세 감쇠 + 머리 위 3성광 회전 기절 헤일로 연출.
+    - **광폭화 텔레그래프 타이밍 동기화 & 저스트 회피 임박 펄스**: 광폭화 시 단축된 시전 시간(`1300ms` vs `1500ms`)을 텔레그래프 진행률에 정확히 반영하고, 폭발 직전 구간(`progress >= 0.72`)에서 텔레그래프 외곽선을 `#fef08a`/`#faf7f0` 고대비 펄스로 강조해 대시 저스트 회피 시인성 극대화.
+- **빌드 검증 결과**: `npx tsc --noEmit` 통과(에러 0건), `npm run build` 성공(`vite build` 49.10s + `post-build.js`), `public/version.json`·`public/sitemap.xml` 원복 완료.
+
+## AAA-031
+- **일시**: 2026-12-29 21:29 KST
+- **작업 브랜치**: `dev`
+- **선정 축**: (3) 기획·성장·콘텐츠 루프 (Systems & Progression)
+- **핵심 테마**: 월드 레이드 슬레이어 마스터리 4단계(World Raid Slayer Mastery) + 콜로세움 검투사 프레스티지 4단계(Colosseum Gladiator Prestige) 영구 계정 시너지 통합
+- **안티-클러터 설계 원칙 준수**: 신규 HUD 버튼·모달·배지·팝업 0개. 기존 콜로세움 연승 요약 카드(`colosseum-streak-summary`) 내부에만 1줄 웜 파치먼트 프레스티지 요약(`colosseum-prestige-strip`, Zero-Emoji, 한/영 이중 언어)을 통합했으며, 월드 레이드 슬레이어 승급은 토벌 순간 기존 토스트·레이드 채팅으로만 축하 안내. 기존 `localStorage` 세이브(`worldRaidKills` optional 기본값 `0`, 콜로세움 기존 누적 승수/최고 연승 소급 적용) 100% 하위 호환 유지 및 메모리 캐시(`getCachedColosseumPrestigeSummary`)로 프레임당 파싱 비용 0 유지.
+- **수정 파일**:
+  - `src/quest/colosseumStore.ts`
+    - **콜로세움 검투사 프레스티지 4단계 (`COLOSSEUM_PRESTIGE_TIERS`, `getColosseumPrestigeSummary`, `getCachedColosseumPrestigeSummary`)**: 누적 승리(`totalAiKills + pvpWins`) 또는 최고 연승(`bestKillStreak`) 기준으로 4단계(강철 도전자 1승/1연승 → 선혈의 결투가 5승/3연승 → 투기장 챔피언 12승/6연승 → 불멸의 검투왕 25승/10연승) 영구 계정 보너스(공격력 `+4%~+20%`, 치명타 확률 `+2%~+10%`, 골드 획득 `+4%~+22%`) 부여 및 `saveColosseumState` 시 메모리 캐시 자동 갱신.
+  - `src/quest/types.ts`, `src/quest/storage.ts`
+    - `QuestSaveData`에 선택적 누적 토벌 카운트 `worldRaidKills?: number` 추가 및 `createDefaultSave`·`loadQuestSave` 하위 호환 정수 보정.
+  - `src/quest/rpgData.ts`
+    - **월드 레이드 슬레이어 마스터리 4단계 (`RAID_SLAYER_TIERS`, `getRaidSlayerSummary`)**: 월드 레이드 보스 누적 토벌 수(1 / 3 / 7 / 15회)에 따라 4단계(레이드 입문자 → 거신 사냥꾼 → 성광의 정복자 → 신화 학살자) 영구 계정 보너스(공격력 `+5%~+24%`, 최대 HP `+5%~+22%`, 매직파인드 `+8%~+40%`, 골드 획득 `+5%~+25%`) 부여.
+    - `ComputedHeroStats` 및 `computeHeroTotalStats(save)`에 `raidSlayer`·`colosseumPrestige` 영구 시너지 합산 파이프라인 통합(전 모드 자동 반영).
+  - `src/quest/engine.ts`
+    - `handleWorldRaidDefeated`에서 플레이어 기여 토벌 시 `save.worldRaidKills` 누적 및 신규 슬레이어 등급 해금 시 한/영 Zero-Emoji 승급 토스트·레이드 채팅 안내 연동.
+  - `src/quest/components/ColosseumModal.tsx`
+    - 기존 `colosseum-streak-summary` 내부에 1줄 `colosseum-prestige-strip` 통합(현재 프레스티지 등급·영구 보너스·다음 승급 조건) 및 `finishVictory`에서 등급 승급 시 한/영 축하 피드백 표시.
+- **빌드 검증 결과**: `npx tsc --noEmit` 통과(에러 0건), `npm run build` 성공(`vite build` 43.29s + `post-build.js`), `public/version.json`·`public/sitemap.xml` 원복 완료.
+
+## AAA-032
+- **일시**: 2026-12-29 22:26 KST
+- **작업 브랜치**: `dev`
+- **선정 축**: (4) 마케팅·바이럴·유입 전환 (Growth & Marketing)
+- **핵심 테마**: 실시간 협동 친구 초대 딥링크 루프(`?invite=1&utm_source=coop_invite`) + 단독 시설(`/game/*`) 원탭 바이럴 공유 헤더 + 영웅 빌드 `1200×630` PNG 카드 엔드게임 계정 마스터리 행 통합
+- **안티-클러터 설계 원칙 준수**: 상시 HUD 버튼·신규 모달·팝업·배너 0개. 친구 초대 버튼은 기존 실시간 접속 모험가 모달(`OnlinePlayersModal`) 상단 안내 행 우측에만 `min-h-[44px]` 웜 파치먼트 버튼으로 배치했고, 단독 시설 공유 버튼은 공용 `FacilityHeader`에 통합하되 `QuestLibraryPage` 독서 모드(`stage === 'reading'`)에서는 `showShare={false}`로 중복 공유 버튼을 방지. 빌드 카드 마스터리는 기존 `1200×630` PNG 캔버스 시너지 박스 4번째 행에 자연스럽게 통합. Zero-Emoji(`Share2`/`Check`), 한/영 이중 언어, `localStorage` 100% 하위 호환 유지.
+- **수정 파일**:
+  - `src/quest/shareBridge.ts`
+    - `QuestDeepLinkKind`에 `'coop_invite'` 추가, `TRANSIENT_DEEP_LINK_KEYS`에 `'invite'` 추가, `parseQuestDeepLink`·`buildDeepLinkEntryToast`·`buildDeepLinkCtaLabel`에 친구 초대 전용 한/영 토스트·타이틀 CTA 통합.
+    - `shareCoopInvite({ heroName, episode, lang })`(`?ep=N&invite=1&from_hero=...&utm_source=coop_invite`, GA4 `quest_coop_invite_share`) 및 `shareStandaloneFacility({ slug, title, detail, lang })`(`/game/<slug>?lang=...&utm_source=facility_<slug>`, GA4 `quest_facility_share`) 원탭 공유 헬퍼 추가.
+    - `HeroBuildShareParams`에 `masteryLabels?: string[]` 추가 및 `buildHeroBuildSharePayload`·`renderHeroBuildShareCardBlob`(`1200×630` PNG) 시너지 패널 4번째 행(`계정 마스터리` / `MASTERY`) 렌더링 추가.
+  - `src/quest/engine.ts`
+    - `grantDeepLinkWelcomeSupply`에 `'coop_invite'` 지원 추가(친구 초대 유입 시 도전장과 동일한 일일 환영 보급품 `+500G · 포션 +3` 지급).
+  - `src/quest/components/OnlinePlayersModal.tsx`, `src/quest/QuestApp.tsx`
+    - `OnlinePlayersModal`에 `heroName`·`currentStage` props 및 `data-testid="quest-online-invite-btn"` 원탭 친구 초대 버튼(Web Share API → 클립보드 폴백, 2.5초 완료 피드백) 통합.
+  - `src/quest/standalone/FacilityShell.tsx`, `src/quest/standalone/QuestLibraryPage.tsx`
+    - 공용 `FacilityHeader`에 `showShare = true` prop 및 `data-testid="standalone-share-btn"` 원탭 공유 버튼 통합, `QuestLibraryPage`에는 `showShare={stage !== 'reading'}` 적용해 독서 모드 볼륨 공유 버튼과 중복 방지.
+  - `src/quest/components/InventoryModal.tsx`
+    - `inv-share-build-btn` 빌드 공유 시 해금된 4대 계정 마스터리(`towerAscension`, `raidSlayer`, `colosseumPrestige`, `townProsperity`) 활성 티어 라벨을 집계해 `shareHeroBuild`에 전달.
+- **빌드 검증 결과**: `npx tsc --noEmit` 통과(에러 0건), `npm run build` 성공(`vite build` 45.49s + `post-build.js`), `public/version.json`·`public/sitemap.xml` 원복 완료.
+
+## AAA-033
+- **실행 일시**: 2026-12-29 23:30 KST
+- **선정 영역**: 영역 (1) 전투 타격감·액션·게임플레이 깊이 (4대 영웅 궁극기 원소 반응·무력화 통합, 엘윈 콜로세움 1v1 검투사 가드 브레이크 결투, 공성전 포격 저스트 회피·전장 물리 연동)
+- **안티-클러터 준수**: 신규 HUD 버튼·모달·배지·장문 텍스트 0건. 순수 캔버스 전투 엔진·절차적 WebAudio 폴레이·모바일 햅틱·다이제틱 피드백만 고도화(`prefers-reduced-motion` 및 `perfTier === 'low'` 호환, `localStorage` 100% 하위 호환).
+- **핵심 변경 파일 및 내용**:
+  - `src/quest/arenaEngine.ts`
+    - **4대 영웅 궁극기 AAA 타격감·원소 반응·무력화 통합 (`applySlotOutcome`, `ultMeteors`, `meteor_burn`)**:
+      - 카단(`kadan_ice`): `skill_frost` 폴레이, `0.036s` 히트스톱, `20ms` 햅틱, 서리 바닥 데칼, 이중 충격파 링, 스태거 `32` 및 `'frost'` 원소 반응 연동.
+      - 실리아(`silia_wind`): `skill_astral` 폴레이, `0.032s` 히트스톱, `16ms` 햅틱, 이중 에메랄드 링, 스태거 `24` 및 `'astral'` 방어력 감소·원소 반응 연동.
+      - 이그니스(`ignis_flame`, `ultMeteors`, `meteor_burn`): 시전 및 운석 착탄 `skill_flame` 폴레이, `0.036s` 히트스톱, `22ms` 햅틱, 이중 점화 링·착탄 화염 링, 운석 착탄 스태거 `26` 및 착탄·화염 분화구 틱 `'flame'` 원소 반응 연동.
+      - 그림리(`grimli_whirl`): `stagger_break` 폴레이, `0.048s` 히트스톱, `28ms` 햅틱, 지진 바닥 데칼, 이중 지진 링, 최고 스태거 `44` 및 `'frost'` 둔화 원소 반응 연동.
+    - **엘윈 콜로세움 1v1 검투사 가드 브레이크 & 예고 강타 결투 (`spawnColosseumGladiator`, `update`, `damageMob`, `handleMobKilled`, `render`)**:
+      - AI 검투사에게 무력화 게이지(`maxStagger: 95 + tier * 12`, 브레이크 지속 `2.6s`, `+45%` 추가 피해, 다이제틱 발밑 스태거 아크·머리 위 기절 별)를 부여해 보스급 결투 호흡 구현.
+      - `3.2초` 주기의 예고 광역 강타(`boss_telegraph`, 반경 `76`, 예고 `1.15s`, 저스트 회피 대응)를 추가하고, 검투사 격파 시 `level_up` 폴레이·`0.045s` 히트스톱·`22ms` 햅틱·이중 황금/에메랄드 승리 링 연출 적용.
+    - **공성전 포격(Cannonball) 타격감·저스트 회피·전장 물리 연동 (`updateSiegeBattlefieldFx`)**:
+      - 포탄 착탄 시 `skill_flame` 폴레이, `scorch` 바닥 데칼, `14ms` 햅틱 추가.
+      - 폭발 반경(`1.1x`) 내 저스트 회피(`perfectDodgeWindow`) 성공 시 카운터 버프 발동, 반경 내 비보스 공성 몬스터에게 범위 폭발 피해(`attackPower * 0.55`)와 방사형 넉백(`24px`)·스태거(`10`) 적용.
+- **빌드 검증 결과**: `npx tsc --noEmit` 통과(에러 0건), `npm run build` 성공(`vite build` 45.60s + `post-build.js`), `public/version.json`·`public/sitemap.xml` 원복 완료.
+
+## AAA-034
+- **실행 일시**: 2026-12-30 00:31 KST
+- **작업 브랜치**: `dev`
+- **선정 영역**: 영역 (2) 비주얼·UI/UX·아트 완성도 (그랜드 콜로세움 이중 황동 링·화로 라이팅, 공성전 성채 마당 볼류메트릭 화로·왕실 깃발, 웜 파치먼트 입체감·포커스 링·숫자 정렬 고도화)
+- **안티-클러터 준수**: 신규 HUD 버튼·모달·배지·장문 텍스트 0건. 콜로세움·공성전 모드에서 이질적이던 무한 격자 룬 앵커를 제거(Replace & Refine)하고 전장 고유 건축 디테일로 대체, `prefers-reduced-motion`·`perfTier === 'low'` 및 `localStorage` 100% 하위 호환.
+- **핵심 변경 파일 및 내용**:
+  - `src/quest/arenaEngine.ts`
+    - **그랜드 콜로세움 투기장 라이팅·건축 디테일 (`render`)**: 단선 호박색 원 테두리를 이중 황동/금박 링(`COLOSSEUM_ARENA_RADIUS` + 내곽 상감 링), 8방위 나침반 눈금, 중앙 결투 메달리온, 그리고 외곽 8개 전장 화로(Zero-GC 캐시 앰버 글로우 스탬프·단철 화로대·흔들리는 불꽃)로 고도화.
+    - **전장 모드별 바닥 노이즈 정리 & 보스 원점 크레스트 (`render`)**: 콜로세움·공성전 모드에서는 이질적인 무한 격자 룬 앵커를 숨기고, `infinite_tower`·`episode` 모드에는 `(0, 0)` 원점의 보스 소환 메달리온 크레스트를 추가해 공간 기준점 강화.
+    - **공성전 성채 마당 볼류메트릭 화로 & 왕실 깃발 (`drawSiegeCourtyardBackground`)**: 8개 성채 화로에 Zero-GC 캐시 불빛 글로우(`r = 76 * flicker`)와 단철·황동 화로대를 적용하고, 북/남 성벽에 바람에 나부끼는 왕실 진홍·금박 깃발 4기를 배치(`isReducedMotion()` 시 정적 유지).
+  - `src/quest/quest.css`
+    - **웜 파치먼트 입체감·가독성·Apple HIG 포커스 링**: `.bq-parchment-sheet`, `.bq-scroll-body`, `.bq-stone-hud`에 상단 음각 하이라이트(`inset 0 1px 0 rgba(255, 252, 244, 0.72)`)와 따뜻한 세피아 깊이 그림자를 적용하고, `.bq-stone-slot`에 `font-variant-numeric: tabular-nums`를 추가해 실시간 수치 흔들림 제거. `.bq-btn-*` 및 `.bq-row*` 인터랙티브 요소에 황동 골드 `:focus-visible` 아웃라인 통일.
+- **빌드 검증 결과**: `npx tsc --noEmit` 통과(에러 0건), `npm run build` 성공(`vite build` 45.10s + `post-build.js`), `public/version.json`·`public/sitemap.xml` 원복 완료.
+
+## AAA-035
+- **실행 일시**: 2026-12-30 01:28 KST
+- **작업 브랜치**: `dev`
+- **선정 영역**: 영역 (3) 기획·성장·콘텐츠 루프 (월드 공성전 정복자 영구 마스터리 & 40화 연대기 캠페인 4막 마스터리 계정 시너지 통합)
+- **안티-클러터 준수**: 신규 HUD 버튼·모달·배지·장문 텍스트 0건. 공성전 헤더 기존 상태 라인과 인벤토리 빌드 공유 카드의 기존 마스터리 집계 흐름에 자연 통합, Zero-Emoji·`ko`/`en` 이중 언어·기존 `localStorage`(`snshero_world_siege_state_v1`, `clearedStages`) 100% 하위 호환.
+- **핵심 변경 파일 및 내용**:
+  - `src/quest/worldSiege.ts`
+    - 기존 영속 필드 `totalVictories` 기반 **월드 공성전 정복자 마스터리 4티어(`SIEGE_CONQUEROR_TIERS`: 1/3/7/15승)** 추가(`ATK +5%~+20%`, `DEF +6%~+24%`, `Gold +6%~+24%`, `MagicFind +5%~+20%`).
+    - `getSiegeConquerorSummary` 및 `getCachedSiegeConquerorSummary` 구현(`saveSiegePersistentState` 시 자동 캐시 갱신).
+  - `src/quest/rpgData.ts`
+    - `clearedStages` 기반 **40화 연대기 캠페인 4막 마스터리(`CAMPAIGN_MASTERY_TIERS`: 10/20/30/40화 클리어)** 추가(1막 정복자~4막 연대기 군주, `ATK +6%~+26%`, `HP +6%~+26%`, `EXP +8%~+30%`, `CDR +2%~+8%`).
+    - `ComputedHeroStats` 및 `computeHeroTotalStats`에 `siegeConqueror`와 `campaignMastery` 영구 스탯 배율·보너스 통합.
+  - `src/quest/components/InventoryModal.tsx`
+    - 빌드 공유 카드(`shareHeroBuild`)의 `masteryLabels`에 공성전 정복자 및 캠페인 4막 마스터리 활성 티어 자동 반영.
+  - `src/quest/components/QuestSiegeOverlay.tsx`
+    - 공성전 상단 상태 텍스트에 활성 정복자 마스터리 티어 또는 다음 해금 목표(`정복 마스터리 N/M`)를 인라인으로 표시해 20분 임시 버프 외 영구 성장 동기를 즉시 제공.
+- **빌드 검증 결과**: `npx tsc --noEmit` 통과(에러 0건), `npm run build` 성공(`vite build` 46.95s + `post-build.js`), `public/version.json`·`public/sitemap.xml` 원복 완료.
+
+## AAA-036
+- **실행 일시**: 2026-12-30 02:08 KST
+- **작업 브랜치**: `dev`
+- **선정 영역**: 영역 (4) 마케팅·바이럴·유입 전환 (월드 공성전 함락 피크 모멘트 도전장 공유 루프, 공성전 딥링크·UTM 어트리뷰션 및 `game.html` SEO/OG/JSON-LD `featureList` 최신화)
+- **안티-클러터 준수**: 상시 HUD 버튼·배지·팝업 추가 0건. 오직 공성전 함락 승리 결과 화면(`phase === 'victory'`)에만 최소 `44px` 원탭 공유 버튼을 배치했고, `game.html` 메타·구조화 데이터만 보강해 화면 시각 노이즈 0건 유지. Zero-Emoji·`ko`/`en` 이중 언어·`localStorage` 100% 하위 호환.
+- **핵심 변경 파일 및 내용**:
+  - `src/quest/shareBridge.ts`
+    - `buildVictorySharePayload`의 `mode === 'siege'` 분기에 `mode=siege`·`streak`(누적 정복 횟수)·전용 `utm_source=siege_share` 파라미터와 한·영 정복 횟수 포함 카피 추가.
+    - `buildDeepLinkEntryToast`·`buildDeepLinkCtaLabel`에 `intent.mode === 'siege'` 전용 환영 토스트 및 도전장 수락 CTA 추가.
+  - `src/quest/components/QuestSiegeOverlay.tsx`
+    - 공성전 함락 승리 오버레이(`phase === 'victory'`)에 `data-testid="siege-share-victory-btn"` 원탭 도전장 공유 버튼(1200×630 PNG 카드 + 딥링크 공유, 2.4초 완료 피드백) 통합.
+  - `game.html`
+    - `meta[name="description"]`, `og:description`, `twitter:description` 및 `VideoGame` JSON-LD `featureList`에 40화 오픈월드·4원소 반응·매시 30분 월드 공성전·엘윈 콜로세움·무한의 탑·6대 계정 마스터리·16곡 OST를 반영해 검색·SNS·AI 발견성 강화.
+- **빌드 검증 결과**: `npx tsc --noEmit` 통과(에러 0건), `npm run build` 성공(`vite build` 48.10s + `post-build.js`), `public/version.json`·`public/sitemap.xml` 원복 완료.
+
+## AAA-037
+- **실행 일시**: 2026-12-30 03:05 KST
+- **작업 브랜치**: `dev`
+- **선정 영역**: 영역 (1) 전투 타격감·액션·게임플레이 깊이 (중앙 성채 3중 성벽 공성전 인스턴스 3타 파쇄 콤보, 절차적 WebAudio 폴레이, 히트스톱, 모바일 햅틱, 플로팅 전투 텍스트 및 성벽 붕괴 물리 연출)
+- **안티-클러터 준수**: 신규 HUD 버튼·모달·배지·장문 텍스트 0건. 공성전 캔버스 내부 다이제틱 피드백(플로팅 데미지·파쇄 콜아웃·이중 충격파·성벽 붕괴 파편·오디오·햅틱)만 고도화, Zero-Emoji·`ko`/`en` 이중 언어·`localStorage` 100% 하위 호환.
+- **핵심 변경 파일 및 내용**:
+  - `src/quest/components/QuestSiegeOverlay.tsx`
+    - **절차적 WebAudio 폴레이 & 모바일 햅틱 연동 (`QuestAudioManager`, `pulseHaptic`)**: 일반 베기(`slash`), 치명타/파쇄 일격(`crit` + 8~14ms), 수비군 처치(`kill` + 10ms), 성벽 붕괴(`stagger_break` + 32ms), 무한 물약(`heal` + `skill_flame` + 18ms), 최종 함락 승리(`achievement` + `level_up` + `[24, 40, 36]ms`) 사운드·진동 전면 통합.
+    - **3타 파쇄 콤보(Siege Breaker) & 치명타·히트스톱 (`triggerPlayerAttack`, `tick`)**: `1.6초` 콤보 윈도우 내 3번째 공격마다 `1.65배` 파쇄 일격(광역 `104px`, 이중 주황/황금 링, `0.045s` 히트스톱, `파쇄 일격!`/`BREAKER!` 콜아웃) 발동, 일반 타격 `22%` 치명타(`1.55배`, `0.022s` 마이크로 히트스톱) 및 캔버스 아웃라인 플로팅 전투 수치(`SiegeFloatText`) 추가.
+    - **성벽 붕괴 통합 물리 연출 (`handleWallBreach`)**: 플레이어·아군 성벽 파괴를 단일 핸들러로 통합해 `0.075s` 히트스톱, `15px` 쉐이크, 이중 붕괴 충격파(`165px`/`115px`), `28개` 석재·불티 파편, 해당 성벽 잔존 수비군 일괄 격파, 한·영 붕괴 배너 연출 적용.
+- **빌드 검증 결과**: `npx tsc --noEmit` 통과(에러 0건), `npm run build` 성공(`vite build` 46.16s + `post-build.js`), `public/version.json`·`public/sitemap.xml` 원복 완료.
+
+## AAA-038
+- **실행 일시**: 2026-12-30 04:06 KST
+- **작업 브랜치**: `dev`
+- **선정 영역**: 영역 (2) 비주얼·UI/UX·아트 완성도 (중앙 성채 공성전 캔버스 중세 성채 석조 바닥·왕실 진격로·성벽 균열/폐허·6개 성벽 화로·접지 그림자·다이제틱 3타 콤보 핍·불화살 궤적·전장 비네팅 아트 고도화)
+- **안티-클러터 준수**: 신규 HUD 버튼·모달·배지·장문 텍스트 0건. 기존 평면 회색 사각형·단색 원형 프리미티브를 웜 파치먼트·황동·석조 중세 아트로 전면 교체(Replace & Refine), `prefers-reduced-motion` 준수, Zero-Emoji·`ko`/`en` 이중 언어·`localStorage` 100% 하위 호환.
+- **핵심 변경 파일 및 내용**:
+  - `src/quest/components/QuestSiegeOverlay.tsx`
+    - **중세 석조 마당 & 왕실 진격로**: 따뜻한 암갈색 그라데이션 석조 마당, 엇갈린 판석 줄눈, 중앙 황동·금박 테두리 진격로 및 가장자리 대기 비네팅 구현.
+    - **요새 석조 성벽 & 단계별 파괴 균열·폐허·성벽 화로**: 각 성벽에 입체 베벨 석조 그라데이션, 황동 리벳 성가퀴(Merlons), 철제 보강 성문 아치, HP `72%`/`35%` 미만 시 불타는 균열, 파괴 후 무너진 석재 잔해, 상·하단 6개 성벽 화로 불빛(Reduced-Motion 대응), 황동 테두리 HP 바 적용.
+    - **접지 그림자·다이제틱 3타 파쇄 콤보 핍·불화살 궤적**: 모든 아군·수비군·플레이어 발밑에 타원형 접지 그림자와 외곽선 네임플레이트를 추가하고, 플레이어 발밑 3타 콤보 핍(2타 후 주황 파쇄 준비 발광)과 수비군 불화살 모션 트레일을 구현.
+- **빌드 검증 결과**: `npx tsc --noEmit` 통과(에러 0건), `npm run build` 성공(`vite build` 53.96s + `post-build.js`), `public/version.json`·`public/sitemap.xml` 원복 완료.
+
+## AAA-039
+- **실행 일시**: 2026-12-30 07:17 KST
+- **작업 브랜치**: `dev`
+- **선정 영역**: 영역 (3) 기획·성장·콘텐츠 루프 (룬워드 조합표 8종→12종 아키타입 확장 & 다중 룬워드 공명 3티어 성장 시스템 통합)
+- **안티-클러터 준수**: 신규 HUD 버튼·모달·탭·배지 0건. 기존 인벤토리 룬워드 조합표 헤더 우측에 공명 진행도·활성 티어만 간결하게 통합하고 빌드 공유 카드 `masteryLabels`에 자동 반영, Zero-Emoji·`ko`/`en` 이중 언어·기존 `localStorage` 장비/룬 데이터 100% 하위 호환.
+- **핵심 변경 파일 및 내용**:
+  - `src/quest/rpgData.ts`
+    - **`QUEST_RUNEWORDS` 8종→12종 확장**: 기존 미활용 2룬 조합을 살려 4개 신규 빌드 아키타입 룬워드 추가 — `빙혈 서약`(Frost+Blood: 쿨감·흡혈·HP), `태양성채`(Aegis+Ember: 공·방·HP), `심연의 돌풍`(Gale+Abyss: 치피·이속·MF·골드), `성좌의 서리`(Frost+Star: 쿨감·치명타·MP재생).
+    - **다중 룬워드 공명 3티어(`RUNEWORD_RESONANCE_TIERS`, `getRunewordResonanceSummary`)**: 장착 장비 내 활성 룬워드 `2 / 4 / 6개` 달성 시 `룬 각인 공명`~`성진 룬워드 군주` 영구 배율(`ATK +8%~+25%`, `HP +6%~+20%`, `CDR +3%~+10%`, `MF +10%~+35%`)을 `ComputedHeroStats` 및 `computeHeroTotalStats`에 통합.
+  - `src/quest/components/InventoryModal.tsx`
+    - 룬워드 조합표 헤더를 동적 레시피 수(`12종`) + 다중 룬워드 공명 상태/목표(`룬 공명 N/2` 또는 활성 티어명) 표시로 정돈하고, 빌드 공유 카드(`shareHeroBuild`)에 룬워드 공명 티어 자동 포함.
+- **빌드 검증 결과**: `npx tsc --noEmit` 통과(에러 0건), `npm run build` 성공(`vite build` 33.73s + `post-build.js`), `public/version.json`·`public/sitemap.xml` 원복 완료.
+
+## AAA-040
+- **실행 일시**: 2026-12-30 08:06 KST
+- **작업 브랜치**: `dev`
+- **선정 영역**: 영역 (4) 마케팅·바이럴·유입 전환 (영문 `/en/game/` JSON-LD `VideoGame`·`FAQPage`·`<noscript>` 완전 영문화, 한·영 12종 룬워드·다중 룬워드 공명 메타 동기화, PWA 매니페스트 설명 최신화·웹소설 바로가기 추가 및 SEO 페이지 잔여 이모지 제거)
+- **안티-클러터 준수**: 인게임 HUD·버튼·모달·배지 변경 0건. 검색엔진·AI 크롤러·SNS 공유 프리뷰·PWA 홈 화면 바로가기 메타데이터만 정교하게 고도화해 게임 화면 시각 노이즈 0건 유지, Zero-Emoji·`ko`/`en` 이중 언어·`localStorage` 100% 하위 호환.
+- **핵심 변경 파일 및 내용**:
+  - `scripts/generate-seo-pages.mjs`
+    - `/en/game/index.html` 생성 시 `game.html`에서 그대로 복사되던 한국어 `<script type="application/ld+json">` (`VideoGame` + `FAQPage`)와 `<noscript>` 블록을 100% 최신 영문 구조화 데이터(`4-way Elemental Reactions`, `hourly :30 World Siege`, `Elwin Colosseum`, `12 Runewords & Multi-Runeword Resonance`, `6 Account Masteries`, `16-Track Original OST`, `priceCurrency: 'USD'`) 및 영문 `<noscript>` 크롤러 요약으로 완전 로컬라이즈.
+    - `enGameDesc`의 구버전 `8 Runewords` 표기를 최신 기능 스펙으로 동기화.
+    - 생성되는 위키·SEO 랜딩 HTML의 언어 전환 버튼(`🌐`) 및 공식 웹소설 CTA(`📖`) 잔여 이모지 제거(Zero-Emoji 통일).
+  - `game.html`
+    - 한국어 `VideoGame` JSON-LD `featureList`의 `8종 룬워드`를 `12종 룬워드 및 다중 룬워드 공명`으로 최신화.
+  - `public/game-manifest.json`
+    - PWA `description`을 최신 핵심 콘텐츠(40화 오픈월드·4원소 반응·매시 30분 월드 공성전·엘윈 콜로세움·12종 룬워드·16곡 OST)로 최신화하고, 4번째 PWA 홈 화면 바로가기(`40화 공식 웹소설`, `/book?utm_source=pwa_shortcut`)를 추가해 소설-웹툰-게임 크로스미디어 재방문 전환 강화.
+- **빌드 검증 결과**: `npx tsc --noEmit` 통과(에러 0건), `npm run build` 성공(`vite build` 40.71s + `post-build.js` 190개 다국어 SEO 페이지 재생성), `dist/en/game/index.html` 영문 JSON-LD·`<noscript>` 주입 검증 및 `public/version.json`·`public/sitemap.xml` 원복 완료.

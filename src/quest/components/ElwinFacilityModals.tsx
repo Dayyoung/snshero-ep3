@@ -9,6 +9,7 @@ import {
   Landmark,
   Lock,
   RefreshCw,
+  Share2,
   Sparkles,
   Swords,
   Trophy,
@@ -24,6 +25,7 @@ import {
 } from './QuestOverlayPanel';
 import { getEpisodeRankings } from '../rankingStore';
 import { getQuestStrings } from '../i18n';
+import { shareQuestVictory } from '../shareBridge';
 import {
   ELWIN_ALTAR_UPGRADES,
   getAltarDevotionSummary,
@@ -119,6 +121,7 @@ export const ElwinFacilityModal: React.FC<ElwinFacilityModalProps> = ({
   const [selectedTowerFloor, setSelectedTowerFloor] = useState<number>(
     Math.max(1, (hud.highestInfiniteFloor || 0) + 1),
   );
+  const [towerShareStatus, setTowerShareStatus] = useState<'idle' | 'shared' | 'copied'>('idle');
 
   useEffect(() => subscribeDiaRpg((next) => setDiaState(next)), []);
 
@@ -941,13 +944,59 @@ export const ElwinFacilityModal: React.FC<ElwinFacilityModalProps> = ({
                 </div>
               ) : (
                 <div className={`${overlaySection} space-y-3 p-4`}>
-                  <div className="flex items-center justify-between">
-                    <span className="text-xs font-bold text-[#574b42]">
-                      {isKo ? '최고 정복 층수' : 'Highest Cleared Floor'}
-                    </span>
-                    <span className="text-base font-extrabold text-[#704c24] tabular-nums">
-                      {hud.highestInfiniteFloor}F
-                    </span>
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="flex items-baseline gap-2">
+                      <span className="text-xs font-bold text-[#574b42]">
+                        {isKo ? '최고 정복 층수' : 'Highest Cleared Floor'}
+                      </span>
+                      <span className="text-base font-extrabold text-[#704c24] tabular-nums">
+                        {hud.highestInfiniteFloor}F
+                      </span>
+                    </div>
+                    {hud.highestInfiniteFloor > 0 && (
+                      <button
+                        type="button"
+                        data-testid="infinite-tower-share-btn"
+                        onClick={async () => {
+                          const res = await shareQuestVictory({
+                            lang,
+                            mode: 'infinite_tower',
+                            episode: hud.currentStage || 1,
+                            stageTitle: isKo
+                              ? `무한의 탑 ${hud.highestInfiniteFloor}층`
+                              : `Infinite Tower Floor ${hud.highestInfiniteFloor}`,
+                            heroName: isKo ? selectedHeroDef.nameKo : selectedHeroDef.nameEn,
+                            towerFloor: hud.highestInfiniteFloor,
+                            reincarnation: hud.reincarnation || 0,
+                            level: hud.level || 1,
+                          });
+                          if (res === 'shared' || res === 'copied') {
+                            setTowerShareStatus(res);
+                            window.setTimeout(() => setTowerShareStatus('idle'), 2600);
+                          }
+                        }}
+                        className={`inline-flex min-h-[44px] shrink-0 cursor-pointer items-center gap-1.5 rounded-sm border border-[#9c7432] bg-[#efe3ce] px-3 text-xs font-extrabold text-[#704c24] hover:bg-[#e6d5b8] ${overlayFocus}`}
+                      >
+                        {towerShareStatus === 'idle' ? (
+                          <Share2 className="h-3.5 w-3.5" aria-hidden="true" />
+                        ) : (
+                          <Check className="h-3.5 w-3.5 text-[#365f4d]" aria-hidden="true" />
+                        )}
+                        <span>
+                          {towerShareStatus === 'copied'
+                            ? isKo
+                              ? '복사됨'
+                              : 'Copied'
+                            : towerShareStatus === 'shared'
+                              ? isKo
+                                ? '공유됨'
+                                : 'Shared'
+                              : isKo
+                                ? '기록 공유'
+                                : 'Share'}
+                        </span>
+                      </button>
+                    )}
                   </div>
                   {(() => {
                     const asc = getTowerAscensionSummary(hud.highestInfiniteFloor);

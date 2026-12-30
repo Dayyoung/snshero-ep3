@@ -3,6 +3,8 @@ import { getDiaActBossForEpisode } from '../dia/diaActBossConfig';
 import { MOB_LABELS } from './gameData';
 import { PORTRAITS, STORY_RELICS, getStageTitle, getStoryStage } from './storyCampaign';
 import { getCachedTownProsperitySummary, type TownProsperitySummary } from './townManagement';
+import { getCachedColosseumPrestigeSummary, type ColosseumPrestigeSummary } from './colosseumStore';
+import { getCachedSiegeConquerorSummary, type SiegeConquerorSummary } from './worldSiege';
 import type {
   ChoiceOption,
   EquipSlot,
@@ -666,7 +668,105 @@ export const QUEST_RUNEWORDS: QuestRunewordDef[] = [
     descEn: 'Attack +26, Crit +5%, Magic Find +25%',
     bonuses: { attackPower: 26, critChance: 5, magicFind: 25 },
   },
+  // AAA-039: 4 New Archetype Runewords (12 Total Recipes)
+  {
+    id: 'rw_frost_blood',
+    runes: ['frost', 'blood'],
+    nameKo: '빙혈 서약',
+    nameEn: 'Frostblood Pact',
+    descKo: '재사용 대기시간 -8%, 생명력 흡수 +3%, 최대 HP +45',
+    descEn: 'Cooldown -8%, Life Steal +3%, Max HP +45',
+    bonuses: { cooldownReduction: 8, lifesteal: 3, maxHp: 45 },
+  },
+  {
+    id: 'rw_sunfire_aegis',
+    runes: ['aegis', 'ember'],
+    nameKo: '태양성채',
+    nameEn: 'Sunfire Bastion',
+    descKo: '공격력 +20, 방어력 +22, 최대 HP +50',
+    descEn: 'Attack +20, Armor +22, Max HP +50',
+    bonuses: { attackPower: 20, armor: 22, maxHp: 50 },
+  },
+  {
+    id: 'rw_phantom_gale',
+    runes: ['gale', 'abyss'],
+    nameKo: '심연의 돌풍',
+    nameEn: 'Phantom Tempest',
+    descKo: '치명타 피해 +35%, 이동속도 +18, 매직 발견 +25%, 골드 +20%',
+    descEn: 'Crit Damage +35%, Move +18, Magic Find +25%, Gold +20%',
+    bonuses: { critDamage: 35, moveSpeed: 18, magicFind: 25, goldGain: 20 },
+  },
+  {
+    id: 'rw_celestial_frost',
+    runes: ['frost', 'star'],
+    nameKo: '성좌의 서리',
+    nameEn: 'Celestial Frost',
+    descKo: '재사용 대기시간 -10%, 치명타 확률 +7%, MP 재생 +3',
+    descEn: 'Cooldown -10%, Crit +7%, MP Regen +3',
+    bonuses: { cooldownReduction: 10, critChance: 7, mpRegen: 3 },
+  },
 ];
+
+// AAA-039: Multi-Runeword Resonance Mastery (2 / 4 / 6 Active Runewords across Equipped Gear)
+export interface RunewordResonanceTier {
+  minActive: number;
+  nameKo: string;
+  nameEn: string;
+  atkMult: number;
+  hpMult: number;
+  cdrBonus: number;
+  magicFindBonus: number;
+}
+
+export interface RunewordResonanceSummary {
+  activeCount: number;
+  activeTier: RunewordResonanceTier | null;
+  nextTier: RunewordResonanceTier | null;
+}
+
+export const RUNEWORD_RESONANCE_TIERS: RunewordResonanceTier[] = [
+  {
+    minActive: 2,
+    nameKo: '룬 각인 공명',
+    nameEn: 'Runic Resonance',
+    atkMult: 1.08,
+    hpMult: 1.06,
+    cdrBonus: 3,
+    magicFindBonus: 10,
+  },
+  {
+    minActive: 4,
+    nameKo: '고대 룬 대장인',
+    nameEn: 'Runemaster Accord',
+    atkMult: 1.16,
+    hpMult: 1.12,
+    cdrBonus: 6,
+    magicFindBonus: 20,
+  },
+  {
+    minActive: 6,
+    nameKo: '성진 룬워드 군주',
+    nameEn: 'Sovereign of Runes',
+    atkMult: 1.25,
+    hpMult: 1.2,
+    cdrBonus: 10,
+    magicFindBonus: 35,
+  },
+];
+
+export function getRunewordResonanceSummary(activeCount: number): RunewordResonanceSummary {
+  const count = Math.max(0, Math.floor(activeCount || 0));
+  let activeTier: RunewordResonanceTier | null = null;
+  let nextTier: RunewordResonanceTier | null = null;
+  for (const tier of RUNEWORD_RESONANCE_TIERS) {
+    if (count >= tier.minActive) {
+      activeTier = tier;
+    } else if (!nextTier) {
+      nextTier = tier;
+    }
+  }
+  return { activeCount: count, activeTier, nextTier };
+}
 
 export function getItemActiveRunewords(item: Pick<QuestEquipItem, 'socketedRunes'> | null | undefined): QuestRunewordDef[] {
   const runes = item?.socketedRunes;
@@ -2343,6 +2443,11 @@ export interface ComputedHeroStats {
   altarDevotion: AltarDevotionSummary;
   towerAscension: TowerAscensionSummary;
   townProsperity: TownProsperitySummary;
+  raidSlayer: RaidSlayerSummary;
+  colosseumPrestige: ColosseumPrestigeSummary;
+  siegeConqueror: SiegeConquerorSummary;
+  campaignMastery: CampaignMasterySummary;
+  runewordResonance: RunewordResonanceSummary;
 }
 
 export interface AltarDevotionTier {
@@ -2497,6 +2602,145 @@ export function getTowerAscensionSummary(highestFloor: number | undefined): Towe
   return { highestFloor: floor, activeTier, nextTier };
 }
 
+export interface RaidSlayerTier {
+  minKills: number;
+  nameKo: string;
+  nameEn: string;
+  atkMult: number;
+  hpMult: number;
+  magicFindBonus: number;
+  goldBonus: number;
+}
+
+export interface RaidSlayerSummary {
+  worldRaidKills: number;
+  activeTier: RaidSlayerTier | null;
+  nextTier: RaidSlayerTier | null;
+}
+
+export const RAID_SLAYER_TIERS: RaidSlayerTier[] = [
+  {
+    minKills: 1,
+    nameKo: '레이드 입문자',
+    nameEn: 'Raid Hunter',
+    atkMult: 1.05,
+    hpMult: 1.05,
+    magicFindBonus: 8,
+    goldBonus: 0.05,
+  },
+  {
+    minKills: 3,
+    nameKo: '거신 사냥꾼',
+    nameEn: 'Titan Slayer',
+    atkMult: 1.1,
+    hpMult: 1.1,
+    magicFindBonus: 16,
+    goldBonus: 0.1,
+  },
+  {
+    minKills: 7,
+    nameKo: '성광의 정복자',
+    nameEn: 'Starlight Vanquisher',
+    atkMult: 1.16,
+    hpMult: 1.16,
+    magicFindBonus: 26,
+    goldBonus: 0.16,
+  },
+  {
+    minKills: 15,
+    nameKo: '신화 학살자',
+    nameEn: 'Mythic Dragonslayer',
+    atkMult: 1.24,
+    hpMult: 1.22,
+    magicFindBonus: 40,
+    goldBonus: 0.25,
+  },
+];
+
+export function getRaidSlayerSummary(worldRaidKills: number | undefined): RaidSlayerSummary {
+  const kills = Math.max(0, Math.floor(worldRaidKills || 0));
+  let activeTier: RaidSlayerTier | null = null;
+  let nextTier: RaidSlayerTier | null = null;
+  for (const tier of RAID_SLAYER_TIERS) {
+    if (kills >= tier.minKills) {
+      activeTier = tier;
+    } else if (!nextTier) {
+      nextTier = tier;
+    }
+  }
+  return { worldRaidKills: kills, activeTier, nextTier };
+}
+
+// Account-Wide 40-Episode Chronicle Campaign Act Mastery (AAA-035)
+export interface CampaignMasteryTier {
+  minCleared: number;
+  nameKo: string;
+  nameEn: string;
+  atkMult: number;
+  hpMult: number;
+  expBonus: number;
+  cdrBonus: number;
+}
+
+export interface CampaignMasterySummary {
+  clearedCount: number;
+  activeTier: CampaignMasteryTier | null;
+  nextTier: CampaignMasteryTier | null;
+}
+
+export const CAMPAIGN_MASTERY_TIERS: CampaignMasteryTier[] = [
+  {
+    minCleared: 10,
+    nameKo: '1막 정복자',
+    nameEn: 'Act I Victor',
+    atkMult: 1.06,
+    hpMult: 1.06,
+    expBonus: 8,
+    cdrBonus: 2,
+  },
+  {
+    minCleared: 20,
+    nameKo: '2막 성전사',
+    nameEn: 'Act II Crusader',
+    atkMult: 1.12,
+    hpMult: 1.12,
+    expBonus: 15,
+    cdrBonus: 4,
+  },
+  {
+    minCleared: 30,
+    nameKo: '3막 대영웅',
+    nameEn: 'Act III Champion',
+    atkMult: 1.19,
+    hpMult: 1.19,
+    expBonus: 22,
+    cdrBonus: 6,
+  },
+  {
+    minCleared: 40,
+    nameKo: '4막 연대기 군주',
+    nameEn: 'Act IV Sovereign',
+    atkMult: 1.26,
+    hpMult: 1.26,
+    expBonus: 30,
+    cdrBonus: 8,
+  },
+];
+
+export function getCampaignMasterySummary(clearedEpisodes: number[] | undefined): CampaignMasterySummary {
+  const clearedCount = Array.isArray(clearedEpisodes) ? new Set(clearedEpisodes).size : 0;
+  let activeTier: CampaignMasteryTier | null = null;
+  let nextTier: CampaignMasteryTier | null = null;
+  for (const tier of CAMPAIGN_MASTERY_TIERS) {
+    if (clearedCount >= tier.minCleared) {
+      activeTier = tier;
+    } else if (!nextTier) {
+      nextTier = tier;
+    }
+  }
+  return { clearedCount, activeTier, nextTier };
+}
+
 export function computeHeroTotalStats(save: QuestSaveData): ComputedHeroStats {
   const hero = getQuestHeroDef(save.selectedHero || 'kadan');
   const lvBonus = Math.max(0, (save.level || 1) - 1);
@@ -2506,6 +2750,10 @@ export function computeHeroTotalStats(save: QuestSaveData): ComputedHeroStats {
   const altarDevotion = getAltarDevotionSummary(save.altarLevels);
   const towerAscension = getTowerAscensionSummary(save.highestInfiniteFloor);
   const townProsperity = getCachedTownProsperitySummary();
+  const raidSlayer = getRaidSlayerSummary(save.worldRaidKills);
+  const colosseumPrestige = getCachedColosseumPrestigeSummary();
+  const siegeConqueror = getCachedSiegeConquerorSummary();
+  const campaignMastery = getCampaignMasterySummary(save.clearedStages);
 
   const stats: ComputedHeroStats = {
     maxHp: hero.baseStats.maxHp + lvBonus * 8 + reincBonus * 45 + (save.blessings?.bonusMaxHp || 0),
@@ -2531,6 +2779,11 @@ export function computeHeroTotalStats(save: QuestSaveData): ComputedHeroStats {
     altarDevotion,
     towerAscension,
     townProsperity,
+    raidSlayer,
+    colosseumPrestige,
+    siegeConqueror,
+    campaignMastery,
+    runewordResonance: getRunewordResonanceSummary(0),
   };
 
   const applyStat = (key: QuestStatKey, val: number) => {
@@ -2585,6 +2838,15 @@ export function computeHeroTotalStats(save: QuestSaveData): ComputedHeroStats {
         if (typeof v === 'number') applyStat(k as QuestStatKey, v);
       }
     }
+  }
+
+  // AAA-039: Multi-Runeword Resonance Tier (2 / 4 / 6 Active Runewords)
+  stats.runewordResonance = getRunewordResonanceSummary(stats.activeRunewords.length);
+  if (stats.runewordResonance.activeTier) {
+    stats.attackPower *= stats.runewordResonance.activeTier.atkMult;
+    stats.maxHp *= stats.runewordResonance.activeTier.hpMult;
+    stats.cooldownReduction += stats.runewordResonance.activeTier.cdrBonus;
+    stats.magicFind += stats.runewordResonance.activeTier.magicFindBonus;
   }
 
   // Lore Equipment Set Bonuses (2-Piece & 3-Piece cumulative tiers)
@@ -2642,6 +2904,37 @@ export function computeHeroTotalStats(save: QuestSaveData): ComputedHeroStats {
     stats.maxHp *= townProsperity.activeTier.hpMult;
     stats.goldGain += townProsperity.activeTier.goldBonus;
     stats.expGain += townProsperity.activeTier.expBonus;
+  }
+
+  // Account-Wide World Raid Slayer Mastery (1 / 3 / 7 / 15 World Raid Boss Clears — AAA-031)
+  if (raidSlayer.activeTier) {
+    stats.attackPower *= raidSlayer.activeTier.atkMult;
+    stats.maxHp *= raidSlayer.activeTier.hpMult;
+    stats.magicFind += raidSlayer.activeTier.magicFindBonus;
+    stats.goldGain += raidSlayer.activeTier.goldBonus;
+  }
+
+  // Account-Wide Colosseum Gladiator Prestige (Wins / Best Streak — AAA-031)
+  if (colosseumPrestige.activeTier) {
+    stats.attackPower *= colosseumPrestige.activeTier.atkMult;
+    stats.critChance += colosseumPrestige.activeTier.critChanceBonus;
+    stats.goldGain += colosseumPrestige.activeTier.goldBonus;
+  }
+
+  // Account-Wide World Siege Conqueror Mastery (1 / 3 / 7 / 15 Siege Captures — AAA-035)
+  if (siegeConqueror.activeTier) {
+    stats.attackPower *= siegeConqueror.activeTier.atkMult;
+    stats.armor *= siegeConqueror.activeTier.defMult;
+    stats.goldGain += siegeConqueror.activeTier.goldBonus;
+    stats.magicFind += siegeConqueror.activeTier.magicFindBonus;
+  }
+
+  // Account-Wide 40-Episode Chronicle Campaign Mastery (Act I~IV Clear Honors — AAA-035)
+  if (campaignMastery.activeTier) {
+    stats.attackPower *= campaignMastery.activeTier.atkMult;
+    stats.maxHp *= campaignMastery.activeTier.hpMult;
+    stats.expGain += campaignMastery.activeTier.expBonus;
+    stats.cooldownReduction += campaignMastery.activeTier.cdrBonus;
   }
 
   // Elemental Skill Synergies (Base Lv.1+1 -> Awakened Resonance Lv.3+2 at 1.5x potency)

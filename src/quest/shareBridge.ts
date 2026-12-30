@@ -1,6 +1,6 @@
 import type { ArenaLaunchRequest, QuestLang } from './types';
 
-export type QuestDeepLinkKind = 'challenge' | 'webtoon' | 'novel' | 'episode';
+export type QuestDeepLinkKind = 'challenge' | 'coop_invite' | 'webtoon' | 'novel' | 'cinema' | 'ost' | 'episode';
 
 export interface QuestDeepLinkIntent {
   kind: QuestDeepLinkKind;
@@ -44,6 +44,7 @@ const TRANSIENT_DEEP_LINK_KEYS = [
   'rhythm',
   'style',
   'challenge',
+  'invite',
   'from_hero',
   'kills',
   'tower',
@@ -82,6 +83,7 @@ export function parseQuestDeepLink(search: string): QuestDeepLinkIntent | null {
   const style: 'defense' | 'awakening' | null =
     rawStyle === 'defense' || rawStyle === 'awakening' ? rawStyle : null;
   const challengeFlag = sp.get('challenge') === '1' || sp.get('challenge') === 'true';
+  const inviteFlag = sp.get('invite') === '1' || sp.get('invite') === 'true';
   const fromHero = sanitizeShortLabel(sp.get('from_hero'), 16);
   const kills = parsePositiveInt(sp.get('kills'), 1, 999999);
   const streak = parsePositiveInt(sp.get('streak'), 1, 9999);
@@ -91,17 +93,27 @@ export function parseQuestDeepLink(search: string): QuestDeepLinkIntent | null {
   const powerScore = parsePositiveInt(sp.get('pwr'), 1, 9999999);
   const utmSource = sanitizeShortLabel(sp.get('utm_source'), 40)?.toLowerCase() ?? null;
 
-  if (!episode && !towerFloor && !challengeFlag && !streak && !actNumber && !powerScore) {
+  const isCinemaUtm = Boolean(utmSource && utmSource.includes('cinema'));
+  const isOstUtm = Boolean(utmSource && utmSource.includes('ost'));
+  const isCoopInviteUtm = Boolean(utmSource && utmSource.includes('coop_invite'));
+
+  if (!episode && !towerFloor && !challengeFlag && !inviteFlag && !streak && !actNumber && !powerScore && !isCinemaUtm && !isOstUtm && !isCoopInviteUtm) {
     return null;
   }
 
   let kind: QuestDeepLinkKind = 'episode';
-  if (challengeFlag || fromHero || powerScore) {
+  if (inviteFlag || isCoopInviteUtm) {
+    kind = 'coop_invite';
+  } else if (challengeFlag || fromHero || powerScore) {
     kind = 'challenge';
   } else if (utmSource && utmSource.includes('webtoon')) {
     kind = 'webtoon';
   } else if (utmSource && (utmSource.includes('novel') || utmSource.includes('book'))) {
     kind = 'novel';
+  } else if (isCinemaUtm) {
+    kind = 'cinema';
+  } else if (isOstUtm) {
+    kind = 'ost';
   }
 
   return {
@@ -159,8 +171,22 @@ export function stripQuestDeepLinkParams(): void {
 export function buildDeepLinkEntryToast(intent: QuestDeepLinkIntent, lang: QuestLang): string {
   const isKo = lang === 'ko';
   const ep = intent.episode ?? 1;
+  if (intent.kind === 'coop_invite') {
+    const inviter = intent.fromHero || (isKo ? '동료 모험가' : 'A fellow adventurer');
+    return isKo
+      ? `[친구 초대] ${inviter}님의 실시간 모험(EP ${ep})에 합류했습니다!`
+      : `[Co-op Invite] Joined ${inviter}'s live adventure (EP ${ep})!`;
+  }
   if (intent.kind === 'challenge') {
     const challenger = intent.fromHero || (isKo ? '모험가' : 'Adventurer');
+    if (intent.mode === 'siege') {
+      const capTag = intent.streak && intent.streak > 1
+        ? (isKo ? ` (${intent.streak}회 정복)` : ` (${intent.streak} Captures)`)
+        : '';
+      return isKo
+        ? `[도전장] ${challenger}님의 중앙 성채 공성전 정복${capTag} 기록에 도전합니다!`
+        : `[Challenge] Beat ${challenger}'s Citadel Siege Conquest${capTag}!`;
+    }
     if (intent.mode === 'colosseum' && intent.streak) {
       return isKo
         ? `[도전장] ${challenger}님의 콜로세움 ${intent.streak}연승 기록에 도전합니다!`
@@ -212,6 +238,16 @@ export function buildDeepLinkEntryToast(intent: QuestDeepLinkIntent, lang: Quest
       ? `웹소설 EP ${ep} 무대에 바로 입장했습니다!`
       : `Entered EP ${ep} straight from the Webnovel!`;
   }
+  if (intent.kind === 'cinema') {
+    return isKo
+      ? '엘윈 극장판 초대로 카단의 여정에 합류했습니다!'
+      : "Joined Kadan's Journey from the Elwin Cinema invitation!";
+  }
+  if (intent.kind === 'ost') {
+    return isKo
+      ? 'SNSHero 공식 OST 링크로 모험을 시작했습니다!'
+      : 'Started your adventure from the Official SNSHero OST!';
+  }
   return isKo
     ? `EP ${ep} 에피소드 무대에 바로 입장했습니다!`
     : `Entered Episode ${ep} directly!`;
@@ -244,6 +280,12 @@ export function buildVictorySharePayload(params: VictoryShareParams): {
       u.searchParams.set('streak', String(Math.round(params.streak)));
     }
   }
+  if (params.mode === 'siege') {
+    u.searchParams.set('mode', 'siege');
+    if (params.streak && params.streak > 0) {
+      u.searchParams.set('streak', String(Math.round(params.streak)));
+    }
+  }
   if (params.mode === 'act_clear' && params.actNumber) {
     u.searchParams.set('act', String(Math.round(params.actNumber)));
   }
@@ -253,9 +295,11 @@ export function buildVictorySharePayload(params: VictoryShareParams): {
       ? 'finale_share'
       : params.mode === 'colosseum'
         ? 'colosseum_share'
-        : params.mode === 'act_clear'
-          ? 'act_clear_share'
-          : 'victory_share';
+        : params.mode === 'siege'
+          ? 'siege_share'
+          : params.mode === 'act_clear'
+            ? 'act_clear_share'
+            : 'victory_share';
   u.searchParams.set('utm_source', utmSource);
 
   const url = u.toString();
@@ -317,12 +361,16 @@ export function buildVictorySharePayload(params: VictoryShareParams): {
   }
 
   if (params.mode === 'siege') {
+    const wins = params.streak && params.streak > 0 ? Math.round(params.streak) : 0;
+    const winTag = wins > 1 ? (isKo ? ` (누적 ${wins}회 정복)` : ` (${wins} Total Captures)`) : '';
     return {
       url,
-      title: isKo ? '눈히어로 — 공성전 성 탈환 성공!' : 'SNSHero — Castle Siege Victory!',
+      title: isKo
+        ? `눈히어로 — 중앙 성채 공성전 함락${winTag}!`
+        : `SNSHero — Central Citadel Siege Victory${winTag}!`,
       text: isKo
-        ? `${cleanHero}${ngBadge} · 공성전 성 탈환 성공${params.kills ? ` (${params.kills}처치)` : ''}! 브라우저에서 바로 도전해 보세요.`
-        : `${cleanHero}${ngBadge} recaptured the Citadel${params.kills ? ` (${params.kills} kills)` : ''}! Join the battle instantly in your browser.`,
+        ? `${cleanHero}${ngBadge} · 중앙 성채 공성전 함락 성공${winTag}${params.kills ? ` · ${params.kills}처치` : ''}! 설치·로그인 없이 매시 30분 공성전에 합류해 보세요.`
+        : `${cleanHero}${ngBadge} captured the Central Citadel${winTag}${params.kills ? ` · ${params.kills} kills` : ''}! Join the hourly World Siege in your browser with zero install.`,
     };
   }
 
@@ -358,7 +406,15 @@ export function trackQuestGrowthEvent(
 export function buildDeepLinkCtaLabel(intent: QuestDeepLinkIntent, lang: QuestLang): string {
   const isKo = lang === 'ko';
   const ep = intent.episode ?? 1;
+  if (intent.kind === 'coop_invite') {
+    return isKo ? `EP ${ep} 친구 초대 수락 · 바로 합류` : `Accept EP ${ep} Invite · Join Now`;
+  }
   if (intent.kind === 'challenge') {
+    if (intent.mode === 'siege') {
+      return isKo
+        ? '공성전 정복 도전 · 바로 시작'
+        : 'Accept Citadel Siege Challenge';
+    }
     if (intent.mode === 'colosseum' && intent.streak) {
       return isKo
         ? `콜로세움 ${intent.streak}연승 도전 · 시작`
@@ -383,6 +439,12 @@ export function buildDeepLinkCtaLabel(intent: QuestDeepLinkIntent, lang: QuestLa
   }
   if (intent.kind === 'novel') {
     return isKo ? `웹소설 EP ${ep} 무대 바로 시작` : `Play Novel EP ${ep} Now`;
+  }
+  if (intent.kind === 'cinema') {
+    return isKo ? '극장판 속 세계로 바로 출정' : 'Enter the World of the Film';
+  }
+  if (intent.kind === 'ost') {
+    return isKo ? 'OST와 함께 모험 바로 시작' : 'Play With Official OST Now';
   }
   return isKo ? `EP ${ep} 에피소드 바로 시작` : `Play Episode ${ep} Now`;
 }
@@ -490,6 +552,165 @@ export async function shareLibraryVolume(params: {
   }
 
   return 'failed';
+}
+
+async function shareTextWithFallback(
+  title: string,
+  text: string,
+  url: string,
+  eventName: string,
+  eventMeta: Record<string, string | number | boolean>,
+): Promise<VictoryShareStatus> {
+  const fullCopyText = `${text}\n${url}`;
+  if (typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
+    try {
+      await navigator.share({ title, text, url });
+      trackQuestGrowthEvent(eventName, { method: 'web_share', ...eventMeta });
+      return 'shared';
+    } catch (err) {
+      if (err instanceof Error && err.name === 'AbortError') return 'cancelled';
+    }
+  }
+  if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
+    try {
+      await navigator.clipboard.writeText(fullCopyText);
+      trackQuestGrowthEvent(eventName, { method: 'clipboard', ...eventMeta });
+      return 'copied';
+    } catch {
+      // Fall through to legacy textarea copy
+    }
+  }
+  if (typeof document !== 'undefined') {
+    try {
+      const ta = document.createElement('textarea');
+      ta.value = fullCopyText;
+      ta.setAttribute('readonly', 'true');
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      const ok = document.execCommand('copy');
+      document.body.removeChild(ta);
+      if (ok) {
+        trackQuestGrowthEvent(eventName, { method: 'exec_copy', ...eventMeta });
+        return 'copied';
+      }
+    } catch {
+      // ignore fallback errors
+    }
+  }
+  return 'failed';
+}
+
+export async function shareCinemaScreening(params: {
+  seatLabel?: string | null;
+  lang: QuestLang;
+}): Promise<VictoryShareStatus> {
+  const isKo = params.lang === 'ko';
+  const origin =
+    typeof window !== 'undefined' && /^https?:\/\//i.test(window.location.origin)
+      ? window.location.origin
+      : 'https://snshero.com';
+  const u = new URL('/game/cinema', origin);
+  u.searchParams.set('lang', params.lang);
+  u.searchParams.set('utm_source', 'elwin_cinema');
+  const url = u.toString();
+  const seatTag = params.seatLabel ? ` (${params.seatLabel})` : '';
+  const title = isKo ? `엘윈 3D 극장판${seatTag} · SNSHero` : `Elwin 3D Cinema${seatTag} · SNSHero`;
+  const text = isKo
+    ? `[SNSHero 엘윈 3D 극장]${seatTag} 무료 브라우저 극장판 감상 후 카단의 여정 RPG를 바로 플레이해 보세요!`
+    : `[SNSHero Elwin 3D Cinema]${seatTag} Watch the feature film in 3D and jump straight into the free browser RPG!`;
+  return shareTextWithFallback(title, text, url, 'quest_cinema_share', {
+    seat: params.seatLabel || 'lobby',
+    lang: params.lang,
+  });
+}
+
+export async function shareOstAlbumTrack(params: {
+  trackTitle?: string | null;
+  trackId?: string | null;
+  lang: QuestLang;
+}): Promise<VictoryShareStatus> {
+  const isKo = params.lang === 'ko';
+  const base = params.lang === 'en' ? CANONICAL_EN_GAME_URL : CANONICAL_KO_GAME_URL;
+  const u = new URL(base);
+  u.searchParams.set('ep', '1');
+  u.searchParams.set('lang', params.lang);
+  u.searchParams.set('utm_source', 'ost_album');
+  const url = u.toString();
+  const cleanTrack = params.trackTitle?.trim();
+  const title = cleanTrack
+    ? `SNSHero OST · ${cleanTrack}`
+    : isKo
+      ? 'SNSHero 공식 오리지널 사운드트랙 (16곡)'
+      : 'SNSHero Official Original Soundtrack (16 Tracks)';
+  const text = cleanTrack
+    ? isKo
+      ? `[SNSHero 공식 OST] 지금 감상 중인 트랙: ${cleanTrack} — 무료 브라우저 정통 판타지 RPG와 함께 들어보세요!`
+      : `[SNSHero Official OST] Now listening: ${cleanTrack} — play the free browser fantasy RPG with the full 16-track soundtrack!`
+    : isKo
+      ? '[SNSHero 공식 OST] 전 16곡 오리지널 사운드트랙과 함께 무설치 정통 판타지 RPG를 무료로 플레이해 보세요!'
+      : '[SNSHero Official OST] Listen to all 16 original tracks and play the free browser fantasy RPG!';
+  return shareTextWithFallback(title, text, url, 'quest_ost_share', {
+    track_id: params.trackId || 'album',
+    lang: params.lang,
+  });
+}
+
+export async function shareCoopInvite(params: {
+  heroName: string;
+  episode: number;
+  lang: QuestLang;
+}): Promise<VictoryShareStatus> {
+  const isKo = params.lang === 'ko';
+  const safeEp = Math.max(1, Math.min(40, Math.round(params.episode || 1)));
+  const cleanHero = sanitizeShortLabel(params.heroName, 16) || (isKo ? '카단' : 'Kadan');
+  const base = isKo ? CANONICAL_KO_GAME_URL : CANONICAL_EN_GAME_URL;
+  const u = new URL(base);
+  u.searchParams.set('ep', String(safeEp));
+  u.searchParams.set('invite', '1');
+  u.searchParams.set('from_hero', cleanHero);
+  u.searchParams.set('lang', params.lang);
+  u.searchParams.set('utm_source', 'coop_invite');
+  const url = u.toString();
+  const title = isKo
+    ? `눈히어로 — ${cleanHero}님의 실시간 협동 초대 (EP ${safeEp})`
+    : `SNSHero — Live Co-op Invite from ${cleanHero} (EP ${safeEp})`;
+  const text = isKo
+    ? `${cleanHero}님이 눈히어로 실시간 오픈월드(EP ${safeEp})에 초대했습니다! 설치·로그인 없이 0초 합류하고 환영 보급품(+500G)을 받으세요.`
+    : `${cleanHero} invited you to live co-op in SNSHero (EP ${safeEp})! Join in 0s with zero install and claim +500G welcome supplies.`;
+  return shareTextWithFallback(title, text, url, 'quest_coop_invite_share', {
+    episode: safeEp,
+    lang: params.lang,
+  });
+}
+
+export async function shareStandaloneFacility(params: {
+  slug: string;
+  title: string;
+  detail?: string;
+  lang: QuestLang;
+}): Promise<VictoryShareStatus> {
+  const isKo = params.lang === 'ko';
+  const safeSlug = params.slug.replace(/[^a-z0-9_-]/gi, '').toLowerCase() || 'game';
+  const origin =
+    typeof window !== 'undefined' && /^https?:\/\//i.test(window.location.origin)
+      ? window.location.origin
+      : 'https://snshero.com';
+  const u = new URL(`/game/${safeSlug}`, origin);
+  u.searchParams.set('lang', params.lang);
+  u.searchParams.set('utm_source', `facility_${safeSlug}`);
+  const url = u.toString();
+  const cleanTitle = params.title.trim() || (isKo ? '엘윈 시설' : 'Elwin Facility');
+  const cleanDetail = params.detail?.trim();
+  const shareTitle = `${cleanTitle} · SNSHero`;
+  const text = isKo
+    ? `[SNSHero ${cleanTitle}]${cleanDetail ? ` ${cleanDetail} —` : ''} 설치·로그인 없이 브라우저에서 바로 즐겨보세요!`
+    : `[SNSHero ${cleanTitle}]${cleanDetail ? ` ${cleanDetail} —` : ''} Play free in your browser with zero install!`;
+  return shareTextWithFallback(shareTitle, text, url, 'quest_facility_share', {
+    facility: safeSlug,
+    lang: params.lang,
+  });
 }
 
 export async function renderVictoryShareCardBlob(params: VictoryShareParams): Promise<Blob | null> {
@@ -780,6 +1001,7 @@ export interface HeroBuildShareParams {
   resonanceTierLabel: string | null;
   activeSetLabels: string[];
   activeRunewordLabels: string[];
+  masteryLabels?: string[];
 }
 
 export function buildHeroBuildSharePayload(params: HeroBuildShareParams): {
@@ -816,6 +1038,9 @@ export function buildHeroBuildSharePayload(params: HeroBuildShareParams): {
   }
   if (params.resonanceTierLabel) {
     highlights.push(`${params.resonanceTierLabel} +${params.enhanceTotal}`);
+  }
+  if (params.masteryLabels && params.masteryLabels.length > 0) {
+    highlights.push(params.masteryLabels[0]);
   }
   const highlightText = highlights.length > 0 ? ` · ${highlights.join(' / ')}` : '';
 
@@ -912,7 +1137,7 @@ export async function renderHeroBuildShareCardBlob(params: HeroBuildShareParams)
 
     ctx.fillStyle = '#9c7432';
     ctx.font = '800 17px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
-    ctx.fillText(isKo ? '핵심 빌드 시너지 · BUILD SYNERGIES' : 'BUILD SYNERGIES & FORGE RESONANCE', 80, 366);
+    ctx.fillText(isKo ? '핵심 빌드 시너지 · BUILD SYNERGIES' : 'BUILD SYNERGIES & ACCOUNT MASTERIES', 80, 362);
 
     const rows: Array<{ tag: string; value: string; accent: string }> = [
       {
@@ -944,16 +1169,26 @@ export async function renderHeroBuildShareCardBlob(params: HeroBuildShareParams)
               : 'Ready for Runeword Awakening',
         accent: '#a12f35',
       },
+      {
+        tag: isKo ? '계정 마스터리' : 'MASTERY',
+        value:
+          params.masteryLabels && params.masteryLabels.length > 0
+            ? params.masteryLabels.slice(0, 3).join('  ·  ')
+            : isKo
+              ? '엔드게임 마스터리 개척 중'
+              : 'Unlocking Endgame Masteries',
+        accent: '#4c3a7a',
+      },
     ];
 
     rows.forEach((row, idx) => {
-      const y = 408 + idx * 36;
+      const y = 394 + idx * 31;
       ctx.fillStyle = row.accent;
-      ctx.font = '800 17px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
+      ctx.font = '800 16px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
       ctx.fillText(row.tag, 80, y);
       ctx.fillStyle = '#241c17';
-      ctx.font = '600 18px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
-      ctx.fillText(row.value.slice(0, 64), 215, y);
+      ctx.font = '600 17px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
+      ctx.fillText(row.value.slice(0, 62), 235, y);
     });
 
     ctx.fillStyle = '#574b42';

@@ -970,10 +970,18 @@ export class QuestArenaEngine {
     const alive = this.mobs.filter((m) => m.hp > 0);
 
     if (outcome === 'kadan_ice') {
-      // Kadan — Dragon's Breath: Plants shield in the ground -> 3s Barrier Circle granting invulnerability inside!
+      // Kadan — Dragon's Breath: Plants shield in the ground -> 3s Barrier Circle granting invulnerability inside! (AAA-033)
       this.audio.play('achievement');
+      this.audio?.playCombatFoley('skill_frost', 0.96);
+      this.triggerHitstop(0.036, 120);
       this.triggerShake(6.5, 0.32, true);
+      this.pulseMobileHaptic(20);
       const shieldRadius = 185;
+      this.pushGroundDecal(this.playerX, this.playerY, shieldRadius * 0.65, 'frost', 6500);
+      this.effects.push(
+        { x: this.playerX, y: this.playerY, radius: shieldRadius + 30, color: '#38bdf8', life: 0.44, maxLife: 0.44, kind: 'ring' },
+        { x: this.playerX, y: this.playerY, radius: shieldRadius * 0.62, color: '#fde047', life: 0.34, maxLife: 0.34, kind: 'ring' },
+      );
       this.zones.push({
         x: this.playerX,
         y: this.playerY,
@@ -993,7 +1001,7 @@ export class QuestArenaEngine {
         life: 1.5,
         isCrit: true,
       });
-      // Initial shield-plant shockwave knocks back nearby enemies
+      // Initial shield-plant shockwave knocks back nearby enemies + Frost elemental reaction & high stagger
       for (const m of alive) {
         const dx = m.x - this.playerX;
         const dy = m.y - this.playerY;
@@ -1005,15 +1013,23 @@ export class QuestArenaEngine {
             m.y += (dy / d) * push;
           }
           const dmg = this.getUltimateDamage(m, 2.2, 0.35, 0.10, 60);
-          this.damageMob(m, dmg, stats, now);
+          this.damageMob(m, dmg, stats, now, 32);
+          if (m.hp > 0) this.applyElementalEffect(m, 'frost', dmg, stats, now);
           if (this.status !== 'running') break;
         }
       }
     } else if (outcome === 'silia_wind') {
-      // Silia — Song of the Wind: Summons a 3s Emerald Tailwind circle that regenerates HP inside!
+      // Silia — Song of the Wind: Summons a 3s Emerald Tailwind circle that regenerates HP inside! (AAA-033)
       this.audio.play('heal');
+      this.audio?.playCombatFoley('skill_astral', 0.92);
+      this.triggerHitstop(0.032, 120);
       this.triggerShake(4.0, 0.22, true);
+      this.pulseMobileHaptic(16);
       const windRadius = 205;
+      this.effects.push(
+        { x: this.playerX, y: this.playerY, radius: windRadius + 24, color: '#4ade80', life: 0.44, maxLife: 0.44, kind: 'ring' },
+        { x: this.playerX, y: this.playerY, radius: windRadius * 0.65, color: '#a7f3d0', life: 0.34, maxLife: 0.34, kind: 'ring' },
+      );
       this.zones.push({
         x: this.playerX,
         y: this.playerY,
@@ -1033,7 +1049,7 @@ export class QuestArenaEngine {
         life: 1.5,
         isCrit: true,
       });
-      // Gentle gale pushes nearby foes slightly back
+      // Gentle gale pushes nearby foes slightly back + Astral defense shred & reaction
       for (const m of alive) {
         const dx = m.x - this.playerX;
         const dy = m.y - this.playerY;
@@ -1045,16 +1061,24 @@ export class QuestArenaEngine {
             m.y += (dy / d) * push;
           }
           const dmg = this.getUltimateDamage(m, 1.8, 0.28, 0.08, 45);
-          this.damageMob(m, dmg, stats, now);
+          this.damageMob(m, dmg, stats, now, 24);
+          if (m.hp > 0) this.applyElementalEffect(m, 'astral', dmg, stats, now);
           if (this.status !== 'running') break;
         }
       }
     } else if (outcome === 'ignis_flame') {
-      // Ignis — Meteor Summon: Calls random meteors for 3s; each crater burns enemies for 3s!
+      // Ignis — Meteor Summon: Calls random meteors for 3s; each crater burns enemies for 3s! (AAA-033)
       this.audio.play('achievement');
+      this.audio?.playCombatFoley('skill_flame', 0.96);
+      this.triggerHitstop(0.036, 120);
       this.triggerShake(7.5, 0.35, true);
+      this.pulseMobileHaptic(22);
       this.ultMeteorRainTimer = 3.0;
       this.ultMeteorSpawnAcc = 0.28; // spawn first meteor immediately
+      this.effects.push(
+        { x: this.playerX, y: this.playerY, radius: 150, color: '#fb923c', life: 0.42, maxLife: 0.42, kind: 'ring' },
+        { x: this.playerX, y: this.playerY, radius: 95, color: '#fde047', life: 0.32, maxLife: 0.32, kind: 'ring' },
+      );
       this.spawnParticles(this.playerX, this.playerY, '#fb923c', 22);
       this.floatingNums.push({
         x: this.playerX,
@@ -1065,10 +1089,18 @@ export class QuestArenaEngine {
         isCrit: true,
       });
     } else if (outcome === 'grimli_whirl') {
-      // Grimli — Earthquake Slam: Hammer slams ground -> 3s Earthquake zone slowing enemies for 3s!
+      // Grimli — Earthquake Slam: Hammer slams ground -> 3s Earthquake zone slowing enemies for 3s! (AAA-033)
       this.audio.play('achievement');
+      this.audio?.playCombatFoley('stagger_break', 0.95);
+      this.triggerHitstop(0.048, 120);
       this.triggerShake(10.5, 0.45, true);
+      this.pulseMobileHaptic(28);
       const quakeRadius = 230;
+      this.pushGroundDecal(this.playerX, this.playerY, quakeRadius * 0.72, 'scorch', 6500);
+      this.effects.push(
+        { x: this.playerX, y: this.playerY, radius: quakeRadius + 20, color: '#f59e0b', life: 0.48, maxLife: 0.48, kind: 'ring' },
+        { x: this.playerX, y: this.playerY, radius: quakeRadius * 0.6, color: '#fef3c7', life: 0.34, maxLife: 0.34, kind: 'ring' },
+      );
       this.zones.push({
         x: this.playerX,
         y: this.playerY,
@@ -1096,7 +1128,8 @@ export class QuestArenaEngine {
           m.slowTimer = Math.max(m.slowTimer || 0, 3.0);
           m.chillUntil = Math.max(m.chillUntil, now + 3000);
           this.spawnParticles(m.x, m.y, '#fbbf24', 5);
-          this.damageMob(m, dmg, stats, now);
+          this.damageMob(m, dmg, stats, now, 44);
+          if (m.hp > 0) this.applyElementalEffect(m, 'frost', dmg, stats, now);
           if (this.status !== 'running') break;
         }
       }
@@ -2876,7 +2909,8 @@ export class QuestArenaEngine {
           if (mob.hp <= 0) continue;
         }
       }
-      if (mob.isBoss && (mob.staggerBrokenUntil || 0) > 0) {
+      const canStagger = mob.isBoss || (this.config.mode === 'colosseum' && mob.isElite);
+      if (canStagger && (mob.staggerBrokenUntil || 0) > 0) {
         if (now < (mob.staggerBrokenUntil || 0)) {
           mob.vx = 0;
           mob.vy = 0;
@@ -3110,6 +3144,34 @@ export class QuestArenaEngine {
         }
       }
 
+      // Colosseum AI Gladiator telegraphed arena slam (dodgeable via Perfect Dodge, AAA-033)
+      if (this.config.mode === 'colosseum' && !mob.isBoss && mob.isElite && mob.hp > 0) {
+        mob.bossTelegraphTimer -= dt * (isSlowed ? 0.55 : 1);
+        if (mob.bossTelegraphTimer <= 0 && dist < 340) {
+          mob.bossTelegraphTimer = 3.2;
+          mob.atkUntil = now + 320;
+          this.audio?.playCombatFoley('skill_flame', 0.68);
+          this.effects.push({
+            x: mob.x,
+            y: mob.y,
+            radius: 54,
+            color: '#f59e0b',
+            life: 0.34,
+            maxLife: 0.34,
+            kind: 'ring',
+          });
+          this.zones.push({
+            x: this.playerX,
+            y: this.playerY,
+            radius: 76,
+            kind: 'boss_telegraph',
+            life: 1.15,
+            maxLife: 1.15,
+            dmg: Math.max(10, Math.round(mob.dmg * 1.35)),
+          });
+        }
+      }
+
       if (!mob.isBoss && mob.isElite && mob.eliteAffix === 'frost') {
         mob.eliteAffixTimer = (mob.eliteAffixTimer ?? 2.8) - dt * (isSlowed ? 0.55 : 1);
         if (mob.eliteAffixTimer <= 0 && dist < 240) {
@@ -3184,8 +3246,18 @@ export class QuestArenaEngine {
       const mt = this.ultMeteors[i];
       mt.progress += dt / mt.duration;
       if (mt.progress >= 1) {
+        this.audio?.playCombatFoley('skill_flame', 0.78);
         this.triggerShake(3.2, 0.14);
         this.pushGroundDecal(mt.targetX, mt.targetY, mt.radius * 0.9, 'scorch', 6500);
+        this.effects.push({
+          x: mt.targetX,
+          y: mt.targetY,
+          radius: mt.radius * 1.15,
+          color: '#fb923c',
+          life: 0.34,
+          maxLife: 0.34,
+          kind: 'ring',
+        });
         this.spawnParticles(mt.targetX, mt.targetY, '#fb923c', 12);
         this.spawnParticles(mt.targetX, mt.targetY, '#fde047', 6);
         this.zones.push({
@@ -3202,7 +3274,8 @@ export class QuestArenaEngine {
           const foe = hitMobs[k];
           if (foe.hp <= 0) continue;
           const impactDmg = this.getUltimateDamage(foe, 1.9, 0.32, 0.08, 55);
-          this.damageMob(foe, impactDmg, stats, now);
+          this.damageMob(foe, impactDmg, stats, now, 26);
+          if (foe.hp > 0) this.applyElementalEffect(foe, 'flame', impactDmg, stats, now);
           if (this.status !== 'running') break;
         }
         this.ultMeteors.splice(i, 1);
@@ -3262,6 +3335,7 @@ export class QuestArenaEngine {
             foe.burnTimer = Math.max(foe.burnTimer || 0, 3.0);
             foe.burnDps = Math.max(foe.burnDps || 0, burnDmg);
             this.damageMob(foe, burnDmg, stats, now);
+            if (foe.hp > 0) this.applyElementalEffect(foe, 'flame', burnDmg, stats, now);
             if (this.status !== 'running') break;
           }
         }
@@ -3859,7 +3933,8 @@ export class QuestArenaEngine {
     if (mob.hp <= 0) return;
     const effectiveCritChance = stats.critChance + (this.feverTimer > 0 ? 12 : 0);
     const isCrit = Math.random() * 100 < effectiveCritChance;
-    const isStaggered = mob.isBoss && (mob.staggerBrokenUntil || 0) > now;
+    const hasStagger = mob.isBoss || (this.config.mode === 'colosseum' && mob.isElite);
+    const isStaggered = hasStagger && (mob.staggerBrokenUntil || 0) > now;
     const isDefShred = (mob.defShredUntil || 0) > now;
     const buffMult =
       (this.slotAtkBuffTimer > 0 ? 1.45 : 1) *
@@ -3893,12 +3968,12 @@ export class QuestArenaEngine {
       life: 0.78,
       isCrit: isCrit || isStaggered,
     });
-    // Boss Stagger & Guard-Break accumulation (AAA-017)
-    if (mob.isBoss && mob.hp > 0 && !isStaggered && (mob.maxStagger || 0) > 0 && staggerPower > 0) {
+    // Boss & Colosseum Gladiator Stagger & Guard-Break accumulation (AAA-017, AAA-033)
+    if (hasStagger && mob.hp > 0 && !isStaggered && (mob.maxStagger || 0) > 0 && staggerPower > 0) {
       mob.stagger = (mob.stagger || 0) + staggerPower * (isCrit ? 1.4 : 1);
       if (mob.stagger >= (mob.maxStagger || 140)) {
         mob.stagger = mob.maxStagger || 140;
-        mob.staggerBrokenUntil = now + 3200;
+        mob.staggerBrokenUntil = now + (mob.isBoss ? 3200 : 2600);
         mob.staggerBreakCount = (mob.staggerBreakCount || 0) + 1;
         mob.bossAttackTimer = Math.max(mob.bossAttackTimer, 1.4);
         mob.bossTelegraphTimer = Math.max(mob.bossTelegraphTimer, 2.2);
@@ -4176,15 +4251,29 @@ export class QuestArenaEngine {
       this.gainArenaXp(Math.round(70 + nextSt.aiKillStreak * 18), false);
       this.hp = Math.min(this.maxHp, this.hp + Math.round(this.maxHp * 0.18));
       this.mp = Math.min(this.maxMp, this.mp + Math.round(this.maxMp * 0.18));
-      this.effects.push({
-        x: mob.x,
-        y: mob.y,
-        radius: 95,
-        color: '#fde047',
-        life: 0.48,
-        maxLife: 0.48,
-        kind: 'ring',
-      });
+      this.audio?.playCombatFoley('level_up', 0.9);
+      this.triggerHitstop(0.045, 0);
+      this.pulseMobileHaptic(22);
+      this.effects.push(
+        {
+          x: mob.x,
+          y: mob.y,
+          radius: 110,
+          color: '#fde047',
+          life: 0.48,
+          maxLife: 0.48,
+          kind: 'ring',
+        },
+        {
+          x: mob.x,
+          y: mob.y,
+          radius: 76,
+          color: '#4ade80',
+          life: 0.36,
+          maxLife: 0.36,
+          kind: 'ring',
+        },
+      );
       this.pushFloatingNum({
         x: this.playerX,
         y: this.playerY - 62,
@@ -4704,8 +4793,12 @@ export class QuestArenaEngine {
       isMoving: true,
       atkUntil: 0,
       bossAttackTimer: 2.2,
-      bossTelegraphTimer: 3.4,
+      bossTelegraphTimer: 2.8,
       chillUntil: 0,
+      stagger: 0,
+      maxStagger: 95 + opp.tier * 12,
+      staggerBrokenUntil: 0,
+      staggerBreakCount: 0,
     });
     this.pushFloatingNum({
       x,
@@ -5113,11 +5206,66 @@ export class QuestArenaEngine {
         ctx.arc(0, 0, COLOSSEUM_ARENA_RADIUS, 0, Math.PI * 2);
         ctx.fill();
       }
-      ctx.strokeStyle = 'rgba(245, 158, 11, 0.72)';
-      ctx.lineWidth = 4;
+      // AAA-034: Grand Colosseum engraved double brass ring, central tournament medallion & 8 perimeter war braziers
+      ctx.save();
+      ctx.strokeStyle = 'rgba(156, 116, 50, 0.85)';
+      ctx.lineWidth = 4.5;
       ctx.beginPath();
       ctx.arc(0, 0, COLOSSEUM_ARENA_RADIUS, 0, Math.PI * 2);
       ctx.stroke();
+      ctx.strokeStyle = 'rgba(244, 212, 131, 0.42)';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.arc(0, 0, COLOSSEUM_ARENA_RADIUS - 14, 0, Math.PI * 2);
+      ctx.stroke();
+      // Central duel crest & cardinal compass lines
+      ctx.strokeStyle = 'rgba(244, 212, 131, 0.24)';
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.arc(0, 0, 88, 0, Math.PI * 2);
+      ctx.moveTo(42, 0);
+      ctx.arc(0, 0, 42, 0, Math.PI * 2);
+      ctx.stroke();
+      const reducedMotion = this.isReducedMotion();
+      const colBrazierGlow = this.getGlowStamp('#f59e0b', 0.34);
+      const colRingR = COLOSSEUM_ARENA_RADIUS + 12;
+      for (let bi = 0; bi < 8; bi++) {
+        const ang = (bi * Math.PI) / 4;
+        const cosA = Math.cos(ang);
+        const sinA = Math.sin(ang);
+        // Subtle compass notch on inner ring
+        ctx.strokeStyle = 'rgba(244, 212, 131, 0.35)';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(cosA * (COLOSSEUM_ARENA_RADIUS - 24), sinA * (COLOSSEUM_ARENA_RADIUS - 24));
+        ctx.lineTo(cosA * (COLOSSEUM_ARENA_RADIUS - 6), sinA * (COLOSSEUM_ARENA_RADIUS - 6));
+        ctx.stroke();
+        // Perimeter war brazier with Zero-GC cached firelight glow
+        const bx = cosA * colRingR;
+        const by = sinA * colRingR;
+        if (bx < viewMinX - 80 || bx > viewMaxX + 80 || by < viewMinY - 80 || by > viewMaxY + 80) continue;
+        const flk = reducedMotion ? 1 : 0.88 + Math.sin(now * 0.013 + bi * 1.3) * 0.12;
+        if (colBrazierGlow && this.perfTier !== 'low') {
+          const gr = 68 * flk;
+          ctx.drawImage(colBrazierGlow, bx - gr, by - gr, gr * 2, gr * 2);
+        }
+        ctx.fillStyle = '#241c17';
+        ctx.strokeStyle = '#9c7432';
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.arc(bx, by, 10, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = '#f97316';
+        ctx.beginPath();
+        ctx.arc(bx, by - 1.5, 6.2 * flk, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#fef08a';
+        ctx.beginPath();
+        ctx.arc(bx, by - 2.8, 3.2 * flk, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
     } else if (this.config.mode === 'siege') {
       this.drawSiegeCourtyardBackground(ctx, camX, camY, viewW, viewH, now);
     } else {
@@ -5148,34 +5296,56 @@ export class QuestArenaEngine {
       }
     }
 
-    // 2. Infinite Battlefield Ambient Ground Rune Anchors (Cached Glow Stamp - Zero Per-Frame Gradients)
-    ctx.save();
-    const cellStep = 420;
-    const minGX = Math.floor((camX - cellStep) / cellStep) * cellStep;
-    const maxGX = camX + viewW + cellStep;
-    const minGY = Math.floor((camY - cellStep) / cellStep) * cellStep;
-    const maxGY = camY + viewH + cellStep;
-    const runeStamp = this.getGlowStamp(theme.accent, 0.16);
-    ctx.strokeStyle = theme.border;
-    ctx.lineWidth = 1.25;
-    for (let gy = minGY; gy <= maxGY; gy += cellStep) {
-      for (let gx = minGX; gx <= maxGX; gx += cellStep) {
-        const seed = Math.sin(gx * 0.013 + gy * 0.029);
-        const rx = gx + seed * 85;
-        const ry = gy + Math.cos(gx * 0.019 - gy * 0.017) * 85;
-        if (rx < viewMinX || rx > viewMaxX || ry < viewMinY || ry > viewMaxY) continue;
-        const glowR = 46 + Math.sin(this.elapsedSec * 1.6 + gx) * 6;
-        if (runeStamp) {
-          ctx.drawImage(runeStamp, rx - glowR, ry - glowR, glowR * 2, glowR * 2);
+    // 2. Infinite Battlefield Ambient Ground Rune Anchors (Field/Tower/Boss only — kept clean in Colosseum & Siege)
+    if (this.config.mode !== 'colosseum' && this.config.mode !== 'siege') {
+      ctx.save();
+      const cellStep = 420;
+      const minGX = Math.floor((camX - cellStep) / cellStep) * cellStep;
+      const maxGX = camX + viewW + cellStep;
+      const minGY = Math.floor((camY - cellStep) / cellStep) * cellStep;
+      const maxGY = camY + viewH + cellStep;
+      const runeStamp = this.getGlowStamp(theme.accent, 0.16);
+      ctx.strokeStyle = theme.border;
+      ctx.lineWidth = 1.25;
+      for (let gy = minGY; gy <= maxGY; gy += cellStep) {
+        for (let gx = minGX; gx <= maxGX; gx += cellStep) {
+          const seed = Math.sin(gx * 0.013 + gy * 0.029);
+          const rx = gx + seed * 85;
+          const ry = gy + Math.cos(gx * 0.019 - gy * 0.017) * 85;
+          if (rx < viewMinX || rx > viewMaxX || ry < viewMinY || ry > viewMaxY) continue;
+          const glowR = 46 + Math.sin(this.elapsedSec * 1.6 + gx) * 6;
+          if (runeStamp) {
+            ctx.drawImage(runeStamp, rx - glowR, ry - glowR, glowR * 2, glowR * 2);
+          }
+          ctx.globalAlpha = 0.24;
+          ctx.beginPath();
+          ctx.arc(rx, ry, 22, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.globalAlpha = 1;
         }
-        ctx.globalAlpha = 0.24;
-        ctx.beginPath();
-        ctx.arc(rx, ry, 22, 0, Math.PI * 2);
-        ctx.stroke();
-        ctx.globalAlpha = 1;
       }
+      // AAA-034: Diegetic Boss/Tower arena origin crest at (0, 0) for architectural spatial grounding
+      if (
+        this.perfTier !== 'low' &&
+        (this.config.mode === 'infinite_tower' || this.config.mode === 'episode') &&
+        viewMinX <= 130 &&
+        viewMaxX >= -130 &&
+        viewMinY <= 130 &&
+        viewMaxY >= -130
+      ) {
+        ctx.strokeStyle = this.bossSpawned ? 'rgba(161, 47, 53, 0.34)' : 'rgba(156, 116, 50, 0.28)';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(0, 0, 112, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.strokeStyle = this.bossSpawned ? 'rgba(244, 212, 131, 0.26)' : 'rgba(244, 212, 131, 0.18)';
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.arc(0, 0, 84, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+      ctx.restore();
     }
-    ctx.restore();
 
     // 2b. Persistent Combat Ground Decals (Scorch / Frost / Blood Rune / Lightning / Poison)
     if (this.__diaGroundDecals.length > 0 && this.perfTier !== 'low') {
@@ -5779,11 +5949,13 @@ export class QuestArenaEngine {
             ctx.restore();
           }
         }
-        // Diegetic Boss Stagger / Guard-Break Arc beneath feet (AAA-017)
-        if (mob.isBoss && (mob.maxStagger || 0) > 0) {
+        // Diegetic Boss & Colosseum Gladiator Stagger / Guard-Break Arc beneath feet (AAA-017, AAA-033)
+        const hasStaggerRender = mob.isBoss || (this.config.mode === 'colosseum' && mob.isElite);
+        if (hasStaggerRender && (mob.maxStagger || 0) > 0) {
           const isBroken = (mob.staggerBrokenUntil || 0) > now;
+          const breakDur = mob.isBoss ? 3200 : 2600;
           const ratio = isBroken
-            ? Math.max(0, Math.min(1, ((mob.staggerBrokenUntil || 0) - now) / 3200))
+            ? Math.max(0, Math.min(1, ((mob.staggerBrokenUntil || 0) - now) / breakDur))
             : Math.max(0, Math.min(1, (mob.stagger || 0) / Math.max(1, mob.maxStagger || 140)));
           if (ratio > 0.01) {
             const r = Math.max(36, mob.radius + 10);
@@ -5813,7 +5985,7 @@ export class QuestArenaEngine {
           anim,
           mob.isBoss ? (actBossSpec?.accentColor || '#f43f5e') : undefined,
         );
-        if (mob.isBoss && (mob.staggerBrokenUntil || 0) > now) {
+        if (hasStaggerRender && (mob.staggerBrokenUntil || 0) > now) {
           const orbitBase = this.isReducedMotion() ? 0 : this.elapsedSec * 4.4;
           const haloY = mob.y - bossDrawSize * 0.54;
           ctx.save();
@@ -6812,13 +6984,24 @@ export class QuestArenaEngine {
           maxLife: 0.28,
           kind: 'nova',
         });
+        this.audio?.playCombatFoley('skill_flame', 0.82);
+        this.pushGroundDecal(cb.targetX, cb.targetY, cb.radius * 0.85, 'scorch', 6500);
         this.spawnParticles(cb.targetX, cb.targetY, '#f97316', 10);
         this.spawnParticles(cb.targetX, cb.targetY, '#fef08a', 6);
         this.triggerShake(4.2, 0.18);
+        this.pulseMobileHaptic(14);
+        const playerDist = Math.hypot(this.playerX - cb.targetX, this.playerY - cb.targetY);
         if (
           this.status === 'running' &&
+          this.perfectDodgeWindow > 0 &&
+          this.perfectDodgeCd <= 0 &&
+          playerDist <= cb.radius * 1.1
+        ) {
+          this.triggerPerfectDodge(cb.targetX, cb.targetY, now);
+        } else if (
+          this.status === 'running' &&
           this.invincibleTimer <= 0 &&
-          Math.hypot(this.playerX - cb.targetX, this.playerY - cb.targetY) <= cb.radius * 0.85
+          playerDist <= cb.radius * 0.85
         ) {
           const cannonDmg = Math.max(
             Math.round(this.maxHp * 0.16),
@@ -6827,6 +7010,22 @@ export class QuestArenaEngine {
           (this as any).__diaIncomingDmgKind = 'spell';
           (this as any).__diaIncomingAttackerMob = null;
           this.applyDamageToPlayer(cannonDmg, stats.armor);
+        }
+        // Collateral siege blast damage + radial knockback on nearby non-boss mobs (AAA-033)
+        const blastMobs = this.queryMobsInRadius(cb.targetX, cb.targetY, cb.radius * 1.05, this.queryBuf);
+        const collateralDmg = Math.max(12, Math.round(stats.attackPower * 0.55));
+        for (let bm = 0; bm < blastMobs.length; bm++) {
+          const foe = blastMobs[bm];
+          if (foe.hp <= 0 || foe.isBoss) continue;
+          const bdx = foe.x - cb.targetX;
+          const bdy = foe.y - cb.targetY;
+          const bd = Math.hypot(bdx, bdy);
+          if (bd > 1) {
+            foe.x += (bdx / bd) * 24;
+            foe.y += (bdy / bd) * 24;
+          }
+          this.damageMob(foe, collateralDmg, stats, now, 10);
+          if (this.status !== 'running') break;
         }
         this.siegeCannonballs.splice(i, 1);
       }
@@ -6968,30 +7167,41 @@ export class QuestArenaEngine {
       ctx.drawImage(cached, -672, -504);
     }
 
-    // Flickering Courtyard War Brazier Flames (animated layer only)
-    const flicker = 0.85 + Math.sin(now * 0.015) * 0.15;
+    // AAA-034: Volumetric Courtyard War Braziers (Zero-GC cached firelight glow + forged iron basins) & Royal Castle Banners
+    const reducedMotion = this.isReducedMotion();
+    const flicker = reducedMotion ? 0.94 : 0.86 + Math.sin(now * 0.015) * 0.14;
     const braziers: Array<[number, number]> = [
       [-120, -350], [120, -350],
       [-480, -180], [480, -180],
       [-480, 180], [480, 180],
       [-120, 350], [120, 350],
     ];
-    ctx.fillStyle = `rgba(251, 146, 60, ${(0.32 * flicker).toFixed(2)})`;
-    ctx.beginPath();
-    for (const [bx, by] of braziers) {
-      ctx.moveTo(bx + 34 * flicker, by);
-      ctx.arc(bx, by, 34 * flicker, 0, Math.PI * 2);
+    const fireGlow = this.getGlowStamp('#fb923c', 0.38);
+    if (fireGlow && this.perfTier !== 'low') {
+      for (let i = 0; i < braziers.length; i++) {
+        const [bx, by] = braziers[i];
+        const localFlk = reducedMotion ? 1 : 0.9 + Math.sin(now * 0.014 + i * 1.1) * 0.1;
+        const gr = 76 * localFlk;
+        ctx.drawImage(fireGlow, bx - gr, by - gr, gr * 2, gr * 2);
+      }
     }
-    ctx.fill();
-
+    // Forged iron brazier basins with warm brass rim
+    ctx.fillStyle = '#241c17';
+    ctx.strokeStyle = '#9c7432';
+    ctx.lineWidth = 1.8;
+    for (const [bx, by] of braziers) {
+      ctx.beginPath();
+      ctx.arc(bx, by, 11.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+    }
     ctx.fillStyle = '#f97316';
     ctx.beginPath();
     for (const [bx, by] of braziers) {
-      ctx.moveTo(bx + 8 * flicker, by - 2);
-      ctx.arc(bx, by - 2, 8 * flicker, 0, Math.PI * 2);
+      ctx.moveTo(bx + 8.5 * flicker, by - 2);
+      ctx.arc(bx, by - 2, 8.5 * flicker, 0, Math.PI * 2);
     }
     ctx.fill();
-
     ctx.fillStyle = '#fef08a';
     ctx.beginPath();
     for (const [bx, by] of braziers) {
@@ -6999,6 +7209,38 @@ export class QuestArenaEngine {
       ctx.arc(bx, by - 4, 4.5 * flicker, 0, Math.PI * 2);
     }
     ctx.fill();
+
+    // Royal Crimson & Brass Castle Wall Banners along North/South Bastions
+    const banners: Array<[number, number, number]> = [
+      [-260, -408, 1], [260, -408, 1],
+      [-260, 408, -1], [260, 408, -1],
+    ];
+    for (let i = 0; i < banners.length; i++) {
+      const [x, y, dir] = banners[i];
+      const sway = reducedMotion ? 0 : Math.sin(now * 0.004 + i * 1.4) * 3.5;
+      ctx.save();
+      // Brass crossbar
+      ctx.strokeStyle = '#9c7432';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(x - 15, y);
+      ctx.lineTo(x + 15, y);
+      ctx.stroke();
+      // Crimson swallowtail pennant
+      ctx.fillStyle = '#a12f35';
+      ctx.strokeStyle = '#d4af37';
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.moveTo(x - 12, y);
+      ctx.lineTo(x + 12, y);
+      ctx.lineTo(x + 11 + sway, y + dir * 32);
+      ctx.lineTo(x + sway * 0.7, y + dir * 24);
+      ctx.lineTo(x - 11 + sway, y + dir * 32);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+    }
   }
 
   private renderSiegeBattlefieldFx(ctx: CanvasRenderingContext2D, now: number): void {

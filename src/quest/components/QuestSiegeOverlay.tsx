@@ -1,11 +1,13 @@
 import React, { useEffect, useId, useRef, useState } from 'react';
-import { Clock, Flame, Sparkles, Swords, X } from 'lucide-react';
+import { Check, Clock, Flame, Share2, Sparkles, Swords, X } from 'lucide-react';
 import { rollDiaSupplyChestDrops } from '../../dia/diaDropEngine';
 import { getDiaRpgState } from '../../dia/diaRpgState';
 import { makeFakeArenaEquipFromD2 } from '../../dia/diaArenaSkillsBridge';
 import { getDiaUiVfxUrl } from '../../dia/diaUiVfxAssets';
+import { QuestAudioManager } from '../audio';
+import { shareQuestVictory } from '../shareBridge';
 import type { OnlinePeerSummary, QuestEquipItem, QuestLang } from '../types';
-import { SIEGE_DURATION_MS, formatSiegeCountdown } from '../worldSiege';
+import { SIEGE_DURATION_MS, formatSiegeCountdown, getCachedSiegeConquerorSummary } from '../worldSiege';
 
 interface QuestSiegeOverlayProps {
   lang: QuestLang;
@@ -84,6 +86,18 @@ interface SiegeProjectile {
   color: string;
 }
 
+interface SiegeFloatText {
+  x: number;
+  y: number;
+  vy: number;
+  text: string;
+  color: string;
+  life: number;
+  maxLife: number;
+  bold?: boolean;
+  size?: number;
+}
+
 const WORLD_W = 920;
 const WORLD_H = 480;
 
@@ -100,7 +114,25 @@ export const QuestSiegeOverlay: React.FC<QuestSiegeOverlayProps> = ({
 }) => {
   const headingId = useId();
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const audioRef = useRef<QuestAudioManager | null>(null);
   const initializedRef = useRef(false);
+
+  const getAudio = () => {
+    if (!audioRef.current) {
+      audioRef.current = new QuestAudioManager();
+    }
+    return audioRef.current;
+  };
+
+  const pulseHaptic = (pattern: number | number[]) => {
+    try {
+      if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
+        navigator.vibrate(pattern);
+      }
+    } catch {
+      // ignore unsupported vibrate environments
+    }
+  };
   const langRef = useRef(lang);
   langRef.current = lang;
   const playerNameRef = useRef(playerName);
@@ -114,6 +146,7 @@ export const QuestSiegeOverlay: React.FC<QuestSiegeOverlayProps> = ({
   const onCloseRef = useRef(onClose);
   onCloseRef.current = onClose;
   const [phase, setPhase] = useState<'fighting' | 'victory' | 'defeat'>('fighting');
+  const [shareState, setShareState] = useState<'idle' | 'done'>('idle');
   const [hudState, setHudState] = useState({
     hp: Math.max(220, playerMaxHp),
     maxHp: Math.max(220, playerMaxHp),
@@ -135,8 +168,12 @@ export const QuestSiegeOverlay: React.FC<QuestSiegeOverlayProps> = ({
     particles: SiegeParticle[];
     rings: SiegeRing[];
     projectiles: SiegeProjectile[];
+    floats: SiegeFloatText[];
     keys: Set<string>;
     shake: number;
+    hitstop: number;
+    comboStep: number;
+    comboResetTimer: number;
     remainingSec: number;
     potionsUsed: number;
     done: boolean;
@@ -211,13 +248,61 @@ export const QuestSiegeOverlay: React.FC<QuestSiegeOverlayProps> = ({
       particles: [],
       rings: [],
       projectiles: [],
+      floats: [],
       keys: new Set<string>(),
       shake: 0,
+      hitstop: 0,
+      comboStep: 0,
+      comboResetTimer: 0,
       remainingSec: initialRemainingSec > 0 ? initialRemainingSec : Math.floor(SIEGE_DURATION_MS / 1000),
       potionsUsed: 0,
       done: false,
     };
   }, [lang, onlinePeers, playerLevel, playerMaxHp, initialRemainingSec]);
+
+  const handleWallBreach = (st: NonNullable<typeof stateRef.current>, wall: SiegeWall) => {
+    wall.destroyed = true;
+    st.shake = Math.max(st.shake, 15);
+    st.hitstop = Math.max(st.hitstop, 0.075);
+    const audio = getAudio();
+    audio.playCombatFoley('stagger_break', 1.0);
+    pulseHaptic(32);
+    // Clear remaining defenders on the collapsed wall
+    for (const def of st.defenders) {
+      if (def.wallIndex === wall.index && def.hp > 0) {
+        def.hp = 0;
+      }
+    }
+    st.rings.push(
+      { x: wall.x, y: WORLD_H / 2, r: 20, maxR: 165, life: 0.62, maxLife: 0.62, color: '#f59e0b' },
+      { x: wall.x, y: WORLD_H / 2, r: 12, maxR: 115, life: 0.44, maxLife: 0.44, color: '#ef4444' },
+    );
+    for (let i = 0; i < 28; i++) {
+      const ang = (Math.PI * 2 * i) / 28 + (Math.random() - 0.5) * 0.25;
+      const spd = 80 + Math.random() * 190;
+      st.particles.push({
+        x: wall.x + (Math.random() - 0.5) * 20,
+        y: WORLD_H * 0.2 + Math.random() * WORLD_H * 0.6,
+        vx: Math.cos(ang) * spd,
+        vy: Math.sin(ang) * spd,
+        life: 0.45 + Math.random() * 0.35,
+        maxLife: 0.8,
+        color: i % 3 === 0 ? '#fde047' : i % 2 === 0 ? '#f97316' : '#a8a29e',
+        size: 3.5 + Math.random() * 4,
+      });
+    }
+    st.floats.push({
+      x: wall.x,
+      y: WORLD_H * 0.42,
+      vy: -36,
+      text: langRef.current === 'ko' ? `${wall.nameKo} 붕괴!` : `${wall.nameEn.toUpperCase()} BREACHED!`,
+      color: '#fde047',
+      life: 1.35,
+      maxLife: 1.35,
+      bold: true,
+      size: 16,
+    });
+  };
 
   const triggerInfinitePotion = () => {
     const st = stateRef.current;
@@ -226,6 +311,21 @@ export const QuestSiegeOverlay: React.FC<QuestSiegeOverlayProps> = ({
     st.player.redFlash = 0.65;
     st.potionsUsed += 1;
     st.shake = Math.max(st.shake, 9);
+    const audio = getAudio();
+    audio.play('heal');
+    audio.playCombatFoley('skill_flame', 0.76);
+    pulseHaptic(18);
+    st.floats.push({
+      x: st.player.x,
+      y: st.player.y - 26,
+      vy: -42,
+      text: '+FULL HP',
+      color: '#fca5a5',
+      life: 0.9,
+      maxLife: 0.9,
+      bold: true,
+      size: 13,
+    });
     // Red Energy Burst Effect: 3 expanding crimson shockwave rings + 36 red energy particles!
     st.rings.push(
       { x: st.player.x, y: st.player.y, r: 10, maxR: 86, life: 0.45, maxLife: 0.45, color: '#ef4444' },
@@ -252,60 +352,118 @@ export const QuestSiegeOverlay: React.FC<QuestSiegeOverlayProps> = ({
     const st = stateRef.current;
     if (!st || st.done || st.player.atkCd > 0) return;
     st.player.atkCd = 0.28;
-    const dmg = Math.max(48, Math.round(playerAtkRef.current * 1.45));
-
-    // Slash ring visual
-    st.rings.push({
-      x: st.player.x + 22,
-      y: st.player.y,
-      r: 8,
-      maxR: 48,
-      life: 0.22,
-      maxLife: 0.22,
-      color: '#fde047',
-    });
+    // AAA-037: 3-Hit Siege Breaker Combo + Critical Strikes + Procedural Foley & Hitstop
+    const isBreaker = st.comboStep === 2;
+    st.comboStep = (st.comboStep + 1) % 3;
+    st.comboResetTimer = 1.6;
+    const isCrit = isBreaker || Math.random() < 0.22;
+    const baseDmg = Math.max(48, Math.round(playerAtkRef.current * 1.45));
+    const dmg = Math.round(baseDmg * (isBreaker ? 1.65 : isCrit ? 1.55 : 1));
+    const cleaveRange = isBreaker ? 104 : 82;
+    const audio = getAudio();
+    audio.playCombatFoley(isBreaker || isCrit ? 'crit' : 'slash', isBreaker ? 0.96 : 0.76);
+    if (isBreaker) {
+      st.hitstop = Math.max(st.hitstop, 0.045);
+      st.shake = Math.max(st.shake, 8);
+      pulseHaptic(14);
+      st.rings.push(
+        { x: st.player.x + 24, y: st.player.y, r: 10, maxR: 78, life: 0.3, maxLife: 0.3, color: '#f97316' },
+        { x: st.player.x + 24, y: st.player.y, r: 6, maxR: 54, life: 0.24, maxLife: 0.24, color: '#fde047' },
+      );
+      st.floats.push({
+        x: st.player.x + 22,
+        y: st.player.y - 34,
+        vy: -46,
+        text: langRef.current === 'ko' ? '파쇄 일격!' : 'BREAKER!',
+        color: '#fb923c',
+        life: 0.78,
+        maxLife: 0.78,
+        bold: true,
+        size: 13,
+      });
+    } else {
+      if (isCrit) {
+        st.hitstop = Math.max(st.hitstop, 0.022);
+        pulseHaptic(8);
+      }
+      st.rings.push({
+        x: st.player.x + 22,
+        y: st.player.y,
+        r: 8,
+        maxR: isCrit ? 58 : 48,
+        life: 0.22,
+        maxLife: 0.22,
+        color: isCrit ? '#fb923c' : '#fde047',
+      });
+    }
 
     // Hit nearby defenders
+    let killedAny = false;
     for (const def of st.defenders) {
       if (def.hp <= 0) continue;
-      if (Math.hypot(def.x - st.player.x, def.y - st.player.y) <= 82) {
+      if (Math.hypot(def.x - st.player.x, def.y - st.player.y) <= cleaveRange) {
         def.hp = Math.max(0, def.hp - dmg);
-        for (let i = 0; i < 6; i++) {
+        if (def.hp <= 0) killedAny = true;
+        st.floats.push({
+          x: def.x + (Math.random() - 0.5) * 14,
+          y: def.y - 16,
+          vy: -48,
+          text: isCrit ? `${dmg}!` : `${dmg}`,
+          color: isBreaker ? '#fb923c' : isCrit ? '#fde047' : '#ffffff',
+          life: 0.65,
+          maxLife: 0.65,
+          bold: isCrit,
+          size: isCrit ? 14 : 11,
+        });
+        for (let i = 0; i < (isCrit ? 9 : 6); i++) {
           st.particles.push({
             x: def.x,
             y: def.y,
-            vx: (Math.random() - 0.5) * 110,
-            vy: (Math.random() - 0.5) * 110,
+            vx: (Math.random() - 0.5) * 130,
+            vy: (Math.random() - 0.5) * 130,
             life: 0.28,
             maxLife: 0.28,
-            color: '#fbbf24',
-            size: 3,
+            color: isBreaker ? '#f97316' : '#fbbf24',
+            size: isCrit ? 3.5 : 3,
           });
         }
       }
     }
+    if (killedAny) {
+      audio.playCombatFoley('kill', 0.84);
+      pulseHaptic(10);
+    }
 
     // Hit active wall if within siege strike range
     const activeWall = st.walls.find((w) => !w.destroyed);
-    if (activeWall && Math.abs(activeWall.x - st.player.x) <= 72) {
+    if (activeWall && Math.abs(activeWall.x - st.player.x) <= (isBreaker ? 86 : 72)) {
       activeWall.hp = Math.max(0, activeWall.hp - dmg);
-      st.shake = Math.max(st.shake, 4);
-      for (let i = 0; i < 10; i++) {
+      st.shake = Math.max(st.shake, isBreaker ? 8 : isCrit ? 5.5 : 4);
+      st.floats.push({
+        x: activeWall.x - 10 + (Math.random() - 0.5) * 16,
+        y: st.player.y - 18,
+        vy: -52,
+        text: isCrit ? `${dmg}!` : `${dmg}`,
+        color: isBreaker ? '#fb923c' : isCrit ? '#fde047' : '#fef3c7',
+        life: 0.7,
+        maxLife: 0.7,
+        bold: isCrit,
+        size: isBreaker ? 15 : isCrit ? 14 : 12,
+      });
+      for (let i = 0; i < (isBreaker ? 16 : 10); i++) {
         st.particles.push({
           x: activeWall.x - 8,
           y: st.player.y + (Math.random() - 0.5) * 40,
-          vx: -40 - Math.random() * 90,
-          vy: (Math.random() - 0.5) * 110,
+          vx: -40 - Math.random() * 110,
+          vy: (Math.random() - 0.5) * 120,
           life: 0.35,
           maxLife: 0.35,
-          color: '#f97316',
-          size: 4,
+          color: isBreaker && i % 2 === 0 ? '#fde047' : '#f97316',
+          size: isBreaker ? 4.5 : 4,
         });
       }
       if (activeWall.hp <= 0) {
-        activeWall.destroyed = true;
-        st.shake = 12;
-        st.rings.push({ x: activeWall.x, y: WORLD_H / 2, r: 20, maxR: 150, life: 0.6, maxLife: 0.6, color: '#f59e0b' });
+        handleWallBreach(st, activeWall);
       }
     }
   };
@@ -406,6 +564,12 @@ export const QuestSiegeOverlay: React.FC<QuestSiegeOverlayProps> = ({
         st.player.atkCd = Math.max(0, st.player.atkCd - dt);
         st.player.redFlash = Math.max(0, st.player.redFlash - dt);
         st.shake = Math.max(0, st.shake - dt * 24);
+        if (st.comboResetTimer > 0) {
+          st.comboResetTimer = Math.max(0, st.comboResetTimer - dt);
+          if (st.comboResetTimer === 0) st.comboStep = 0;
+        }
+        const simDt = st.hitstop > 0 ? dt * 0.14 : dt;
+        if (st.hitstop > 0) st.hitstop = Math.max(0, st.hitstop - dt);
 
         // Allies (Kadan AI + Realtime Peers + Siege Vanguard) attack active wall & defenders
         for (const ally of st.allies) {
@@ -416,10 +580,10 @@ export const QuestSiegeOverlay: React.FC<QuestSiegeOverlayProps> = ({
           const targetX = activeWall ? activeWall.x - 36 : WORLD_W - 60;
           const dx = targetX - ally.x;
           if (Math.abs(dx) > 12) {
-            ally.x += Math.sign(dx) * (ally.isKadan ? 135 : 105) * dt;
+            ally.x += Math.sign(dx) * (ally.isKadan ? 135 : 105) * simDt;
           }
-          ally.cooldown -= dt;
-          if (ally.cooldown <= 0 && activeWall) {
+          ally.cooldown -= simDt;
+          if (ally.cooldown <= 0 && activeWall && !activeWall.destroyed) {
             ally.cooldown = ally.isKadan ? 0.65 : 0.95;
             const allyDmg = Math.max(22, Math.round(playerAtkRef.current * (ally.isKadan ? 0.72 : 0.42)));
             activeWall.hp = Math.max(0, activeWall.hp - allyDmg);
@@ -434,9 +598,7 @@ export const QuestSiegeOverlay: React.FC<QuestSiegeOverlayProps> = ({
               size: 3,
             });
             if (activeWall.hp <= 0) {
-              activeWall.destroyed = true;
-              st.shake = 12;
-              st.rings.push({ x: activeWall.x, y: WORLD_H / 2, r: 20, maxR: 145, life: 0.55, maxLife: 0.55, color: '#f59e0b' });
+              handleWallBreach(st, activeWall);
             }
           }
         }
@@ -496,6 +658,10 @@ export const QuestSiegeOverlay: React.FC<QuestSiegeOverlayProps> = ({
         // Check Victory (all 3 walls destroyed!)
         if (st.walls.every((w) => w.destroyed)) {
           st.done = true;
+          const audio = getAudio();
+          audio.play('achievement');
+          audio.playCombatFoley('level_up', 1.0);
+          pulseHaptic([24, 40, 36]);
           const lvl = playerLevelRef.current;
           const diaState = getDiaRpgState();
           const reinc = diaState.profile.reincarnation || 0;
@@ -515,7 +681,7 @@ export const QuestSiegeOverlay: React.FC<QuestSiegeOverlayProps> = ({
         }
       }
 
-      // Update Particles & Rings
+      // Update Particles, Rings & Floating Combat Text
       for (let i = st.particles.length - 1; i >= 0; i--) {
         const pt = st.particles[i];
         pt.x += pt.vx * dt;
@@ -530,6 +696,13 @@ export const QuestSiegeOverlay: React.FC<QuestSiegeOverlayProps> = ({
         rg.r = rg.maxR * p;
         if (rg.life <= 0) st.rings.splice(i, 1);
       }
+      for (let i = st.floats.length - 1; i >= 0; i--) {
+        const fl = st.floats[i];
+        fl.y += fl.vy * dt;
+        fl.vy *= 0.94;
+        fl.life -= dt;
+        if (fl.life <= 0) st.floats.splice(i, 1);
+      }
 
       // Render Siege Canvas (HiDPI up to 2x)
       const dpr = Math.min(2, window.devicePixelRatio || 1);
@@ -543,82 +716,209 @@ export const QuestSiegeOverlay: React.FC<QuestSiegeOverlayProps> = ({
       if (ctx) {
         ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
         ctx.save();
-        if (st.shake > 0.2) {
+        const reducedMotion =
+          typeof window !== 'undefined' &&
+          typeof window.matchMedia === 'function' &&
+          window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        if (st.shake > 0.2 && !reducedMotion) {
           ctx.translate((Math.random() - 0.5) * st.shake, (Math.random() - 0.5) * st.shake);
         }
-        // Stone Siege Battlefield Background
-        ctx.fillStyle = '#292524';
+        // AAA-038: Medieval Citadel Flagstone Courtyard & Royal Siege Approach Road
+        const bgGrad = ctx.createLinearGradient(0, 0, WORLD_W, 0);
+        bgGrad.addColorStop(0, '#2a221c');
+        bgGrad.addColorStop(0.55, '#241c17');
+        bgGrad.addColorStop(1, '#1d1612');
+        ctx.fillStyle = bgGrad;
         ctx.fillRect(0, 0, WORLD_W, WORLD_H);
-        ctx.strokeStyle = 'rgba(255,255,255,0.05)';
+
+        // Staggered stone masonry courtyard tiles
+        ctx.strokeStyle = 'rgba(245, 238, 227, 0.045)';
         ctx.lineWidth = 1;
-        for (let gx = 0; gx < WORLD_W; gx += 40) {
-          ctx.beginPath(); ctx.moveTo(gx, 0); ctx.lineTo(gx, WORLD_H); ctx.stroke();
-        }
-        for (let gy = 0; gy < WORLD_H; gy += 40) {
-          ctx.beginPath(); ctx.moveTo(0, gy); ctx.lineTo(WORLD_W, gy); ctx.stroke();
+        for (let gy = 0; gy < WORLD_H; gy += 36) {
+          ctx.beginPath();
+          ctx.moveTo(0, gy);
+          ctx.lineTo(WORLD_W, gy);
+          ctx.stroke();
+          const rowOff = (Math.floor(gy / 36) % 2) * 28;
+          for (let gx = rowOff; gx < WORLD_W; gx += 56) {
+            ctx.beginPath();
+            ctx.moveTo(gx, gy);
+            ctx.lineTo(gx, gy + 36);
+            ctx.stroke();
+          }
         }
 
-        // Draw 3 Siege Walls
+        // Central Royal Approach Road leading to the Citadel Gate
+        ctx.fillStyle = 'rgba(156, 116, 50, 0.09)';
+        ctx.fillRect(0, WORLD_H / 2 - 44, WORLD_W, 88);
+        ctx.strokeStyle = 'rgba(156, 116, 50, 0.26)';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(0, WORLD_H / 2 - 44);
+        ctx.lineTo(WORLD_W, WORLD_H / 2 - 44);
+        ctx.moveTo(0, WORLD_H / 2 + 44);
+        ctx.lineTo(WORLD_W, WORLD_H / 2 + 44);
+        ctx.stroke();
+
+        // Draw 3 Fortified Masonry Siege Walls (Progressive Cracks + Breached Rubble + War Braziers)
+        const flicker = reducedMotion ? 0.94 : 0.88 + Math.sin(now * 0.014) * 0.12;
         for (const w of st.walls) {
           if (w.destroyed) {
-            ctx.fillStyle = 'rgba(120, 113, 108, 0.22)';
-            ctx.fillRect(w.x - 10, 24, 20, WORLD_H - 48);
+            // Breached rubble & charred gate debris
+            ctx.fillStyle = 'rgba(68, 60, 52, 0.55)';
+            ctx.fillRect(w.x - 14, 24, 28, WORLD_H - 48);
+            ctx.fillStyle = 'rgba(120, 113, 108, 0.45)';
+            for (let ry = 38; ry < WORLD_H - 36; ry += 42) {
+              const offset = ((ry * 7 + w.index * 13) % 14) - 7;
+              ctx.fillRect(w.x - 10 + offset, ry, 14, 10);
+              ctx.fillStyle = 'rgba(24, 18, 14, 0.55)';
+              ctx.fillRect(w.x - 6 - offset * 0.5, ry + 14, 10, 7);
+              ctx.fillStyle = 'rgba(120, 113, 108, 0.45)';
+            }
             continue;
           }
-          ctx.fillStyle = '#57534e';
-          ctx.fillRect(w.x - 16, 20, 32, WORLD_H - 40);
-          ctx.strokeStyle = '#1c1917';
-          ctx.lineWidth = 3;
-          ctx.strokeRect(w.x - 16, 20, 32, WORLD_H - 40);
-          // Battlements
-          ctx.fillStyle = '#78716c';
-          for (let by = 28; by < WORLD_H - 36; by += 34) {
-            ctx.fillRect(w.x - 18, by, 36, 16);
-          }
-          // Wall HP Bar
           const pct = Math.max(0, w.hp / Math.max(1, w.maxHp));
+          // Wall cast shadow
+          ctx.fillStyle = 'rgba(12, 9, 7, 0.48)';
+          ctx.fillRect(w.x - 22, 22, 10, WORLD_H - 44);
+          // Stone masonry body with bevel
+          const wallGrad = ctx.createLinearGradient(w.x - 17, 0, w.x + 17, 0);
+          wallGrad.addColorStop(0, '#7c7267');
+          wallGrad.addColorStop(0.35, '#5e564d');
+          wallGrad.addColorStop(1, '#3d3630');
+          ctx.fillStyle = wallGrad;
+          ctx.fillRect(w.x - 17, 20, 34, WORLD_H - 40);
+          ctx.strokeStyle = '#1c1917';
+          ctx.lineWidth = 2.5;
+          ctx.strokeRect(w.x - 17, 20, 34, WORLD_H - 40);
+
+          // Battlement merlons with brass studs
+          for (let by = 28; by < WORLD_H - 36; by += 34) {
+            ctx.fillStyle = '#8b8175';
+            ctx.fillRect(w.x - 19, by, 38, 16);
+            ctx.strokeStyle = '#241c17';
+            ctx.lineWidth = 1.2;
+            ctx.strokeRect(w.x - 19, by, 38, 16);
+            ctx.fillStyle = '#9c7432';
+            ctx.fillRect(w.x - 3, by + 6, 6, 4);
+          }
+
+          // Reinforced Iron-Bound Gate Archway in center
+          ctx.fillStyle = '#3b2416';
+          ctx.fillRect(w.x - 15, WORLD_H / 2 - 34, 30, 68);
+          ctx.strokeStyle = '#9c7432';
+          ctx.lineWidth = 2;
+          ctx.strokeRect(w.x - 15, WORLD_H / 2 - 34, 30, 68);
+
+          // Progressive structural damage cracks glowing with embers
+          if (pct < 0.72) {
+            ctx.strokeStyle = pct < 0.35 ? 'rgba(249, 115, 22, 0.85)' : 'rgba(24, 18, 14, 0.78)';
+            ctx.lineWidth = pct < 0.35 ? 2.4 : 1.8;
+            ctx.beginPath();
+            ctx.moveTo(w.x - 14, WORLD_H / 2 - 18);
+            ctx.lineTo(w.x + 2, WORLD_H / 2 - 6);
+            ctx.lineTo(w.x - 8, WORLD_H / 2 + 12);
+            ctx.lineTo(w.x + 12, WORLD_H / 2 + 24);
+            ctx.stroke();
+          }
+          if (pct < 0.38) {
+            ctx.strokeStyle = 'rgba(253, 224, 71, 0.75)';
+            ctx.lineWidth = 1.6;
+            ctx.beginPath();
+            ctx.moveTo(w.x - 12, 110);
+            ctx.lineTo(w.x + 8, 134);
+            ctx.lineTo(w.x - 5, 162);
+            ctx.moveTo(w.x + 10, WORLD_H - 120);
+            ctx.lineTo(w.x - 9, WORLD_H - 96);
+            ctx.stroke();
+          }
+
+          // Top & Bottom Rampart War Braziers
+          for (const by of [32, WORLD_H - 32]) {
+            const bGrad = ctx.createRadialGradient(w.x, by, 2, w.x, by, 34 * flicker);
+            bGrad.addColorStop(0, 'rgba(251, 146, 60, 0.55)');
+            bGrad.addColorStop(1, 'rgba(251, 146, 60, 0)');
+            ctx.fillStyle = bGrad;
+            ctx.beginPath();
+            ctx.arc(w.x, by, 34 * flicker, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillStyle = '#241c17';
+            ctx.strokeStyle = '#9c7432';
+            ctx.lineWidth = 1.5;
+            ctx.beginPath();
+            ctx.arc(w.x, by, 7, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+            ctx.fillStyle = '#f97316';
+            ctx.beginPath();
+            ctx.arc(w.x, by - 1, 4.5 * flicker, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillStyle = '#fef08a';
+            ctx.beginPath();
+            ctx.arc(w.x, by - 2, 2.2 * flicker, 0, Math.PI * 2);
+            ctx.fill();
+          }
+
+          // Warm Parchment & Brass Wall HP Bar
           ctx.fillStyle = '#1c1917';
-          ctx.fillRect(w.x - 36, 6, 72, 10);
-          ctx.fillStyle = '#ef4444';
-          ctx.fillRect(w.x - 34, 8, 68 * pct, 6);
+          ctx.fillRect(w.x - 38, 6, 76, 11);
+          ctx.strokeStyle = '#9c7432';
+          ctx.lineWidth = 1.2;
+          ctx.strokeRect(w.x - 38, 6, 76, 11);
+          ctx.fillStyle = pct < 0.35 ? '#f59e0b' : '#a12f35';
+          ctx.fillRect(w.x - 36, 8, 72 * pct, 7);
         }
 
-        // Draw Defenders (AI Engineer / Archer / Guard)
+        // Draw Defenders (AI Engineer / Archer / Guard) with Contact Shadows
         for (const def of st.defenders) {
           if (def.hp <= 0) continue;
           const wall = st.walls[def.wallIndex];
           if (wall?.destroyed) continue;
-          ctx.fillStyle = def.role === 'engineer' ? '#f59e0b' : def.role === 'archer' ? '#ef4444' : '#991b1b';
+          ctx.fillStyle = 'rgba(12, 9, 7, 0.52)';
+          ctx.beginPath();
+          ctx.ellipse(def.x, def.y + 11, 11, 5, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = def.role === 'engineer' ? '#d97706' : def.role === 'archer' ? '#dc2626' : '#881337';
           ctx.beginPath();
           ctx.arc(def.x, def.y, 12, 0, Math.PI * 2);
           ctx.fill();
-          ctx.strokeStyle = '#fef2f2';
+          ctx.strokeStyle = '#faf7f0';
           ctx.lineWidth = 2;
           ctx.stroke();
           ctx.font = 'bold 10px ui-monospace, monospace';
           ctx.textAlign = 'center';
-          ctx.fillStyle = '#fef08a';
+          ctx.lineWidth = 2.5;
+          ctx.strokeStyle = 'rgba(24, 18, 14, 0.85)';
           const isKoNow = langRef.current === 'ko';
           const tag = def.role === 'engineer' ? (isKoNow ? '공병' : 'ENG') : def.role === 'archer' ? (isKoNow ? '궁수' : 'ARC') : (isKoNow ? '호위대' : 'GRD');
+          ctx.strokeText(tag, def.x, def.y - 16);
+          ctx.fillStyle = '#fef08a';
           ctx.fillText(tag, def.x, def.y - 16);
         }
 
-        // Draw Attacking Allies (Kadan AI + Realtime Peers + Vanguard)
+        // Draw Attacking Allies (Kadan AI + Realtime Peers + Vanguard) with Contact Shadows
         for (const ally of st.allies) {
+          ctx.fillStyle = 'rgba(12, 9, 7, 0.52)';
+          ctx.beginPath();
+          ctx.ellipse(ally.x, ally.y + (ally.isKadan ? 13 : 10), ally.isKadan ? 13 : 10, 5, 0, 0, Math.PI * 2);
+          ctx.fill();
           ctx.fillStyle = ally.color;
           ctx.beginPath();
           ctx.arc(ally.x, ally.y, ally.isKadan ? 14 : 11, 0, Math.PI * 2);
           ctx.fill();
-          ctx.strokeStyle = '#ffffff';
-          ctx.lineWidth = 2;
+          ctx.strokeStyle = ally.isKadan ? '#f4d483' : '#faf7f0';
+          ctx.lineWidth = ally.isKadan ? 2.4 : 2;
           ctx.stroke();
           ctx.font = 'bold 10px ui-monospace, monospace';
           ctx.textAlign = 'center';
+          ctx.lineWidth = 2.5;
+          ctx.strokeStyle = 'rgba(24, 18, 14, 0.85)';
+          ctx.strokeText(ally.name, ally.x, ally.y - 17);
           ctx.fillStyle = '#e0f2fe';
           ctx.fillText(ally.name, ally.x, ally.y - 17);
         }
 
-        // Draw Player + Red Energy Aura Flash when using Infinite Potion
+        // Draw Player + Contact Shadow + Diegetic 3-Hit Breaker Combo Pips + Red Energy Aura
         if (st.player.redFlash > 0) {
           const grad = ctx.createRadialGradient(st.player.x, st.player.y, 4, st.player.x, st.player.y, 46);
           grad.addColorStop(0, `rgba(239, 68, 68, ${Math.min(0.85, st.player.redFlash * 1.4)})`);
@@ -628,25 +928,70 @@ export const QuestSiegeOverlay: React.FC<QuestSiegeOverlayProps> = ({
           ctx.arc(st.player.x, st.player.y, 46, 0, Math.PI * 2);
           ctx.fill();
         }
+        ctx.fillStyle = 'rgba(12, 9, 7, 0.56)';
+        ctx.beginPath();
+        ctx.ellipse(st.player.x, st.player.y + 14, 15, 6, 0, 0, Math.PI * 2);
+        ctx.fill();
+        // Diegetic 3-Hit Siege Breaker Pips beneath player feet (AAA-038)
+        if (st.comboStep > 0) {
+          for (let ci = 0; ci < 3; ci++) {
+            const px = st.player.x + (ci - 1) * 9;
+            const py = st.player.y + 22;
+            const filled = ci < st.comboStep;
+            const readyBreaker = st.comboStep === 2;
+            ctx.fillStyle = filled ? (readyBreaker ? '#fb923c' : '#fde047') : 'rgba(245, 238, 227, 0.25)';
+            ctx.beginPath();
+            ctx.arc(px, py, readyBreaker && filled ? 3.2 : 2.5, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
         ctx.fillStyle = st.player.redFlash > 0 ? '#ef4444' : '#facc15';
         ctx.beginPath();
         ctx.arc(st.player.x, st.player.y, 15, 0, Math.PI * 2);
         ctx.fill();
-        ctx.strokeStyle = '#231e19';
+        ctx.strokeStyle = st.comboStep === 2 ? '#fb923c' : '#231e19';
         ctx.lineWidth = 3;
         ctx.stroke();
         ctx.font = 'bold 11px ui-monospace, monospace';
         ctx.textAlign = 'center';
+        ctx.lineWidth = 2.8;
+        ctx.strokeStyle = 'rgba(24, 18, 14, 0.88)';
+        ctx.strokeText(playerNameRef.current, st.player.x, st.player.y - 20);
         ctx.fillStyle = '#fef08a';
         ctx.fillText(playerNameRef.current, st.player.x, st.player.y - 20);
 
-        // Draw Projectiles
+        // Draw Motion-Streaked Flaming Arrows for Projectiles
         for (const p of st.projectiles) {
-          ctx.fillStyle = p.color;
+          const ang = Math.atan2(p.vy, p.vx);
+          ctx.save();
+          ctx.translate(p.x, p.y);
+          ctx.rotate(ang);
+          ctx.strokeStyle = 'rgba(251, 146, 60, 0.65)';
+          ctx.lineWidth = 2;
           ctx.beginPath();
-          ctx.arc(p.x, p.y, 4.5, 0, Math.PI * 2);
+          ctx.moveTo(-16, 0);
+          ctx.lineTo(0, 0);
+          ctx.stroke();
+          ctx.fillStyle = '#fef08a';
+          ctx.beginPath();
+          ctx.arc(2, 0, 3.2, 0, Math.PI * 2);
           ctx.fill();
+          ctx.restore();
         }
+
+        // Subtle Atmospheric Battlefield Vignette
+        const vig = ctx.createRadialGradient(
+          WORLD_W * 0.5,
+          WORLD_H * 0.5,
+          WORLD_H * 0.36,
+          WORLD_W * 0.5,
+          WORLD_H * 0.5,
+          WORLD_W * 0.62,
+        );
+        vig.addColorStop(0, 'rgba(0, 0, 0, 0)');
+        vig.addColorStop(1, 'rgba(18, 12, 9, 0.42)');
+        ctx.fillStyle = vig;
+        ctx.fillRect(0, 0, WORLD_W, WORLD_H);
 
         // Draw Expanding Energy Rings
         for (const rg of st.rings) {
@@ -666,6 +1011,20 @@ export const QuestSiegeOverlay: React.FC<QuestSiegeOverlayProps> = ({
           ctx.globalAlpha = Math.max(0, pt.life / pt.maxLife);
           ctx.fillStyle = pt.color;
           ctx.fillRect(pt.x - pt.size / 2, pt.y - pt.size / 2, pt.size, pt.size);
+          ctx.restore();
+        }
+
+        // Draw Floating Combat Numbers & Wall-Breach Callouts (AAA-037)
+        for (const fl of st.floats) {
+          ctx.save();
+          ctx.globalAlpha = Math.max(0, Math.min(1, (fl.life / fl.maxLife) * 1.4));
+          ctx.font = `${fl.bold ? '900' : '700'} ${fl.size || 12}px ui-monospace, monospace`;
+          ctx.textAlign = 'center';
+          ctx.lineWidth = 3;
+          ctx.strokeStyle = 'rgba(24, 18, 14, 0.88)';
+          ctx.strokeText(fl.text, fl.x, fl.y);
+          ctx.fillStyle = fl.color;
+          ctx.fillText(fl.text, fl.x, fl.y);
           ctx.restore();
         }
         ctx.restore();
@@ -735,9 +1094,21 @@ export const QuestSiegeOverlay: React.FC<QuestSiegeOverlayProps> = ({
               {lang === 'ko' ? '중앙 성채 공성전 인스턴스' : 'Central Citadel Siege Instance'}
             </h2>
             <p className="text-[11px] font-bold text-[#524b3e]">
-              {lang === 'ko'
-                ? `3중 성벽 돌파 (${hudState.wallsDestroyed}/3) · 공성대 ${hudState.allyCount}명 vs 수비군 ${hudState.defenderCount}명`
-                : `Breach 3 Walls (${hudState.wallsDestroyed}/3) · Attackers ${hudState.allyCount} vs Defenders ${hudState.defenderCount}`}
+              {(() => {
+                const conq = getCachedSiegeConquerorSummary();
+                const masteryText = conq.activeTier
+                  ? lang === 'ko'
+                    ? ` · ${conq.activeTier.nameKo} (${conq.totalVictories}승)`
+                    : ` · ${conq.activeTier.nameEn} (${conq.totalVictories}W)`
+                  : conq.nextTier
+                    ? lang === 'ko'
+                      ? ` · 정복 마스터리 ${conq.totalVictories}/${conq.nextTier.minVictories}`
+                      : ` · Conqueror ${conq.totalVictories}/${conq.nextTier.minVictories}`
+                    : '';
+                return lang === 'ko'
+                  ? `3중 성벽 돌파 (${hudState.wallsDestroyed}/3) · 공성대 ${hudState.allyCount}명 vs 수비군 ${hudState.defenderCount}명${masteryText}`
+                  : `Breach 3 Walls (${hudState.wallsDestroyed}/3) · Attackers ${hudState.allyCount} vs Defenders ${hudState.defenderCount}${masteryText}`;
+              })()}
             </p>
           </div>
           <div className="flex items-center gap-2">
@@ -800,13 +1171,47 @@ export const QuestSiegeOverlay: React.FC<QuestSiegeOverlayProps> = ({
                     ))}
                   </div>
                 )}
-                <button
-                  type="button"
-                  onClick={onClose}
-                  className="bq-btn-red mt-4 min-h-[44px] w-full px-4 py-2 text-sm font-black text-white"
-                >
-                  {lang === 'ko' ? '대륙으로 귀환' : 'Return to Continent'}
-                </button>
+                <div className="mt-4 flex flex-col gap-2 sm:flex-row">
+                  {phase === 'victory' && (
+                    <button
+                      type="button"
+                      data-testid="siege-share-victory-btn"
+                      onClick={async () => {
+                        const conq = getCachedSiegeConquerorSummary();
+                        const res = await shareQuestVictory({
+                          lang,
+                          mode: 'siege',
+                          episode: 1,
+                          stageTitle: lang === 'ko' ? '중앙 성채 공성전' : 'Central Citadel Siege',
+                          heroName: playerName,
+                          level: playerLevel,
+                          streak: Math.max(1, conq.totalVictories),
+                        });
+                        if (res === 'shared' || res === 'copied') {
+                          setShareState('done');
+                          window.setTimeout(() => setShareState('idle'), 2400);
+                        }
+                      }}
+                      className="bq-btn-stone flex min-h-[44px] flex-1 items-center justify-center gap-1.5 px-3 py-2 text-xs font-black"
+                    >
+                      {shareState === 'done' ? (
+                        <Check className="h-4 w-4 text-[#365f4d]" aria-hidden="true" />
+                      ) : (
+                        <Share2 className="h-4 w-4 text-[#704c24]" aria-hidden="true" />
+                      )}
+                      {shareState === 'done'
+                        ? (lang === 'ko' ? '공성 기록 공유 완료' : 'Siege Victory Shared')
+                        : (lang === 'ko' ? '함락 도전장 공유' : 'Share Siege Victory')}
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    onClick={onClose}
+                    className="bq-btn-red min-h-[44px] flex-1 px-4 py-2 text-sm font-black text-white"
+                  >
+                    {lang === 'ko' ? '대륙으로 귀환' : 'Return to Continent'}
+                  </button>
+                </div>
               </div>
             </div>
           )}

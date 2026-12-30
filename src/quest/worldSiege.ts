@@ -27,6 +27,85 @@ export interface SiegePersistentState {
   updatedAt: number;
 }
 
+// Account-Wide World Siege Conqueror Mastery (AAA-035)
+export interface SiegeConquerorTier {
+  minVictories: number;
+  nameKo: string;
+  nameEn: string;
+  atkMult: number;
+  defMult: number;
+  goldBonus: number;
+  magicFindBonus: number;
+}
+
+export interface SiegeConquerorSummary {
+  totalVictories: number;
+  activeTier: SiegeConquerorTier | null;
+  nextTier: SiegeConquerorTier | null;
+}
+
+export const SIEGE_CONQUEROR_TIERS: SiegeConquerorTier[] = [
+  {
+    minVictories: 1,
+    nameKo: '공성 선봉대',
+    nameEn: 'Siege Vanguard',
+    atkMult: 1.05,
+    defMult: 1.06,
+    goldBonus: 6,
+    magicFindBonus: 5,
+  },
+  {
+    minVictories: 3,
+    nameKo: '성벽 파괴자',
+    nameEn: 'Wall Breaker',
+    atkMult: 1.1,
+    defMult: 1.12,
+    goldBonus: 12,
+    magicFindBonus: 10,
+  },
+  {
+    minVictories: 7,
+    nameKo: '성채 정복자',
+    nameEn: 'Citadel Conqueror',
+    atkMult: 1.15,
+    defMult: 1.18,
+    goldBonus: 18,
+    magicFindBonus: 15,
+  },
+  {
+    minVictories: 15,
+    nameKo: '불멸의 공성 군주',
+    nameEn: 'Immortal Siege Sovereign',
+    atkMult: 1.2,
+    defMult: 1.24,
+    goldBonus: 24,
+    magicFindBonus: 20,
+  },
+];
+
+let cachedSiegeConquerorSummary: SiegeConquerorSummary | null = null;
+
+export function getSiegeConquerorSummary(totalVictories: number | undefined): SiegeConquerorSummary {
+  const wins = Math.max(0, Math.floor(totalVictories || 0));
+  let activeTier: SiegeConquerorTier | null = null;
+  let nextTier: SiegeConquerorTier | null = null;
+  for (const tier of SIEGE_CONQUEROR_TIERS) {
+    if (wins >= tier.minVictories) {
+      activeTier = tier;
+    } else if (!nextTier) {
+      nextTier = tier;
+    }
+  }
+  return { totalVictories: wins, activeTier, nextTier };
+}
+
+export function getCachedSiegeConquerorSummary(): SiegeConquerorSummary {
+  if (!cachedSiegeConquerorSummary) {
+    cachedSiegeConquerorSummary = getSiegeConquerorSummary(loadSiegePersistentState().totalVictories);
+  }
+  return cachedSiegeConquerorSummary;
+}
+
 export interface WorldSiegeSchedule {
   siegeId: string;
   slotIndex: number;
@@ -63,6 +142,7 @@ export function loadSiegePersistentState(): SiegePersistentState {
 }
 
 export function saveSiegePersistentState(next: SiegePersistentState): void {
+  cachedSiegeConquerorSummary = getSiegeConquerorSummary(next.totalVictories);
   try {
     window.localStorage.setItem(SIEGE_STATE_KEY, JSON.stringify(next));
   } catch {

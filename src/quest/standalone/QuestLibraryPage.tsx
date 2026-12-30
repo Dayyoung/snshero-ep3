@@ -918,6 +918,7 @@ export const QuestLibraryPage: React.FC = () => {
         lang={lang}
         onLanguageChange={setLang}
         icon={BookOpen}
+        showShare={stage !== 'reading'}
         title={isKo ? '엘윈 대도서관' : 'Elwin Grand Library'}
         detail={stage === 'lobby'
           ? (isKo ? '웹소설 40권 또는 웹툰 40권을 골라보세요' : 'Choose from 40 novels or 40 webtoons')
