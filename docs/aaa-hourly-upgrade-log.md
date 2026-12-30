@@ -800,3 +800,15 @@
   - `public/game-manifest.json`
     - PWA `description`을 최신 핵심 콘텐츠(40화 오픈월드·4원소 반응·매시 30분 월드 공성전·엘윈 콜로세움·12종 룬워드·16곡 OST)로 최신화하고, 4번째 PWA 홈 화면 바로가기(`40화 공식 웹소설`, `/book?utm_source=pwa_shortcut`)를 추가해 소설-웹툰-게임 크로스미디어 재방문 전환 강화.
 - **빌드 검증 결과**: `npx tsc --noEmit` 통과(에러 0건), `npm run build` 성공(`vite build` 40.71s + `post-build.js` 190개 다국어 SEO 페이지 재생성), `dist/en/game/index.html` 영문 JSON-LD·`<noscript>` 주입 검증 및 `public/version.json`·`public/sitemap.xml` 원복 완료.
+
+## AAA-041
+- **실행 일시**: 2026-12-30 09:24 KST
+- **작업 브랜치**: `dev`
+- **선정 영역**: 영역 (1) 전투 타격감·액션·게임플레이 깊이 (동료 원소 협공 & 피니셔·무력화 연계 어시스트, 퍼펙트 회피 적 탄환 반사(Deflect), 저체력 적 처형 피니셔(Execution Finisher))
+- **안티-클러터 준수**: 신규 HUD 버튼·모달·배지·텍스트 패널 0건. 모든 전투 피드백을 캔버스 내 교차 참격 VFX, 반사 파동, 전투 폴리(Foley), 짧은 히트스톱·햅틱, 간결한 한/영 전투 콜아웃(`탄환 반사!` / `DEFLECT!`, `처형!` / `EXECUTE!`, `마무리 일격!` / `EXECUTE +35%!`)으로만 표현. Zero-Emoji·`ko`/`en` 이중 언어·`localStorage` 100% 하위 호환.
+- **핵심 변경 파일 및 내용**:
+  - `src/quest/arenaEngine.ts`
+    - **퍼펙트 회피 적 탄환 반사(Projectile Deflection)**: 퍼펙트 회피 윈도우(`perfectDodgeWindow > 0`) 중 적 투사체와 접촉 시 단순 소멸 대신 아군 관통 성진 블레이드(`fromEnemy = false`, 속도 1.9배 역반사, 피해 2배/최소 ATK 1.65배, `pierce: 2`, `staggerPower: 36`, `element: 'astral'`, `canExecute: true`)로 반사하며 시안 링 VFX + `탄환 반사!` / `DEFLECT!` 콜아웃 출력.
+    - **저체력 처형 피니셔(`canExecute` & `damageMob`)**: 3타 콤보 피니셔(근접·원거리), 4영웅 대시 스트라이크(실리아 역회피 연사·그림리 강타·이그니스 화염 궤적·카단 돌진), 반사 탄환에 `canExecute: true` 부여. 일반/비무력화 대상 HP 22% 이하 또는 타격 후 12% 미만 잔여 시 즉결 처형(교차 크림슨-골드 참격 VFX, 히트스톱·햅틱, 소량 보너스 골드, `처형!` / `EXECUTE!`), 보스·콜로세움 정예 HP 15% 이하 시 +35% 마무리 증폭(`마무리 일격!` / `EXECUTE +35%!`).
+    - **동료 원소 시너지 & 연계 협공 어시스트(`updateCompanions`, `triggerCompanionFollowUpAssist`)**: 실리아(번개 `lightning`·무력화 14), 이그니스(화염 `flame`·무력화 16), 그림리(서리 `frost`·무력화 22·비보스 18px 넉백·황금 충격파 링)로 동료 공격이 4원소 반응 및 보스 그로기 루프에 직접 기여하도록 고도화. 플레이어 3타 피니셔 또는 보스/정예 무력화(Guard-Break) 발생 시 파티 동료(독립 공성 AI 제외)의 스킬 쿨타임을 `0.85초` 즉시 단축해 협공 리듬 강화.
+- **빌드 검증 결과**: `npx tsc --noEmit` 통과(에러 0건), `npm run build` 성공(`vite build` 1m 49s + `post-build.js`), `public/version.json`·`public/sitemap.xml` 원복 완료.
