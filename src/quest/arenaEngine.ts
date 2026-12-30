@@ -57,6 +57,7 @@ interface ArenaMob {
   vx: number;
   vy: number;
   hp: number;
+  displayHp?: number;
   maxHp: number;
   dmg: number;
   speed: number;
@@ -2900,6 +2901,14 @@ export class QuestArenaEngine {
         continue;
       }
       const dist = Math.max(1, Math.sqrt(distSq));
+      // AAA-042: Smooth trailing-damage ghost HP bar decay
+      const curDisplayHp = mob.displayHp ?? mob.hp;
+      if (curDisplayHp > mob.hp) {
+        const hpDiff = curDisplayHp - mob.hp;
+        mob.displayHp = Math.max(mob.hp, curDisplayHp - Math.max(mob.maxHp * 0.45, hpDiff * 4.2) * dt);
+      } else {
+        mob.displayHp = mob.hp;
+      }
       if ((mob.slowTimer || 0) > 0) {
         mob.slowTimer = Math.max(0, (mob.slowTimer || 0) - dt);
       }
@@ -5465,25 +5474,67 @@ export class QuestArenaEngine {
           ctx.globalAlpha = 1;
         }
       }
-      // AAA-034: Diegetic Boss/Tower arena origin crest at (0, 0) for architectural spatial grounding
+      // AAA-034 & AAA-042: Diegetic Boss/Tower Sanctuary Origin Crest & 4 Corner Biome War Braziers
       if (
         this.perfTier !== 'low' &&
         (this.config.mode === 'infinite_tower' || this.config.mode === 'episode') &&
-        viewMinX <= 130 &&
-        viewMaxX >= -130 &&
-        viewMinY <= 130 &&
-        viewMaxY >= -130
+        viewMinX <= 260 &&
+        viewMaxX >= -260 &&
+        viewMinY <= 260 &&
+        viewMaxY >= -260
       ) {
-        ctx.strokeStyle = this.bossSpawned ? 'rgba(161, 47, 53, 0.34)' : 'rgba(156, 116, 50, 0.28)';
-        ctx.lineWidth = 2;
+        const reducedMotion = this.isReducedMotion();
+        const outerRingColor = this.bossSpawned ? 'rgba(161, 47, 53, 0.42)' : 'rgba(156, 116, 50, 0.34)';
+        const innerRingColor = this.bossSpawned ? 'rgba(244, 212, 131, 0.32)' : 'rgba(244, 212, 131, 0.22)';
+        ctx.strokeStyle = outerRingColor;
+        ctx.lineWidth = 2.4;
         ctx.beginPath();
-        ctx.arc(0, 0, 112, 0, Math.PI * 2);
+        ctx.arc(0, 0, 124, 0, Math.PI * 2);
         ctx.stroke();
-        ctx.strokeStyle = this.bossSpawned ? 'rgba(244, 212, 131, 0.26)' : 'rgba(244, 212, 131, 0.18)';
-        ctx.lineWidth = 1.2;
+        ctx.strokeStyle = innerRingColor;
+        ctx.lineWidth = 1.3;
         ctx.beginPath();
-        ctx.arc(0, 0, 84, 0, Math.PI * 2);
+        ctx.arc(0, 0, 92, 0, Math.PI * 2);
         ctx.stroke();
+        // 8-point cardinal compass ticks
+        ctx.strokeStyle = innerRingColor;
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        for (let ti = 0; ti < 8; ti++) {
+          const tang = (ti * Math.PI) / 4;
+          ctx.moveTo(Math.cos(tang) * 94, Math.sin(tang) * 94);
+          ctx.lineTo(Math.cos(tang) * 122, Math.sin(tang) * 122);
+        }
+        ctx.stroke();
+        // 4 diagonal Sanctuary War Braziers with Zero-GC cached firelight glow
+        const brazierGlow = this.getGlowStamp(this.bossSpawned ? '#dc2626' : '#f59e0b', 0.3);
+        const brazierR = 176;
+        for (let bi = 0; bi < 4; bi++) {
+          const bang = Math.PI * 0.25 + (bi * Math.PI) / 2;
+          const bx = Math.cos(bang) * brazierR;
+          const by = Math.sin(bang) * brazierR;
+          if (bx < viewMinX - 80 || bx > viewMaxX + 80 || by < viewMinY - 80 || by > viewMaxY + 80) continue;
+          const flk = reducedMotion ? 1 : 0.88 + Math.sin(now * 0.012 + bi * 1.7) * 0.12;
+          if (brazierGlow) {
+            const gr = 64 * flk;
+            ctx.drawImage(brazierGlow, bx - gr, by - gr, gr * 2, gr * 2);
+          }
+          ctx.fillStyle = '#241c17';
+          ctx.strokeStyle = this.bossSpawned ? '#a12f35' : '#9c7432';
+          ctx.lineWidth = 1.6;
+          ctx.beginPath();
+          ctx.arc(bx, by, 9.5, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+          ctx.fillStyle = this.bossSpawned ? '#ef4444' : '#f97316';
+          ctx.beginPath();
+          ctx.arc(bx, by - 1.4, 5.6 * flk, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = '#fef08a';
+          ctx.beginPath();
+          ctx.arc(bx, by - 2.6, 2.8 * flk, 0, Math.PI * 2);
+          ctx.fill();
+        }
       }
       ctx.restore();
     }
@@ -6141,41 +6192,94 @@ export class QuestArenaEngine {
           }
           ctx.restore();
         }
+        // AAA-042: Zero-GC cached Burn & Chill ground aura stamps (eliminates per-mob per-frame radial gradient allocations)
         if ((mob.burnTimer || 0) > 0) {
-          const br = mob.isBoss ? 36 : 21;
-          ctx.save();
-          ctx.translate(mob.x, mob.y + 12);
-          ctx.scale(1, 0.46);
-          const bg = ctx.createRadialGradient(0, 0, br * 0.1, 0, 0, br);
-          bg.addColorStop(0, 'rgba(251, 146, 60, 0.55)');
-          bg.addColorStop(0.6, 'rgba(239, 68, 68, 0.25)');
-          bg.addColorStop(1, 'rgba(0, 0, 0, 0)');
-          ctx.fillStyle = bg;
-          ctx.beginPath();
-          ctx.arc(0, 0, br, 0, Math.PI * 2);
-          ctx.fill();
-          ctx.restore();
+          const burnStamp = this.getGlowStamp('#fb923c', 0.48);
+          if (burnStamp) {
+            const br = mob.isBoss ? 38 : 22;
+            ctx.save();
+            ctx.translate(mob.x, mob.y + 12);
+            ctx.scale(1, 0.46);
+            ctx.drawImage(burnStamp, -br, -br, br * 2, br * 2);
+            ctx.restore();
+          }
         }
         if (mob.chillUntil > now || (mob.slowTimer || 0) > 0) {
-          const cr = mob.isBoss ? 34 : 19;
+          const chillStamp = this.getGlowStamp('#38bdf8', 0.45);
+          if (chillStamp) {
+            const cr = mob.isBoss ? 36 : 20;
+            ctx.save();
+            ctx.translate(mob.x, mob.y + 14);
+            ctx.scale(1, 0.44);
+            ctx.drawImage(chillStamp, -cr, -cr, cr * 2, cr * 2);
+            ctx.restore();
+          }
+        }
+        // AAA-042: Diegetic Execution-Ready Threshold Cue (<=22% normal/elite, <=15% boss/gladiator)
+        const mobHpRatio = Math.max(0, Math.min(1, mob.hp / Math.max(1, mob.maxHp)));
+        const execThreshold = hasStaggerRender ? 0.15 : 0.22;
+        const isExecReady = mob.hp > 0 && mobHpRatio <= execThreshold;
+        if (isExecReady && this.perfTier !== 'low') {
+          const execPulse = this.isReducedMotion() ? 1 : 0.92 + Math.sin(now * 0.015 + mob.x * 0.05) * 0.08;
+          const er = (mob.isBoss ? Math.max(38, mob.radius + 12) : mob.radius + 9) * execPulse;
           ctx.save();
-          ctx.translate(mob.x, mob.y + 14);
+          ctx.translate(mob.x, mob.y + (mob.isBoss ? 20 : 14));
           ctx.scale(1, 0.44);
-          const cg = ctx.createRadialGradient(0, 0, cr * 0.1, 0, 0, cr);
-          cg.addColorStop(0, 'rgba(125, 211, 252, 0.52)');
-          cg.addColorStop(0.6, 'rgba(56, 189, 248, 0.22)');
-          cg.addColorStop(1, 'rgba(0, 0, 0, 0)');
-          ctx.fillStyle = cg;
+          ctx.strokeStyle = '#fb7185';
+          ctx.lineWidth = mob.isBoss ? 2.8 : 2.0;
+          ctx.setLineDash([5, 4]);
           ctx.beginPath();
-          ctx.arc(0, 0, cr, 0, Math.PI * 2);
-          ctx.fill();
+          ctx.arc(0, 0, er, 0, Math.PI * 2);
+          ctx.stroke();
           ctx.restore();
         }
         if (this.config.mode !== 'siege' && !mob.isBoss && mob.hp < mob.maxHp) {
-          ctx.fillStyle = 'rgba(0,0,0,0.8)';
-          ctx.fillRect(mob.x - 20, mob.y - 34, 40, 5);
-          ctx.fillStyle = mob.chillUntil > now || (mob.slowTimer || 0) > 0 ? '#38bdf8' : '#ef4444';
-          ctx.fillRect(mob.x - 20, mob.y - 34, 40 * Math.max(0, mob.hp / mob.maxHp), 5);
+          const barW = mob.isElite ? 48 : 40;
+          const barH = mob.isElite ? 6 : 5;
+          const bx = mob.x - barW / 2;
+          const by = mob.y - 35;
+          const displayRatio = Math.max(mobHpRatio, Math.min(1, (mob.displayHp ?? mob.hp) / Math.max(1, mob.maxHp)));
+          ctx.fillStyle = 'rgba(36, 28, 23, 0.9)';
+          ctx.fillRect(bx - 1, by - 1, barW + 2, barH + 2);
+          if (mob.isElite || isExecReady) {
+            ctx.strokeStyle = isExecReady ? '#fb7185' : '#9c7432';
+            ctx.lineWidth = 1;
+            ctx.strokeRect(bx - 1, by - 1, barW + 2, barH + 2);
+          }
+          // Trailing damage ghost bar
+          if (displayRatio > mobHpRatio + 0.005) {
+            ctx.fillStyle = '#f4d483';
+            ctx.fillRect(bx, by, barW * displayRatio, barH);
+          }
+          ctx.fillStyle = isExecReady
+            ? '#fb7185'
+            : mob.chillUntil > now || (mob.slowTimer || 0) > 0
+              ? '#38bdf8'
+              : '#a12f35';
+          ctx.fillRect(bx, by, barW * mobHpRatio, barH);
+          // Execution threshold tick (22% normal/elite, 15% Colosseum gladiator)
+          ctx.fillStyle = 'rgba(250, 247, 240, 0.72)';
+          ctx.fillRect(bx + Math.round(barW * execThreshold), by, 1, barH);
+        }
+        // Crisp crimson-gold Execution Diamond above primed non-boss or boss target
+        if (isExecReady && this.config.mode !== 'siege') {
+          const pulseScale = this.isReducedMotion() ? 1 : 0.9 + Math.sin(now * 0.016) * 0.14;
+          const dy = (mob.isBoss ? mob.y - bossDrawSize * 0.62 : mob.y - 43);
+          const r = (mob.isBoss ? 6.2 : 4.2) * pulseScale;
+          ctx.save();
+          ctx.translate(mob.x, dy);
+          ctx.fillStyle = '#fb7185';
+          ctx.strokeStyle = '#fde047';
+          ctx.lineWidth = 1.3;
+          ctx.beginPath();
+          ctx.moveTo(0, -r);
+          ctx.lineTo(r * 0.85, 0);
+          ctx.lineTo(0, r);
+          ctx.lineTo(-r * 0.85, 0);
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+          ctx.restore();
         }
         if (this.config.mode !== 'siege' && !mob.isBoss && mob.isElite && mob.eliteAffix) {
           const affixText =
@@ -6199,7 +6303,7 @@ export class QuestArenaEngine {
           ctx.textAlign = 'center';
           ctx.lineWidth = 2.6;
           ctx.strokeStyle = 'rgba(6, 10, 18, 0.92)';
-          const tagY = mob.hp < mob.maxHp ? mob.y - 38 : mob.y - 31;
+          const tagY = mob.hp < mob.maxHp ? (isExecReady ? mob.y - 50 : mob.y - 39) : mob.y - 31;
           ctx.strokeText(affixText, mob.x, tagY);
           ctx.fillStyle = affixColor;
           ctx.fillText(affixText, mob.x, tagY);
@@ -6209,6 +6313,21 @@ export class QuestArenaEngine {
         const comp = ent.comp;
         const anim: 'idle' | 'walk' | 'atk' =
           now < comp.atkUntil ? 'atk' : comp.isMoving ? 'walk' : 'idle';
+        // AAA-042: Diegetic Companion Elemental Ground Crest & Follow-Up Assist Ready Flare
+        if (!comp.independent && this.perfTier !== 'low') {
+          const compElemColor = comp.id === 'celia' ? '#34d399' : comp.id === 'ignis' ? '#fb923c' : '#38bdf8';
+          const readyFlare = comp.cdTimer <= 0.18;
+          ctx.save();
+          ctx.translate(comp.x, comp.y + 15);
+          ctx.scale(1, 0.45);
+          ctx.strokeStyle = readyFlare ? '#fde047' : compElemColor;
+          ctx.globalAlpha = readyFlare ? 0.85 : 0.48;
+          ctx.lineWidth = readyFlare ? 2.4 : 1.6;
+          ctx.beginPath();
+          ctx.arc(0, 0, readyFlare ? 21 : 17, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.restore();
+        }
         this.drawArenaSprite(
           ctx,
           comp.spriteId,
@@ -6256,20 +6375,15 @@ export class QuestArenaEngine {
         ctx.save();
         ctx.translate(this.playerX, this.playerY + 18);
         ctx.scale(1, 0.46);
-        const pFoot = ctx.createRadialGradient(0, 0, 3, 0, 0, this.feverTimer > 0 ? 30 : 24);
-        pFoot.addColorStop(
-          0,
-          this.perfectDodgeBuffTimer > 0
-            ? 'rgba(56, 189, 248, 0.42)'
-            : this.feverTimer > 0
-              ? 'rgba(250, 204, 21, 0.48)'
-              : 'rgba(250, 204, 21, 0.24)',
+        // AAA-042: Zero-GC cached player foot aura glow
+        const pFootR = this.feverTimer > 0 ? 32 : 25;
+        const pFootStamp = this.getGlowStamp(
+          this.perfectDodgeBuffTimer > 0 ? '#38bdf8' : '#facc15',
+          this.perfectDodgeBuffTimer > 0 ? 0.42 : this.feverTimer > 0 ? 0.48 : 0.24,
         );
-        pFoot.addColorStop(1, 'rgba(0, 0, 0, 0)');
-        ctx.fillStyle = pFoot;
-        ctx.beginPath();
-        ctx.arc(0, 0, this.feverTimer > 0 ? 30 : 24, 0, Math.PI * 2);
-        ctx.fill();
+        if (pFootStamp) {
+          ctx.drawImage(pFootStamp, -pFootR, -pFootR, pFootR * 2, pFootR * 2);
+        }
         if (this.feverTimer > 0 && this.perfTier !== 'low') {
           const feverRatio = Math.max(0, Math.min(1, this.feverTimer / Math.max(1, this.feverMaxDuration)));
           const feverPulse = this.isReducedMotion() ? 1 : 0.96 + Math.sin(this.elapsedSec * 9) * 0.04;
@@ -6287,6 +6401,32 @@ export class QuestArenaEngine {
           ctx.stroke();
         }
         ctx.restore();
+        // AAA-042: Diegetic 3-Hit Combo Pip Arc beneath hero (pip 3 primes crimson-gold Execution Finisher)
+        if (this.primaryComboStep > 0) {
+          const finisherPrimed = this.primaryComboStep === 2;
+          const pipY = this.playerY + 29;
+          ctx.save();
+          for (let pi = 0; pi < 3; pi++) {
+            const px = this.playerX + (pi - 1) * 9.5;
+            const filled = pi < this.primaryComboStep;
+            const isGold = finisherPrimed || this.primaryComboStep === 3;
+            const pr = pi === 2 ? 3.5 : 2.8;
+            ctx.beginPath();
+            ctx.moveTo(px, pipY - pr);
+            ctx.lineTo(px + pr, pipY);
+            ctx.lineTo(px, pipY + pr);
+            ctx.lineTo(px - pr, pipY);
+            ctx.closePath();
+            ctx.fillStyle = filled
+              ? (isGold ? '#fde047' : '#faf7f0')
+              : (finisherPrimed && pi === 2 ? 'rgba(253, 224, 71, 0.35)' : 'rgba(36, 28, 23, 0.55)');
+            ctx.fill();
+            ctx.strokeStyle = isGold ? '#9c7432' : '#241c17';
+            ctx.lineWidth = 1.1;
+            ctx.stroke();
+          }
+          ctx.restore();
+        }
         if (typeof (this as any).__drawDiaPlayerUnderfootAura === 'function') {
           (this as any).__drawDiaPlayerUnderfootAura(ctx, this.playerX, this.playerY + 18, 46, now);
           (this as any).__diaPlayerAuraDrawnThisFrame = true;
