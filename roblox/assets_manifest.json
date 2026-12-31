@@ -1,5 +1,125 @@
 {
-  "audio": {},
+  "audio": {
+    "ost_abyss_tower": {
+      "assetId": "92210214900966",
+      "file": "roblox/build/upload_ready/audio/ost_abyss_tower.mp3",
+      "key": "ost_abyss_tower",
+      "moderationState": "Approved",
+      "sha256": "291c0a09f8f22495db1b15e7448bd3e9b689dc37e15e49ef53e7f1566e01cada"
+    },
+    "ost_elwin_town": {
+      "assetId": "83311464006151",
+      "file": "roblox/build/upload_ready/audio/ost_elwin_town.mp3",
+      "key": "ost_elwin_town",
+      "moderationState": "Approved",
+      "sha256": "c47d3f19edfc9bfe346366b3af3bddf0cefe1f6ad5fa5450e501fda1190671fe"
+    },
+    "ost_lucian_boss": {
+      "assetId": "97474297304939",
+      "file": "roblox/build/upload_ready/audio/ost_lucian_boss.mp3",
+      "key": "ost_lucian_boss",
+      "moderationState": "Approved",
+      "sha256": "3b2120ccd441324c8e62972ee5581b7f91b2da83c5716b51ea8c8e5535b224fc"
+    },
+    "ost_northern_wilds": {
+      "assetId": "90038005614175",
+      "file": "roblox/build/upload_ready/audio/ost_northern_wilds.mp3",
+      "key": "ost_northern_wilds",
+      "moderationState": "Approved",
+      "sha256": "5cfa913af28bdf232467831055685c52b5611219a94bf23bc4f4eedab079fffc"
+    },
+    "ost_redglass_court": {
+      "assetId": "124817904789593",
+      "file": "roblox/build/upload_ready/audio/ost_redglass_court.mp3",
+      "key": "ost_redglass_court",
+      "moderationState": "Approved",
+      "sha256": "edef94aeb0922c2f5942c8809e095f3c04cf29406ed80d34bec3fb4b4f42b544"
+    },
+    "sfx_chest": {
+      "assetId": "84681174354752",
+      "file": "roblox/build/upload_ready/audio/sfx_chest.mp3",
+      "key": "sfx_chest",
+      "moderationState": "Approved",
+      "sha256": "4a5767839a523a5dc5940bf628ebf59e926cf3599a1200d79ef81d42403b3443"
+    },
+    "sfx_death": {
+      "assetId": "85724084548701",
+      "file": "roblox/build/upload_ready/audio/sfx_death.mp3",
+      "key": "sfx_death",
+      "moderationState": "Approved",
+      "sha256": "979fdd7679a8033513eec0bcdb4ef0afb27d2f3fe08cbff1e194055e9234b140"
+    },
+    "sfx_heal": {
+      "assetId": "102921890485910",
+      "file": "roblox/build/upload_ready/audio/sfx_heal.mp3",
+      "key": "sfx_heal",
+      "moderationState": "Approved",
+      "sha256": "be51b9ecfdf5654c297e436d30e3a0c3aea25107db95ae93241568e2b5c10a0f"
+    },
+    "sfx_hit1": {
+      "assetId": "106897419531850",
+      "file": "roblox/build/upload_ready/audio/sfx_hit1.mp3",
+      "key": "sfx_hit1",
+      "moderationState": "Approved",
+      "sha256": "1c9a757e5430d576fd11ff358aa9a7892f66fd53967392630c8544f3e0f60b5a"
+    },
+    "sfx_hit2": {
+      "assetId": "75256862198651",
+      "file": "roblox/build/upload_ready/audio/sfx_hit2.mp3",
+      "key": "sfx_hit2",
+      "moderationState": "Approved",
+      "sha256": "d46d457d7bf75494fd0214fb4e5e52dc38529650bebe3c10ff82b89df26d0954"
+    },
+    "sfx_hurt": {
+      "assetId": "127901907400545",
+      "file": "roblox/build/upload_ready/audio/sfx_hurt.mp3",
+      "key": "sfx_hurt",
+      "moderationState": "Approved",
+      "sha256": "bdc421b43c12742183d2848fd36b1c84697b27c5cdb2c1cddd31ea6d66505aa4"
+    },
+    "sfx_kill1": {
+      "assetId": "96951869470017",
+      "file": "roblox/build/upload_ready/audio/sfx_kill1.mp3",
+      "key": "sfx_kill1",
+      "moderationState": "Approved",
+      "sha256": "23551f1a96ed74d32040f8616cf432fad9c683d47242b02d7dd75b97ac2f0f7b"
+    },
+    "sfx_levelup": {
+      "assetId": "140287551375939",
+      "file": "roblox/build/upload_ready/audio/sfx_levelup.mp3",
+      "key": "sfx_levelup",
+      "moderationState": "Approved",
+      "sha256": "10bbb1a91b3a2a38b571d27c005aef5063d9d016d207506d0196a7c49730c868"
+    },
+    "sfx_loot": {
+      "assetId": "77146457909050",
+      "file": "roblox/build/upload_ready/audio/sfx_loot.mp3",
+      "key": "sfx_loot",
+      "moderationState": "Approved",
+      "sha256": "b97ac5cf7681afe173ae0b9454201cea9e7bcd88acdee0aedd79b2d9ebbfe2f2"
+    },
+    "sfx_npc": {
+      "assetId": "94989406532810",
+      "file": "roblox/build/upload_ready/audio/sfx_npc.mp3",
+      "key": "sfx_npc",
+      "moderationState": "Approved",
+      "sha256": "75a9577203abfb33b11fecff5663382593c68aa4b881fc85f523aa69c26db81e"
+    },
+    "sfx_revive": {
+      "assetId": "116049569965277",
+      "file": "roblox/build/upload_ready/audio/sfx_revive.mp3",
+      "key": "sfx_revive",
+      "moderationState": "Approved",
+      "sha256": "d636ba2fb9e95c51f4dc055c3a84a647669f5e6e4620ebb05290d2b0c568e814"
+    },
+    "sfx_teleport": {
+      "assetId": "108767197909992",
+      "file": "roblox/build/upload_ready/audio/sfx_teleport.mp3",
+      "key": "sfx_teleport",
+      "moderationState": "Approved",
+      "sha256": "6fcb0f65ac3eedc40a2b32e640770b8614bd5a437329b20d97aa2d2cd084b859"
+    }
+  },
   "images": {
     "atlas_items_v1": {
       "assetId": "104787892081090",
@@ -690,6 +810,21 @@
       "source": "public/quest-assets/snshero/hd-sprites/npc_balian_8x3.webp",
       "width": 1024
     },
+    "npc_celia_idle": {
+      "assetId": "85828467734549",
+      "cellH": 256,
+      "cellW": 256,
+      "cols": 4,
+      "file": "roblox/build/upload_ready/images/npc_celia_idle.png",
+      "frames": 8,
+      "height": 512,
+      "key": "npc_celia_idle",
+      "moderationState": "Approved",
+      "rows": 2,
+      "sha256": "fc6c40f6c558d1455342924a57e31e299dfec685bbcf3a7df7dc98f5dd7f5b5d",
+      "source": "public/quest-assets/snshero/hd-sprites/celia_8x3.webp",
+      "width": 1024
+    },
     "npc_elwin_idle": {
       "assetId": "105258333963583",
       "cellH": 256,
@@ -1012,6 +1147,16 @@
       "sha256": "7fdcc33390251d7aded1fda7b028f97c7295f2b5586a36faa2c611403241d069",
       "tris": 180
     },
+    "env_redglass_pillar": {
+      "assetId": "128392541448801",
+      "expectedHeightStuds": 18.48,
+      "file": "roblox/build/upload_ready/models/env_redglass_pillar.glb",
+      "key": "env_redglass_pillar",
+      "meshCount": 3,
+      "moderationState": "Approved",
+      "sha256": "d741c19ce13596e5ffc62b539ba5d7265630e986673e251a44c5b803e472c7d4",
+      "tris": 108
+    },
     "env_redglass_throne": {
       "assetId": "119431328954788",
       "expectedHeightStuds": 17.95,
@@ -1042,6 +1187,16 @@
       "sha256": "3d4d6a6f0f982e8facd9598461034c8b67b56fce2351ef7c2cfd5d752a9ab97a",
       "tris": 136
     },
+    "prop_forge_anvil": {
+      "assetId": "91369941446588",
+      "expectedHeightStuds": 4.21,
+      "file": "roblox/build/upload_ready/models/prop_forge_anvil.glb",
+      "key": "prop_forge_anvil",
+      "meshCount": 2,
+      "moderationState": "Approved",
+      "sha256": "90f309205d604e37cc3f06fd27224f0788f4d863d76c5a563125bfeda5b97fc0",
+      "tris": 72
+    },
     "prop_moss_boulder": {
       "assetId": "121876751833833",
       "expectedHeightStuds": 4.99,
@@ -1061,6 +1216,36 @@
       "moderationState": "Approved",
       "sha256": "20cb5b162d10ca250f95ddd08d26736e9991d2858dac9fd7ce53f3656aad2c51",
       "tris": 240
+    },
+    "prop_signpost": {
+      "assetId": "138971052937822",
+      "expectedHeightStuds": 7.5,
+      "file": "roblox/build/upload_ready/models/prop_signpost.glb",
+      "key": "prop_signpost",
+      "meshCount": 2,
+      "moderationState": "Approved",
+      "sha256": "c7cfccd263ef1ec6b52d2eae09d4d32d7fefafca8805afa7adbeefbbfb84f515",
+      "tris": 80
+    },
+    "prop_starlight_altar": {
+      "assetId": "75329373328695",
+      "expectedHeightStuds": 12.45,
+      "file": "roblox/build/upload_ready/models/prop_starlight_altar.glb",
+      "key": "prop_starlight_altar",
+      "meshCount": 3,
+      "moderationState": "Approved",
+      "sha256": "31f7713f5ccce2d421deada7d1d5a2ee49acca6b7644446c04a454b279d03ac2",
+      "tris": 160
+    },
+    "prop_street_lantern": {
+      "assetId": "85656548575537",
+      "expectedHeightStuds": 8.89,
+      "file": "roblox/build/upload_ready/models/prop_street_lantern.glb",
+      "key": "prop_street_lantern",
+      "meshCount": 2,
+      "moderationState": "Approved",
+      "sha256": "4d672c7104e33f69ac123c7143cc6db8f5f91cd2f1811c6d0432bc0704c1b83a",
+      "tris": 108
     },
     "prop_war_brazier": {
       "assetId": "107122397520741",

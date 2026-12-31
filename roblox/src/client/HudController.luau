@@ -19,6 +19,7 @@ local I18n = require(Shared:WaitForChild("I18n"))
 local ItemsData = require(Shared:WaitForChild("ItemsData"))
 local WorldConfig = require(Shared:WaitForChild("WorldConfig"))
 
+local AudioController = require(script.Parent:WaitForChild("AudioController"))
 local CameraRig = require(script.Parent:WaitForChild("CameraRig"))
 local SpriteView = require(script.Parent:WaitForChild("SpriteView"))
 
@@ -137,6 +138,46 @@ function HudController.start()
 	goldLbl.BackgroundTransparency = 1; goldLbl.Font = Enum.Font.GothamBold; goldLbl.TextSize = 10
 	goldLbl.TextXAlignment = Enum.TextXAlignment.Left; goldLbl.TextColor3 = Color3.fromRGB(252, 212, 88)
 	goldLbl.Parent = topLeft
+
+	-- Compact Act 1 Quest Objective Tracker Pill (cleanly positioned below StatusPanel, zero overlap on mobile)
+	local questPill = Instance.new("Frame")
+	questPill.Name = "QuestTracker"; questPill.Position = UDim2.new(0, 8, 0, 108)
+	questPill.Size = UDim2.fromOffset(212, 36)
+	questPill.BackgroundColor3 = Color3.fromRGB(20, 22, 34); questPill.BackgroundTransparency = 0.22; questPill.BorderSizePixel = 0
+	makeCorner(questPill, UDim.new(0, 8)); makeStroke(questPill, Color3.fromRGB(120, 196, 255), 1.3)
+	questPill.Parent = sg
+
+	local qHdrLbl = Instance.new("TextLabel")
+	qHdrLbl.Position = UDim2.fromOffset(8, 3); qHdrLbl.Size = UDim2.new(1, -16, 0, 12)
+	qHdrLbl.BackgroundTransparency = 1; qHdrLbl.Font = Enum.Font.GothamBlack; qHdrLbl.TextSize = 9
+	qHdrLbl.TextXAlignment = Enum.TextXAlignment.Left; qHdrLbl.TextColor3 = Color3.fromRGB(142, 220, 255)
+	qHdrLbl.Parent = questPill
+
+	local qDescLbl = Instance.new("TextLabel")
+	qDescLbl.Position = UDim2.fromOffset(8, 16); qDescLbl.Size = UDim2.new(1, -16, 0, 16)
+	qDescLbl.BackgroundTransparency = 1; qDescLbl.Font = Enum.Font.GothamBold; qDescLbl.TextSize = 10
+	qDescLbl.TextXAlignment = Enum.TextXAlignment.Left; qDescLbl.TextColor3 = Color3.fromRGB(244, 246, 252)
+	qDescLbl.TextTruncate = Enum.TextTruncate.AtEnd
+	qDescLbl.Parent = questPill
+
+	-- Downed / Revive Progress Bar (visible when downed or being revived by co-op ally)
+	local reviveCard = Instance.new("Frame")
+	reviveCard.Name = "ReviveGauge"; reviveCard.AnchorPoint = Vector2.new(0.5, 1)
+	reviveCard.Position = UDim2.new(0.5, 0, 1, -18); reviveCard.Size = UDim2.fromOffset(240, 42)
+	reviveCard.BackgroundColor3 = Color3.fromRGB(28, 14, 22); reviveCard.BackgroundTransparency = 0.12; reviveCard.BorderSizePixel = 0
+	reviveCard.Visible = false; makeCorner(reviveCard, UDim.new(0, 10)); makeStroke(reviveCard, Color3.fromRGB(248, 113, 113), 1.8)
+	reviveCard.Parent = sg
+
+	local reviveLbl = Instance.new("TextLabel")
+	reviveLbl.Position = UDim2.fromOffset(8, 3); reviveLbl.Size = UDim2.new(1, -16, 0, 16)
+	reviveLbl.BackgroundTransparency = 1; reviveLbl.Font = Enum.Font.GothamBold; reviveLbl.TextSize = 10
+	reviveLbl.TextColor3 = Color3.fromRGB(254, 202, 202); reviveLbl.Parent = reviveCard
+
+	local reviveBg = Instance.new("Frame")
+	reviveBg.Position = UDim2.fromOffset(8, 22); reviveBg.Size = UDim2.new(1, -16, 0, 12)
+	reviveBg.BackgroundColor3 = Color3.fromRGB(48, 20, 28); reviveBg.BorderSizePixel = 0; makeCorner(reviveBg, UDim.new(0, 5)); reviveBg.Parent = reviveCard
+	local reviveFill = Instance.new("Frame")
+	reviveFill.Size = UDim2.fromScale(0, 1); reviveFill.BackgroundColor3 = Color3.fromRGB(74, 222, 128); reviveFill.BorderSizePixel = 0; makeCorner(reviveFill, UDim.new(0, 5)); reviveFill.Parent = reviveBg
 
 	-- ===========================================================
 	-- 2. TOP-RIGHT UTILITY BUTTONS (Gear, Town Warp, Language EN/KR)
@@ -350,13 +391,14 @@ function HudController.start()
 	local mbList = Instance.new("UIListLayout"); mbList.Padding = UDim.new(0, 8); mbList.Parent = modalBody
 
 	local activeModalMode = ""
+	local leaderboardEntries: { any } = {}
 	local function clearBody()
 		for _, c in modalBody:GetChildren() do
 			if not c:IsA("UIListLayout") then c:Destroy() end
 		end
 	end
 
-	local function addModalRow(title: string, subtitle: string, btnLabel: string?, btnCol: Color3?, onClick: (() -> ())?, iconCol: number?, iconRow: number?, borderCol: Color3?)
+	local function addModalRow(title: string, subtitle: string, btnLabel: string?, btnCol: Color3?, onClick: (() -> ())?, iconCol: number?, iconRow: number?, borderCol: Color3?, btn2Label: string?, btn2Col: Color3?, onClick2: (() -> ())?)
 		local row = Instance.new("Frame")
 		row.Size = UDim2.new(1, -8, 0, 54); row.BackgroundColor3 = Color3.fromRGB(28, 32, 44); row.BorderSizePixel = 0
 		makeCorner(row, UDim.new(0, 8)); makeStroke(row, borderCol or Color3.fromRGB(80, 90, 114), 1.3); row.Parent = modalBody
@@ -369,23 +411,36 @@ function HudController.start()
 			xOff = 58
 		end
 
+		local hasTwoBtns = (btn2Label ~= nil and onClick2 ~= nil)
+		local rightPad = if hasTwoBtns then 154 else 102
+
 		local t1 = Instance.new("TextLabel")
-		t1.Position = UDim2.fromOffset(xOff, 6); t1.Size = UDim2.new(1, -(xOff + 102), 0, 20)
+		t1.Position = UDim2.fromOffset(xOff, 6); t1.Size = UDim2.new(1, -(xOff + rightPad), 0, 20)
 		t1.BackgroundTransparency = 1; t1.Font = Enum.Font.GothamBold; t1.TextSize = 13; t1.TextXAlignment = Enum.TextXAlignment.Left
-		t1.TextColor3 = borderCol or Color3.new(1, 1, 1); t1.Text = title; t1.Parent = row
+		t1.TextColor3 = borderCol or Color3.new(1, 1, 1); t1.Text = title; t1.TextTruncate = Enum.TextTruncate.AtEnd; t1.Parent = row
 
 		local t2 = Instance.new("TextLabel")
-		t2.Position = UDim2.fromOffset(xOff, 26); t2.Size = UDim2.new(1, -(xOff + 102), 0, 22)
+		t2.Position = UDim2.fromOffset(xOff, 26); t2.Size = UDim2.new(1, -(xOff + rightPad), 0, 22)
 		t2.BackgroundTransparency = 1; t2.Font = Enum.Font.GothamMedium; t2.TextSize = 11; t2.TextXAlignment = Enum.TextXAlignment.Left
 		t2.TextColor3 = Color3.fromRGB(190, 202, 222); t2.TextWrapped = true; t2.Text = subtitle; t2.Parent = row
 
 		if btnLabel and onClick then
+			local bw = if hasTwoBtns then 68 else 88
 			local b = Instance.new("TextButton")
-			b.AnchorPoint = Vector2.new(1, 0.5); b.Position = UDim2.new(1, -8, 0.5, 0); b.Size = UDim2.fromOffset(88, 38)
+			b.AnchorPoint = Vector2.new(1, 0.5); b.Position = UDim2.new(1, -8, 0.5, 0); b.Size = UDim2.fromOffset(bw, 38)
 			b.BackgroundColor3 = btnCol or Color3.fromRGB(52, 118, 210); b.BorderSizePixel = 0
 			b.Font = Enum.Font.GothamBold; b.TextSize = 12; b.TextColor3 = Color3.new(1, 1, 1); b.Text = btnLabel
 			makeCorner(b, UDim.new(0, 7)); b.Parent = row
 			b.Activated:Connect(onClick)
+		end
+
+		if hasTwoBtns and btn2Label and onClick2 then
+			local b2 = Instance.new("TextButton")
+			b2.AnchorPoint = Vector2.new(1, 0.5); b2.Position = UDim2.new(1, -82, 0.5, 0); b2.Size = UDim2.fromOffset(64, 38)
+			b2.BackgroundColor3 = btn2Col or Color3.fromRGB(160, 74, 42); b2.BorderSizePixel = 0
+			b2.Font = Enum.Font.GothamBold; b2.TextSize = 11; b2.TextColor3 = Color3.new(1, 1, 1); b2.Text = btn2Label
+			makeCorner(b2, UDim.new(0, 7)); b2.Parent = row
+			b2.Activated:Connect(onClick2)
 		end
 	end
 
@@ -400,7 +455,19 @@ function HudController.start()
 			addModalRow(
 				string.format("ATK %d · DEF %d · CRIT %d%%", st.atk or 0, st.def or 0, st.crit or 0),
 				string.format("MaxHP %d · MaxMP %d · %s: %d · %s: F%d", st.maxHp or 0, st.maxMp or 0, I18n.t(currentLang, "lbl_gold"), profileState.gold or 0, I18n.t(currentLang, "lbl_best_tower"), profileState.towerBestFloor or 0),
-				nil, nil, nil, nil, nil, Color3.fromRGB(246, 212, 120)
+				I18n.t(currentLang, "lbl_rank"), Color3.fromRGB(126, 58, 214),
+				function()
+					activeModalMode = "leaderboard"
+					actionRemote:FireServer({ action = "get_leaderboard" })
+					renderModal()
+				end,
+				nil, nil, Color3.fromRGB(246, 212, 120),
+				if AudioController.isBgmEnabled() then I18n.t(currentLang, "lbl_bgm_on") else I18n.t(currentLang, "lbl_bgm_off"),
+				if AudioController.isBgmEnabled() then Color3.fromRGB(46, 114, 88) else Color3.fromRGB(84, 62, 68),
+				function()
+					AudioController.toggleBgm()
+					renderModal()
+				end
 			)
 			for _, slot in ItemsData.SLOTS do
 				local eq = profileState.equipped and profileState.equipped[slot]
@@ -421,7 +488,54 @@ function HudController.start()
 					string.format("[%s] ATK+%d DEF+%d HP+%d (%dG)", I18n.t(currentLang, "slot_" .. item.slot), item.atk or 0, item.def or 0, item.hp or 0, item.sellGold or 0),
 					I18n.t(currentLang, "lbl_equip"), Color3.fromRGB(42, 132, 82),
 					function() actionRemote:FireServer({ action = "equip", uid = item.uid }) end,
-					item.atlasCol, item.atlasRow, ItemsData.RARITY_COLOR[item.rarity]
+					item.atlasCol, item.atlasRow, ItemsData.RARITY_COLOR[item.rarity],
+					I18n.t(currentLang, "lbl_sell"), Color3.fromRGB(178, 86, 38),
+					function() actionRemote:FireServer({ action = "sell", uid = item.uid }) end
+				)
+			end
+		elseif activeModalMode == "leaderboard" then
+			modalTitle.Text = I18n.t(currentLang, "lbl_leaderboard")
+			addModalRow(
+				I18n.t(currentLang, "btn_bag"),
+				I18n.t(currentLang, "lbl_best_tower") .. ": F" .. tostring(profileState.towerBestFloor or 0),
+				"← " .. I18n.t(currentLang, "btn_bag"), Color3.fromRGB(64, 78, 108),
+				function()
+					activeModalMode = "bag"
+					renderModal()
+				end,
+				nil, nil, Color3.fromRGB(192, 132, 252)
+			)
+			for idx, entry in leaderboardEntries do
+				local medal = if idx == 1 then "#1 ★ " elseif idx == 2 then "#2 ★ " elseif idx == 3 then "#3 ★ " else ("#" .. tostring(idx) .. " ")
+				addModalRow(
+					medal .. tostring(entry.name or "Hero"),
+					string.format("%s: F%d  ·  Lv.%d", I18n.t(currentLang, "lbl_best_tower"), entry.floor or 0, entry.level or 1),
+					nil, nil, nil, nil, nil,
+					if idx == 1 then Color3.fromRGB(250, 204, 21) else Color3.fromRGB(128, 148, 192)
+				)
+			end
+		elseif activeModalMode == "altar" then
+			modalTitle.Text = I18n.t(currentLang, "npc_celia")
+			local specs = {
+				{ stat = "hp", field = "altarHp", key = "altar_hp", col = Color3.fromRGB(216, 68, 82) },
+				{ stat = "atk", field = "altarAtk", key = "altar_atk", col = Color3.fromRGB(244, 158, 48) },
+				{ stat = "crit", field = "altarCrit", key = "altar_crit", col = Color3.fromRGB(88, 204, 255) },
+			}
+			for _, sp in specs do
+				local lv = profileState[sp.field] or 0
+				local cost = 60 + lv * 50
+				local maxed = lv >= 5
+				addModalRow(
+					string.format("%s (Lv.%d/5)", I18n.t(currentLang, sp.key), lv),
+					if maxed then I18n.t(currentLang, "lbl_maxed") else string.format("Cost: %d %s · %s", cost, I18n.t(currentLang, "lbl_gold"), I18n.t(currentLang, "lbl_free_tag")),
+					if maxed then I18n.t(currentLang, "lbl_maxed") else I18n.t(currentLang, "lbl_bless"),
+					if maxed then Color3.fromRGB(58, 66, 82) else sp.col,
+					function()
+						if not maxed then
+							actionRemote:FireServer({ action = "upgrade_altar", stat = sp.stat })
+						end
+					end,
+					nil, nil, sp.col
 				)
 			end
 		elseif activeModalMode == "armory" then
@@ -535,6 +649,7 @@ function HudController.start()
 	end)
 	npcRemote.OnClientEvent:Connect(function(payload: any)
 		if type(payload) == "table" and payload.action then
+			AudioController.playSfx("sfx_npc", 0.48)
 			activeModalMode = tostring(payload.action)
 			modal.Visible = true
 			renderModal()
@@ -543,16 +658,34 @@ function HudController.start()
 	toastRemote.OnClientEvent:Connect(function(payload: any)
 		if type(payload) ~= "table" then return end
 		if payload.kind == "levelup" then
+			AudioController.playSfx("sfx_levelup", 0.60)
 			showToast(I18n.t(currentLang, "toast_levelup") .. " Lv." .. tostring(payload.level))
 			local r = player.Character and player.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
 			if r then SpriteView.spawnBillboardVfx(r.Position, "vfx_levelup_pillar", 10, 1.0, Color3.fromRGB(255, 224, 108)) end
 		elseif payload.kind == "loot" and payload.item then
+			AudioController.playSfx("sfx_loot", 0.52)
 			local nm = if currentLang == "ko" then payload.item.nameKo else payload.item.nameEn
 			showToast(I18n.t(currentLang, "toast_loot") .. " " .. nm)
 		elseif payload.kind == "rested" then
+			AudioController.playSfx("sfx_heal", 0.55)
 			showToast(I18n.t(currentLang, "toast_rested"))
 		elseif payload.kind == "reinforced" then
+			AudioController.playSfx("sfx_levelup", 0.52)
 			showToast(I18n.t(currentLang, "toast_reinforced") .. " (+" .. tostring(payload.level) .. ")")
+		elseif payload.kind == "altar" then
+			AudioController.playSfx("sfx_heal", 0.58)
+			showToast(I18n.t(currentLang, "toast_altar") .. " (Lv." .. tostring(payload.level) .. ")")
+		elseif payload.kind == "sold" then
+			AudioController.playSfx("sfx_loot", 0.45)
+			showToast(I18n.t(currentLang, "toast_sold") .. " +" .. tostring(payload.gold) .. "G")
+		elseif payload.kind == "quest_clear" then
+			AudioController.playSfx("sfx_levelup", 0.60)
+			showToast(string.format("%s (+%dG, +%dXP)", I18n.t(currentLang, "toast_quest_clear"), payload.gold or 0, payload.xp or 0))
+		elseif payload.kind == "leaderboard_data" and type(payload.entries) == "table" then
+			leaderboardEntries = payload.entries
+			if modal.Visible and activeModalMode == "leaderboard" then
+				renderModal()
+			end
 		elseif payload.kind == "no_gold" then
 			showToast(I18n.t(currentLang, "toast_no_gold"))
 		end
@@ -564,9 +697,12 @@ function HudController.start()
 		if type(payload) ~= "table" then return end
 		local k = payload.kind
 		if k == "camera_snap" then
+			AudioController.playSfx("sfx_teleport", 0.48)
 			CameraRig.snap()
 			lobbyCard.Visible = false
 			nearbyBanner.Visible = false
+		elseif k == "sfx" and type(payload.key) == "string" then
+			AudioController.playSfx(payload.key, 0.56)
 		elseif k == "lobby_status" then
 			local modeTitle = if payload.mode == "lucian" then I18n.t(currentLang, "boss_lucian") else I18n.t(currentLang, "tower_pad_title")
 			lobbyTxt.Text = string.format("%s  (%d/%d)  ·  %ds", modeTitle, payload.count or 1, payload.max or 4, payload.rem or 0)
@@ -579,25 +715,33 @@ function HudController.start()
 		elseif k == "boss_intro" then
 			showToast(I18n.t(currentLang, "boss_lucian_quote"))
 		elseif k == "boss_victory" then
+			AudioController.playSfx("sfx_levelup", 0.62)
 			showToast(I18n.t(currentLang, "boss_victory"))
 		elseif k == "tower_floor" then
 			interCard.Visible = false
 			showToast(I18n.t(currentLang, "tower_floor_hdr") .. " " .. tostring(payload.floor))
 		elseif k == "tower_intermission" then
+			AudioController.playSfx("sfx_levelup", 0.56)
 			interTitle.Text = string.format("%s %d — %s", I18n.t(currentLang, "tower_floor_hdr"), payload.floor or 1, I18n.t(currentLang, "tower_clear_title"))
 			interCard.Visible = true
 		elseif k == "session_end" then
 			interCard.Visible = false
-			if payload.reason == "defeat" then showToast(I18n.t(currentLang, "boss_defeat")) end
+			if payload.reason == "defeat" then
+				AudioController.playSfx("sfx_death", 0.56)
+				showToast(I18n.t(currentLang, "boss_defeat"))
+			end
 		end
 	end)
 
+	local hitSfxFlip = false
 	combatRemote.OnClientEvent:Connect(function(payload: any)
 		SpriteView.handleCombatEvent(payload)
 		if type(payload) == "table" and payload.kind == "hit" and typeof(payload.pos) == "Vector3" then
 			local isCrit = payload.crit == true
 			spawnDamageNumber(payload.pos, payload.dmg or 0, isCrit)
 			CameraRig.shake(if isCrit then 0.50 else 0.20)
+			hitSfxFlip = not hitSfxFlip
+			AudioController.playSfx(if hitSfxFlip then "sfx_hit1" else "sfx_hit2", if isCrit then 0.58 else 0.44)
 		end
 	end)
 
@@ -649,6 +793,30 @@ function HudController.start()
 			xpFill.Size = UDim2.fromScale(math.clamp((profileState.xp or 0) / xpn, 0, 1), 1)
 			xpTxt.Text = string.format("XP %d / %d", profileState.xp or 0, xpn)
 			goldLbl.Text = string.format("%s: %d  ·  %s: F%d", I18n.t(currentLang, "lbl_gold"), profileState.gold or 0, I18n.t(currentLang, "lbl_best_tower"), profileState.towerBestFloor or 0)
+
+			local qStep = profileState.questStep or 1
+			qHdrLbl.Text = I18n.t(currentLang, "q_title") .. string.format(" (%d/3)", math.min(3, qStep))
+			if qStep == 1 then
+				qDescLbl.Text = string.format("%s (%d/3)", I18n.t(currentLang, "q_step1"), math.min(3, profileState.questKills or 0))
+			elseif qStep == 2 then
+				qDescLbl.Text = I18n.t(currentLang, "q_step2")
+			elseif qStep == 3 then
+				qDescLbl.Text = I18n.t(currentLang, "q_step3")
+			else
+				qHdrLbl.Text = I18n.t(currentLang, "q_title") .. " ✓"
+				qDescLbl.Text = I18n.t(currentLang, "q_done")
+			end
+		end
+
+		-- Downed / Revive Progress Gauge
+		local rp = (root:GetAttribute("RP") :: number?) or 0
+		if hp <= 0 or rp > 0.01 then
+			reviveCard.Visible = true
+			local pct = math.clamp(rp / 2.2, 0, 1)
+			reviveFill.Size = UDim2.fromScale(pct, 1)
+			reviveLbl.Text = if rp > 0.05 then string.format("%s (%d%%)", I18n.t(currentLang, "coop_reviving"), math.floor(pct * 100)) else I18n.t(currentLang, "coop_downed")
+		else
+			reviveCard.Visible = false
 		end
 
 		-- Potion counts on buttons

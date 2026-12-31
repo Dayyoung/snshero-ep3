@@ -40,7 +40,16 @@ function LootService.computeStats(prof: ProfileStore.Profile)
 		maxMp += (item.mp or 0)
 		crit += (item.critPct or 0)
 	end
-	return { maxHp = math.floor(maxHp), maxMp = math.floor(maxMp), atk = math.floor(atk), def = math.floor(def), crit = math.min(65, crit) }
+
+	-- Permanent Starlight Altar Blessings (Celia)
+	local aHp = prof.altarHp or 0
+	local aAtk = prof.altarAtk or 0
+	local aCrit = prof.altarCrit or 0
+	if aHp > 0 then maxHp = math.floor(maxHp * (1 + aHp * 0.12)) end
+	if aAtk > 0 then atk = math.floor(atk * (1 + aAtk * 0.10)) end
+	crit += aCrit * 4
+
+	return { maxHp = math.floor(maxHp), maxMp = math.floor(maxMp), atk = math.floor(atk), def = math.floor(def), crit = math.min(75, crit) }
 end
 
 function LootService.syncPlayer(player: Player, resetVitals: boolean?)
@@ -78,6 +87,11 @@ function LootService.syncPlayer(player: Player, resetVitals: boolean?)
 			potMp = prof.potMp,
 			lucianKills = prof.lucianKills,
 			towerBestFloor = prof.towerBestFloor,
+			altarHp = prof.altarHp or 0,
+			altarAtk = prof.altarAtk or 0,
+			altarCrit = prof.altarCrit or 0,
+			questStep = prof.questStep or 1,
+			questKills = prof.questKills or 0,
 			equipped = prof.equipped,
 			inventory = prof.inventory,
 			stats = stats,
@@ -99,6 +113,39 @@ function LootService.grantXpAndGold(player: Player, xpGain: number, goldGain: nu
 	LootService.syncPlayer(player, leveled)
 	if leveled and toastRemote then
 		toastRemote:FireClient(player, { kind = "levelup", level = prof.level })
+	end
+end
+
+function LootService.advanceQuest(player: Player, trigger: "kill" | "gear" | "clear")
+	local prof = ProfileStore.get(player)
+	local step = prof.questStep or 1
+	if step == 1 and trigger == "kill" then
+		prof.questKills = (prof.questKills or 0) + 1
+		if prof.questKills >= 3 then
+			prof.questStep = 2
+			ProfileStore.markDirty(player)
+			LootService.grantXpAndGold(player, 80, 120)
+			if toastRemote then
+				toastRemote:FireClient(player, { kind = "quest_clear", step = 1, gold = 120, xp = 80 })
+			end
+		else
+			ProfileStore.markDirty(player)
+			LootService.syncPlayer(player, false)
+		end
+	elseif step == 2 and trigger == "gear" then
+		prof.questStep = 3
+		ProfileStore.markDirty(player)
+		LootService.grantXpAndGold(player, 100, 150)
+		if toastRemote then
+			toastRemote:FireClient(player, { kind = "quest_clear", step = 2, gold = 150, xp = 100 })
+		end
+	elseif step == 3 and trigger == "clear" then
+		prof.questStep = 4
+		ProfileStore.markDirty(player)
+		LootService.grantXpAndGold(player, 250, 300)
+		if toastRemote then
+			toastRemote:FireClient(player, { kind = "quest_clear", step = 3, gold = 300, xp = 250 })
+		end
 	end
 end
 
@@ -238,6 +285,7 @@ function LootService.handleAction(player: Player, req: any)
 				if prev then table.insert(prof.inventory, prev) end
 				ProfileStore.markDirty(player)
 				LootService.syncPlayer(player, false)
+				LootService.advanceQuest(player, "gear")
 				break
 			end
 		end
@@ -245,10 +293,14 @@ function LootService.handleAction(player: Player, req: any)
 		local uid = tostring(req.uid)
 		for idx, item in prof.inventory do
 			if item.uid == uid then
-				prof.gold += item.sellGold
+				local earned = item.sellGold or 10
+				prof.gold += earned
 				table.remove(prof.inventory, idx)
 				ProfileStore.markDirty(player)
 				LootService.syncPlayer(player, false)
+				if toastRemote then
+					toastRemote:FireClient(player, { kind = "sold", gold = earned })
+				end
 				break
 			end
 		end
@@ -275,8 +327,33 @@ function LootService.handleAction(player: Player, req: any)
 			if toastRemote then
 				toastRemote:FireClient(player, { kind = "reinforced", level = wpn.reinforce })
 			end
+			LootService.advanceQuest(player, "gear")
 		elseif toastRemote then
 			toastRemote:FireClient(player, { kind = "no_gold" })
+		end
+	elseif act == "upgrade_altar" then
+		local stat = tostring(req.stat)
+		local field = if stat == "hp" then "altarHp" elseif stat == "atk" then "altarAtk" elseif stat == "crit" then "altarCrit" else nil
+		if not field then return end
+		local curLv = ((prof :: any)[field] :: number?) or 0
+		if curLv >= 5 then return end
+		local cost = 60 + curLv * 50
+		if prof.gold >= cost then
+			prof.gold -= cost
+			local profAny: any = prof
+			profAny[field] = curLv + 1
+			ProfileStore.markDirty(player)
+			LootService.syncPlayer(player, false)
+			if toastRemote then
+				toastRemote:FireClient(player, { kind = "altar", stat = stat, level = curLv + 1 })
+			end
+			LootService.advanceQuest(player, "gear")
+		elseif toastRemote then
+			toastRemote:FireClient(player, { kind = "no_gold" })
+		end
+	elseif act == "get_leaderboard" then
+		if toastRemote then
+			toastRemote:FireClient(player, { kind = "leaderboard_data", entries = LeaderboardService.getTopRankings() })
 		end
 	elseif act == "bank_deposit" then
 		if prof.gold > 0 then
@@ -359,6 +436,9 @@ function LootService.start()
 			local eligible = (slot > 0 and pslot == slot) or (slot == 0 and pslot == 0 and (proot.Position - eroot.Position).Magnitude <= 40)
 			if eligible then
 				LootService.grantXpAndGold(p, xp, gold)
+				if slot == 0 then
+					LootService.advanceQuest(p, "kill")
+				end
 				local dropChance = if isBoss then 1.0 else 0.42
 				if math.random() <= dropChance then
 					local guar: ItemsData.Rarity? = if isBoss then (if math.random() < 0.45 then "unique" else "rare") else nil

@@ -37,6 +37,11 @@ export type Profile = {
 	potMp: number,
 	lucianKills: number,
 	towerBestFloor: number,
+	altarHp: number,
+	altarAtk: number,
+	altarCrit: number,
+	questStep: number,
+	questKills: number,
 	equipped: { [string]: ItemsData.ItemInstance },
 	inventory: { ItemsData.ItemInstance },
 	_dirty: boolean?,
@@ -69,6 +74,11 @@ local function defaultProfile(): Profile
 		potMp = 4,
 		lucianKills = 0,
 		towerBestFloor = 0,
+		altarHp = 0,
+		altarAtk = 0,
+		altarCrit = 0,
+		questStep = 1,
+		questKills = 0,
 		equipped = { weapon = starterSword },
 		inventory = {},
 		_dirty = true,
@@ -91,6 +101,11 @@ local function stripInternal(p: Profile): { [string]: any }
 		potMp = p.potMp,
 		lucianKills = p.lucianKills,
 		towerBestFloor = p.towerBestFloor,
+		altarHp = p.altarHp,
+		altarAtk = p.altarAtk,
+		altarCrit = p.altarCrit,
+		questStep = p.questStep,
+		questKills = p.questKills,
 		equipped = p.equipped,
 		inventory = p.inventory,
 	}
@@ -127,6 +142,11 @@ function ProfileStore.load(player: Player): Profile
 			prof.potMp = tonumber(saved.potMp) or 4
 			prof.lucianKills = tonumber(saved.lucianKills) or 0
 			prof.towerBestFloor = tonumber(saved.towerBestFloor) or 0
+			prof.altarHp = tonumber(saved.altarHp) or 0
+			prof.altarAtk = tonumber(saved.altarAtk) or 0
+			prof.altarCrit = tonumber(saved.altarCrit) or 0
+			prof.questStep = tonumber(saved.questStep) or 1
+			prof.questKills = tonumber(saved.questKills) or 0
 			prof.equipped = if type(saved.equipped) == "table" then saved.equipped else prof.equipped
 			prof.inventory = if type(saved.inventory) == "table" then saved.inventory else {}
 			prof._dirty = false

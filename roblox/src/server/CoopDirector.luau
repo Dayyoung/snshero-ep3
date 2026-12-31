@@ -140,6 +140,7 @@ local function spawnRewardChest(sess: ActiveSession, rarity: ItemsData.Rarity)
 		local item = ItemsData.rollDrop(ilvl, rarity)
 		LootService.spawnPersonalDrop(who, sess.center + Vector3.new((math.random() - 0.5) * 6, 0, 5), item)
 		LootService.grantXpAndGold(who, 120 + ilvl * 25, 90 + ilvl * 20)
+		coopRemote:FireClient(who, { kind = "sfx", key = "sfx_chest" })
 	end)
 
 	m.Parent = workspace
@@ -210,7 +211,9 @@ local function spawnTowerFloor(sess: ActiveSession)
 			{ sprite = "necrotic_viper", i18n = "mob_necrotic_viper", hp = 165, dmg = 20 },
 			{ sprite = "palaceguard", i18n = "mob_palaceguard", hp = 215, dmg = 21 },
 		}
-		local count = math.min(6, 3 + math.floor(f / 2))
+		-- Gentle onboarding on Floor 1 (2 Lv.1-2 mobs at 0.68x HP/DMG) so Lv.1-2 players can experience Floor Intermission cleanly
+		local floorScale = if f == 1 then 0.68 else 1.0
+		local count = if f == 1 then 2 else math.min(6, 2 + math.floor((f + 1) / 2))
 		for i = 1, count do
 			local pick = pool[((f + i - 2) % #pool) + 1]
 			local ang = (i / count) * math.pi * 2
@@ -218,7 +221,7 @@ local function spawnTowerFloor(sess: ActiveSession)
 			local m = spawnEnemyFn(
 				string.format("TowerMob_%d_F%d_%d", sess.slot, f, i),
 				pick.sprite, pick.i18n, pos,
-				f + 2, math.floor(pick.hp * mult), math.floor(pick.dmg * (1 + (f - 1) * 0.06)),
+				math.max(1, f), math.floor(pick.hp * mult * floorScale), math.floor(pick.dmg * (1 + (f - 1) * 0.06) * floorScale),
 				48 + f * 12, 28 + f * 8,
 				sess.slot, false, nil, true
 			)
@@ -493,6 +496,7 @@ function CoopDirector.start(spawnEnemyCallback: any)
 							prof.lucianKills += 1
 							ProfileStore.markDirty(p)
 							LootService.syncPlayer(p, false)
+							LootService.advanceQuest(p, "clear")
 							coopRemote:FireClient(p, { kind = "boss_victory" })
 						end
 						sess.intermissionUntil = nowClk + 12
@@ -509,6 +513,7 @@ function CoopDirector.start(spawnEnemyCallback: any)
 								LeaderboardService.updateStats(p, prof.level, prof.towerBestFloor, prof.lucianKills)
 								LootService.syncPlayer(p, false)
 							end
+							LootService.advanceQuest(p, "clear")
 							coopRemote:FireClient(p, { kind = "tower_intermission", floor = sess.floor, rem = 7 })
 						end
 						sess.votesNext = {}

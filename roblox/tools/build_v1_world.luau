@@ -161,8 +161,14 @@ placePrefab(town, "bldg_elwin_cottage", "Facility_Forge",  -34, 0,  20,  15, 1.0
 placePrefab(town, "bldg_elwin_cottage", "Facility_Bank",    32, 0, -24, -12, 1.0, Color3.fromRGB(52, 108, 186))  -- Bank (Royal Blue)
 placePrefab(town, "bldg_elwin_cottage", "Facility_Tavern",  34, 0,  20, -28, 1.0, Color3.fromRGB(48, 144, 88))   -- Tavern (Emerald)
 
--- Central Return Portal Arch + Flanking War Braziers + Snow Pines + Boulders
+-- Central Return Portal Arch + Starlight Altar + Forge Anvil + Street Lanterns + Signpost + Braziers
 placePrefab(town, "bldg_portal_arch", "ElwinReturnPortal", 0, 0, -14, 0, 0.92)
+placePrefab(town, "prop_starlight_altar", "ElwinStarlightAltar", -14, 0, -24, 15, 0.95)
+placePrefab(town, "prop_forge_anvil", "GrimliForgeAnvil", -26, 0, 18, 22, 1.0)
+placePrefab(town, "prop_signpost", "ElwinEastSignpost", 52, 0, -7, -18, 1.0)
+for idx, pt in { {-18, -4}, {18, -4}, {-18, 18}, {18, 18}, {36, -7}, {36, 7} } do
+	placePrefab(town, "prop_street_lantern", "TownLantern_" .. idx, pt[1], 0, pt[2], 0, 1.0)
+end
 placePrefab(town, "prop_war_brazier", "TownBrazier_NW", -13, 0, -10, 0, 0.95)
 placePrefab(town, "prop_war_brazier", "TownBrazier_NE",  13, 0, -10, 0, 0.95)
 placePrefab(town, "prop_war_brazier", "TownBrazier_SW", -14, 0,  14, 0, 0.90)
@@ -189,6 +195,9 @@ end
 for idx, pt in { {90,-18},{142,22},{174,-22},{200,24} } do
 	placePrefab(wilds, "prop_moss_boulder", "WildRock_" .. idx, pt[1], 0, pt[2], idx * 45, 1.0)
 end
+placePrefab(wilds, "prop_signpost", "WildsRoadSignpost", 144, 0, -8, -10, 1.0)
+placePrefab(wilds, "prop_street_lantern", "WildsRoadLantern_1", 108, 0, -7, 0, 1.0)
+placePrefab(wilds, "prop_street_lantern", "WildsRoadLantern_2", 180, 0, -7, 0, 1.0)
 placePrefab(wilds, "prop_war_brazier", "WildsCampBrazier_1", 144, 0, -10, 0, 0.95)
 placePrefab(wilds, "prop_war_brazier", "WildsCampBrazier_2", 214, 0, -10, 0, 0.95)
 placePrefab(wilds, "prop_war_brazier", "WildsCampBrazier_3", 214, 0,  10, 0, 0.95)
@@ -213,13 +222,16 @@ if bossGate then
 		end
 	end
 end
-makeStagingPad(court, "LucianBossPad", Vector3.new(338, 0.22, -17), Color3.fromRGB(244, 63, 94), "ACT I BOSS · CHANCELLOR LUCIAN", "Step on Ring · 1–4P Co-op Battle")
+makeStagingPad(court, "LucianBossPad", Vector3.new(338, 0.22, -17), Color3.fromRGB(244, 63, 94), "ACT I BOSS · CHANCELLOR LUCIAN", "Lv.5+ · Step on Ring (1–4P Co-op)")
 
 -- ★ BOSS-NEARBY CO-OP INFINITE TOWER OBELISK (flanking East of Purple Ring so camera sightline is 100% open!)
 placePrefab(court, "bldg_tower_obelisk", "AbyssTowerObelisk", 354, 0, 17, -20, 1.12)
-makeStagingPad(court, "TowerCoopPad", Vector3.new(338, 0.22, 17), Color3.fromRGB(168, 85, 247), "INFINITE TOWER CO-OP", "Step on Ring · Nearby Allies Auto-Notified!")
+makeStagingPad(court, "TowerCoopPad", Vector3.new(338, 0.22, 17), Color3.fromRGB(168, 85, 247), "INFINITE TOWER CO-OP", "Lv.1+ · Nearby Allies Auto-Notified!")
 
--- Framing War Braziers & Rocks in Red Glass Plaza
+-- Framing Gothic Red Glass Pillars, War Braziers & Rocks in Red Glass Plaza
+for idx, pt in { {232,-20},{232,20},{312,-34},{312,34},{360,-34},{360,34} } do
+	placePrefab(court, "env_redglass_pillar", "CourtPillar_" .. idx, pt[1], 0, pt[2], 0, 1.0)
+end
 for idx, pt in { {236,-14},{236,14},{296,-14},{296,14},{322,-26},{354,-26},{322,26},{354,26} } do
 	placePrefab(court, "prop_war_brazier", "CourtBrazier_" .. idx, pt[1], 0, pt[2], 0, 1.0)
 end
@@ -236,9 +248,11 @@ for idx, cx in { 0, 360 } do
 	local f = Instance.new("Folder"); f.Name = "LucianArena_" .. idx; f.Parent = arenas
 	local floor = makePart(f, "SanctumFloor", Vector3.new(84, 2, 84), Vector3.new(cx, -1, -700), Color3.fromRGB(66, 42, 50), Enum.Material.Slate)
 	addTileTex(floor, "tile_red_palace", 10, 0.12)
-	-- Back Gothic wall & Crimson Throne
+	-- Back Gothic wall, Crimson Throne & Flanking Red Glass Pillars
 	makePart(f, "SanctumBackWall", Vector3.new(84, 14, 3), Vector3.new(cx, 7, -741), Color3.fromRGB(54, 32, 42), Enum.Material.Cobblestone)
 	placePrefab(f, "env_redglass_throne", "LucianThrone", cx, 0, -728, 0, 1.25)
+	placePrefab(f, "env_redglass_pillar", "SanctumPillar_L", cx - 22, 0, -732, 0, 1.05)
+	placePrefab(f, "env_redglass_pillar", "SanctumPillar_R", cx + 22, 0, -732, 0, 1.05)
 	for bi, bp in { {-24,-724},{24,-724},{-28,-680},{28,-680} } do
 		placePrefab(f, "prop_war_brazier", "ArenaBrazier_" .. bi, cx + bp[1], 0, bp[2], 0, 1.15)
 	end

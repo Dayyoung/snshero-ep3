@@ -8,8 +8,10 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local AssetIds = require(Shared:WaitForChild("AssetIds"))
 local WorldConfig = require(Shared:WaitForChild("WorldConfig"))
 local AreaMood = require(script.Parent:WaitForChild("AreaMood"))
+local AudioController = require(script.Parent:WaitForChild("AudioController"))
 
 local CameraRig = {}
 
@@ -52,6 +54,9 @@ function CameraRig.start()
 			local zone = WorldConfig.getZoneAt(root.Position)
 			activeZoneId = zone.id
 			AreaMood.apply(zone.mood)
+			if zone.ostKey and AssetIds.Audio and AssetIds.Audio[zone.ostKey] then
+				AudioController.setZoneTrack(AssetIds.Audio[zone.ostKey])
+			end
 
 			local targetPitch = zone.camPitch or 34
 			local targetDist = zone.camDist or 64

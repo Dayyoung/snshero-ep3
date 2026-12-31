@@ -36,6 +36,7 @@ AssetIds.Images = {
 	["mob_redglass_lancer_idle"] = "rbxassetid://123014754274826",
 	["mob_redglass_lancer_walk"] = "rbxassetid://108630793136727",
 	["npc_balian_idle"] = "rbxassetid://111313647438172",
+	["npc_celia_idle"] = "rbxassetid://85828467734549",
 	["npc_elwin_idle"] = "rbxassetid://105258333963583",
 	["npc_gawain_idle"] = "rbxassetid://108943964418139",
 	["npc_grimli_idle"] = "rbxassetid://125757862550618",
@@ -69,12 +70,37 @@ AssetIds.Models = {
 	["bldg_elwin_cottage"] = "rbxassetid://131652685427693",
 	["bldg_portal_arch"] = "rbxassetid://103204813221671",
 	["bldg_tower_obelisk"] = "rbxassetid://103804136408042",
+	["env_redglass_pillar"] = "rbxassetid://128392541448801",
 	["env_redglass_throne"] = "rbxassetid://119431328954788",
 	["loot_chest_gold"] = "rbxassetid://73643567414997",
 	["loot_drop_pouch"] = "rbxassetid://99836688462971",
+	["prop_forge_anvil"] = "rbxassetid://91369941446588",
 	["prop_moss_boulder"] = "rbxassetid://121876751833833",
 	["prop_pine_tree_snow"] = "rbxassetid://78234722646711",
+	["prop_signpost"] = "rbxassetid://138971052937822",
+	["prop_starlight_altar"] = "rbxassetid://75329373328695",
+	["prop_street_lantern"] = "rbxassetid://85656548575537",
 	["prop_war_brazier"] = "rbxassetid://107122397520741",
+}
+
+AssetIds.Audio = {
+	["ost_abyss_tower"] = "rbxassetid://92210214900966",
+	["ost_elwin_town"] = "rbxassetid://83311464006151",
+	["ost_lucian_boss"] = "rbxassetid://97474297304939",
+	["ost_northern_wilds"] = "rbxassetid://90038005614175",
+	["ost_redglass_court"] = "rbxassetid://124817904789593",
+	["sfx_chest"] = "rbxassetid://84681174354752",
+	["sfx_death"] = "rbxassetid://85724084548701",
+	["sfx_heal"] = "rbxassetid://102921890485910",
+	["sfx_hit1"] = "rbxassetid://106897419531850",
+	["sfx_hit2"] = "rbxassetid://75256862198651",
+	["sfx_hurt"] = "rbxassetid://127901907400545",
+	["sfx_kill1"] = "rbxassetid://96951869470017",
+	["sfx_levelup"] = "rbxassetid://140287551375939",
+	["sfx_loot"] = "rbxassetid://77146457909050",
+	["sfx_npc"] = "rbxassetid://94989406532810",
+	["sfx_revive"] = "rbxassetid://116049569965277",
+	["sfx_teleport"] = "rbxassetid://108767197909992",
 }
 
 AssetIds.Sprites = {
@@ -196,6 +222,14 @@ AssetIds.Sprites = {
 			idle = { imageKey = "npc_malfuon_idle", cols = 4, rows = 2, frames = 8, cellW = 256, cellH = 256, fps = 7 },
 			walk = { imageKey = "npc_malfuon_idle", cols = 4, rows = 2, frames = 8, cellW = 256, cellH = 256, fps = 7 },
 			atk = { imageKey = "npc_malfuon_idle", cols = 4, rows = 2, frames = 8, cellW = 256, cellH = 256, fps = 7 },
+		},
+	},
+	npc_celia = {
+		studWidth = 6.2, studHeight = 6.2, shadowWidth = 3.6, yOffset = 0.80,
+		clips = {
+			idle = { imageKey = "npc_celia_idle", cols = 4, rows = 2, frames = 8, cellW = 256, cellH = 256, fps = 7 },
+			walk = { imageKey = "npc_celia_idle", cols = 4, rows = 2, frames = 8, cellW = 256, cellH = 256, fps = 7 },
+			atk = { imageKey = "npc_celia_idle", cols = 4, rows = 2, frames = 8, cellW = 256, cellH = 256, fps = 7 },
 		},
 	},
 }

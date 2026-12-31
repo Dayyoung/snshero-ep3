@@ -80,6 +80,7 @@ AssetIds.Images = {
 	["mob_redglass_lancer_idle"] = "rbxassetid://123014754274826",
 	["mob_redglass_lancer_walk"] = "rbxassetid://108630793136727",
 	["npc_balian_idle"] = "rbxassetid://111313647438172",
+	["npc_celia_idle"] = "rbxassetid://85828467734549",
 	["npc_elwin_idle"] = "rbxassetid://105258333963583",
 	["npc_gawain_idle"] = "rbxassetid://108943964418139",
 	["npc_grimli_idle"] = "rbxassetid://125757862550618",
@@ -113,12 +114,37 @@ AssetIds.Models = {
 	["bldg_elwin_cottage"] = "rbxassetid://131652685427693",
 	["bldg_portal_arch"] = "rbxassetid://103204813221671",
 	["bldg_tower_obelisk"] = "rbxassetid://103804136408042",
+	["env_redglass_pillar"] = "rbxassetid://128392541448801",
 	["env_redglass_throne"] = "rbxassetid://119431328954788",
 	["loot_chest_gold"] = "rbxassetid://73643567414997",
 	["loot_drop_pouch"] = "rbxassetid://99836688462971",
+	["prop_forge_anvil"] = "rbxassetid://91369941446588",
 	["prop_moss_boulder"] = "rbxassetid://121876751833833",
 	["prop_pine_tree_snow"] = "rbxassetid://78234722646711",
+	["prop_signpost"] = "rbxassetid://138971052937822",
+	["prop_starlight_altar"] = "rbxassetid://75329373328695",
+	["prop_street_lantern"] = "rbxassetid://85656548575537",
 	["prop_war_brazier"] = "rbxassetid://107122397520741",
+}
+
+AssetIds.Audio = {
+	["ost_abyss_tower"] = "rbxassetid://92210214900966",
+	["ost_elwin_town"] = "rbxassetid://83311464006151",
+	["ost_lucian_boss"] = "rbxassetid://97474297304939",
+	["ost_northern_wilds"] = "rbxassetid://90038005614175",
+	["ost_redglass_court"] = "rbxassetid://124817904789593",
+	["sfx_chest"] = "rbxassetid://84681174354752",
+	["sfx_death"] = "rbxassetid://85724084548701",
+	["sfx_heal"] = "rbxassetid://102921890485910",
+	["sfx_hit1"] = "rbxassetid://106897419531850",
+	["sfx_hit2"] = "rbxassetid://75256862198651",
+	["sfx_hurt"] = "rbxassetid://127901907400545",
+	["sfx_kill1"] = "rbxassetid://96951869470017",
+	["sfx_levelup"] = "rbxassetid://140287551375939",
+	["sfx_loot"] = "rbxassetid://77146457909050",
+	["sfx_npc"] = "rbxassetid://94989406532810",
+	["sfx_revive"] = "rbxassetid://116049569965277",
+	["sfx_teleport"] = "rbxassetid://108767197909992",
 }
 
 AssetIds.Sprites = {
@@ -242,6 +268,14 @@ AssetIds.Sprites = {
 			atk = { imageKey = "npc_malfuon_idle", cols = 4, rows = 2, frames = 8, cellW = 256, cellH = 256, fps = 7 },
 		},
 	},
+	npc_celia = {
+		studWidth = 6.2, studHeight = 6.2, shadowWidth = 3.6, yOffset = 0.80,
+		clips = {
+			idle = { imageKey = "npc_celia_idle", cols = 4, rows = 2, frames = 8, cellW = 256, cellH = 256, fps = 7 },
+			walk = { imageKey = "npc_celia_idle", cols = 4, rows = 2, frames = 8, cellW = 256, cellH = 256, fps = 7 },
+			atk = { imageKey = "npc_celia_idle", cols = 4, rows = 2, frames = 8, cellW = 256, cellH = 256, fps = 7 },
+		},
+	},
 }
 
 return AssetIds
@@ -313,6 +347,23 @@ local DICT: { [string]: { en: string, ko: string } } = {
 	npc_elwin = { en = "Elwin · Vault Bank", ko = "엘윈 · 금고 은행" },
 	npc_balian = { en = "Balian · Tavern", ko = "발리안 · 선술집" },
 	npc_malfuon = { en = "Malfuon · Portal Guide", ko = "말퓨온 · 포탈 안내" },
+	npc_celia = { en = "Celia · Starlight Altar", ko = "실리아 · 별빛 제단" },
+
+	-- Starlight Altar & Act 1 Quest Tracker
+	altar_hp = { en = "Starlight Vitality (+12% Max HP)", ko = "별빛 생명력 (최대 HP +12%)" },
+	altar_atk = { en = "Starlight Might (+10% ATK)", ko = "별빛 권능 (공격력 +10%)" },
+	altar_crit = { en = "Starlight Precision (+4% Crit)", ko = "별빛 정밀 (치명타 +4%)" },
+	lbl_bless = { en = "Bless", ko = "축복" },
+	lbl_maxed = { en = "MAX", ko = "최대" },
+	lbl_rank = { en = "Rank", ko = "랭킹" },
+	lbl_leaderboard = { en = "Infinite Tower Leaderboard", ko = "무한의 탑 랭킹" },
+	lbl_bgm_on = { en = "BGM ON", ko = "음악 켬" },
+	lbl_bgm_off = { en = "BGM OFF", ko = "음악 끔" },
+	q_title = { en = "ACT I QUEST", ko = "ACT I 퀘스트" },
+	q_step1 = { en = "Hunt 3 Field Monsters", ko = "필드 몬스터 3마리 처치" },
+	q_step2 = { en = "Equip, Reinforce, or Bless Altar", ko = "장비 장착·강화 또는 별빛 제단 축복" },
+	q_step3 = { en = "Clear Tower F1 or Defeat Lucian", ko = "무한의 탑 1층 또는 루시안 격파" },
+	q_done = { en = "Act I Mastery Complete!", ko = "Act I 여정 완료!" },
 
 	-- Prompts & Co-op Staging
 	prompt_talk = { en = "Talk", ko = "대화하기" },
@@ -322,9 +373,9 @@ local DICT: { [string]: { en: string, ko: string } } = {
 	prompt_warp_town = { en = "Return to Elwin Village", ko = "엘윈 마을 귀환" },
 
 	boss_pad_title = { en = "ACT I BOSS: CHANCELLOR LUCIAN", ko = "ACT I 보스: 재상 루시안" },
-	boss_pad_sub = { en = "Step on ring to queue Co-op (1–4P)", ko = "링에 서면 1~4인 보스 협동 대기" },
+	boss_pad_sub = { en = "Lv.5+ · Step on ring (1–4P Co-op)", ko = "권장 Lv.5+ · 링 위 1~4인 보스 협동" },
 	tower_pad_title = { en = "INFINITE TOWER CO-OP", ko = "무한의 탑 협동 도전" },
-	tower_pad_sub = { en = "Step on ring · Nearby players can join!", ko = "링에 서면 보스 근처 유저와 즉시 합류!" },
+	tower_pad_sub = { en = "Lv.1+ · Step on ring · Nearby Join!", ko = "권장 Lv.1+ · 보스 근처 유저 즉시 합류!" },
 
 	coop_nearby_banner = { en = "Tower Co-op Recruiting nearby! Join Party", ko = "근처에서 무한의 탑 협동 모집 중! 함께 도전" },
 	coop_join_btn = { en = "JOIN NOW", ko = "즉시 합류" },
@@ -383,6 +434,9 @@ local DICT: { [string]: { en: string, ko: string } } = {
 	toast_loot = { en = "Obtained:", ko = "획득:" },
 	toast_reinforced = { en = "Weapon reinforced!", ko = "무기 강화 성공!" },
 	toast_no_gold = { en = "Not enough Gold!", ko = "골드가 부족합니다!" },
+	toast_quest_clear = { en = "Quest Complete!", ko = "퀘스트 완료!" },
+	toast_altar = { en = "Starlight Blessing upgraded!", ko = "별빛 축복 강화 성공!" },
+	toast_sold = { en = "Sold for", ko = "판매 완료:" },
 }
 
 function I18n.detectLocale(localeId: string?): Lang
@@ -679,6 +733,7 @@ WorldConfig.ZONES = {
 		id = "elwin_town",
 		i18nKey = "zone_elwin_town",
 		mood = "ElwinTown",
+		ostKey = "ost_elwin_town",
 		minX = -62, maxX = 62, minZ = -48, maxZ = 48,
 		camPitch = 34, camDist = 64,
 		safe = true,
@@ -687,6 +742,7 @@ WorldConfig.ZONES = {
 		id = "act1_wilds",
 		i18nKey = "zone_act1_wilds",
 		mood = "NorthernWilds",
+		ostKey = "ost_northern_wilds",
 		minX = 62, maxX = 224, minZ = -52, maxZ = 52,
 		camPitch = 35, camDist = 66,
 		safe = false,
@@ -695,6 +751,7 @@ WorldConfig.ZONES = {
 		id = "redglass_court",
 		i18nKey = "zone_redglass_court",
 		mood = "RedGlassDungeon",
+		ostKey = "ost_redglass_court",
 		minX = 224, maxX = 364, minZ = -52, maxZ = 52,
 		camPitch = 36, camDist = 68,
 		safe = false,
@@ -703,6 +760,7 @@ WorldConfig.ZONES = {
 		id = "lucian_sanctum_1",
 		i18nKey = "zone_lucian_sanctum",
 		mood = "LucianSanctum",
+		ostKey = "ost_lucian_boss",
 		minX = -42, maxX = 42, minZ = -742, maxZ = -658,
 		camPitch = 38, camDist = 74,
 		safe = false,
@@ -711,6 +769,7 @@ WorldConfig.ZONES = {
 		id = "lucian_sanctum_2",
 		i18nKey = "zone_lucian_sanctum",
 		mood = "LucianSanctum",
+		ostKey = "ost_lucian_boss",
 		minX = 318, maxX = 402, minZ = -742, maxZ = -658,
 		camPitch = 38, camDist = 74,
 		safe = false,
@@ -719,6 +778,7 @@ WorldConfig.ZONES = {
 		id = "tower_arena_1",
 		i18nKey = "zone_abyss_tower",
 		mood = "AbyssTower",
+		ostKey = "ost_abyss_tower",
 		minX = -42, maxX = 42, minZ = 658, maxZ = 742,
 		camPitch = 38, camDist = 74,
 		safe = false,
@@ -727,6 +787,7 @@ WorldConfig.ZONES = {
 		id = "tower_arena_2",
 		i18nKey = "zone_abyss_tower",
 		mood = "AbyssTower",
+		ostKey = "ost_abyss_tower",
 		minX = 318, maxX = 402, minZ = 658, maxZ = 742,
 		camPitch = 38, camDist = 74,
 		safe = false,
@@ -749,6 +810,7 @@ WorldConfig.NPCS = {
 	{ id = "elwin", action = "bank", i18nKey = "npc_elwin", spriteKey = "npc_elwin", pos = Vector3.new(22, 3.0, -14) },
 	{ id = "balian", action = "tavern", i18nKey = "npc_balian", spriteKey = "npc_balian", pos = Vector3.new(21, 3.0, 14) },
 	{ id = "malfuon", action = "warp_plaza", i18nKey = "npc_malfuon", spriteKey = "npc_malfuon", pos = Vector3.new(12, 3.0, -20) },
+	{ id = "celia", action = "altar", i18nKey = "npc_celia", spriteKey = "npc_celia", pos = Vector3.new(-10, 3.0, -20) },
 }
 
 WorldConfig.FIELD_SPAWNS = {

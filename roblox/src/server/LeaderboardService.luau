@@ -4,6 +4,7 @@
 
 local DataStoreService = game:GetService("DataStoreService")
 
+local Players = game:GetService("Players")
 local LeaderboardService = {}
 
 local ods: OrderedDataStore? = nil
@@ -69,6 +70,60 @@ function LeaderboardService.updateStats(player: Player, level: number, towerBest
 			end)
 		end)
 	end
+end
+
+function LeaderboardService.getTopRankings(): { { name: string, floor: number, level: number, userId: number } }
+	local byUid: { [number]: { name: string, floor: number, level: number, userId: number } } = {}
+
+	if ods then
+		local store = ods :: OrderedDataStore
+		local ok, pages = pcall(function()
+			return store:GetSortedAsync(false, 10)
+		end)
+		if ok and pages then
+			local okPage, list = pcall(function()
+				return pages:GetCurrentPage()
+			end)
+			if okPage and type(list) == "table" then
+				for _, entry in list do
+					local uid = tonumber(string.match(tostring(entry.key), "User_(%d+)"))
+					if uid then
+						local uname = "Hero #" .. tostring(uid)
+						local okN, nm = pcall(function()
+							return Players:GetNameFromUserIdAsync(uid)
+						end)
+						if okN and type(nm) == "string" and nm ~= "" then uname = nm end
+						byUid[uid] = { name = uname, floor = tonumber(entry.value) or 0, level = 1, userId = uid }
+					end
+				end
+			end
+		end
+	end
+
+	-- Merge live server players so rankings are always populated & real-time (even in Studio offline mode)
+	for _, p in Players:GetPlayers() do
+		local ls = p:FindFirstChild("leaderstats")
+		local tw = ls and ls:FindFirstChild("Tower") :: IntValue?
+		local lv = ls and ls:FindFirstChild("Lv") :: IntValue?
+		local fl = if tw then tw.Value else 0
+		local cur = byUid[p.UserId]
+		if cur then
+			cur.name = p.DisplayName
+			cur.floor = math.max(cur.floor, fl)
+			cur.level = if lv then lv.Value else cur.level
+		else
+			byUid[p.UserId] = { name = p.DisplayName, floor = fl, level = if lv then lv.Value else 1, userId = p.UserId }
+		end
+	end
+
+	local out = {}
+	for _, v in byUid do table.insert(out, v) end
+	table.sort(out, function(a, b)
+		if a.floor ~= b.floor then return a.floor > b.floor end
+		return a.level > b.level
+	end)
+	while #out > 10 do table.remove(out) end
+	return out
 end
 
 return LeaderboardService

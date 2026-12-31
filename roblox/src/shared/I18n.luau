@@ -63,6 +63,23 @@ local DICT: { [string]: { en: string, ko: string } } = {
 	npc_elwin = { en = "Elwin · Vault Bank", ko = "엘윈 · 금고 은행" },
 	npc_balian = { en = "Balian · Tavern", ko = "발리안 · 선술집" },
 	npc_malfuon = { en = "Malfuon · Portal Guide", ko = "말퓨온 · 포탈 안내" },
+	npc_celia = { en = "Celia · Starlight Altar", ko = "실리아 · 별빛 제단" },
+
+	-- Starlight Altar & Act 1 Quest Tracker
+	altar_hp = { en = "Starlight Vitality (+12% Max HP)", ko = "별빛 생명력 (최대 HP +12%)" },
+	altar_atk = { en = "Starlight Might (+10% ATK)", ko = "별빛 권능 (공격력 +10%)" },
+	altar_crit = { en = "Starlight Precision (+4% Crit)", ko = "별빛 정밀 (치명타 +4%)" },
+	lbl_bless = { en = "Bless", ko = "축복" },
+	lbl_maxed = { en = "MAX", ko = "최대" },
+	lbl_rank = { en = "Rank", ko = "랭킹" },
+	lbl_leaderboard = { en = "Infinite Tower Leaderboard", ko = "무한의 탑 랭킹" },
+	lbl_bgm_on = { en = "BGM ON", ko = "음악 켬" },
+	lbl_bgm_off = { en = "BGM OFF", ko = "음악 끔" },
+	q_title = { en = "ACT I QUEST", ko = "ACT I 퀘스트" },
+	q_step1 = { en = "Hunt 3 Field Monsters", ko = "필드 몬스터 3마리 처치" },
+	q_step2 = { en = "Equip, Reinforce, or Bless Altar", ko = "장비 장착·강화 또는 별빛 제단 축복" },
+	q_step3 = { en = "Clear Tower F1 or Defeat Lucian", ko = "무한의 탑 1층 또는 루시안 격파" },
+	q_done = { en = "Act I Mastery Complete!", ko = "Act I 여정 완료!" },
 
 	-- Prompts & Co-op Staging
 	prompt_talk = { en = "Talk", ko = "대화하기" },
@@ -72,9 +89,9 @@ local DICT: { [string]: { en: string, ko: string } } = {
 	prompt_warp_town = { en = "Return to Elwin Village", ko = "엘윈 마을 귀환" },
 
 	boss_pad_title = { en = "ACT I BOSS: CHANCELLOR LUCIAN", ko = "ACT I 보스: 재상 루시안" },
-	boss_pad_sub = { en = "Step on ring to queue Co-op (1–4P)", ko = "링에 서면 1~4인 보스 협동 대기" },
+	boss_pad_sub = { en = "Lv.5+ · Step on ring (1–4P Co-op)", ko = "권장 Lv.5+ · 링 위 1~4인 보스 협동" },
 	tower_pad_title = { en = "INFINITE TOWER CO-OP", ko = "무한의 탑 협동 도전" },
-	tower_pad_sub = { en = "Step on ring · Nearby players can join!", ko = "링에 서면 보스 근처 유저와 즉시 합류!" },
+	tower_pad_sub = { en = "Lv.1+ · Step on ring · Nearby Join!", ko = "권장 Lv.1+ · 보스 근처 유저 즉시 합류!" },
 
 	coop_nearby_banner = { en = "Tower Co-op Recruiting nearby! Join Party", ko = "근처에서 무한의 탑 협동 모집 중! 함께 도전" },
 	coop_join_btn = { en = "JOIN NOW", ko = "즉시 합류" },
@@ -133,6 +150,9 @@ local DICT: { [string]: { en: string, ko: string } } = {
 	toast_loot = { en = "Obtained:", ko = "획득:" },
 	toast_reinforced = { en = "Weapon reinforced!", ko = "무기 강화 성공!" },
 	toast_no_gold = { en = "Not enough Gold!", ko = "골드가 부족합니다!" },
+	toast_quest_clear = { en = "Quest Complete!", ko = "퀘스트 완료!" },
+	toast_altar = { en = "Starlight Blessing upgraded!", ko = "별빛 축복 강화 성공!" },
+	toast_sold = { en = "Sold for", ko = "판매 완료:" },
 }
 
 function I18n.detectLocale(localeId: string?): Lang

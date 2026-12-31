@@ -35,6 +35,14 @@ def main() -> None:
         lines.append(f'\t["{k}"] = "{uri}",')
     lines.append("}")
     lines.append("")
+    audio = manifest.get("audio", {})
+    lines.append("AssetIds.Audio = {")
+    for k in sorted(audio.keys()):
+        aid = audio[k].get("assetId", "")
+        uri = f"rbxassetid://{aid}" if aid else ""
+        lines.append(f'\t["{k}"] = "{uri}",')
+    lines.append("}")
+    lines.append("")
 
     # Sprite table (3 classes + 7 mobs/bosses + 5 town NPCs)
     lines.append("AssetIds.Sprites = {")
@@ -67,7 +75,7 @@ def main() -> None:
         lines.append('\t\t},')
         lines.append('\t},')
 
-    for npc in ("npc_gawain", "npc_grimli", "npc_elwin", "npc_balian", "npc_malfuon"):
+    for npc in ("npc_gawain", "npc_grimli", "npc_elwin", "npc_balian", "npc_malfuon", "npc_celia"):
         lines.append(f'\t{npc} = {{')
         lines.append('\t\tstudWidth = 6.2, studHeight = 6.2, shadowWidth = 3.6, yOffset = 0.80,')
         lines.append('\t\tclips = {')
