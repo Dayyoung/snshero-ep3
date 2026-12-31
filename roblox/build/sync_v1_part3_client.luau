@@ -997,6 +997,38 @@ end
 local function makeStroke(p: Instance, col: Color3, thick: number)
 	local s = Instance.new("UIStroke"); s.Color = col; s.Thickness = thick; s.ApplyStrokeMode = Enum.ApplyStrokeMode.Border; s.Parent = p
 end
+local SPEAKER_CHIBI_SPRITE: { [string]: string } = {
+	kadan = "barbarian",
+	gawain = "npc_gawain",
+	grimli = "npc_grimli",
+	malfuon = "npc_malfuon",
+	celia = "npc_celia",
+	aleksandar = "paladin",
+	elwin = "npc_elwin",
+	hercul = "npc_balian",
+	fenrir = "frostwolf",
+	artus = "boss_artus",
+	belphegor = "warlock",
+	gorgo = "necrotic_viper",
+	bargast = "crimsonraider",
+	ignis = "sorceress",
+	lucian = "boss_lucian",
+	sylva = "amazon",
+}
+
+local function setSpeakerPortrait(img: ImageLabel, speaker: string)
+	local sk = SPEAKER_CHIBI_SPRITE[speaker] or "barbarian"
+	local spec = (AssetIds.Sprites :: any)[sk] or AssetIds.Sprites.barbarian
+	local clip = spec and spec.clips and spec.clips.idle
+	if clip then
+		img.Image = AssetIds.Images[clip.imageKey] or ""
+		img.ImageRectSize = Vector2.new(clip.cellW or 256, clip.cellH or 256)
+		img.ImageRectOffset = Vector2.zero
+	else
+		img.Image = ""
+	end
+end
+
 local function setAtlasIcon(img: ImageLabel, atlasKey: string, col: number, row: number, cellPx: number?)
 	local px = cellPx or 128
 	img.Image = AssetIds.Images[atlasKey] or ""
@@ -1489,7 +1521,7 @@ function HudController.start()
 	-- ===========================================================
 	local bossBar = Instance.new("Frame")
 	bossBar.Name = "BossHpPanel"; bossBar.AnchorPoint = Vector2.new(0.5, 0)
-	bossBar.Position = UDim2.new(0.5, 0, 0, 62); bossBar.Size = UDim2.fromOffset(308, 48)
+	bossBar.Position = UDim2.new(0.5, 0, 0, 62); bossBar.Size = UDim2.fromOffset(346, 48)
 	bossBar.BackgroundColor3 = Color3.fromRGB(24, 12, 16); bossBar.BackgroundTransparency = 0.08; bossBar.BorderSizePixel = 0
 	bossBar.Visible = false; makeCorner(bossBar, UDim.new(0, 10)); makeStroke(bossBar, Color3.fromRGB(244, 63, 94), 2); bossBar.Parent = sg
 
@@ -1719,8 +1751,7 @@ function HudController.start()
 			return
 		end
 		dlgBox.Visible = true
-		local pSpec = StoryData.PORTRAITS[line.speaker] or StoryData.PORTRAITS.kadan
-		setAtlasIcon(dlgPortraitImg, "atlas_portraits_act1", pSpec.col, pSpec.row, 256)
+		setSpeakerPortrait(dlgPortraitImg, line.speaker)
 
 		local isRight = (line.side == "right")
 		if isRight then
@@ -1869,7 +1900,12 @@ function HudController.start()
 			ic.Position = UDim2.fromOffset(16, math.floor((h - icSz) / 2)); ic.Size = UDim2.fromOffset(icSz, icSz)
 			ic.BackgroundColor3 = Color3.fromRGB(16, 20, 30); ic.ZIndex = 13
 			makeCorner(ic, UDim.new(0, 8)); makeStroke(ic, acc, 1.2)
-			setAtlasIcon(ic, atlasKey, iconCol, iconRow, iconCellPx); ic.Parent = row
+			if string.sub(atlasKey, 1, 8) == "speaker:" then
+				setSpeakerPortrait(ic, string.sub(atlasKey, 9))
+			else
+				setAtlasIcon(ic, atlasKey, iconCol, iconRow, iconCellPx)
+			end
+			ic.Parent = row
 			xOff = 24 + icSz
 		end
 
@@ -2306,7 +2342,7 @@ function HudController.start()
 				local title = prefix .. (if currentLang == "ko" then ep.titleKo else ep.titleEn)
 				local relTxt = if ep.relic then (" · [" .. (if currentLang == "ko" then ep.relic.nameKo else ep.relic.nameEn) .. "]") else ""
 				local sub = (if currentLang == "ko" then ep.summaryKo else ep.summaryEn) .. relTxt
-				local pSpec = StoryData.PORTRAITS[ep.introLines[1].speaker] or StoryData.PORTRAITS.artus
+				local spk = ep.introLines[1].speaker
 				addModalRow(
 					title,
 					sub,
@@ -2316,7 +2352,7 @@ function HudController.start()
 						modal.Visible = false
 						storyRemote:FireServer({ action = "replay_codex", ep = ep.ep })
 					end else nil,
-					"atlas_portraits_act1", pSpec.col, pSpec.row,
+					"speaker:" .. spk, 0, 0,
 					if isDone then Color3.fromRGB(52, 211, 153) elseif isCur then Color3.fromRGB(250, 204, 21) else Color3.fromRGB(84, 94, 118),
 					nil, nil, nil, 86, 256
 				)

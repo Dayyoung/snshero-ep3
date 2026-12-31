@@ -49,7 +49,6 @@ local AssetIds = {}
 AssetIds.Images = {
 	["atlas_classes_v2"] = "rbxassetid://117713331984354",
 	["atlas_items_v1"] = "rbxassetid://104787892081090",
-	["atlas_portraits_act1"] = "rbxassetid://107864769242858",
 	["atlas_sk_amazon"] = "rbxassetid://128968070414419",
 	["atlas_sk_assassin"] = "rbxassetid://104633601631504",
 	["atlas_sk_barbarian"] = "rbxassetid://71749382777224",

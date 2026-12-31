@@ -1557,7 +1557,9 @@ function MultiplayerService.start(spawnEnemyCallback: any)
 
 	local remotes = ReplicatedStorage:WaitForChild("Remotes")
 	coopRemote = (remotes:FindFirstChild("CoopEvent") or Instance.new("RemoteEvent", remotes)) :: RemoteEvent
+	(coopRemote :: RemoteEvent).Name = "CoopEvent"
 	toastRemote = (remotes:FindFirstChild("GameToast") or Instance.new("RemoteEvent", remotes)) :: RemoteEvent
+	(toastRemote :: RemoteEvent).Name = "GameToast"
 
 	MultiplayerService.refreshAll()
 

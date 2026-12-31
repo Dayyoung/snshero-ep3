@@ -415,26 +415,8 @@ def build_phase2c() -> None:
     ]
     entries.append(pack_atlas_grid("atlas_classes_v2", class_portraits, 4, 2, 256))
 
-    # 2. Act 1 Story Portrait Atlas (4x4 @ 256px = 1024x1024)
-    story_portraits = [
-        ("kadan", PUBLIC_DIR / "hs-assets/upper-hd/041_Kadan.webp"),
-        ("gawain", PUBLIC_DIR / "hs-assets/upper-hd/045_Gawain.webp"),
-        ("grimli", PUBLIC_DIR / "hs-assets/upper-hd/074_Grimli.webp"),
-        ("malfuon", PUBLIC_DIR / "hs-assets/upper-hd/066_Malfuon.webp"),
-        ("celia", PUBLIC_DIR / "hs-assets/upper-hd/062_Celia.webp"),
-        ("aleksandar", PUBLIC_DIR / "hs-assets/upper-hd/050_Aleksandar.webp"),
-        ("elwin", PUBLIC_DIR / "hs-assets/characters/cutouts/042_Elwin.webp"),
-        ("hercul", PUBLIC_DIR / "hs-assets/upper-hd/049_Hercul.webp"),
-        ("fenrir", PUBLIC_DIR / "hs-assets/upper-hd/081_Fenrir.webp"),
-        ("artus", PUBLIC_DIR / "hs-assets/upper-hd/060_Death_Knight_Artus.webp"),
-        ("belphegor", PUBLIC_DIR / "hs-assets/upper-hd/013_Belphegor.webp"),
-        ("gorgo", PUBLIC_DIR / "hs-assets/upper-hd/089_Medusa_Gorgo.webp"),
-        ("bargast", PUBLIC_DIR / "hs-assets/bosses/cutouts/boss_bargast.webp"),
-        ("ignis", PUBLIC_DIR / "hs-assets/upper-hd/011_Ignis.webp"),
-        ("lucian", PUBLIC_DIR / "hs-assets/upper-hd/061_Lucian.webp"),
-        ("raider", PUBLIC_DIR / "hs-assets/upper-hd/069_Gandar.webp"),
-    ]
-    entries.append(pack_atlas_grid("atlas_portraits_act1", story_portraits, 4, 4, 256))
+    # NOTE: Story dialogue portraits now use already-approved wholesome Zelda-chibi sprites directly
+    # (never upload bare-chested or revealing anime upper-body portraits to Roblox!).
 
     new_cnt, cached_cnt = merge_entries(manifest, entries)
     save_manifest(manifest)
