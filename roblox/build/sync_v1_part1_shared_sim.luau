@@ -151,7 +151,7 @@ AssetIds.Sprites = {
 	barbarian = {
 		studWidth = 6.2, studHeight = 6.2, shadowWidth = 3.6, yOffset = 0.25,
 		clips = {
-			walk = { imageKey = "cls_barbarian_walk", cols = 3, rows = 2, frames = 6, cellW = 256, cellH = 256, fps = 11 },
+			walk = { imageKey = "cls_barbarian_walk", cols = 3, rows = 2, frames = 6, cellW = 256, cellH = 256, fps = 11, scale = 1.16, yOffsetDelta = 0.45 },
 			atk = { imageKey = "cls_barbarian_atk", cols = 3, rows = 2, frames = 6, cellW = 256, cellH = 256, fps = 15 },
 			idle = { imageKey = "cls_barbarian_idle", cols = 3, rows = 2, frames = 6, cellW = 256, cellH = 256, fps = 7 },
 		},

@@ -50,7 +50,8 @@ def main() -> None:
         lines.append(f'\t{cls} = {{')
         lines.append('\t\tstudWidth = 6.2, studHeight = 6.2, shadowWidth = 3.6, yOffset = 0.25,')
         lines.append('\t\tclips = {')
-        lines.append(f'\t\t\twalk = {{ imageKey = "cls_{cls}_walk", cols = 3, rows = 2, frames = 6, cellW = 256, cellH = 256, fps = 11 }},')
+        walk_extra = ", scale = 1.16, yOffsetDelta = 0.45" if cls == "barbarian" else ""
+        lines.append(f'\t\t\twalk = {{ imageKey = "cls_{cls}_walk", cols = 3, rows = 2, frames = 6, cellW = 256, cellH = 256, fps = 11{walk_extra} }},')
         lines.append(f'\t\t\tatk = {{ imageKey = "cls_{cls}_atk", cols = 3, rows = 2, frames = 6, cellW = 256, cellH = 256, fps = 15 }},')
         lines.append(f'\t\t\tidle = {{ imageKey = "cls_{cls}_idle", cols = 3, rows = 2, frames = 6, cellW = 256, cellH = 256, fps = 7 }},')
         lines.append('\t\t},')

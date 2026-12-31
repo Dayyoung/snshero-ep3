@@ -431,6 +431,16 @@ function SpriteView.start()
 
 			local spec = (AssetIds.Sprites :: any)[rec.spriteKey] or AssetIds.Sprites.barbarian
 			local clip = spec.clips[clipName] or spec.clips.idle
+			local clipScale = (clip.scale :: number?) or 1
+			local targetW = spec.studWidth * clipScale
+			local targetH = spec.studHeight * clipScale
+			local targetY = (spec.yOffset or 0.4) + ((clip.yOffsetDelta :: number?) or 0)
+			if math.abs(rec.gui.Size.X.Scale - targetW) > 0.005 or math.abs(rec.gui.Size.Y.Scale - targetH) > 0.005 then
+				rec.gui.Size = UDim2.fromScale(targetW, targetH)
+			end
+			if math.abs(rec.gui.StudsOffsetWorldSpace.Y - targetY) > 0.005 then
+				rec.gui.StudsOffsetWorldSpace = Vector3.new(0, targetY, 0)
+			end
 			local uri = AssetIds.Images[clip.imageKey] or ""
 			if uri ~= "" then
 				if rec.label.Image ~= uri then rec.label.Image = uri end
