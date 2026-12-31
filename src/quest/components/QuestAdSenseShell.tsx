@@ -5,6 +5,7 @@ import {
   protectLinksFromVignette,
 } from '../../hearthstone/services/adsenseManager';
 import { isHsGameAdRemoved } from '../../hearthstone/paymentGateway';
+import { isPortalNoAdsEnvironment } from '../../hearthstone/portalBridge';
 import { dismissUnwantedGameplayVignettes } from '../services/h5RewardedAds';
 import type { QuestLang } from '../types';
 
@@ -72,7 +73,8 @@ export const QuestAdSenseShell: React.FC<QuestAdSenseShellProps> = React.memo(({
   onOpenSupplyShop,
   children,
 }) => {
-  const [adRemoved, setAdRemoved] = useState<boolean>(() => isHsGameAdRemoved());
+  const portalNoAds = isPortalNoAdsEnvironment();
+  const [adRemoved, setAdRemoved] = useState<boolean>(() => portalNoAds || isHsGameAdRemoved());
   const [vp, setVp] = useState<{ isLandscape: boolean; isWide: boolean }>(() => getViewportLandscape());
 
   const rootRef = useRef<HTMLDivElement | null>(null);
@@ -88,7 +90,7 @@ export const QuestAdSenseShell: React.FC<QuestAdSenseShellProps> = React.memo(({
       );
     };
     const syncAdRemoval = () => {
-      setAdRemoved(isHsGameAdRemoved());
+      setAdRemoved(portalNoAds || isHsGameAdRemoved());
     };
 
     window.addEventListener('resize', syncViewport);
@@ -106,6 +108,7 @@ export const QuestAdSenseShell: React.FC<QuestAdSenseShellProps> = React.memo(({
   }, []);
 
   useEffect(() => {
+    if (portalNoAds) return;
     if (rootRef.current) {
       protectLinksFromVignette(rootRef.current);
     }

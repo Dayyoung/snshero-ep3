@@ -15,6 +15,7 @@ import { QuestChestArt } from './QuestItemArt';
 import { QuestChestOpeningStage } from './QuestChestOpeningStage';
 import { QuestOverlayClose, QuestOverlayPanel, overlayFocus, overlaySecondary } from './QuestOverlayPanel';
 import { getDiaUiVfxUrl } from '../../dia/diaUiVfxAssets';
+import { isCrazyGamesPortal } from '../../hearthstone/portalBridge';
 import {
   CHECKOUT_COUNTRIES,
   QUEST_CHEST_PACKAGES,
@@ -447,8 +448,8 @@ export const QuestSupplyShopModal: React.FC<QuestSupplyShopModalProps> = ({
                 </div>
               </div>
 
-              {/* Primary 2 Actions: [사용] / [구매] */}
-              <div className="grid grid-cols-2 gap-3">
+              {/* Primary 2 Actions: [사용] / [구매] (Buy hidden on CrazyGames to comply with external payment rules) */}
+              <div className={isCrazyGamesPortal() ? 'grid grid-cols-1 gap-3' : 'grid grid-cols-2 gap-3'}>
                 <button
                   type="button"
                   onClick={() => handleUseChest()}
@@ -461,21 +462,24 @@ export const QuestSupplyShopModal: React.FC<QuestSupplyShopModalProps> = ({
                   <PackageOpen className="h-5 w-5" aria-hidden="true" />
                   {isKo ? `사용 (${totalChests})` : `Use (${totalChests})`}
                 </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setStatusMsg(null);
-                    setStep('BUY_CATALOG');
-                  }}
-                  data-testid="supply-buy-btn"
-                  className={`bq-btn-stone flex min-h-[50px] cursor-pointer items-center justify-center gap-2 rounded-sm px-4 py-3 text-sm font-black text-[#241c17] ${overlayFocus}`}
-                >
-                  <ShoppingBag className="h-5 w-5" aria-hidden="true" />
-                  {isKo ? '구매' : 'Buy'}
-                </button>
+                {!isCrazyGamesPortal() && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setStatusMsg(null);
+                      setStep('BUY_CATALOG');
+                    }}
+                    data-testid="supply-buy-btn"
+                    className={`bq-btn-stone flex min-h-[50px] cursor-pointer items-center justify-center gap-2 rounded-sm px-4 py-3 text-sm font-black text-[#241c17] ${overlayFocus}`}
+                  >
+                    <ShoppingBag className="h-5 w-5" aria-hidden="true" />
+                    {isKo ? '구매' : 'Buy'}
+                  </button>
+                )}
               </div>
 
-              {/* Official Google H5 Games Ads (`type: 'reward'`) Opt-In Gold Recharge Card */}
+              {/* Official Google H5 Games Ads (`type: 'reward'`) Opt-In Gold Recharge Card (suppressed on CrazyGames) */}
+              {!isCrazyGamesPortal() && (
               <div
                 data-testid="supply-rewarded-ad-card"
                 className="bq-row rounded-sm p-3.5"
@@ -581,6 +585,7 @@ export const QuestSupplyShopModal: React.FC<QuestSupplyShopModalProps> = ({
                   )}
                 </div>
               </div>
+              )}
             </div>
           )}
 

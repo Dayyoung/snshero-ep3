@@ -16,7 +16,7 @@ export const QuestSpriteIcon: React.FC<QuestSpriteIconProps> = ({
   className = 'h-7 w-7',
   title,
 }) => {
-  if (sprite.startsWith('/')) {
+  if (sprite.startsWith('/') || sprite.startsWith('./') || sprite.startsWith('http')) {
     return (
       <img
         src={sprite}

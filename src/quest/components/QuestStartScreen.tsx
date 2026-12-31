@@ -1,6 +1,7 @@
 import { ArrowLeft, ArrowRight, Bell, BookOpen, Info, RotateCcw } from 'lucide-react';
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { getSnsLogoUrl } from '../../hearthstone/components/SnsHeroArtKit';
+import { isCrazyGamesPortal } from '../../hearthstone/portalBridge';
 import type { QuestUIStrings } from '../i18n';
 import {
   buildDeepLinkCtaLabel,
@@ -28,6 +29,7 @@ type Props = {
 
 export function QuestStartScreen({ hud, lang, strings, heroName, onNameChange, onStart, onLanguage, onMap, onCredits, onReset, canShowInstallPwa, onInstallPwa }: Props) {
   const [confirmReset, setConfirmReset] = useState(false);
+  const isCrazyGames = isCrazyGamesPortal();
   const ko = lang === 'ko';
   const episode = String(hud.currentStage).padStart(2, '0');
   const deepLinkIntent = useMemo(
@@ -67,9 +69,15 @@ export function QuestStartScreen({ hud, lang, strings, heroName, onNameChange, o
     >
       <div className="quest-parchment-enter mx-auto my-auto w-full max-w-[900px] overflow-hidden rounded-sm border border-[#9c7432]/75 bg-[#faf7f0] shadow-[0_18px_42px_-16px_rgba(36,28,23,0.28),0_2px_8px_rgba(36,28,23,0.08)] ring-1 ring-[#9c7432]/15">
         <header className="flex min-h-14 items-center justify-between gap-1 border-b border-[#d5c8b0] bg-[#f5eee3]/65 px-3 sm:px-5">
-          <a href={`/?lang=${lang}`} className="flex min-h-11 items-center gap-2 rounded-sm px-1.5 text-xs font-bold text-[#3b2e25] transition-colors hover:text-[#a12f35] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#9c7432]">
-            <ArrowLeft aria-hidden="true" size={15} /> {ko ? '홈페이지' : 'Homepage'}
-          </a>
+          {isCrazyGames ? (
+            <span className="flex min-h-11 items-center gap-2 rounded-sm px-1.5 text-xs font-extrabold text-[#3b2e25]">
+              SNSHero: Kadan&apos;s Journey
+            </span>
+          ) : (
+            <a href={`/?lang=${lang}`} className="flex min-h-11 items-center gap-2 rounded-sm px-1.5 text-xs font-bold text-[#3b2e25] transition-colors hover:text-[#a12f35] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#9c7432]">
+              <ArrowLeft aria-hidden="true" size={15} /> {ko ? '홈페이지' : 'Homepage'}
+            </a>
+          )}
           <span className="inline-flex items-center gap-2 text-[11px] font-bold tracking-[.16em] text-[#704c24]">
             <span aria-hidden="true" className="hidden sm:inline">SNSHERO / QUEST</span>
             <span data-testid="quest-start-version" className="rounded-sm border border-[#cfc3b5] bg-[#faf7f0] px-1.5 py-0.5 font-mono text-[10px] font-bold tracking-normal tabular-nums text-[#704c24]">
@@ -106,7 +114,7 @@ export function QuestStartScreen({ hud, lang, strings, heroName, onNameChange, o
             <img src={getSnsLogoUrl(lang)} alt="SNSHero" className="mb-2.5 w-36 max-w-full object-contain object-left md:mb-4 md:w-44" />
             <p className="text-[10px] font-extrabold tracking-[.18em] text-[#9c7432]">{ko ? '오픈월드 액션 RPG' : 'OPEN-WORLD ACTION RPG'}</p>
             <h1 id="quest-start-heading" className="mt-1 text-[clamp(1.25rem,4vw,1.9rem)] leading-tight font-black tracking-tight text-[#241c17]">
-              {ko ? '엘윈마을과 카단의 여정' : 'Kadan’s Journey'}
+              {isCrazyGames ? "SNSHero: Kadan's Journey" : ko ? '엘윈마을과 카단의 여정' : 'Kadan’s Journey'}
             </h1>
             <p
               data-testid="quest-start-subtitle"
