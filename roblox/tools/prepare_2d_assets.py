@@ -310,9 +310,97 @@ def build_phase1() -> None:
     print(f"\nPhase 1 2D Summary: {len(entries)} total ({cached_cnt} cached, {new_cnt} new ready for upload)")
 
 
+def pack_atlas_grid(key: str, icon_specs: list[tuple[str, Path]], cols: int, rows: int, cell: int = 128) -> dict:
+    """Packs cols*rows icons into a (cols*cell)x(rows*cell) lossless RGBA PNG atlas."""
+    total = cols * rows
+    assert len(icon_specs) == total, f"Expected {total} icons for {cols}x{rows} atlas {key}, got {len(icon_specs)}"
+    out_path = OUT_IMAGES / f"{key}.png"
+    with tempfile.TemporaryDirectory() as td:
+        cmd = ["ffmpeg", "-y"]
+        filter_parts = []
+        layout_parts = []
+        slots = {}
+        for idx, (icon_id, src) in enumerate(icon_specs):
+            tmp = Path(td) / f"i_{idx:02d}.png"
+            decode_to_png(src, tmp)
+            cmd.extend(["-i", str(tmp)])
+            filter_parts.append(f"[{idx}:v]scale={cell}:{cell}:flags=lanczos,format=rgba[s{idx}]")
+            col = idx % cols
+            row = idx // cols
+            layout_parts.append(f"{col * cell}_{row * cell}")
+            slots[icon_id] = {"col": col, "row": row, "x": col * cell, "y": row * cell}
+        inputs_str = "".join(f"[s{i}]" for i in range(total))
+        layout_str = "|".join(layout_parts)
+        fg = ";".join(filter_parts) + f";{inputs_str}xstack=inputs={total}:layout={layout_str}[out]"
+        cmd.extend(["-filter_complex", fg, "-map", "[out]", "-pix_fmt", "rgba", str(out_path)])
+        run(cmd)
+    ow, oh = png_dims(out_path)
+    assert (ow, oh) == (cols * cell, rows * cell)
+    return {
+        "key": key,
+        "file": str(out_path.relative_to(REPO_ROOT)),
+        "source": f"atlas:{cols}x{rows}",
+        "width": ow, "height": oh, "cols": cols, "rows": rows, "cellW": cell, "cellH": cell,
+        "slots": slots,
+        "sha256": sha256_file(out_path),
+    }
+
+
+def build_phase2a() -> None:
+    """Prepares Phase 2-A assets: 5 remaining classes (15 clips), 8 per-class 6x5 skill atlases, 11 new proj/VFX."""
+    OUT_IMAGES.mkdir(parents=True, exist_ok=True)
+    manifest = load_manifest()
+    entries: list[dict] = []
+
+    # 1. Remaining 5 playable classes (6x3 -> 3 clips of 768x512 @ 256px)
+    for cls in ("paladin", "necromancer", "assassin", "druid", "warlock"):
+        entries.extend(repack_6x3(PUBLIC_DIR / f"dia-assets/classes/{cls}_anim_6x3.webp", f"cls_{cls}"))
+
+    # 2. 8 per-class 6x5 skill icon atlases (768x640 @ 128px = 240 skills total!)
+    skills_export = REPO_ROOT / "roblox" / "build" / "skills_export.json"
+    assert skills_export.exists(), "Run roblox/tools/generate_skills_luau.py first!"
+    data = json.loads(skills_export.read_text())
+    classes_by_id = {c["id"]: c for c in data["classes"]}
+    for cid in ("barbarian", "sorceress", "amazon", "paladin", "necromancer", "assassin", "druid", "warlock"):
+        c = classes_by_id[cid]
+        specs: list[tuple[str, Path]] = []
+        for t in c["trees"]:
+            for sk in t["skills"]:
+                sid = sk["id"]
+                p = PUBLIC_DIR / f"dia-assets/skill-icons/{sid}.png"
+                assert p.exists(), f"Missing skill icon: {p}"
+                specs.append((sid, p))
+        entries.append(pack_atlas_grid(f"atlas_sk_{cid}", specs, 6, 5, 128))
+
+    # 3. 11 new class projectile & VFX textures
+    singles = [
+        ("proj_blessed_hammer", "dia-assets/combat/proj_blessed_hammer.png"),
+        ("proj_holy_bolt", "dia-assets/combat/proj_holy_bolt.png"),
+        ("proj_bone_spear", "dia-assets/combat/proj_bone_spear.png"),
+        ("proj_shuriken", "dia-assets/combat/proj_shuriken.png"),
+        ("proj_tornado", "dia-assets/combat/proj_tornado.png"),
+        ("proj_miasma_orb", "dia-assets/combat/proj_miasma_orb.png"),
+        ("vfx_pal_foh_burst", "dia-assets/skill-vfx/vfx_pal_foh_burst.webp"),
+        ("vfx_nec_poison_nova", "dia-assets/skill-vfx/vfx_nec_poison_nova.webp"),
+        ("vfx_asn_phoenix_burst", "dia-assets/skill-vfx/vfx_asn_phoenix_burst.webp"),
+        ("vfx_dru_hurricane", "dia-assets/skill-vfx/vfx_dru_hurricane.webp"),
+        ("vfx_war_apocalypse", "dia-assets/skill-vfx/vfx_war_apocalypse.webp"),
+    ]
+    for key, rel in singles:
+        p = PUBLIC_DIR / rel
+        assert p.exists(), f"Missing asset: {p}"
+        entries.append(convert_single(p, key, max_dim=512))
+
+    new_cnt, cached_cnt = merge_entries(manifest, entries)
+    save_manifest(manifest)
+    print(f"\nPhase 2-A 2D Summary: {len(entries)} total ({cached_cnt} cached, {new_cnt} new ready for upload)")
+
+
 if __name__ == "__main__":
     mode = sys.argv[1] if len(sys.argv) > 1 else "phase1"
     if mode == "phase1":
         build_phase1()
+    elif mode == "phase2a":
+        build_phase2a()
     else:
         raise SystemExit(f"Unknown mode: {mode}")

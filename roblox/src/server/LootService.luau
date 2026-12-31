@@ -1,21 +1,23 @@
 --!strict
 -- ServerScriptService/LootService (ModuleScript)
--- Server-authoritative RPG Progression, 3D Personal Ground Drops, 10-Slot Equipment, Potions, Grimli Forge & Elwin Bank
+-- Phase 2-A: Server-Authoritative D2 Progression, 8-Class Skill Trees, 4-Skill Hotbar,
+-- STR/DEX/VIT/ENE Stats, Build Presets, Compact HRP Sync (<520B), 3D Drops, Forge & Bank
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
-local ClassesData = require(Shared:WaitForChild("ClassesData"))
+local D2Formulas = require(Shared:WaitForChild("D2Formulas"))
 local ItemsData = require(Shared:WaitForChild("ItemsData"))
+local SkillsData = require(Shared:WaitForChild("SkillsData"))
 
 local ProfileStore = require(script.Parent:WaitForChild("ProfileStore"))
 local LeaderboardService = require(script.Parent:WaitForChild("LeaderboardService"))
 
 local LootService = {}
 
-local MAX_INV = 32
+local MAX_INV = 40
 local stateRemote: RemoteEvent
 local toastRemote: RemoteEvent
 
@@ -23,38 +25,37 @@ local function xpForNextLevel(lv: number): number
 	return math.floor(100 + (lv - 1) * 85 + (lv - 1) * (lv - 1) * 18)
 end
 
-function LootService.computeStats(prof: ProfileStore.Profile)
-	local cls = ClassesData[prof.activeClass] or ClassesData.barbarian
-	local lv = prof.level
-	local maxHp = cls.baseHp + (lv - 1) * cls.hpPerLevel
-	local maxMp = cls.baseMp + (lv - 1) * cls.mpPerLevel
-	local atk = cls.baseAtk + (lv - 1) * cls.atkPerLevel
-	local def = cls.baseDef + math.floor((lv - 1) * 1.8)
-	local crit = 14
+function LootService.computeStats(prof: ProfileStore.Profile): D2Formulas.DerivedStats
+	local build = ProfileStore.ensureBuild(prof, prof.activeClass)
+	return D2Formulas.computeDerivedStats(
+		prof.activeClass,
+		prof.level,
+		build.statAlloc,
+		build.skills,
+		prof.equipped,
+		prof.altarHp,
+		prof.altarAtk,
+		prof.altarCrit
+	)
+end
 
-	for _, item in prof.equipped do
-		local rMult = 1 + (item.reinforce or 0) * 0.15
-		atk += math.floor((item.atk or 0) * rMult)
-		def += math.floor((item.def or 0) * rMult)
-		maxHp += (item.hp or 0)
-		maxMp += (item.mp or 0)
-		crit += (item.critPct or 0)
+local function packHotbarVec(build: ProfileStore.ClassBuild, slotIdx: number, allSkills: number): Vector3
+	local sid = build.hotbar[slotIdx] or ""
+	local hardRank = if sid ~= "" then math.max(0, math.floor(build.skills[sid] or 0)) else 0
+	local sk = if sid ~= "" then SkillsData.SKILLS[sid] else nil
+	if sk and hardRank > 0 and SkillsData.isEquippable(sk) then
+		local effRank = hardRank + allSkills
+		local synPct = math.floor(SkillsData.getSynergyMult(sid, build.skills) * 100 + 0.5)
+		return Vector3.new(sk.numId, effRank, synPct)
 	end
-
-	-- Permanent Starlight Altar Blessings (Celia)
-	local aHp = prof.altarHp or 0
-	local aAtk = prof.altarAtk or 0
-	local aCrit = prof.altarCrit or 0
-	if aHp > 0 then maxHp = math.floor(maxHp * (1 + aHp * 0.12)) end
-	if aAtk > 0 then atk = math.floor(atk * (1 + aAtk * 0.10)) end
-	crit += aCrit * 4
-
-	return { maxHp = math.floor(maxHp), maxMp = math.floor(maxMp), atk = math.floor(atk), def = math.floor(def), crit = math.min(75, crit) }
+	return Vector3.zero
 end
 
 function LootService.syncPlayer(player: Player, resetVitals: boolean?)
 	local prof = ProfileStore.get(player)
+	local build = ProfileStore.ensureBuild(prof, prof.activeClass)
 	local stats = LootService.computeStats(prof)
+
 	local ch = player.Character
 	local root = ch and ch:FindFirstChild("HumanoidRootPart") :: BasePart?
 	if root then
@@ -63,10 +64,20 @@ function LootService.syncPlayer(player: Player, resetVitals: boolean?)
 		local slot = if oldV2 then math.floor(oldV2.Z + 0.5) else 0
 		local curHp = if resetVitals or not oldV then stats.maxHp else math.min(stats.maxHp, oldV.X)
 		local curMp = if resetVitals or not oldV then stats.maxMp else math.min(stats.maxMp, oldV.Z)
+
 		root:SetAttribute("Cls", prof.activeClass)
 		root:SetAttribute("V", Vector3.new(curHp, stats.maxHp, curMp))
 		root:SetAttribute("V2", Vector3.new(stats.maxMp, prof.level, slot))
 		root:SetAttribute("St", Vector3.new(stats.atk, stats.def, stats.crit))
+		root:SetAttribute("D2C", Vector3.new(stats.attackRating, stats.blockChance, stats.spellPowerPct))
+		root:SetAttribute("D2S", Vector3.new(stats.fcrMult, stats.iasMult, stats.frwMult))
+		root:SetAttribute("D2L", Vector3.new(stats.lifeLeech, stats.manaLeech, stats.crushingBlow))
+		root:SetAttribute("R1", Vector3.new(stats.fireRes, stats.coldRes, stats.lightRes))
+		root:SetAttribute("R2", Vector3.new(stats.poisonRes, stats.physDr, stats.allSkills))
+		root:SetAttribute("HB1", packHotbarVec(build, 1, stats.allSkills))
+		root:SetAttribute("HB2", packHotbarVec(build, 2, stats.allSkills))
+		root:SetAttribute("HB3", packHotbarVec(build, 3, stats.allSkills))
+		root:SetAttribute("HB4", packHotbarVec(build, 4, stats.allSkills))
 		root:SetAttribute("PQ", Vector2.new(prof.potHp, prof.potMp))
 	end
 	if ch then
@@ -92,6 +103,7 @@ function LootService.syncPlayer(player: Player, resetVitals: boolean?)
 			altarCrit = prof.altarCrit or 0,
 			questStep = prof.questStep or 1,
 			questKills = prof.questKills or 0,
+			build = build,
 			equipped = prof.equipped,
 			inventory = prof.inventory,
 			stats = stats,
@@ -149,7 +161,6 @@ function LootService.advanceQuest(player: Player, trigger: "kill" | "gear" | "cl
 	end
 end
 
--- Spawns a 3D personal glowing loot pouch with rarity pillar & ProximityPrompt in workspace.LootDrops
 function LootService.spawnPersonalDrop(owner: Player, worldPos: Vector3, item: ItemsData.ItemInstance)
 	local folder = workspace:FindFirstChild("LootDrops")
 	if not folder then
@@ -163,7 +174,6 @@ function LootService.spawnPersonalDrop(owner: Player, worldPos: Vector3, item: I
 	container.Name = "Drop_" .. item.uid
 	container:SetAttribute("OwnerId", owner.UserId)
 
-	-- Clone Blender 3D Loot Pouch prefab if available, else clean glowing pouch proxy
 	local prefabs = game:GetService("ServerStorage"):FindFirstChild("Prefabs")
 	local pouchPrefab = prefabs and prefabs:FindFirstChild("loot_drop_pouch")
 	local anchor: BasePart
@@ -192,7 +202,6 @@ function LootService.spawnPersonalDrop(owner: Player, worldPos: Vector3, item: I
 		anchor = p
 	end
 
-	-- Diablo rarity vertical light beam
 	local beam = Instance.new("Part")
 	beam.Name = "RarityBeam"
 	beam.Anchored = true
@@ -246,7 +255,6 @@ function LootService.spawnPersonalDrop(owner: Player, worldPos: Vector3, item: I
 				toastRemote:FireClient(who, { kind = "loot", item = item })
 			end
 		else
-			-- Auto-sell if inventory full so player never loses value
 			prof.gold += item.sellGold
 			ProfileStore.markDirty(who)
 			LootService.syncPlayer(who, false)
@@ -256,11 +264,26 @@ function LootService.spawnPersonalDrop(owner: Player, worldPos: Vector3, item: I
 
 	prompt.Triggered:Connect(pickup)
 	container.Parent = folder
-
-	-- Auto-expire unclaimed ground drop after 45s
 	task.delay(45, function()
 		if container.Parent then container:Destroy() end
 	end)
+end
+
+-- Recursively invest prerequisites up to Rank 1 for preset application
+local function investWithPrereqs(build: ProfileStore.ClassBuild, skillId: string, level: number, ptsLeft: number): number
+	local sk = SkillsData.SKILLS[skillId]
+	if not sk or level < sk.reqLevel or ptsLeft <= 0 then return ptsLeft end
+	for _, req in sk.prereqs do
+		if (build.skills[req] or 0) < 1 then
+			ptsLeft = investWithPrereqs(build, req, level, ptsLeft)
+			if (build.skills[req] or 0) < 1 then return ptsLeft end
+		end
+	end
+	if ptsLeft > 0 and (build.skills[skillId] or 0) < sk.maxRank then
+		build.skills[skillId] = (build.skills[skillId] or 0) + 1
+		ptsLeft -= 1
+	end
+	return ptsLeft
 end
 
 function LootService.handleAction(player: Player, req: any)
@@ -270,10 +293,151 @@ function LootService.handleAction(player: Player, req: any)
 
 	if act == "switch_class" then
 		local cid = tostring(req.classId)
-		if ClassesData[cid] then
+		if SkillsData.CLASSES[cid] then
 			prof.activeClass = cid
+			ProfileStore.ensureBuild(prof, cid)
 			ProfileStore.markDirty(player)
 			LootService.syncPlayer(player, true)
+		end
+	elseif act == "alloc_stat" then
+		local statKey = tostring(req.stat)
+		if statKey ~= "str" and statKey ~= "dex" and statKey ~= "vit" and statKey ~= "ene" then return end
+		local amt = math.clamp(math.floor(tonumber(req.amount) or 1), 1, 25)
+		local build = ProfileStore.ensureBuild(prof, prof.activeClass)
+		local stats = LootService.computeStats(prof)
+		local add = math.min(amt, stats.statPointsLeft)
+		if add > 0 then
+			local allocAny: any = build.statAlloc
+			allocAny[statKey] = (allocAny[statKey] or 0) + add
+			ProfileStore.markDirty(player)
+			LootService.syncPlayer(player, false)
+		end
+	elseif act == "auto_alloc_stats" then
+		local build = ProfileStore.ensureBuild(prof, prof.activeClass)
+		local stats = LootService.computeStats(prof)
+		local rem = stats.statPointsLeft
+		if rem <= 0 then return end
+		local wStr, wDex, wVit, wEne = D2Formulas.getAutoStatWeights(prof.activeClass, build.skills)
+		local aStr = math.floor(rem * wStr)
+		local aDex = math.floor(rem * wDex)
+		local aEne = math.floor(rem * wEne)
+		local aVit = rem - aStr - aDex - aEne
+		build.statAlloc.str += aStr
+		build.statAlloc.dex += aDex
+		build.statAlloc.vit += aVit
+		build.statAlloc.ene += aEne
+		ProfileStore.markDirty(player)
+		LootService.syncPlayer(player, false)
+	elseif act == "invest_skill" then
+		local sid = tostring(req.skillId)
+		local sk = SkillsData.SKILLS[sid]
+		if not sk or sk.classId ~= prof.activeClass then return end
+		local build = ProfileStore.ensureBuild(prof, prof.activeClass)
+		local stats = LootService.computeStats(prof)
+		if stats.skillPointsLeft <= 0 then return end
+		if not SkillsData.canInvest(sid, prof.level, build.skills) then return end
+		build.skills[sid] = (build.skills[sid] or 0) + 1
+		-- Auto-fill first empty hotbar slot when learning a new equippable skill!
+		if build.skills[sid] == 1 and SkillsData.isEquippable(sk) then
+			local already = false
+			for i = 1, 4 do if build.hotbar[i] == sid then already = true; break end end
+			if not already then
+				for i = 1, 4 do
+					if build.hotbar[i] == "" then
+						build.hotbar[i] = sid
+						break
+					end
+				end
+			end
+		end
+		ProfileStore.markDirty(player)
+		LootService.syncPlayer(player, false)
+	elseif act == "equip_hotbar" then
+		local slotIdx = math.floor(tonumber(req.slot) or 0)
+		local sid = tostring(req.skillId or "")
+		if slotIdx < 1 or slotIdx > 4 then return end
+		local build = ProfileStore.ensureBuild(prof, prof.activeClass)
+		if sid == "" then
+			build.hotbar[slotIdx] = ""
+		else
+			local sk = SkillsData.SKILLS[sid]
+			if not sk or sk.classId ~= prof.activeClass or not SkillsData.isEquippable(sk) then return end
+			if (build.skills[sid] or 0) < 1 then return end
+			-- Avoid duplicates by swapping if skill is already in another slot
+			for i = 1, 4 do
+				if i ~= slotIdx and build.hotbar[i] == sid then
+					build.hotbar[i] = build.hotbar[slotIdx]
+				end
+			end
+			build.hotbar[slotIdx] = sid
+		end
+		ProfileStore.markDirty(player)
+		LootService.syncPlayer(player, false)
+		if toastRemote then
+			toastRemote:FireClient(player, { kind = "hotbar_ok" })
+		end
+	elseif act == "apply_preset" then
+		local presetId = tostring(req.presetId)
+		local cls = SkillsData.CLASSES[prof.activeClass]
+		if not cls then return end
+		local chosen: SkillsData.PresetDef? = nil
+		for _, pr in cls.presets do
+			if pr.id == presetId then chosen = pr; break end
+		end
+		if not chosen then return end
+
+		local build = ProfileStore.ensureBuild(prof, prof.activeClass)
+		build.skills = {}
+		build.presetId = chosen.id
+		local ptsLeft = D2Formulas.getTotalSkillPoints(prof.level)
+		for _, step in chosen.plan do
+			if ptsLeft <= 0 then break end
+			local sk = SkillsData.SKILLS[step.id]
+			if not sk or prof.level < sk.reqLevel then continue end
+			local target = math.min(sk.maxRank, step.rank)
+			while ptsLeft > 0 and (build.skills[step.id] or 0) < target do
+				local before = ptsLeft
+				ptsLeft = investWithPrereqs(build, step.id, prof.level, ptsLeft)
+				if ptsLeft == before then break end
+			end
+		end
+		-- Fallback: ensure starter skill learned if preset targets require higher level
+		if ptsLeft == D2Formulas.getTotalSkillPoints(prof.level) then
+			build.skills[cls.starterSkillId] = 1
+		end
+		-- Populate 4-slot hotbar from preset skillBar (using unlocked skills first, then any learned active skills)
+		build.hotbar = { "", "", "", "" }
+		local used: { [string]: boolean } = {}
+		local hIdx = 1
+		for _, sid in chosen.skillBar do
+			local sk = SkillsData.SKILLS[sid]
+			if hIdx <= 4 and sk and (build.skills[sid] or 0) >= 1 and SkillsData.isEquippable(sk) and not used[sid] then
+				build.hotbar[hIdx] = sid; used[sid] = true; hIdx += 1
+			end
+		end
+		for sid, rank in build.skills do
+			local sk = SkillsData.SKILLS[sid]
+			if hIdx <= 4 and rank >= 1 and sk and SkillsData.isEquippable(sk) and not used[sid] then
+				build.hotbar[hIdx] = sid; used[sid] = true; hIdx += 1
+			end
+		end
+		ProfileStore.markDirty(player)
+		LootService.syncPlayer(player, true)
+		if toastRemote then
+			toastRemote:FireClient(player, { kind = "preset_ok" })
+		end
+	elseif act == "reset_build" then
+		local cost = if prof.level <= 10 then 0 else 100
+		if prof.gold < cost then
+			if toastRemote then toastRemote:FireClient(player, { kind = "no_gold" }) end
+			return
+		end
+		prof.gold -= cost
+		prof.builds[prof.activeClass] = ProfileStore.makeDefaultBuild(prof.activeClass)
+		ProfileStore.markDirty(player)
+		LootService.syncPlayer(player, true)
+		if toastRemote then
+			toastRemote:FireClient(player, { kind = "reset_ok" })
 		end
 	elseif act == "equip" then
 		local uid = tostring(req.uid)
@@ -389,7 +553,6 @@ function LootService.start()
 	actionRemote.Name = "PlayerAction"
 	actionRemote.OnServerEvent:Connect(function(p, req) LootService.handleAction(p, req) end)
 
-	-- Sync potion consumptions made inside Server Authority simulation back to ProfileStore
 	local lastHpUsed: { [number]: number } = {}
 	local lastMpUsed: { [number]: number } = {}
 	RunService.PostSimulation:Connect(function()
@@ -417,7 +580,6 @@ function LootService.start()
 		end
 	end)
 
-	-- Grant XP/Gold & roll personal 3D drop when open-world or instanced enemies die
 	local bus = ReplicatedStorage:WaitForChild("ServerBus")
 	local killBus = bus:WaitForChild("EnemyKilled") :: BindableEvent
 	killBus.Event:Connect(function(enemy: Model, eroot: BasePart)
@@ -427,7 +589,6 @@ function LootService.start()
 		local lv = (eroot:GetAttribute("EnemyLevel") :: number?) or 1
 		local isBoss = eroot:GetAttribute("IsBoss") == true
 
-		-- Reward everyone in same instance slot, or killer + nearby open-world allies within 36 studs
 		for _, p in Players:GetPlayers() do
 			local proot = p.Character and p.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
 			if not proot then continue end

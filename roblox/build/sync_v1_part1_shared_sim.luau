@@ -48,6 +48,14 @@ local AssetIds = {}
 
 AssetIds.Images = {
 	["atlas_items_v1"] = "rbxassetid://104787892081090",
+	["atlas_sk_amazon"] = "rbxassetid://128968070414419",
+	["atlas_sk_assassin"] = "rbxassetid://104633601631504",
+	["atlas_sk_barbarian"] = "rbxassetid://71749382777224",
+	["atlas_sk_druid"] = "rbxassetid://112688905661264",
+	["atlas_sk_necromancer"] = "rbxassetid://83159393537570",
+	["atlas_sk_paladin"] = "rbxassetid://76472632133568",
+	["atlas_sk_sorceress"] = "rbxassetid://76797125637047",
+	["atlas_sk_warlock"] = "rbxassetid://123301451211993",
 	["atlas_skills_v1"] = "rbxassetid://107522476121321",
 	["boss_artus_atk"] = "rbxassetid://83990148083853",
 	["boss_artus_idle"] = "rbxassetid://99106333659635",
@@ -58,12 +66,27 @@ AssetIds.Images = {
 	["cls_amazon_atk"] = "rbxassetid://129606196627397",
 	["cls_amazon_idle"] = "rbxassetid://130195811223535",
 	["cls_amazon_walk"] = "rbxassetid://115210015585275",
+	["cls_assassin_atk"] = "rbxassetid://72840286145297",
+	["cls_assassin_idle"] = "rbxassetid://129839424023649",
+	["cls_assassin_walk"] = "rbxassetid://119291973136735",
 	["cls_barbarian_atk"] = "rbxassetid://137808739390668",
 	["cls_barbarian_idle"] = "rbxassetid://102824764283107",
 	["cls_barbarian_walk"] = "rbxassetid://77098234962990",
+	["cls_druid_atk"] = "rbxassetid://87281867596415",
+	["cls_druid_idle"] = "rbxassetid://95228126393775",
+	["cls_druid_walk"] = "rbxassetid://73211140043984",
+	["cls_necromancer_atk"] = "rbxassetid://135419744019602",
+	["cls_necromancer_idle"] = "rbxassetid://82838480215095",
+	["cls_necromancer_walk"] = "rbxassetid://76096156824376",
+	["cls_paladin_atk"] = "rbxassetid://109403168462863",
+	["cls_paladin_idle"] = "rbxassetid://108037800613778",
+	["cls_paladin_walk"] = "rbxassetid://117590602391512",
 	["cls_sorceress_atk"] = "rbxassetid://73514460886949",
 	["cls_sorceress_idle"] = "rbxassetid://84245760660086",
 	["cls_sorceress_walk"] = "rbxassetid://91786678180308",
+	["cls_warlock_atk"] = "rbxassetid://75141307327273",
+	["cls_warlock_idle"] = "rbxassetid://79286852792059",
+	["cls_warlock_walk"] = "rbxassetid://108902490907432",
 	["mob_crimsonraider_atk"] = "rbxassetid://83795332282944",
 	["mob_crimsonraider_idle"] = "rbxassetid://80139393690682",
 	["mob_crimsonraider_walk"] = "rbxassetid://114347484900820",
@@ -86,28 +109,39 @@ AssetIds.Images = {
 	["npc_grimli_idle"] = "rbxassetid://125757862550618",
 	["npc_malfuon_idle"] = "rbxassetid://137375155939088",
 	["proj_arrow"] = "rbxassetid://84696183708660",
+	["proj_blessed_hammer"] = "rbxassetid://125522012769509",
+	["proj_bone_spear"] = "rbxassetid://103613792259683",
 	["proj_fireball"] = "rbxassetid://103461494140041",
 	["proj_frozen_orb"] = "rbxassetid://117186076728334",
+	["proj_holy_bolt"] = "rbxassetid://89897744446073",
 	["proj_ice_arrow"] = "rbxassetid://106467943314685",
 	["proj_lightning_bolt"] = "rbxassetid://103258873926768",
+	["proj_miasma_orb"] = "rbxassetid://74759112318994",
 	["proj_poison_cloud"] = "rbxassetid://116287569969349",
+	["proj_shuriken"] = "rbxassetid://122576351040612",
+	["proj_tornado"] = "rbxassetid://100518756583741",
 	["shadow_blob"] = "rbxassetid://71048590395886",
 	["tile_meadow_grass"] = "rbxassetid://73860464078832",
 	["tile_red_palace"] = "rbxassetid://135519894896605",
 	["tile_starlight_shrine"] = "rbxassetid://78254725492392",
 	["tile_village_cobble"] = "rbxassetid://111542127949302",
 	["vfx_ama_lightning_fury"] = "rbxassetid://81069006567397",
+	["vfx_asn_phoenix_burst"] = "rbxassetid://116797665773475",
 	["vfx_bar_battle_orders"] = "rbxassetid://83204462335989",
 	["vfx_bar_whirlwind"] = "rbxassetid://125359770177178",
 	["vfx_boss_poison_ring"] = "rbxassetid://101888616715300",
 	["vfx_boss_telegraph_sigil"] = "rbxassetid://100877465560220",
+	["vfx_dru_hurricane"] = "rbxassetid://97512275822772",
 	["vfx_fire_beam"] = "rbxassetid://96949673403454",
 	["vfx_hit_slash_crit"] = "rbxassetid://102280895798627",
 	["vfx_levelup_pillar"] = "rbxassetid://98590856743589",
+	["vfx_nec_poison_nova"] = "rbxassetid://107505246581124",
+	["vfx_pal_foh_burst"] = "rbxassetid://86457090188084",
 	["vfx_portal_blue"] = "rbxassetid://87305079436154",
 	["vfx_portal_red"] = "rbxassetid://112832700756467",
 	["vfx_sor_frost_nova"] = "rbxassetid://88545873458459",
 	["vfx_sor_meteor_flame"] = "rbxassetid://140248191363864",
+	["vfx_war_apocalypse"] = "rbxassetid://102619123275501",
 }
 
 AssetIds.Models = {
@@ -170,6 +204,46 @@ AssetIds.Sprites = {
 			walk = { imageKey = "cls_amazon_walk", cols = 3, rows = 2, frames = 6, cellW = 256, cellH = 256, fps = 11 },
 			atk = { imageKey = "cls_amazon_atk", cols = 3, rows = 2, frames = 6, cellW = 256, cellH = 256, fps = 15 },
 			idle = { imageKey = "cls_amazon_idle", cols = 3, rows = 2, frames = 6, cellW = 256, cellH = 256, fps = 7 },
+		},
+	},
+	paladin = {
+		studWidth = 6.2, studHeight = 6.2, shadowWidth = 3.6, yOffset = 0.25,
+		clips = {
+			walk = { imageKey = "cls_paladin_walk", cols = 3, rows = 2, frames = 6, cellW = 256, cellH = 256, fps = 11 },
+			atk = { imageKey = "cls_paladin_atk", cols = 3, rows = 2, frames = 6, cellW = 256, cellH = 256, fps = 15 },
+			idle = { imageKey = "cls_paladin_idle", cols = 3, rows = 2, frames = 6, cellW = 256, cellH = 256, fps = 7 },
+		},
+	},
+	necromancer = {
+		studWidth = 6.2, studHeight = 6.2, shadowWidth = 3.6, yOffset = 0.25,
+		clips = {
+			walk = { imageKey = "cls_necromancer_walk", cols = 3, rows = 2, frames = 6, cellW = 256, cellH = 256, fps = 11 },
+			atk = { imageKey = "cls_necromancer_atk", cols = 3, rows = 2, frames = 6, cellW = 256, cellH = 256, fps = 15 },
+			idle = { imageKey = "cls_necromancer_idle", cols = 3, rows = 2, frames = 6, cellW = 256, cellH = 256, fps = 7 },
+		},
+	},
+	assassin = {
+		studWidth = 6.2, studHeight = 6.2, shadowWidth = 3.6, yOffset = 0.25,
+		clips = {
+			walk = { imageKey = "cls_assassin_walk", cols = 3, rows = 2, frames = 6, cellW = 256, cellH = 256, fps = 11 },
+			atk = { imageKey = "cls_assassin_atk", cols = 3, rows = 2, frames = 6, cellW = 256, cellH = 256, fps = 15, scale = 1.07, yOffsetDelta = 0.20 },
+			idle = { imageKey = "cls_assassin_idle", cols = 3, rows = 2, frames = 6, cellW = 256, cellH = 256, fps = 7 },
+		},
+	},
+	druid = {
+		studWidth = 6.2, studHeight = 6.2, shadowWidth = 3.6, yOffset = 0.25,
+		clips = {
+			walk = { imageKey = "cls_druid_walk", cols = 3, rows = 2, frames = 6, cellW = 256, cellH = 256, fps = 11 },
+			atk = { imageKey = "cls_druid_atk", cols = 3, rows = 2, frames = 6, cellW = 256, cellH = 256, fps = 15 },
+			idle = { imageKey = "cls_druid_idle", cols = 3, rows = 2, frames = 6, cellW = 256, cellH = 256, fps = 7 },
+		},
+	},
+	warlock = {
+		studWidth = 6.2, studHeight = 6.2, shadowWidth = 3.6, yOffset = 0.25,
+		clips = {
+			walk = { imageKey = "cls_warlock_walk", cols = 3, rows = 2, frames = 6, cellW = 256, cellH = 256, fps = 11 },
+			atk = { imageKey = "cls_warlock_atk", cols = 3, rows = 2, frames = 6, cellW = 256, cellH = 256, fps = 15 },
+			idle = { imageKey = "cls_warlock_idle", cols = 3, rows = 2, frames = 6, cellW = 256, cellH = 256, fps = 7 },
 		},
 	},
 	frostwolf = {
@@ -299,13 +373,57 @@ local DICT: { [string]: { en: string, ko: string } } = {
 	zone_lucian_sanctum = { en = "Red Court Sanctum · Boss", ko = "붉은 궁정 성소 · 보스전" },
 	zone_abyss_tower = { en = "Abyssal Infinite Tower", ko = "심연의 무한의 탑" },
 
-	-- Classes
+	-- Classes (All 8 D2 Classes)
 	cls_barbarian = { en = "Barbarian", ko = "바바리안" },
-	cls_barbarian_desc = { en = "Mighty melee warrior. Cleaves hordes with Whirlwind & boosts party HP.", ko = "강력한 근접 전사. 소용돌이로 적을 휩쓸고 파티 체력을 증폭합니다." },
+	cls_barbarian_desc = { en = "Mighty melee warrior. Whirlwind, Leap Attack, Frenzy & Warcries.", ko = "강력한 근접 전사. 소용돌이·도약 강타·광분과 함성으로 전장을 지배합니다." },
 	cls_sorceress = { en = "Sorceress", ko = "소서리스" },
-	cls_sorceress_desc = { en = "Elemental archmage. Blasts foes with Fire Ball, Frost Nova & Meteor.", ko = "원소 대마법사. 화염구·서릿발·운석 낙하와 순간이동으로 전장을 지배합니다." },
+	cls_sorceress_desc = { en = "Elemental archmage. Fire, Cold & Lightning mastery with Teleport.", ko = "원소 대마법사. 화염·냉기·번개 3계통과 순간이동의 달인입니다." },
 	cls_amazon = { en = "Amazon", ko = "아마존" },
-	cls_amazon_desc = { en = "Agile ranger. Rains Multi-Shot volleys, Freezing Arrows & Lightning Fury.", ko = "민첩한 원거리 궁수. 다발 사격·빙결 화살·번개의 격노로 적을 관통합니다." },
+	cls_amazon_desc = { en = "Agile ranger. Multi-Shot volleys, Freezing Arrows & Lightning Fury.", ko = "민첩한 원거리 전사. 다발 사격·빙결 화살·번개의 격노를 구사합니다." },
+	cls_paladin = { en = "Paladin", ko = "성기사" },
+	cls_paladin_desc = { en = "Holy knight. Blessed Hammer, Zeal, Fist of the Heavens & Auras.", ko = "신성한 성기사. 축복받은 망치·열의·천상의 주먹과 오라로 아군을 수호합니다." },
+	cls_necromancer = { en = "Necromancer", ko = "강령술사" },
+	cls_necromancer_desc = { en = "Lord of death. Bone Spear, Poison Nova, Corpse Explosion & Undead.", ko = "죽음의 지배자. 뼈 창·맹독 확산·시체 폭발과 언데드 소환을 다룹니다." },
+	cls_assassin = { en = "Assassin", ko = "암살자" },
+	cls_assassin_desc = { en = "Shadow striker. Phoenix Strike, Lightning Sentry traps & Fade.", ko = "그림자 암살자. 불사조 일격·번개 파수기 덫·흐리기로 적을 분쇄합니다." },
+	cls_druid = { en = "Druid", ko = "드루이드" },
+	cls_druid_desc = { en = "Nature warden. Tornado, Hurricane, Werewolf Fury & Grizzly.", ko = "자연의 수호자. 회오리바람·허리케인·늑대인간 변신과 소환을 이끕니다." },
+	cls_warlock = { en = "Warlock", ko = "악마술사" },
+	cls_warlock_desc = { en = "Abyssal heretic. Apocalypse, Abyss, Eldritch Blades & Bound Demons.", ko = "심연의 악마술사. 종말·심연·엘드리치 칼날과 악마 소환으로 적을 멸합니다." },
+
+	-- Phase 2-A D2 Stats, Skill Tree & 4-Slot Hotbar UI
+	btn_stats = { en = "Stats", ko = "스탯" },
+	btn_skills = { en = "Skills", ko = "스킬" },
+	hdr_stats_modal = { en = "Character Stats (D2)", ko = "캐릭터 스탯 (D2)" },
+	hdr_skills_modal = { en = "Skill Tree & 4-Skill Hotbar", ko = "스킬트리 & 4스킬 핫바" },
+	lbl_str = { en = "STR", ko = "힘" },
+	lbl_dex = { en = "DEX", ko = "민첩" },
+	lbl_vit = { en = "VIT", ko = "체력" },
+	lbl_ene = { en = "ENE", ko = "에너지" },
+	lbl_stat_pts = { en = "Stat Pts", ko = "잔여 스탯" },
+	lbl_skill_pts = { en = "Skill Pts", ko = "잔여 스킬" },
+	lbl_auto_stat = { en = "Auto", ko = "추천 배분" },
+	lbl_reset_build = { en = "Reset", ko = "초기화" },
+	lbl_reset_free = { en = "Reset (Free)", ko = "초기화(무료)" },
+	lbl_reset_gold = { en = "Reset (100G)", ko = "초기화(100G)" },
+	lbl_res_fire = { en = "Fire", ko = "화염" },
+	lbl_res_cold = { en = "Cold", ko = "냉기" },
+	lbl_res_light = { en = "Light", ko = "번개" },
+	lbl_res_poison = { en = "Poison", ko = "독" },
+	lbl_presets = { en = "Presets", ko = "빌드 프리셋" },
+	lbl_apply = { en = "Apply", ko = "적용" },
+	lbl_learn = { en = "+1", ko = "+1" },
+	lbl_passive = { en = "PASSIVE", ko = "패시브" },
+	lbl_synergy = { en = "Synergy", ko = "시너지" },
+	lbl_req_lv = { en = "Req Lv.", ko = "요구 Lv." },
+	lbl_hotbar_sel = { en = "Tap slot [Q/E/R/F] then tap Equip on any learned skill", ko = "장착할 슬롯 [Q/E/R/F] 선택 후 배운 스킬에서 장착을 누르세요" },
+	lbl_equip_slot = { en = "Set", ko = "장착" },
+	lbl_blocked = { en = "BLOCK!", ko = "막음!" },
+	lbl_miss = { en = "MISS", ko = "빗나감" },
+	lbl_cb_hit = { en = "CRUSH!", ko = "강타!" },
+	toast_reset_ok = { en = "Stats & Skills reset!", ko = "스탯과 스킬이 초기화되었습니다!" },
+	toast_preset_ok = { en = "Build Preset applied!", ko = "빌드 프리셋이 적용되었습니다!" },
+	toast_hotbar_ok = { en = "Hotbar skill equipped!", ko = "전투 핫바에 스킬이 장착되었습니다!" },
 
 	-- Skills (3 Classes x 4)
 	sk_bar_bash = { en = "Bash", ko = "강타" },
@@ -455,28 +573,404 @@ end
 return I18n
 
 ]=====], nil)
+upsert('ReplicatedStorage', 'Shared', 'D2Formulas', 'ModuleScript', [=====[
+--!strict
+-- ReplicatedStorage/Shared/D2Formulas (ModuleScript)
+-- Authentic Diablo II Stat, Resistance, Hit Chance, Block, FCR/IAS/FRW Breakpoints & Combat Formulas
+-- Ported faithfully from src/dia/diaD2CombatFormulas.ts & src/dia/diaRpgState.ts
+
+local SkillsData = require(script.Parent:WaitForChild("SkillsData"))
+
+local D2Formulas = {}
+
+export type StatAlloc = {
+	str: number,
+	dex: number,
+	vit: number,
+	ene: number,
+}
+
+export type DerivedStats = {
+	str: number,
+	dex: number,
+	vit: number,
+	ene: number,
+	maxHp: number,
+	maxMp: number,
+	atk: number,
+	spellPowerPct: number,
+	attackRating: number,
+	def: number,
+	blockChance: number,
+	crit: number,
+	fcrPct: number,
+	iasPct: number,
+	frwPct: number,
+	fcrMult: number,
+	iasMult: number,
+	frwMult: number,
+	lifeLeech: number,
+	manaLeech: number,
+	crushingBlow: number,
+	physDr: number,
+	fireRes: number,
+	coldRes: number,
+	lightRes: number,
+	poisonRes: number,
+	allSkills: number,
+	statPointsTotal: number,
+	statPointsLeft: number,
+	skillPointsTotal: number,
+	skillPointsLeft: number,
+}
+
+-- Authentic D2R FCR Frame Breakpoints: { { fcrThreshold, frames } }
+local FCR_TABLES: { [string]: { { number } } } = {
+	sorceress = { { 0, 13 }, { 9, 12 }, { 20, 11 }, { 37, 10 }, { 63, 9 }, { 105, 8 }, { 200, 7 } },
+	barbarian = { { 0, 13 }, { 9, 12 }, { 20, 11 }, { 37, 10 }, { 63, 9 }, { 105, 8 }, { 200, 7 } },
+	paladin = { { 0, 15 }, { 9, 14 }, { 18, 13 }, { 30, 12 }, { 48, 11 }, { 75, 10 }, { 125, 9 } },
+	necromancer = { { 0, 15 }, { 9, 14 }, { 18, 13 }, { 30, 12 }, { 48, 11 }, { 75, 10 }, { 125, 9 } },
+	assassin = { { 0, 16 }, { 8, 15 }, { 16, 14 }, { 27, 13 }, { 42, 12 }, { 65, 11 }, { 102, 10 }, { 174, 9 } },
+	amazon = { { 0, 19 }, { 7, 18 }, { 14, 17 }, { 22, 16 }, { 32, 15 }, { 48, 14 }, { 68, 13 }, { 99, 12 }, { 152, 11 } },
+	druid = { { 0, 18 }, { 4, 17 }, { 10, 16 }, { 19, 15 }, { 30, 14 }, { 46, 13 }, { 68, 12 }, { 99, 11 }, { 163, 10 } },
+	warlock = { { 0, 14 }, { 9, 13 }, { 20, 12 }, { 37, 11 }, { 63, 10 }, { 105, 9 }, { 175, 8 } },
+}
+
+function D2Formulas.getFcrMult(classId: string, fcrPct: number): number
+	local tbl = FCR_TABLES[classId] or FCR_TABLES.barbarian
+	local baseFrames = tbl[1][2]
+	local frames = baseFrames
+	for _, entry in tbl do
+		if fcrPct >= entry[1] then
+			frames = entry[2]
+		end
+	end
+	return math.clamp(frames / baseFrames, 0.5, 1.0)
+end
+
+function D2Formulas.getIasMult(iasPct: number, wsm: number?): number
+	local ias = math.max(0, iasPct)
+	local eias = math.floor(120 * ias / (120 + ias)) - math.clamp(wsm or 0, -35, 25)
+	local effRate = math.clamp(100 + eias, 55, 220)
+	return math.clamp(100 / effRate, 0.45, 1.32)
+end
+
+function D2Formulas.getFrwMult(frwPct: number): number
+	local frw = math.max(0, frwPct)
+	local eff = math.floor(150 * frw / (150 + frw))
+	return math.min(1.72, 1 + eff / 115)
+end
+
+function D2Formulas.getTotalStatPoints(level: number): number
+	-- 5 starter points at Lv1 + 5 per level up
+	return math.max(1, level) * 5
+end
+
+function D2Formulas.getTotalSkillPoints(level: number): number
+	-- Starter skill Rank 1 + 1 free point at Lv1 + 1 per level up
+	return math.max(1, level) + 1
+end
+
+function D2Formulas.getAutoStatWeights(classId: string, hardSkills: { [string]: number }): (number, number, number, number)
+	-- Returns (strW, dexW, vitW, eneW) summing to 1.0
+	if classId == "barbarian" then
+		return 0.35, 0.15, 0.50, 0.0
+	elseif classId == "paladin" then
+		return 0.25, 0.25, 0.50, 0.0
+	elseif classId == "amazon" or classId == "assassin" then
+		return 0.20, 0.35, 0.45, 0.0
+	elseif classId == "druid" then
+		if (hardSkills["dru_werewolf"] or 0) > 0 or (hardSkills["dru_werebear"] or 0) > 0 then
+			return 0.30, 0.20, 0.50, 0.0
+		end
+		return 0.15, 0.0, 0.55, 0.30
+	else
+		-- sorceress, necromancer, warlock
+		return 0.15, 0.0, 0.55, 0.30
+	end
+end
+
+function D2Formulas.computeMonsterAr(mlvl: number, isBoss: boolean): number
+	if isBoss then
+		return 110 + mlvl * 20
+	end
+	return 40 + mlvl * 12
+end
+
+function D2Formulas.computeMonsterDef(mlvl: number, isBoss: boolean): number
+	if isBoss then
+		return 45 + mlvl * 14
+	end
+	return 16 + mlvl * 8
+end
+
+function D2Formulas.computeHitChance(ar: number, enemyDef: number, clvl: number, mlvl: number): number
+	local a = math.max(25, ar)
+	local d = math.max(10, enemyDef)
+	local c = math.max(1, clvl)
+	local m = math.max(1, mlvl)
+	return math.clamp(math.floor(200 * (a / (a + d)) * (c / (c + m)) + 0.5), 5, 95)
+end
+
+function D2Formulas.computeEnemyHitChance(monsterAr: number, playerDef: number, mlvl: number, clvl: number, isRunning: boolean): number
+	if isRunning then
+		-- D2 classic running penalty softened slightly for mobile ARPG feel (88% instead of 95%)
+		return 88
+	end
+	local a = math.max(20, monsterAr)
+	local d = math.max(10, playerDef)
+	local m = math.max(1, mlvl)
+	local c = math.max(1, clvl)
+	return math.clamp(math.floor(200 * (a / (a + d)) * (m / (m + c)) + 0.5), 5, 95)
+end
+
+function D2Formulas.applyElementalRes(rawDmg: number, resVal: number): number
+	local clamped = math.clamp(resVal, -100, 95)
+	return math.max(1, math.floor(rawDmg * math.max(0.05, 1 - clamped / 100) + 0.5))
+end
+
+function D2Formulas.computeCrushingBlowDmg(currentHp: number, isBoss: boolean, isRanged: boolean): number
+	if currentHp <= 1 then return 0 end
+	local pct = if isBoss then 0.125 else 0.25
+	if isRanged then pct *= 0.5 end
+	return math.max(1, math.floor(currentHp * pct))
+end
+
+function D2Formulas.computeDerivedStats(
+	classId: string,
+	level: number,
+	statAlloc: StatAlloc?,
+	hardSkills: { [string]: number }?,
+	equipped: { [string]: any }?,
+	altarHp: number?,
+	altarAtk: number?,
+	altarCrit: number?
+): DerivedStats
+	local cls = SkillsData.CLASSES[classId] or SkillsData.CLASSES.barbarian
+	local lv = math.max(1, level)
+	local alloc = statAlloc or { str = 0, dex = 0, vit = 0, ene = 0 }
+	local skills = hardSkills or {}
+
+	local invStr = math.max(0, math.floor(alloc.str or 0))
+	local invDex = math.max(0, math.floor(alloc.dex or 0))
+	local invVit = math.max(0, math.floor(alloc.vit or 0))
+	local invEne = math.max(0, math.floor(alloc.ene or 0))
+
+	local gearAtk, gearDef, gearHp, gearMp, gearCrit = 0, 0, 0, 0, 0
+	local gearStr, gearDex, gearVit, gearEne = 0, 0, 0, 0
+	local gearAr, gearBlock, gearSpellPct = 0, 0, 0
+	local gearFcr, gearIas, gearFrw = 0, 0, 0
+	local gearLl, gearMl, gearCb, gearDs, gearDr = 0, 0, 0, 0, 0
+	local gearAllRes, gearFRes, gearCRes, gearLRes, gearPRes = 0, 0, 0, 0, 0
+	local allSkills = 0
+	local hasOffhand = false
+
+	if equipped then
+		for slot, item in equipped do
+			if type(item) ~= "table" then continue end
+			local rMult = 1 + (item.reinforce or 0) * 0.15
+			gearAtk += math.floor((item.atk or 0) * rMult)
+			gearDef += math.floor((item.def or 0) * rMult)
+			gearHp += (item.hp or 0)
+			gearMp += (item.mp or 0)
+			gearCrit += (item.critPct or 0)
+			gearStr += (item.str or 0)
+			gearDex += (item.dex or 0)
+			gearVit += (item.vit or 0)
+			gearEne += (item.ene or 0)
+			gearAr += (item.ar or 0)
+			gearBlock += (item.blockPct or 0)
+			gearSpellPct += (item.spellPct or 0)
+			gearFcr += (item.fcrPct or 0)
+			gearIas += (item.iasPct or 0)
+			gearFrw += (item.frwPct or 0)
+			gearLl += (item.lifeLeech or 0)
+			gearMl += (item.manaLeech or 0)
+			gearCb += (item.crushingBlow or 0)
+			gearDs += (item.deadlyStrike or 0)
+			gearDr += (item.physDr or 0)
+			gearAllRes += (item.allRes or 0)
+			gearFRes += (item.fireRes or 0)
+			gearCRes += (item.coldRes or 0)
+			gearLRes += (item.lightRes or 0)
+			gearPRes += (item.poisonRes or 0)
+			allSkills += (item.allSkills or 0)
+			if slot == "offhand" then
+				hasOffhand = true
+				if (item.blockPct or 0) == 0 then
+					gearBlock += 22 -- Default buckler/shield base block
+				end
+			end
+			-- Grant subtle authentic D2 secondary stats from v1 rarity items
+			if item.rarity == "unique" then
+				gearAllRes += 10
+				gearFcr += 10
+				gearIas += 10
+				gearLl += 3
+				gearCb += 8
+				allSkills += 1
+			elseif item.rarity == "rare" then
+				gearAllRes += 5
+				gearFcr += 5
+				gearIas += 5
+				gearLl += 2
+			elseif item.rarity == "magic" then
+				gearAllRes += 2
+			end
+		end
+	end
+
+	-- Aggregate invested skill passive/stat bonuses (exact diaRpgState.ts rule)
+	local skillAtkPct, skillSpellPct, skillHpFlat, skillMpFlat = 0, 0, 0, 0
+	local skillDefPct, skillCritPct, skillBlockPct, skillArPct = 0, 0, 0, 0
+	local skillAllRes, skillFRes, skillCRes, skillLRes, skillPRes = 0, 0, 0, 0, 0
+	local skillPointsSpent = 0
+
+	for sid, hardRank in skills do
+		local hr = math.max(0, math.floor(hardRank or 0))
+		if hr <= 0 then continue end
+		skillPointsSpent += hr
+		local sk = SkillsData.SKILLS[sid]
+		if not sk then continue end
+		local eff = hr + allSkills
+		local b = sk.bonus
+		if b then
+			skillAtkPct += (b.atkPct or 0) * eff
+			skillSpellPct += (b.spellPct or 0) * eff
+			skillHpFlat += (b.hpFlat or 0) * eff
+			skillMpFlat += (b.mpFlat or 0) * eff
+			skillDefPct += (b.defPct or 0) * eff
+			skillCritPct += (b.critPct or 0) * eff
+			skillBlockPct += (b.blockPct or 0) * eff
+			skillArPct += (b.arPct or 0) * eff
+			skillAllRes += (b.allRes or 0) * eff
+			skillFRes += (b.fireRes or 0) * eff
+			skillCRes += (b.coldRes or 0) * eff
+			skillLRes += (b.lightRes or 0) * eff
+			skillPRes += (b.poisonRes or 0) * eff
+		end
+		-- Authentic D2R defense / speed passive overrides
+		if sid == "bar_iron_skin" then
+			skillDefPct += 30 + (eff - 1) * 10
+		elseif sid == "bar_increased_speed" then
+			gearFrw += math.min(45, 10 + (eff - 1) * 3)
+		elseif sid == "asn_burst_of_speed" then
+			gearIas += math.min(45, 12 + (eff - 1) * 3)
+			gearFrw += math.min(35, 10 + (eff - 1) * 2)
+		elseif sid == "pal_fanaticism" then
+			gearIas += math.min(35, 12 + (eff - 1) * 2)
+		elseif sid == "pal_vigor" then
+			gearFrw += math.min(35, 10 + (eff - 1) * 2)
+		elseif sid == "bar_frenzy" then
+			gearIas += math.min(30, 8 + (eff - 1) * 2)
+		elseif sid == "pal_holy_shield" then
+			skillDefPct += math.floor((25 + (eff - 1) * 15) * 0.25)
+			skillBlockPct += math.floor((14 + math.min(24, math.floor((eff - 1) * 1.3))) * 0.25)
+		elseif sid == "bar_bash" or sid == "pal_smite" or sid == "bar_whirlwind" then
+			gearCb += math.min(15, eff)
+		elseif sid == "asn_cobra_strike" or sid == "nec_life_tap" or sid == "dru_feral_rage" or sid == "dru_hunger" or sid == "war_hex_siphon" then
+			gearLl += math.min(10, 2 + math.floor(eff * 0.5))
+			gearMl += math.min(8, 1 + math.floor(eff * 0.4))
+		end
+	end
+
+	local totalStr = cls.baseStr + invStr + gearStr
+	local totalDex = cls.baseDex + invDex + gearDex
+	local totalVit = cls.baseVit + invVit + gearVit
+	local totalEne = cls.baseEne + invEne + gearEne
+
+	-- Life & Mana (scaled comfortably for Act 1 ARPG HP pool while honoring VIT/ENE formulas)
+	local baseHpPool = cls.baseHp * 2.2 + invVit * cls.hpPerVit * 2.0 + (lv - 1) * (cls.hpPerLevel * 8) + gearHp + skillHpFlat + gearVit * cls.hpPerVit * 2.0
+	local baseMpPool = cls.baseMp * 2.4 + invEne * cls.mpPerEne * 2.0 + (lv - 1) * (cls.mpPerLevel * 5) + gearMp + skillMpFlat + gearEne * cls.mpPerEne * 2.0
+
+	-- Starlight Altar blessings (Celia)
+	local aHp = altarHp or 0
+	local aAtk = altarAtk or 0
+	local aCrit = altarCrit or 0
+	if aHp > 0 then baseHpPool = math.floor(baseHpPool * (1 + aHp * 0.12)) end
+
+	-- Attack Rating, Defense, Block Chance
+	local baseAr = math.max(25, totalDex * 5 - 35 + gearAr + lv * 10)
+	local attackRating = math.floor(baseAr * (1 + skillArPct / 100) + 0.5)
+
+	local baseDef = math.floor(totalDex / 4) + gearDef + 10 + lv * 2
+	local defense = math.floor(baseDef * (1 + skillDefPct / 100) + 0.5)
+
+	local totalBlocking = gearBlock + (if hasOffhand and gearBlock > 0 then cls.classBlockBonus else 0) + skillBlockPct
+	local blockChance = if totalBlocking > 0
+		then math.clamp(math.floor((totalBlocking * math.max(0, totalDex - 15)) / math.max(1, lv * 2)), 0, 75)
+		else 0
+
+	-- Weapon Stat ED & Spell Power
+	local isRangedCls = (classId == "amazon")
+	local statEdPct = if isRangedCls then totalDex * 1.0 elseif classId == "assassin" then (totalStr * 0.75 + totalDex * 0.75) else totalStr * 1.0
+	local rawAtk = math.max(14, 18 + gearAtk + (lv - 1) * 3.8)
+	local atk = math.floor(rawAtk * (1 + (statEdPct + skillAtkPct) / 100) + 0.5)
+	if aAtk > 0 then atk = math.floor(atk * (1 + aAtk * 0.10)) end
+
+	local spellPowerPct = math.floor(totalEne * 1.25 + gearSpellPct + skillSpellPct + gearFcr * 0.35 + 0.5)
+
+	-- Critical Strike + Deadly Strike sequential roll
+	local baseCrit = math.clamp(6 + totalDex * 0.15 + gearCrit + skillCritPct + aCrit * 4, 5, 85)
+	local combinedCrit = math.min(95, math.floor(baseCrit + ((100 - baseCrit) * math.clamp(gearDs, 0, 100)) / 100 + 0.5))
+
+	-- 4 Elemental Resistances (Normal cap 75%)
+	local fireRes = math.clamp(math.floor(gearAllRes + gearFRes + skillAllRes + skillFRes + 0.5), -100, 75)
+	local coldRes = math.clamp(math.floor(gearAllRes + gearCRes + skillAllRes + skillCRes + 0.5), -100, 75)
+	local lightRes = math.clamp(math.floor(gearAllRes + gearLRes + skillAllRes + skillLRes + 0.5), -100, 75)
+	local poisonRes = math.clamp(math.floor(gearAllRes + gearPRes + skillAllRes + skillPRes + 0.5), -100, 75)
+	local physDr = math.clamp(gearDr, 0, 50)
+
+	local statTotal = D2Formulas.getTotalStatPoints(lv)
+	local statSpent = invStr + invDex + invVit + invEne
+	local skillTotal = D2Formulas.getTotalSkillPoints(lv)
+
+	return {
+		str = totalStr,
+		dex = totalDex,
+		vit = totalVit,
+		ene = totalEne,
+		maxHp = math.max(80, math.floor(baseHpPool + 0.5)),
+		maxMp = math.max(40, math.floor(baseMpPool + 0.5)),
+		atk = math.max(12, atk),
+		spellPowerPct = spellPowerPct,
+		attackRating = attackRating,
+		def = math.max(8, defense),
+		blockChance = blockChance,
+		crit = combinedCrit,
+		fcrPct = gearFcr,
+		iasPct = gearIas,
+		frwPct = gearFrw,
+		fcrMult = D2Formulas.getFcrMult(classId, gearFcr),
+		iasMult = D2Formulas.getIasMult(gearIas, 0),
+		frwMult = D2Formulas.getFrwMult(gearFrw),
+		lifeLeech = math.min(25, gearLl),
+		manaLeech = math.min(20, gearMl),
+		crushingBlow = math.min(60, gearCb),
+		physDr = physDr,
+		fireRes = fireRes,
+		coldRes = coldRes,
+		lightRes = lightRes,
+		poisonRes = poisonRes,
+		allSkills = allSkills,
+		statPointsTotal = statTotal,
+		statPointsLeft = math.max(0, statTotal - statSpent),
+		skillPointsTotal = skillTotal,
+		skillPointsLeft = math.max(0, skillTotal - skillPointsSpent),
+	}
+end
+
+return D2Formulas
+
+]=====], nil)
 upsert('ReplicatedStorage', 'Shared', 'ClassesData', 'ModuleScript', [=====[
 --!strict
 -- ReplicatedStorage/Shared/ClassesData (ModuleScript)
--- v1.0 3 Playable Classes: Barbarian (Melee), Sorceress (Magic), Amazon (Ranged)
--- Skills map 1:1 to SNSHero diaSkillsData.ts and atlas_skills_v1 (4x4 @ 128px)
+-- Phase 2-A: All 8 Playable Diablo II Classes backed by SkillsData (240 Skills)
 
-export type SkillSpec = {
-	id: string,
-	slot: "basic" | "s1" | "s2" | "s3",
-	i18nKey: string,
-	atlasCol: number,
-	atlasRow: number,
-	cooldown: number,
-	mpCost: number,
-	dmgMult: number,
-	range: number,
-	kind: "melee" | "whirlwind" | "leap" | "buff_party" | "proj" | "multishot" | "nova_frost" | "teleport" | "meteor" | "chain_lightning",
-	projKey: string?,
-	vfxKey: string?,
-}
+local SkillsData = require(script.Parent:WaitForChild("SkillsData"))
 
-export type ClassSpec = {
+export type ClassSummary = {
 	id: string,
 	i18nKey: string,
 	descKey: string,
@@ -484,80 +978,30 @@ export type ClassSpec = {
 	accent: Color3,
 	baseHp: number,
 	baseMp: number,
-	hpPerLevel: number,
-	mpPerLevel: number,
 	baseAtk: number,
-	atkPerLevel: number,
 	baseDef: number,
 	walkSpeed: number,
-	skills: { basic: SkillSpec, s1: SkillSpec, s2: SkillSpec, s3: SkillSpec },
+	starterSkillId: string,
 }
 
-local ClassesData: { [string]: ClassSpec } = {
-	barbarian = {
-		id = "barbarian",
-		i18nKey = "cls_barbarian",
-		descKey = "cls_barbarian_desc",
-		spriteKey = "barbarian",
-		accent = Color3.fromRGB(220, 68, 56),
-		baseHp = 190,
-		baseMp = 70,
-		hpPerLevel = 28,
-		mpPerLevel = 6,
+local ClassesData: { [string]: ClassSummary } = {}
+
+for _, cid in SkillsData.CLASS_ORDER do
+	local c = SkillsData.CLASSES[cid]
+	ClassesData[cid] = {
+		id = cid,
+		i18nKey = "cls_" .. cid,
+		descKey = "cls_" .. cid .. "_desc",
+		spriteKey = c.spriteKey,
+		accent = c.accent,
+		baseHp = math.floor(c.baseHp * 2.2),
+		baseMp = math.floor(c.baseMp * 2.4),
 		baseAtk = 26,
-		atkPerLevel = 5,
-		baseDef = 16,
-		walkSpeed = 19,
-		skills = {
-			basic = { id = "bar_bash", slot = "basic", i18nKey = "sk_bar_bash", atlasCol = 0, atlasRow = 0, cooldown = 0.36, mpCost = 0, dmgMult = 1.0, range = 8.4, kind = "melee", vfxKey = "vfx_hit_slash_crit" },
-			s1 = { id = "bar_whirlwind", slot = "s1", i18nKey = "sk_bar_whirlwind", atlasCol = 1, atlasRow = 0, cooldown = 3.2, mpCost = 16, dmgMult = 0.78, range = 9.8, kind = "whirlwind", vfxKey = "vfx_bar_whirlwind" },
-			s2 = { id = "bar_leap_attack", slot = "s2", i18nKey = "sk_bar_leap_attack", atlasCol = 2, atlasRow = 0, cooldown = 4.5, mpCost = 18, dmgMult = 2.1, range = 14.0, kind = "leap", vfxKey = "vfx_hit_slash_crit" },
-			s3 = { id = "bar_battle_orders", slot = "s3", i18nKey = "sk_bar_battle_orders", atlasCol = 3, atlasRow = 0, cooldown = 14.0, mpCost = 22, dmgMult = 0, range = 28.0, kind = "buff_party", vfxKey = "vfx_bar_battle_orders" },
-		},
-	},
-	sorceress = {
-		id = "sorceress",
-		i18nKey = "cls_sorceress",
-		descKey = "cls_sorceress_desc",
-		spriteKey = "sorceress",
-		accent = Color3.fromRGB(96, 152, 248),
-		baseHp = 135,
-		baseMp = 140,
-		hpPerLevel = 16,
-		mpPerLevel = 16,
-		baseAtk = 30,
-		atkPerLevel = 6,
-		baseDef = 9,
-		walkSpeed = 18.5,
-		skills = {
-			basic = { id = "sor_fire_ball", slot = "basic", i18nKey = "sk_sor_fire_ball", atlasCol = 0, atlasRow = 1, cooldown = 0.42, mpCost = 4, dmgMult = 1.05, range = 30.0, kind = "proj", projKey = "proj_fireball", vfxKey = "vfx_hit_slash_crit" },
-			s1 = { id = "sor_frost_nova", slot = "s1", i18nKey = "sk_sor_frost_nova", atlasCol = 1, atlasRow = 1, cooldown = 3.8, mpCost = 20, dmgMult = 1.45, range = 13.5, kind = "nova_frost", vfxKey = "vfx_sor_frost_nova" },
-			s2 = { id = "sor_teleport", slot = "s2", i18nKey = "sk_sor_teleport", atlasCol = 2, atlasRow = 1, cooldown = 2.6, mpCost = 14, dmgMult = 0, range = 18.0, kind = "teleport", vfxKey = "vfx_portal_blue" },
-			s3 = { id = "sor_meteor", slot = "s3", i18nKey = "sk_sor_meteor", atlasCol = 3, atlasRow = 1, cooldown = 6.5, mpCost = 34, dmgMult = 2.9, range = 24.0, kind = "meteor", vfxKey = "vfx_sor_meteor_flame" },
-		},
-	},
-	amazon = {
-		id = "amazon",
-		i18nKey = "cls_amazon",
-		descKey = "cls_amazon_desc",
-		spriteKey = "amazon",
-		accent = Color3.fromRGB(234, 179, 8),
-		baseHp = 160,
-		baseMp = 95,
-		hpPerLevel = 22,
-		mpPerLevel = 10,
-		baseAtk = 28,
-		atkPerLevel = 5.5,
 		baseDef = 12,
-		walkSpeed = 20,
-		skills = {
-			basic = { id = "ama_magic_arrow", slot = "basic", i18nKey = "sk_ama_magic_arrow", atlasCol = 0, atlasRow = 2, cooldown = 0.34, mpCost = 0, dmgMult = 0.96, range = 32.0, kind = "proj", projKey = "proj_arrow", vfxKey = "vfx_hit_slash_crit" },
-			s1 = { id = "ama_multiple_shot", slot = "s1", i18nKey = "sk_ama_multiple_shot", atlasCol = 1, atlasRow = 2, cooldown = 2.4, mpCost = 14, dmgMult = 0.95, range = 30.0, kind = "multishot", projKey = "proj_arrow", vfxKey = "vfx_hit_slash_crit" },
-			s2 = { id = "ama_freezing_arrow", slot = "s2", i18nKey = "sk_ama_freezing_arrow", atlasCol = 2, atlasRow = 2, cooldown = 4.0, mpCost = 20, dmgMult = 1.85, range = 30.0, kind = "proj", projKey = "proj_ice_arrow", vfxKey = "vfx_sor_frost_nova" },
-			s3 = { id = "ama_lightning_fury", slot = "s3", i18nKey = "sk_ama_lightning_fury", atlasCol = 3, atlasRow = 2, cooldown = 5.5, mpCost = 26, dmgMult = 2.35, range = 28.0, kind = "chain_lightning", projKey = "proj_lightning_bolt", vfxKey = "vfx_ama_lightning_fury" },
-		},
-	},
-}
+		walkSpeed = c.walkSpeed,
+		starterSkillId = c.starterSkillId,
+	}
+end
 
 return ClassesData
 
@@ -1014,11 +1458,10 @@ return module
 upsert('ReplicatedStorage', 'Simulation', 'PlayerMovement', 'ModuleScript', [=====[
 --!strict
 -- ReplicatedStorage/Simulation/PlayerMovement (ModuleScript)
--- Compact Server Authority HRP attributes (<400B total):
---   V=Vec3(hp,maxHp,mp), V2=Vec3(maxMp,lv,slot), St=Vec3(atk,def,crit),
---   Cls, An, F=Vec2(fx,fz), DD=Vec2(dx,dz), InB=bitmask(1=Dash..128=Downed),
---   CD2.Y=dashReadyAt, CD3.Y=invulnEndsAt, CD3.Z=buffEndsAt,
---   TM1=Vec3(dashEndsAt,atkEndsAt,whirlEndsAt), TM2.Z=deadUntil, RP=reviveProg
+-- Phase 2-A: Server Authority Movement with D2 FRW Breakpoint & Battle Orders MaxHP/MaxMP Scaling
+-- Compact HRP layout synchronized with Combat.luau:
+--   CD2.Z = rDash, CD3.Z = invulnEnds, CD4 = (buffEnds, boBonusPct, buffAtkPct),
+--   D2S.Z = frwMult, InB bit 1 = Dash, bit 256 = Downed
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -1064,34 +1507,37 @@ function group.SimulatePlayer(player: Player, humanoid: Humanoid, root: BasePart
 
 	local v = (root:GetAttribute("V") :: Vector3?) or Vector3.new(cls.baseHp, cls.baseHp, cls.baseMp)
 	local v2 = (root:GetAttribute("V2") :: Vector3?) or Vector3.new(cls.baseMp, 1, 0)
+	local d2s = (root:GetAttribute("D2S") :: Vector3?) or Vector3.new(1, 1, 1)
 	local f = (root:GetAttribute("F") :: Vector2?) or Vector2.new(1, 0)
 	local dd = (root:GetAttribute("DD") :: Vector2?) or Vector2.new(1, 0)
 	local inB = (root:GetAttribute("InB") :: number?) or 0
 	local cd2 = (root:GetAttribute("CD2") :: Vector3?) or Vector3.zero
 	local cd3 = (root:GetAttribute("CD3") :: Vector3?) or Vector3.zero
+	local cd4 = (root:GetAttribute("CD4") :: Vector3?) or Vector3.zero
 	local tm1 = (root:GetAttribute("TM1") :: Vector3?) or Vector3.zero
 	local tm2 = (root:GetAttribute("TM2") :: Vector3?) or Vector3.zero
 
 	local hp, baseMaxHp, mp = v.X, math.max(1, v.Y), v.Z
-	local maxMp, sessionSlot = math.max(1, v2.X), math.floor(v2.Z + 0.5)
-	local buffEndsAt = cd3.Z
-	local effectiveMaxHp = math.floor(baseMaxHp * (if now < buffEndsAt then 1.30 else 1.0))
+	local baseMaxMp, sessionSlot = math.max(1, v2.X), math.floor(v2.Z + 0.5)
+	local boMult = if now < cd4.X and cd4.Y > 0 then (1 + cd4.Y / 100) else 1.0
+	local effectiveMaxHp = math.floor(baseMaxHp * boMult)
+	local effectiveMaxMp = math.floor(baseMaxMp * boMult)
 	local facingX, facingZ = f.X, f.Y
 
 	local inTown = sessionSlot == 0 and root.Position.X < 62
 	if hp > 0 then
 		if inTown then
 			hp = math.min(effectiveMaxHp, hp + effectiveMaxHp * 0.16 * deltaTime)
-			mp = math.min(maxMp, mp + maxMp * 0.25 * deltaTime)
+			mp = math.min(effectiveMaxMp, mp + effectiveMaxMp * 0.25 * deltaTime)
 		else
-			mp = math.min(maxMp, mp + (5 + maxMp * 0.04) * deltaTime)
+			mp = math.min(effectiveMaxMp, mp + (5 + effectiveMaxMp * 0.04) * deltaTime)
 		end
 	end
 
-	local downed = bit32.band(inB, 128) ~= 0
+	local downed = bit32.band(inB, 256) ~= 0
 	local reviveProg = (root:GetAttribute("RP") :: number?) or 0
 	local deadUntil = tm2.Z
-	local invulnEndsAt = cd3.Y
+	local invulnEndsAt = cd3.Z
 
 	if hp <= 0 then
 		if sessionSlot > 0 then
@@ -1113,7 +1559,7 @@ function group.SimulatePlayer(player: Player, humanoid: Humanoid, root: BasePart
 				reviveProg += REVIVE_RATE * deltaTime
 				if reviveProg >= 1.0 then
 					hp = math.floor(effectiveMaxHp * 0.55)
-					mp = math.floor(maxMp * 0.55)
+					mp = math.floor(effectiveMaxMp * 0.55)
 					downed = false
 					reviveProg = 0
 					invulnEndsAt = now + 2.0
@@ -1122,22 +1568,22 @@ function group.SimulatePlayer(player: Player, humanoid: Humanoid, root: BasePart
 				reviveProg = math.max(0, reviveProg - 0.15 * deltaTime)
 			end
 			root:SetAttribute("V", Vector3.new(hp, baseMaxHp, mp))
-			root:SetAttribute("CD3", Vector3.new(cd3.X, invulnEndsAt, cd3.Z))
-			root:SetAttribute("InB", setBit(inB, 128, downed))
+			root:SetAttribute("CD3", Vector3.new(cd3.X, cd3.Y, invulnEndsAt))
+			root:SetAttribute("InB", setBit(inB, 256, downed))
 			root:SetAttribute("RP", reviveProg)
 			root:SetAttribute("An", if downed then "dead" else "idle")
 			return
 		else
 			if deadUntil <= 0 then deadUntil = now + 2.5 end
 			if now >= deadUntil then
-				hp = effectiveMaxHp; mp = maxMp; deadUntil = 0; downed = false
+				hp = effectiveMaxHp; mp = effectiveMaxMp; deadUntil = 0; downed = false
 				root.CFrame = CFrame.new(WorldConfig.SPAWN_TOWN)
 				root.AssemblyLinearVelocity = Vector3.zero
 			else
 				humanoid.WalkSpeed = 0
 				root:SetAttribute("V", Vector3.new(0, baseMaxHp, mp))
 				root:SetAttribute("TM2", Vector3.new(tm2.X, tm2.Y, deadUntil))
-				root:SetAttribute("InB", setBit(inB, 128, true))
+				root:SetAttribute("InB", setBit(inB, 256, true))
 				root:SetAttribute("An", "dead")
 				return
 			end
@@ -1158,13 +1604,13 @@ function group.SimulatePlayer(player: Player, humanoid: Humanoid, root: BasePart
 	local dashAction = getAction(context, "DashAction")
 	local held = dashAction ~= nil and dashAction:GetState() == true
 	local wasHeld = bit32.band(inB, 1) ~= 0
-	local dashReadyAt = cd2.Y
+	local dashReadyAt = cd2.Z
 	local dashEndsAt = tm1.X
 
 	if held and not wasHeld and now >= dashReadyAt then
 		dashEndsAt = now + DASH_DURATION
 		dashReadyAt = now + DASH_COOLDOWN
-		invulnEndsAt = now + DASH_DURATION + 0.10
+		invulnEndsAt = math.max(invulnEndsAt, now + DASH_DURATION + 0.10)
 		local dashVec = if moving then horizMove.Unit else Vector3.new(facingX, 0, facingZ)
 		if dashVec.Magnitude < 0.01 then dashVec = Vector3.new(facingX, 0, 0) else dashVec = dashVec.Unit end
 		dd = Vector2.new(dashVec.X, dashVec.Z)
@@ -1173,14 +1619,15 @@ function group.SimulatePlayer(player: Player, humanoid: Humanoid, root: BasePart
 	local dashing = now < dashEndsAt
 	local atkEndsAt = tm1.Y
 	local whirlEndsAt = tm1.Z
+	local frwMult = math.clamp(d2s.Z, 0.8, 1.72)
 
 	if dashing then
 		humanoid.WalkSpeed = DASH_SPEED
 		root.AssemblyLinearVelocity = Vector3.new(dd.X * DASH_SPEED, root.AssemblyLinearVelocity.Y, dd.Y * DASH_SPEED)
 	elseif now < whirlEndsAt then
-		humanoid.WalkSpeed = cls.walkSpeed * 0.90
+		humanoid.WalkSpeed = cls.walkSpeed * frwMult * 0.90
 	else
-		humanoid.WalkSpeed = cls.walkSpeed
+		humanoid.WalkSpeed = cls.walkSpeed * frwMult
 	end
 
 	local pos = root.Position
@@ -1193,13 +1640,13 @@ function group.SimulatePlayer(player: Player, humanoid: Humanoid, root: BasePart
 	if now < whirlEndsAt or now < atkEndsAt then animState = "atk"
 	elseif moving or dashing then animState = "walk" end
 
-	inB = setBit(setBit(inB, 1, held), 128, downed)
-	root:SetAttribute("V", Vector3.new(math.min(hp, effectiveMaxHp), baseMaxHp, mp))
+	inB = setBit(setBit(inB, 1, held), 256, downed)
+	root:SetAttribute("V", Vector3.new(math.min(hp, effectiveMaxHp), baseMaxHp, math.min(mp, effectiveMaxMp)))
 	root:SetAttribute("F", Vector2.new(facingX, facingZ))
 	root:SetAttribute("DD", dd)
 	root:SetAttribute("InB", inB)
-	root:SetAttribute("CD2", Vector3.new(cd2.X, dashReadyAt, cd2.Z))
-	root:SetAttribute("CD3", Vector3.new(cd3.X, invulnEndsAt, cd3.Z))
+	root:SetAttribute("CD2", Vector3.new(cd2.X, cd2.Y, dashReadyAt))
+	root:SetAttribute("CD3", Vector3.new(cd3.X, cd3.Y, invulnEndsAt))
 	root:SetAttribute("TM1", Vector3.new(dashEndsAt, atkEndsAt, whirlEndsAt))
 	root:SetAttribute("TM2", Vector3.new(tm2.X, tm2.Y, deadUntil))
 	root:SetAttribute("RP", reviveProg)
@@ -1232,10 +1679,14 @@ return group
 upsert('ReplicatedStorage', 'Simulation', 'Projectiles', 'ModuleScript', [=====[
 --!strict
 -- ReplicatedStorage/Simulation/Projectiles (ModuleScript)
--- Server Authority deterministic projectiles (compact attributes)
+-- Phase 2-A: Server Authority Deterministic Projectiles (Supports Spiral Blessed Hammer / Tornado + Elemental Resistance)
 
 local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
+
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local D2Formulas = require(Shared:WaitForChild("D2Formulas"))
 
 local group = {}
 
@@ -1245,7 +1696,8 @@ end
 
 function group.spawn(
 	ownerId: number, team: string, projKey: string, origin: Vector3, dirXZ: Vector3,
-	speed: number, dmg: number, ttl: number, splashRadius: number, freezeSec: number, sessionSlot: number
+	speed: number, dmg: number, ttl: number, splashRadius: number, freezeSec: number, sessionSlot: number,
+	spinRate: number?
 )
 	local folder = getFolder()
 	if not folder then return end
@@ -1262,6 +1714,9 @@ function group.spawn(
 	p:SetAttribute("Dir", Vector3.new(d.X, d.Z, speed))
 	p:SetAttribute("Hit", Vector3.new(dmg, splashRadius, freezeSec))
 	p:SetAttribute("Own", Vector3.new(ownerId, sessionSlot, time() + ttl))
+	if spinRate and spinRate ~= 0 then
+		p:SetAttribute("Spin", spinRate)
+	end
 	p:SetAttribute("Removed", false)
 	p.Parent = folder
 	if RunService:IsClient() then
@@ -1296,11 +1751,23 @@ function group.Simulate(deltaTime: number)
 		if now >= own.Z then inst:SetAttribute("Removed", true); continue end
 
 		local dv = (inst:GetAttribute("Dir") :: Vector3?) or Vector3.new(1, 0, 42)
+		local spin = (inst:GetAttribute("Spin") :: number?) or 0
+		local dx, dz, spd = dv.X, dv.Y, dv.Z
+		if spin ~= 0 then
+			local ang = spin * deltaTime
+			local c, s = math.cos(ang), math.sin(ang)
+			local ndx = dx * c - dz * s
+			local ndz = dx * s + dz * c
+			dx, dz = ndx, ndz
+			inst:SetAttribute("Dir", Vector3.new(dx, dz, spd))
+		end
+
 		local hv = (inst:GetAttribute("Hit") :: Vector3?) or Vector3.new(20, 0, 0)
-		local nextPos = inst.Position + Vector3.new(dv.X * dv.Z * deltaTime, 0, dv.Y * dv.Z * deltaTime)
+		local nextPos = inst.Position + Vector3.new(dx * spd * deltaTime, 0, dz * spd * deltaTime)
 		inst.CFrame = CFrame.new(nextPos.X, 2.8, nextPos.Z)
 
 		local team = (inst:GetAttribute("Tm") :: string?) or "player"
+		local pkey = (inst:GetAttribute("PK") :: string?) or ""
 		local dmg, splash, freezeSec = hv.X, hv.Y, hv.Z
 		local ownerId, slot = math.floor(own.X + 0.5), math.floor(own.Y + 0.5)
 
@@ -1315,7 +1782,7 @@ function group.Simulate(deltaTime: number)
 			if hitEnemy then
 				local step = math.floor(now * 60 + 0.5)
 				local isCrit = Random.new(step * 1000003 + ownerId):NextNumber() < 0.22
-				local finalDmg = if isCrit then math.floor(dmg * 1.6) else dmg
+				local finalDmg = if isCrit then math.floor(dmg * 1.65) else dmg
 				if splash > 0 then
 					for _, enemy in enemiesFolder:GetChildren() do
 						local eroot = enemy:FindFirstChild("HumanoidRootPart") :: BasePart?
@@ -1337,12 +1804,21 @@ function group.Simulate(deltaTime: number)
 				if math.floor(pv2.Z + 0.5) ~= slot then continue end
 				local pv = (proot:GetAttribute("V") :: Vector3?) or Vector3.zero
 				local pcd3 = (proot:GetAttribute("CD3") :: Vector3?) or Vector3.zero
-				if pv.X <= 0 or now < pcd3.Y then continue end
+				if pv.X <= 0 or now < pcd3.Z then continue end -- invulnEnds is CD3.Z
 				if Vector3.new(proot.Position.X - nextPos.X, 0, proot.Position.Z - nextPos.Z).Magnitude <= 2.8 then
-					local pst = (proot:GetAttribute("St") :: Vector3?) or Vector3.new(20, 10, 15)
-					local mitigated = math.max(4, math.floor(dmg * (100 / (100 + pst.Y * 2.2))))
+					local r1 = (proot:GetAttribute("R1") :: Vector3?) or Vector3.zero
+					local r2 = (proot:GetAttribute("R2") :: Vector3?) or Vector3.zero
+					local mitigated: number
+					if pkey == "proj_poison_cloud" then
+						mitigated = D2Formulas.applyElementalRes(dmg, r2.X)
+					elseif pkey == "proj_fireball" then
+						mitigated = D2Formulas.applyElementalRes(dmg, r1.X)
+					else
+						local pst = (proot:GetAttribute("St") :: Vector3?) or Vector3.new(20, 10, 15)
+						mitigated = math.max(4, math.floor(dmg * (100 / (100 + pst.Y * 1.6))))
+					end
 					proot:SetAttribute("V", Vector3.new(math.max(0, pv.X - mitigated), pv.Y, pv.Z))
-					proot:SetAttribute("CD3", Vector3.new(pcd3.X, math.max(pcd3.Y, now + 0.25), pcd3.Z))
+					proot:SetAttribute("CD3", Vector3.new(pcd3.X, pcd3.Y, math.max(pcd3.Z, now + 0.25)))
 					proot:SetAttribute("LD", now)
 					inst:SetAttribute("Removed", true)
 					break
@@ -1376,7 +1852,12 @@ return group
 upsert('ReplicatedStorage', 'Simulation', 'Combat', 'ModuleScript', [=====[
 --!strict
 -- ReplicatedStorage/Simulation/Combat (ModuleScript)
--- Compact Server Authority HRP attributes (<400B total)
+-- Phase 2-A: Server Authority 8-Class 240-Skill Combat Engine + 4-Skill Free Hotbar (Q/E/R/F) + D2 Formulas
+-- Strict <520B HRP Attribute Budget:
+--   V(hp,baseMaxHp,mp), V2(maxMp,lv,slot), St(atk,def,crit),
+--   D2C(ar,block,spellPct), D2S(fcrM,iasM,frwM), D2L(ll,ml,cb),
+--   R1(fRes,cRes,lRes), R2(pRes,physDr,allSk), HB("id:r:syn|..."),
+--   CD1(rBasic,rS1,rS2), CD2(rS3,rS4,rDash), CD3(rPotHp,rPotMp,invuln), CD4(buffEnds,boPct,buffAtkPct)
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -1384,6 +1865,8 @@ local RunService = game:GetService("RunService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local ClassesData = require(Shared:WaitForChild("ClassesData"))
+local D2Formulas = require(Shared:WaitForChild("D2Formulas"))
+local SkillsData = require(Shared:WaitForChild("SkillsData"))
 local Projectiles = require(script.Parent:WaitForChild("Projectiles"))
 
 local group = {}
@@ -1393,9 +1876,12 @@ group.Actions = {
 	{ Name = "Skill1", Type = Enum.InputActionType.Bool, Keys = { Enum.KeyCode.Q, Enum.KeyCode.One, Enum.KeyCode.ButtonY } },
 	{ Name = "Skill2", Type = Enum.InputActionType.Bool, Keys = { Enum.KeyCode.E, Enum.KeyCode.Two, Enum.KeyCode.ButtonL1 } },
 	{ Name = "Skill3", Type = Enum.InputActionType.Bool, Keys = { Enum.KeyCode.R, Enum.KeyCode.Three, Enum.KeyCode.ButtonR1 } },
-	{ Name = "PotionHp", Type = Enum.InputActionType.Bool, Keys = { Enum.KeyCode.Z, Enum.KeyCode.Four, Enum.KeyCode.DPadLeft } },
-	{ Name = "PotionMp", Type = Enum.InputActionType.Bool, Keys = { Enum.KeyCode.X, Enum.KeyCode.Five, Enum.KeyCode.DPadRight } },
+	{ Name = "Skill4", Type = Enum.InputActionType.Bool, Keys = { Enum.KeyCode.F, Enum.KeyCode.Four, Enum.KeyCode.ButtonL2 } },
+	{ Name = "PotionHp", Type = Enum.InputActionType.Bool, Keys = { Enum.KeyCode.Z, Enum.KeyCode.Five, Enum.KeyCode.DPadLeft } },
+	{ Name = "PotionMp", Type = Enum.InputActionType.Bool, Keys = { Enum.KeyCode.X, Enum.KeyCode.Six, Enum.KeyCode.DPadRight } },
 }
+
+local HB_ATTRS = { "HB1", "HB2", "HB3", "HB4" }
 
 local function stepRandom(salt: number): Random
 	local step = math.floor(time() * 60 + 0.5)
@@ -1427,14 +1913,57 @@ local function resolveAimDir(root: BasePart, context: Instance): Vector3
 	return if v.Magnitude > 0.05 then v.Unit else Vector3.new(1, 0, 0)
 end
 
-local function hitEnemy(attacker: Player, attackerRoot: BasePart, enemyRoot: BasePart, baseDmg: number, knockback: number, slowSec: number)
-	if RunService:GetPredictionStatus(enemyRoot) == Enum.PredictionStatus.None then return end
+-- Returns (hpLeechGain, mpLeechGain)
+local function hitEnemy(
+	attacker: Player,
+	attackerRoot: BasePart,
+	enemyRoot: BasePart,
+	baseDmg: number,
+	knockback: number,
+	slowSec: number,
+	isPhysical: boolean,
+	isRanged: boolean
+): (number, number)
+	if RunService:GetPredictionStatus(enemyRoot) == Enum.PredictionStatus.None then return 0, 0 end
 	local hp = (enemyRoot:GetAttribute("Hp") :: number?) or 0
-	if hp <= 0 then return end
+	if hp <= 0 then return 0, 0 end
+
+	local v2 = (attackerRoot:GetAttribute("V2") :: Vector3?) or Vector3.new(60, 1, 0)
 	local st = (attackerRoot:GetAttribute("St") :: Vector3?) or Vector3.new(26, 12, 15)
-	local critChance = math.clamp(st.Z / 100, 0.05, 0.75)
-	local isCrit = stepRandom(attacker.UserId + math.floor(enemyRoot.Position.X * 19)):NextNumber() < critChance
-	local dmg = math.max(1, if isCrit then math.floor(baseDmg * 1.65) else math.floor(baseDmg))
+	local d2c = (attackerRoot:GetAttribute("D2C") :: Vector3?) or Vector3.new(120, 0, 20)
+	local d2l = (attackerRoot:GetAttribute("D2L") :: Vector3?) or Vector3.zero
+
+	local clvl = math.max(1, math.floor(v2.Y + 0.5))
+	local mlvl = math.max(1, (enemyRoot:GetAttribute("EnemyLevel") :: number?) or 1)
+	local isBoss = enemyRoot:GetAttribute("IsBoss") == true
+	local rng = stepRandom(attacker.UserId + math.floor(enemyRoot.Position.X * 19 + enemyRoot.Position.Z * 7))
+
+	-- D2 Physical Attack Rating vs Monster Defense Hit Check (spells always hit)
+	if isPhysical then
+		local mDef = D2Formulas.computeMonsterDef(mlvl, isBoss)
+		local cth = D2Formulas.computeHitChance(d2c.X, mDef, clvl, mlvl)
+		if rng:NextNumber() * 100 > cth then
+			-- Miss feedback (0 dmg)
+			enemyRoot:SetAttribute("HitSeq", ((enemyRoot:GetAttribute("HitSeq") :: number?) or 0) + 1)
+			enemyRoot:SetAttribute("LastHitDmg", 0)
+			enemyRoot:SetAttribute("LastHitCrit", false)
+			enemyRoot:SetAttribute("LastHitAt", time())
+			return 0, 0
+		end
+	end
+
+	-- Critical Strike + Deadly Strike (already combined in St.Z)
+	local critChance = math.clamp(st.Z / 100, 0.05, 0.95)
+	local isCrit = rng:NextNumber() < critChance
+	local dmg = math.max(1, if isCrit then math.floor(baseDmg * 1.75) else math.floor(baseDmg))
+
+	-- D2 Crushing Blow (physical / melee / ranged)
+	local cbPct = d2l.Z
+	if isPhysical and cbPct > 0 and rng:NextNumber() * 100 < cbPct then
+		local cbDmg = D2Formulas.computeCrushingBlowDmg(hp, isBoss, isRanged)
+		dmg += cbDmg
+		isCrit = true
+	end
 
 	enemyRoot:SetAttribute("Hp", math.max(0, hp - dmg))
 	enemyRoot:SetAttribute("HitSeq", ((enemyRoot:GetAttribute("HitSeq") :: number?) or 0) + 1)
@@ -1443,21 +1972,41 @@ local function hitEnemy(attacker: Player, attackerRoot: BasePart, enemyRoot: Bas
 	enemyRoot:SetAttribute("LastHitAt", time())
 	enemyRoot:SetAttribute("LastAttackerId", attacker.UserId)
 	if slowSec > 0 then enemyRoot:SetAttribute("SlowUntil", time() + slowSec) end
-	if knockback > 0 and enemyRoot:GetAttribute("IsBoss") ~= true then
+	if knockback > 0 and not isBoss then
 		local delta = Vector3.new(enemyRoot.Position.X - attackerRoot.Position.X, 0, enemyRoot.Position.Z - attackerRoot.Position.Z)
 		if delta.Magnitude > 0.01 then
 			local push = delta.Unit * knockback
 			enemyRoot.AssemblyLinearVelocity = Vector3.new(push.X, enemyRoot.AssemblyLinearVelocity.Y, push.Z)
 		end
 	end
+
+	-- D2 Life & Mana Leech (Normal difficulty 100% effectiveness on physical hits)
+	if isPhysical then
+		local llGain = if d2l.X > 0 then math.floor(dmg * d2l.X / 100) else 0
+		local mlGain = if d2l.Y > 0 then math.floor(dmg * d2l.Y / 100) else 0
+		return llGain, mlGain
+	end
+	return 0, 0
 end
 
-local function sweepAoE(attacker: Player, attackerRoot: BasePart, center: Vector3, range: number, baseDmg: number, knockback: number, slowSec: number, maxTargets: number?)
+local function sweepAoE(
+	attacker: Player,
+	attackerRoot: BasePart,
+	center: Vector3,
+	range: number,
+	baseDmg: number,
+	knockback: number,
+	slowSec: number,
+	maxTargets: number?,
+	isPhysical: boolean,
+	isRanged: boolean
+): (number, number)
 	local enemiesFolder = workspace:FindFirstChild("Enemies")
-	if not enemiesFolder then return end
+	if not enemiesFolder then return 0, 0 end
 	local v2 = (attackerRoot:GetAttribute("V2") :: Vector3?) or Vector3.zero
 	local slot = math.floor(v2.Z + 0.5)
 	local count = 0
+	local totalLl, totalMl = 0, 0
 	for _, enemy in enemiesFolder:GetChildren() do
 		local eroot = enemy:FindFirstChild("HumanoidRootPart") :: BasePart?
 		if not eroot then continue end
@@ -1465,11 +2014,14 @@ local function sweepAoE(attacker: Player, attackerRoot: BasePart, center: Vector
 		if ((eroot:GetAttribute("Hp") :: number?) or 0) <= 0 then continue end
 		local d = Vector3.new(eroot.Position.X - center.X, 0, eroot.Position.Z - center.Z).Magnitude
 		if d <= range then
-			hitEnemy(attacker, attackerRoot, eroot, baseDmg, knockback, slowSec)
+			local ll, ml = hitEnemy(attacker, attackerRoot, eroot, baseDmg, knockback, slowSec, isPhysical, isRanged)
+			totalLl += ll
+			totalMl += ml
 			count += 1
 			if maxTargets and count >= maxTargets then break end
 		end
 	end
+	return totalLl, totalMl
 end
 
 function group.SimulatePlayer(player: Player, _humanoid: Humanoid, root: BasePart, context: Instance, _deltaTime: number)
@@ -1478,16 +2030,19 @@ function group.SimulatePlayer(player: Player, _humanoid: Humanoid, root: BasePar
 	local cls = ClassesData[classId] or ClassesData.barbarian
 
 	local v = (root:GetAttribute("V") :: Vector3?) or Vector3.new(cls.baseHp, cls.baseHp, cls.baseMp)
-	local hp, maxHp, mp = v.X, math.max(1, v.Y), v.Z
+	local hp, baseMaxHp, mp = v.X, math.max(1, v.Y), v.Z
 	if hp <= 0 then return end
 
 	local v2 = (root:GetAttribute("V2") :: Vector3?) or Vector3.new(cls.baseMp, 1, 0)
-	local maxMp, slot = math.max(1, v2.X), math.floor(v2.Z + 0.5)
+	local baseMaxMp, slot = math.max(1, v2.X), math.floor(v2.Z + 0.5)
 	local st = (root:GetAttribute("St") :: Vector3?) or Vector3.new(cls.baseAtk, cls.baseDef, 15)
+	local d2c = (root:GetAttribute("D2C") :: Vector3?) or Vector3.new(120, 0, 20)
+	local d2s = (root:GetAttribute("D2S") :: Vector3?) or Vector3.new(1, 1, 1)
 	local inB = (root:GetAttribute("InB") :: number?) or 0
 	local cd1 = (root:GetAttribute("CD1") :: Vector3?) or Vector3.zero
 	local cd2 = (root:GetAttribute("CD2") :: Vector3?) or Vector3.zero
 	local cd3 = (root:GetAttribute("CD3") :: Vector3?) or Vector3.zero
+	local cd4 = (root:GetAttribute("CD4") :: Vector3?) or Vector3.zero
 	local tm1 = (root:GetAttribute("TM1") :: Vector3?) or Vector3.zero
 	local tm2 = (root:GetAttribute("TM2") :: Vector3?) or Vector3.zero
 	local pq = (root:GetAttribute("PQ") :: Vector2?) or Vector2.zero
@@ -1495,101 +2050,183 @@ function group.SimulatePlayer(player: Player, _humanoid: Humanoid, root: BasePar
 	local vt = (root:GetAttribute("VT") :: Vector3?) or Vector3.zero
 	local f = (root:GetAttribute("F") :: Vector2?) or Vector2.new(1, 0)
 
-	local buffMult = if now < cd3.Z then 1.25 else 1.0
-	local atkPower = st.X * buffMult
+	local buffActive = now < cd4.X
+	local boMult = if buffActive and cd4.Y > 0 then (1 + cd4.Y / 100) else 1.0
+	local effectiveMaxHp = math.floor(baseMaxHp * boMult)
+	local effectiveMaxMp = math.floor(baseMaxMp * boMult)
+	local buffAtkMult = if buffActive then (1 + math.max(20, cd4.Z) / 100) else 1.0
+
+	local atkPower = st.X * buffAtkMult
+	local spellMult = 1 + math.max(0, d2c.Z) / 100
+	local fcrMult, iasMult = math.clamp(d2s.X, 0.5, 1.0), math.clamp(d2s.Y, 0.45, 1.32)
 	local aimDir = resolveAimDir(root, context)
 
 	local rBasic, rS1, rS2 = cd1.X, cd1.Y, cd1.Z
-	local rS3, rDash, rPotHp = cd2.X, cd2.Y, cd2.Z
-	local rPotMp, invulnEnds, buffEnds = cd3.X, cd3.Y, cd3.Z
+	local rS3, rS4, rDash = cd2.X, cd2.Y, cd2.Z
+	local rPotHp, rPotMp, invulnEnds = cd3.X, cd3.Y, cd3.Z
+	local buffEnds, boPct, buffAtkPct = cd4.X, cd4.Y, cd4.Z
 	local dashEnds, atkEnds, whirlEnds = tm1.X, tm1.Y, tm1.Z
 	local whirlTick, whirlDmg, deadUntil = tm2.X, tm2.Y, tm2.Z
 	local vfxTx, vfxTz, vfxSeq = vt.X, vt.Y, vt.Z
 	local lastSkillId = (root:GetAttribute("LS") :: string?) or ""
 	local facingX = f.X
 
-	local function fireSkill(skill: ClassesData.SkillSpec)
-		local dmg = atkPower * skill.dmgMult
+	local function fireD2Skill(sk: SkillsData.SkillDef, effRank: number, synMult: number)
+		local r = math.max(1, effRank)
+		local isPhys = (sk.element == "physical")
+		local rankMult = 1 + (r - 1) * 0.24 + (sk.reqLevel / 30) * 0.65
+		local baseScale = if isPhys then atkPower else (atkPower * (0.75 + 0.55 * spellMult))
+		local dmg = math.max(10, math.floor(baseScale * 1.12 * rankMult * synMult + 0.5))
+		local coldSlow = if sk.element == "cold" then 3.2 elseif sk.element == "poison" then 1.5 else 0
+
 		if math.abs(aimDir.X) > 0.15 then facingX = if aimDir.X >= 0 then 1 else -1 end
 		vfxSeq += 1
-		lastSkillId = skill.id
-		if skill.kind == "melee" then
-			sweepAoE(player, root, root.Position + aimDir * 3.0, skill.range * 0.72, dmg, 18, 0, nil)
-		elseif skill.kind == "whirlwind" then
-			whirlEnds = now + 1.25; whirlTick = now; whirlDmg = dmg
-		elseif skill.kind == "leap" then
-			local dest = root.Position + aimDir * 11.5
+		lastSkillId = sk.id
+
+		local beh = sk.behavior
+		if beh == "melee_cleave" then
+			local ll, ml = sweepAoE(player, root, root.Position + aimDir * 3.2, 7.6, dmg, 16, coldSlow, nil, isPhys, false)
+			hp = math.min(effectiveMaxHp, hp + ll)
+			mp = math.min(effectiveMaxMp, mp + ml)
+		elseif beh == "whirlwind" then
+			whirlEnds = now + 1.35
+			whirlTick = now
+			whirlDmg = math.max(10, math.floor(dmg * 0.62))
+		elseif beh == "leap_slam" then
+			local dest = root.Position + aimDir * 12.5
 			root.CFrame = CFrame.new(dest.X, root.Position.Y, dest.Z)
-			invulnEnds = now + 0.35
-			sweepAoE(player, root, dest, 10.5, dmg, 24, 0, nil)
-		elseif skill.kind == "buff_party" then
+			invulnEnds = math.max(invulnEnds, now + 0.35)
+			vfxTx = dest.X; vfxTz = dest.Z
+			local ll, ml = sweepAoE(player, root, dest, 10.5, math.floor(dmg * 1.35), 22, coldSlow, nil, isPhys, false)
+			hp = math.min(effectiveMaxHp, hp + ll)
+			mp = math.min(effectiveMaxMp, mp + ml)
+		elseif beh == "teleport" then
+			local dest = root.Position + aimDir * 19.0
+			root.CFrame = CFrame.new(dest.X, root.Position.Y, dest.Z)
+			invulnEnds = math.max(invulnEnds, now + 0.30)
+			vfxTx = dest.X; vfxTz = dest.Z
+		elseif beh == "proj_single" then
+			local pkey = if sk.projKey ~= "" then sk.projKey else "proj_fireball"
+			local splash = if sk.element ~= "physical" then 6.2 else 0
+			Projectiles.spawn(player.UserId, "player", pkey, root.Position + aimDir * 2.2, aimDir, 54, dmg, 0.78, splash, coldSlow, slot, 0)
+		elseif beh == "proj_multi" then
+			local pkey = if sk.projKey ~= "" then sk.projKey else "proj_arrow"
+			local count = math.min(5, 3 + math.floor((r - 1) / 4))
+			local half = (count - 1) * 0.5
+			for i = 0, count - 1 do
+				local deg = (i - half) * 14
+				local rad = math.rad(deg)
+				local rx = aimDir.X * math.cos(rad) - aimDir.Z * math.sin(rad)
+				local rz = aimDir.X * math.sin(rad) + aimDir.Z * math.cos(rad)
+				Projectiles.spawn(player.UserId, "player", pkey, root.Position + Vector3.new(rx, 0, rz) * 2.0, Vector3.new(rx, 0, rz), 56, math.floor(dmg * 0.72), 0.68, 0, coldSlow, slot, 0)
+			end
+		elseif beh == "proj_spiral" then
+			local pkey = if sk.projKey ~= "" then sk.projKey else "proj_blessed_hammer"
+			-- Authentic spiraling Blessed Hammer / Tornado / Frozen Orb!
+			local spinRate = if sk.id == "pal_blessed_hammer" then 5.2 elseif sk.id == "sor_frozen_orb" then 2.4 else 3.2
+			Projectiles.spawn(player.UserId, "player", pkey, root.Position + aimDir * 2.2, aimDir, 38, math.floor(dmg * 1.15), 1.35, 5.2, coldSlow, slot, spinRate)
+			if sk.id == "sor_frozen_orb" then
+				for _, deg in { -45, 45 } do
+					local rad = math.rad(deg)
+					local rx = aimDir.X * math.cos(rad) - aimDir.Z * math.sin(rad)
+					local rz = aimDir.X * math.sin(rad) + aimDir.Z * math.cos(rad)
+					Projectiles.spawn(player.UserId, "player", "proj_ice_arrow", root.Position + Vector3.new(rx, 0, rz) * 2.0, Vector3.new(rx, 0, rz), 50, math.floor(dmg * 0.65), 0.65, 4.0, 3.2, slot, 0)
+				end
+			end
+		elseif beh == "nova_aoe" then
+			vfxTx = root.Position.X; vfxTz = root.Position.Z
+			local ll, ml = sweepAoE(player, root, root.Position, 14.5, math.floor(dmg * 1.15), 14, math.max(coldSlow, if sk.id == "bar_war_cry" or sk.id == "dru_shock_wave" then 2.2 else 0), nil, isPhys, false)
+			hp = math.min(effectiveMaxHp, hp + ll)
+			mp = math.min(effectiveMaxMp, mp + ml)
+		elseif beh == "target_aoe" then
+			local impact = root.Position + aimDir * 13.5
+			vfxTx = impact.X; vfxTz = impact.Z
+			sweepAoE(player, root, impact, 12.0, math.floor(dmg * 1.65), 18, coldSlow, nil, false, true)
+		elseif beh == "chain_lightning" then
+			local center = root.Position + aimDir * 12.5
+			vfxTx = center.X; vfxTz = center.Z
+			local pkey = if sk.projKey ~= "" then sk.projKey else "proj_lightning_bolt"
+			Projectiles.spawn(player.UserId, "player", pkey, root.Position + aimDir * 2.0, aimDir, 62, math.floor(dmg * 0.65), 0.55, 8.0, 0, slot, 0)
+			sweepAoE(player, root, center, 14.0, math.floor(dmg * 1.30), 8, 0, 6, false, true)
+		elseif beh == "buff_aura" then
+			local boVal = if sk.id == "bar_battle_orders" then (35 + (r - 1) * 3) else math.min(45, 18 + (r - 1) * 2)
+			local atkVal = math.min(55, 22 + (r - 1) * 3)
+			local dur = 18.0 + math.min(12.0, r * 0.8)
+			vfxTx = root.Position.X; vfxTz = root.Position.Z
 			for _, ally in Players:GetPlayers() do
 				local aroot = ally.Character and ally.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
 				if aroot and RunService:GetPredictionStatus(aroot) ~= Enum.PredictionStatus.None then
 					local av2 = (aroot:GetAttribute("V2") :: Vector3?) or Vector3.zero
-					if math.floor(av2.Z + 0.5) == slot and (aroot.Position - root.Position).Magnitude <= skill.range then
-						local acd3 = (aroot:GetAttribute("CD3") :: Vector3?) or Vector3.zero
+					if math.floor(av2.Z + 0.5) == slot and (aroot.Position - root.Position).Magnitude <= 28 then
 						local av = (aroot:GetAttribute("V") :: Vector3?) or Vector3.new(160, 160, 80)
-						aroot:SetAttribute("CD3", Vector3.new(acd3.X, acd3.Y, now + 16.0))
-						aroot:SetAttribute("V", Vector3.new(math.min(math.floor(av.Y * 1.3), av.X + math.floor(av.Y * 0.22)), av.Y, av.Z))
+						local newMax = math.floor(av.Y * (1 + boVal / 100))
+						aroot:SetAttribute("CD4", Vector3.new(now + dur, boVal, atkVal))
+						aroot:SetAttribute("V", Vector3.new(math.min(newMax, av.X + math.floor(av.Y * 0.20)), av.Y, av.Z))
 						if aroot == root then
-							buffEnds = now + 16.0
-							hp = math.min(math.floor(maxHp * 1.3), hp + math.floor(maxHp * 0.22))
+							buffEnds = now + dur; boPct = boVal; buffAtkPct = atkVal
+							effectiveMaxHp = newMax
+							hp = math.min(effectiveMaxHp, hp + math.floor(baseMaxHp * 0.20))
 						end
 					end
 				end
 			end
-		elseif skill.kind == "proj" then
-			local isCold = skill.id == "ama_freezing_arrow"
-			local isFire = skill.id == "sor_fire_ball"
-			Projectiles.spawn(player.UserId, "player", skill.projKey or "proj_fireball", root.Position + aimDir * 2.2, aimDir, 52, dmg, 0.75, if isFire or isCold then 6.5 else 0, if isCold then 3.0 else 0, slot)
-		elseif skill.kind == "multishot" then
-			for _, deg in { -18, 0, 18 } do
-				local rad = math.rad(deg)
-				local rx = aimDir.X * math.cos(rad) - aimDir.Z * math.sin(rad)
-				local rz = aimDir.X * math.sin(rad) + aimDir.Z * math.cos(rad)
-				Projectiles.spawn(player.UserId, "player", skill.projKey or "proj_arrow", root.Position + Vector3.new(rx, 0, rz) * 2.0, Vector3.new(rx, 0, rz), 56, dmg, 0.65, 0, 0, slot)
-			end
-		elseif skill.kind == "nova_frost" then
-			sweepAoE(player, root, root.Position, skill.range, dmg, 12, 3.5, nil)
-		elseif skill.kind == "teleport" then
-			local dest = root.Position + aimDir * skill.range
-			root.CFrame = CFrame.new(dest.X, root.Position.Y, dest.Z)
-			invulnEnds = now + 0.30
-		elseif skill.kind == "meteor" then
-			local impact = root.Position + aimDir * 13.5
-			vfxTx = impact.X; vfxTz = impact.Z
-			sweepAoE(player, root, impact, 11.5, dmg, 20, 0, nil)
-		elseif skill.kind == "chain_lightning" then
-			local center = root.Position + aimDir * 12.0
+		elseif beh == "summon_burst" then
+			-- Tactical Summon/Trap/Curse Burst: radial strike + debuff slow + brief personal shield buff
+			local center = root.Position + aimDir * 10.0
 			vfxTx = center.X; vfxTz = center.Z
-			Projectiles.spawn(player.UserId, "player", "proj_lightning_bolt", root.Position + aimDir * 2.0, aimDir, 62, dmg * 0.6, 0.55, 8.0, 0, slot)
-			sweepAoE(player, root, center, 13.5, dmg, 8, 0, 5)
+			sweepAoE(player, root, center, 13.0, math.floor(dmg * 1.40), 12, 3.0, 8, false, true)
+			buffEnds = math.max(buffEnds, now + 8.0)
+			buffAtkPct = math.max(buffAtkPct, 18 + r)
 		end
 	end
 
-	local function trySlot(actName: string, spec: ClassesData.SkillSpec, bit: number, readyAt: number): number
+	-- Basic Attack (LMB / J / Touch Main Button): 0-MP class starter strike scaled by IAS/FCR
+	local basicAct = getAction(context, "BasicAttack")
+	local basicHeld = basicAct ~= nil and basicAct:GetState() == true
+	if basicHeld and bit32.band(inB, 2) == 0 and now >= rBasic then
+		local starter = SkillsData.SKILLS[cls.starterSkillId] or SkillsData.SKILLS.bar_bash
+		rBasic = now + math.max(0.28, 0.40 * iasMult)
+		atkEnds = math.max(atkEnds, now + 0.28)
+		fireD2Skill(starter, 1, 1.0)
+	end
+	inB = setBit(inB, 2, basicHeld)
+
+	-- 4-Skill Freely Equippable Hotbar (Q/E/R/F) via compact Vector3 HB1..HB4 (numId, effRank, synPct)
+	local function tryHotbarSlot(actName: string, slotIdx: number, bit: number, readyAt: number): number
 		local act = getAction(context, actName)
 		local held = act ~= nil and act:GetState() == true
 		local was = bit32.band(inB, bit) ~= 0
-		if held and not was and now >= readyAt and mp >= spec.mpCost then
-			mp -= spec.mpCost
-			readyAt = now + spec.cooldown
-			atkEnds = math.max(atkEnds, now + 0.30)
-			fireSkill(spec)
+		if held and not was and now >= readyAt then
+			local hv = (root:GetAttribute(HB_ATTRS[slotIdx]) :: Vector3?) or Vector3.zero
+			local numId = math.floor(hv.X + 0.5)
+			local effRank = math.floor(hv.Y + 0.5)
+			local synMult = math.max(100, hv.Z) / 100
+			local sk = if numId > 0 and effRank > 0 then SkillsData.BY_INDEX[numId] else nil
+			if sk and SkillsData.isEquippable(sk) then
+				local mpCost = SkillsData.getMpCost(sk, effRank)
+				if mp >= mpCost then
+					mp -= mpCost
+					readyAt = now + SkillsData.getCooldown(sk, effRank, fcrMult, iasMult)
+					atkEnds = math.max(atkEnds, now + 0.30)
+					fireD2Skill(sk, effRank, synMult)
+				end
+			end
 		end
 		inB = setBit(inB, bit, held)
 		return readyAt
 	end
 
-	rBasic = trySlot("BasicAttack", cls.skills.basic, 2, rBasic)
-	rS1 = trySlot("Skill1", cls.skills.s1, 4, rS1)
-	rS2 = trySlot("Skill2", cls.skills.s2, 8, rS2)
-	rS3 = trySlot("Skill3", cls.skills.s3, 16, rS3)
+	rS1 = tryHotbarSlot("Skill1", 1, 4, rS1)
+	rS2 = tryHotbarSlot("Skill2", 2, 8, rS2)
+	rS3 = tryHotbarSlot("Skill3", 3, 16, rS3)
+	rS4 = tryHotbarSlot("Skill4", 4, 32, rS4)
 
+	-- Active Whirlwind / Hurricane / Blade Shield continuous tick
 	if now < whirlEnds and now >= whirlTick then
-		whirlTick = now + 0.25
-		sweepAoE(player, root, root.Position, 9.8, if whirlDmg > 0 then whirlDmg else atkPower * 0.78, 12, 0, nil)
+		whirlTick = now + math.max(0.18, 0.25 * iasMult)
+		local ll, ml = sweepAoE(player, root, root.Position, 10.0, if whirlDmg > 0 then whirlDmg else atkPower * 0.78, 12, 0, nil, true, false)
+		hp = math.min(effectiveMaxHp, hp + ll)
+		mp = math.min(effectiveMaxMp, mp + ml)
 	end
 
 	-- HP & MP Potions
@@ -1597,26 +2234,27 @@ function group.SimulatePlayer(player: Player, _humanoid: Humanoid, root: BasePar
 	local potHpUsed, potMpUsed = pu.X, pu.Y
 	local hpPotAct = getAction(context, "PotionHp")
 	local hpPotHeld = hpPotAct ~= nil and hpPotAct:GetState() == true
-	if hpPotHeld and bit32.band(inB, 32) == 0 and potHpQty > 0 and now >= rPotHp and hp < maxHp then
-		hp = math.min(maxHp, hp + math.floor(maxHp * 0.45))
+	if hpPotHeld and bit32.band(inB, 64) == 0 and potHpQty > 0 and now >= rPotHp and hp < effectiveMaxHp then
+		hp = math.min(effectiveMaxHp, hp + math.floor(effectiveMaxHp * 0.45))
 		potHpQty -= 1; rPotHp = now + 1.5; potHpUsed += 1
 	end
-	inB = setBit(inB, 32, hpPotHeld)
+	inB = setBit(inB, 64, hpPotHeld)
 
 	local mpPotAct = getAction(context, "PotionMp")
 	local mpPotHeld = mpPotAct ~= nil and mpPotAct:GetState() == true
-	if mpPotHeld and bit32.band(inB, 64) == 0 and potMpQty > 0 and now >= rPotMp and mp < maxMp then
-		mp = math.min(maxMp, mp + math.floor(maxMp * 0.55))
+	if mpPotHeld and bit32.band(inB, 128) == 0 and potMpQty > 0 and now >= rPotMp and mp < effectiveMaxMp then
+		mp = math.min(effectiveMaxMp, mp + math.floor(effectiveMaxMp * 0.55))
 		potMpQty -= 1; rPotMp = now + 1.5; potMpUsed += 1
 	end
-	inB = setBit(inB, 64, mpPotHeld)
+	inB = setBit(inB, 128, mpPotHeld)
 
-	root:SetAttribute("V", Vector3.new(hp, maxHp, mp))
+	root:SetAttribute("V", Vector3.new(hp, baseMaxHp, mp))
 	root:SetAttribute("F", Vector2.new(facingX, f.Y))
 	root:SetAttribute("InB", inB)
 	root:SetAttribute("CD1", Vector3.new(rBasic, rS1, rS2))
-	root:SetAttribute("CD2", Vector3.new(rS3, rDash, rPotHp))
-	root:SetAttribute("CD3", Vector3.new(rPotMp, invulnEnds, buffEnds))
+	root:SetAttribute("CD2", Vector3.new(rS3, rS4, rDash))
+	root:SetAttribute("CD3", Vector3.new(rPotHp, rPotMp, invulnEnds))
+	root:SetAttribute("CD4", Vector3.new(buffEnds, boPct, buffAtkPct))
 	root:SetAttribute("TM1", Vector3.new(dashEnds, atkEnds, whirlEnds))
 	root:SetAttribute("TM2", Vector3.new(whirlTick, whirlDmg, deadUntil))
 	root:SetAttribute("PQ", Vector2.new(potHpQty, potMpQty))
@@ -1635,6 +2273,7 @@ function group.Start()
 	local lastEnemyHit: { [Instance]: number } = {}
 	local lastEnemyDead: { [Instance]: boolean } = {}
 	local lastPlayerVfx: { [Instance]: number } = {}
+	local lastPlayerBlk: { [Instance]: number } = {}
 	local lastBossTel: { [Instance]: number } = {}
 
 	RunService.PostSimulation:Connect(function()
@@ -1684,6 +2323,11 @@ function group.Start()
 					targetPos = Vector3.new(vt.X, proot.Position.Y, vt.Y),
 				})
 			end
+			local blk = (proot:GetAttribute("Blk") :: number?) or 0
+			if blk > (lastPlayerBlk[proot] or 0) then
+				lastPlayerBlk[proot] = blk
+				combatEvent:FireAllClients({ kind = "block", pos = proot.Position })
+			end
 		end
 	end)
 end
@@ -1694,12 +2338,14 @@ return group
 upsert('ReplicatedStorage', 'Simulation', 'Enemies', 'ModuleScript', [=====[
 --!strict
 -- ReplicatedStorage/Simulation/Enemies (ModuleScript)
--- Server Authority: Act 1 Open-World Mobs + Tower Wave Mobs + Chancellor Lucian 3-Pattern Boss AI + Artus Mini-Boss
--- Zero math.hypot (pure Luau math.sqrt) & compact telegraph attributes (<450B per enemy)
+-- Phase 2-A: Server Authority Monsters + Bosses with D2 Defense Hit Chance, Shield Block & 4 Elemental Resistances
 
 local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local D2Formulas = require(Shared:WaitForChild("D2Formulas"))
 local Projectiles = require(script.Parent:WaitForChild("Projectiles"))
 
 local group = {}
@@ -1719,21 +2365,64 @@ local function distPointToSegment2D(px: number, pz: number, x1: number, z1: numb
 	return dist2D(px, pz, x1 + dx * t, z1 + dz * t)
 end
 
-local function damagePlayer(proot: BasePart, rawDmg: number, now: number)
+local function stepRandom(salt: number): Random
+	local step = math.floor(time() * 60 + 0.5)
+	return Random.new(step * 1000003 + salt)
+end
+
+local function damagePlayer(proot: BasePart, rawDmg: number, now: number, element: string, mlvl: number, isBoss: boolean)
 	if RunService:GetPredictionStatus(proot) == Enum.PredictionStatus.None then return end
 	local pcd3 = (proot:GetAttribute("CD3") :: Vector3?) or Vector3.zero
-	if now < pcd3.Y then return end
+	if now < pcd3.Z then return end -- invulnEnds is CD3.Z
 	local pv = (proot:GetAttribute("V") :: Vector3?) or Vector3.zero
 	if pv.X <= 0 then return end
+
+	local pv2 = (proot:GetAttribute("V2") :: Vector3?) or Vector3.new(60, 1, 0)
 	local pst = (proot:GetAttribute("St") :: Vector3?) or Vector3.new(20, 10, 15)
-	local dmg = math.max(4, math.floor(rawDmg * (100 / (100 + pst.Y * 2.2))))
+	local d2c = (proot:GetAttribute("D2C") :: Vector3?) or Vector3.new(100, 0, 0)
+	local r1 = (proot:GetAttribute("R1") :: Vector3?) or Vector3.zero
+	local r2 = (proot:GetAttribute("R2") :: Vector3?) or Vector3.zero
+
+	local clvl = math.max(1, math.floor(pv2.Y + 0.5))
+	local rng = stepRandom(math.floor(proot.Position.X * 17 + proot.Position.Z * 31) + mlvl)
+
+	local dmg = rawDmg
+	if element == "physical" then
+		-- D2 Enemy Hit Chance vs Player Defense
+		local isRunning = (proot:GetAttribute("An") :: string?) == "walk"
+		local mAr = D2Formulas.computeMonsterAr(mlvl, isBoss)
+		local enemyCth = D2Formulas.computeEnemyHitChance(mAr, pst.Y, mlvl, clvl, isRunning)
+		if rng:NextNumber() * 100 > enemyCth then
+			return -- Evaded by defense!
+		end
+		-- D2 Shield Block Check
+		local blockPct = d2c.Y
+		if blockPct > 0 and rng:NextNumber() * 100 < blockPct then
+			proot:SetAttribute("Blk", ((proot:GetAttribute("Blk") :: number?) or 0) + 1)
+			return
+		end
+		-- Defense softening + Physical DR%
+		local drPct = math.clamp(r2.Y, 0, 50)
+		dmg = math.max(3, math.floor(rawDmg * (100 / (100 + pst.Y * 1.4)) * (1 - drPct / 100)))
+	elseif element == "fire" then
+		dmg = D2Formulas.applyElementalRes(rawDmg, r1.X)
+	elseif element == "cold" then
+		dmg = D2Formulas.applyElementalRes(rawDmg, r1.Y)
+	elseif element == "lightning" then
+		dmg = D2Formulas.applyElementalRes(rawDmg, r1.Z)
+	elseif element == "poison" then
+		dmg = D2Formulas.applyElementalRes(rawDmg, r2.X)
+	else
+		dmg = math.max(3, math.floor(rawDmg))
+	end
+
 	proot:SetAttribute("V", Vector3.new(math.max(0, pv.X - dmg), pv.Y, pv.Z))
 	proot:SetAttribute("LD", now)
 end
 
-local function runBossPatterns(root: BasePart, targetRoot: BasePart, slot: number, bossKind: string, baseDmg: number, now: number)
-	local telT = (root:GetAttribute("TelT") :: Vector3?) or Vector3.zero -- (telEndsAt, telSeq, patReadyAt)
-	local telP = (root:GetAttribute("TelP") :: Vector3?) or Vector3.zero -- (telX, telZ, radiusOrAngle)
+local function runBossPatterns(root: BasePart, targetRoot: BasePart, slot: number, bossKind: string, baseDmg: number, mlvl: number, now: number)
+	local telT = (root:GetAttribute("TelT") :: Vector3?) or Vector3.zero
+	local telP = (root:GetAttribute("TelP") :: Vector3?) or Vector3.zero
 	local telActive = telT.X > 0
 
 	if telActive and now >= telT.X then
@@ -1744,15 +2433,19 @@ local function runBossPatterns(root: BasePart, targetRoot: BasePart, slot: numbe
 			if not proot then continue end
 			local pv2 = (proot:GetAttribute("V2") :: Vector3?) or Vector3.zero
 			if math.floor(pv2.Z + 0.5) ~= slot then continue end
-			if pat == "poison_nova" or pat == "frost_slam" then
+			if pat == "poison_nova" then
 				if dist2D(proot.Position.X, proot.Position.Z, tx, tz) <= param then
-					damagePlayer(proot, baseDmg * 1.45, now)
+					damagePlayer(proot, baseDmg * 1.45, now, "poison", mlvl, true)
+				end
+			elseif pat == "frost_slam" then
+				if dist2D(proot.Position.X, proot.Position.Z, tx, tz) <= param then
+					damagePlayer(proot, baseDmg * 1.45, now, "cold", mlvl, true)
 				end
 			elseif pat == "crimson_beam" then
 				local x2 = tx + math.cos(param) * 34
 				local z2 = tz + math.sin(param) * 34
 				if distPointToSegment2D(proot.Position.X, proot.Position.Z, tx, tz, x2, z2) <= 3.6 then
-					damagePlayer(proot, baseDmg * 1.75, now)
+					damagePlayer(proot, baseDmg * 1.75, now, "fire", mlvl, true)
 				end
 			end
 		end
@@ -1782,7 +2475,7 @@ local function runBossPatterns(root: BasePart, targetRoot: BasePart, slot: numbe
 			for _, deg in { -44, -22, 0, 22, 44 } do
 				local a = aimAngle + math.rad(deg)
 				local dir = Vector3.new(math.cos(a), 0, math.sin(a))
-				Projectiles.spawn(0, "enemy", "proj_poison_cloud", root.Position + dir * 2.5, dir, 30, baseDmg * 1.1, 1.3, 0, 0, slot)
+				Projectiles.spawn(0, "enemy", "proj_poison_cloud", root.Position + dir * 2.5, dir, 30, baseDmg * 1.1, 1.3, 0, 0, slot, 0)
 			end
 			root:SetAttribute("TelT", Vector3.new(0, telT.Y, now + cd))
 			root:SetAttribute("AtkEndsAt", now + 0.55)
@@ -1811,6 +2504,7 @@ function group.Simulate(_deltaTime: number)
 		local maxHp = (root:GetAttribute("MaxHp") :: number?) or 140
 		local hp = (root:GetAttribute("Hp") :: number?) or maxHp
 		local baseDmg = (root:GetAttribute("BaseDmg") :: number?) or 14
+		local mlvl = (root:GetAttribute("EnemyLevel") :: number?) or 1
 		local isBoss = root:GetAttribute("IsBoss") == true
 		local noRespawn = root:GetAttribute("NoRespawn") == true
 		local deadUntil = (root:GetAttribute("DeadUntil") :: number?) or 0
@@ -1856,7 +2550,7 @@ function group.Simulate(_deltaTime: number)
 			local diff = Vector3.new(targetRoot.Position.X - root.Position.X, 0, targetRoot.Position.Z - root.Position.Z)
 			if math.abs(diff.X) > 0.25 then facingX = if diff.X >= 0 then 1 else -1 end
 			if isBoss then
-				runBossPatterns(root, targetRoot, slot, (root:GetAttribute("BossKind") :: string?) or "lucian", baseDmg, now)
+				runBossPatterns(root, targetRoot, slot, (root:GetAttribute("BossKind") :: string?) or "lucian", baseDmg, mlvl, now)
 			end
 			local telT = (root:GetAttribute("TelT") :: Vector3?) or Vector3.zero
 			if telT.X > 0 then
@@ -1865,7 +2559,7 @@ function group.Simulate(_deltaTime: number)
 				local dir = diff.Unit; vx = dir.X * moveSpeed; vz = dir.Z * moveSpeed; animState = "walk"
 			elseif now >= atkReadyAt then
 				atkReadyAt = now + 1.45; atkEndsAt = now + 0.48; animState = "atk"
-				damagePlayer(targetRoot, baseDmg, now)
+				damagePlayer(targetRoot, baseDmg, now, "physical", mlvl, isBoss)
 			end
 		elseif slot == 0 then
 			local homeDiff = Vector3.new(spawnX - root.Position.X, 0, spawnZ - root.Position.Z)
@@ -1906,4 +2600,4 @@ return group
 upsert('ReplicatedStorage', 'Simulation', 'Client', 'Script', 'require(script.Parent).Start()', Enum.RunContext.Client)
 upsert('ReplicatedStorage', 'Simulation', 'Server', 'Script', 'require(script.Parent).Start()', Enum.RunContext.Server)
 ChangeHistoryService:SetWaypoint('SNSHero v1.0 Shared & Simulation synced')
-return { ok = true, chunk = 'sync_v1_part1_shared_sim.luau', count = 11 }
+return { ok = true, chunk = 'sync_v1_part1_shared_sim.luau', count = 12 }

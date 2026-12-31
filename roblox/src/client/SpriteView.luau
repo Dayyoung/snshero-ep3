@@ -14,6 +14,7 @@ local TweenService = game:GetService("TweenService")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local AssetIds = require(Shared:WaitForChild("AssetIds"))
 local I18n = require(Shared:WaitForChild("I18n"))
+local SkillsData = require(Shared:WaitForChild("SkillsData"))
 
 local SpriteView = {}
 
@@ -168,25 +169,45 @@ function SpriteView.spawnBeamTelegraph(x: number, z: number, angle: number, len:
 	task.delay(dur + 0.22, function() p:Destroy() end)
 end
 
+local ELEM_TINT: { [string]: Color3 } = {
+	fire = Color3.fromRGB(255, 165, 92),
+	cold = Color3.fromRGB(152, 224, 255),
+	lightning = Color3.fromRGB(204, 232, 255),
+	poison = Color3.fromRGB(82, 238, 138),
+	magic = Color3.fromRGB(214, 174, 255),
+	physical = Color3.fromRGB(255, 224, 132),
+}
+
 function SpriteView.handleCombatEvent(payload: any)
 	if type(payload) ~= "table" then return end
 	if payload.kind == "hit" and typeof(payload.pos) == "Vector3" then
+		if (payload.dmg or 0) <= 0 then return end
 		local isCrit = payload.crit == true
 		SpriteView.spawnBillboardVfx(payload.pos, "vfx_hit_slash_crit", if isCrit then 5.2 else 3.6, 0.24, if isCrit then Color3.fromRGB(255, 224, 96) else Color3.new(1, 1, 1))
 	elseif payload.kind == "skill_vfx" and typeof(payload.pos) == "Vector3" then
 		local sid = tostring(payload.skillId)
 		local tpos = if typeof(payload.targetPos) == "Vector3" then payload.targetPos else payload.pos
-		if sid == "bar_battle_orders" then
-			SpriteView.spawnFloorRingVfx(payload.pos.X, payload.pos.Z, 22, "vfx_bar_battle_orders", Color3.fromRGB(255, 212, 92), 0.75)
-		elseif sid == "sor_frost_nova" then
-			SpriteView.spawnFloorRingVfx(payload.pos.X, payload.pos.Z, 26, "vfx_sor_frost_nova", Color3.fromRGB(160, 228, 255), 0.55)
-		elseif sid == "sor_teleport" then
-			SpriteView.spawnBillboardVfx(payload.pos, "vfx_portal_blue", 7.0, 0.40, Color3.fromRGB(140, 220, 255))
-		elseif sid == "sor_meteor" then
-			SpriteView.spawnFloorRingVfx(tpos.X, tpos.Z, 22, "vfx_sor_meteor_flame", Color3.fromRGB(255, 165, 92), 0.75)
-			SpriteView.spawnBillboardVfx(tpos, "vfx_sor_meteor_flame", 11.0, 0.65, Color3.new(1, 1, 1))
-		elseif sid == "ama_lightning_fury" then
-			SpriteView.spawnBillboardVfx(tpos, "vfx_ama_lightning_fury", 11.5, 0.50, Color3.fromRGB(210, 236, 255))
+		local sk = SkillsData.SKILLS[sid]
+		local tint = if sk then (ELEM_TINT[sk.element] or Color3.new(1, 1, 1)) else Color3.new(1, 1, 1)
+		local vfxKey = if sk and sk.vfxKey ~= "" then sk.vfxKey else "vfx_hit_slash_crit"
+		local beh = if sk then sk.behavior else ""
+
+		if beh == "buff_aura" then
+			SpriteView.spawnFloorRingVfx(payload.pos.X, payload.pos.Z, 22, "vfx_bar_battle_orders", tint, 0.72)
+		elseif beh == "nova_aoe" then
+			SpriteView.spawnFloorRingVfx(payload.pos.X, payload.pos.Z, 26, vfxKey, tint, 0.56)
+		elseif beh == "teleport" then
+			SpriteView.spawnBillboardVfx(payload.pos, "vfx_portal_blue", 7.2, 0.42, tint)
+		elseif beh == "target_aoe" then
+			SpriteView.spawnFloorRingVfx(tpos.X, tpos.Z, 22, vfxKey, tint, 0.72)
+			SpriteView.spawnBillboardVfx(tpos, vfxKey, 10.5, 0.60, tint)
+		elseif beh == "chain_lightning" then
+			SpriteView.spawnBillboardVfx(tpos, "vfx_ama_lightning_fury", 11.0, 0.48, tint)
+		elseif beh == "summon_burst" then
+			SpriteView.spawnFloorRingVfx(tpos.X, tpos.Z, 20, vfxKey, tint, 0.62)
+			SpriteView.spawnBillboardVfx(tpos, vfxKey, 8.5, 0.52, tint)
+		elseif beh == "leap_slam" then
+			SpriteView.spawnFloorRingVfx(tpos.X, tpos.Z, 18, "vfx_hit_slash_crit", tint, 0.42)
 		end
 	elseif payload.kind == "telegraph" then
 		local pat = tostring(payload.pat)

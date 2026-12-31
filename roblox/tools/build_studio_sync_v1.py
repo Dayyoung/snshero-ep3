@@ -80,9 +80,15 @@ def emit_chunk(out_name: str, items: list[tuple[str, str, str, str, Path]], extr
 
 def main() -> None:
     BUILD.mkdir(parents=True, exist_ok=True)
+    part0 = [
+        ("ReplicatedStorage", "Shared", "SkillsData", "ModuleScript", SRC / "shared/SkillsData.luau"),
+    ]
+    emit_chunk("sync_v2_part0_skills.luau", part0, [], "SNSHero Phase 2-A SkillsData (240 skills) synced")
+
     part1 = [
         ("ReplicatedStorage", "Shared", "AssetIds", "ModuleScript", SRC / "shared/AssetIds.luau"),
         ("ReplicatedStorage", "Shared", "I18n", "ModuleScript", SRC / "shared/I18n.luau"),
+        ("ReplicatedStorage", "Shared", "D2Formulas", "ModuleScript", SRC / "shared/D2Formulas.luau"),
         ("ReplicatedStorage", "Shared", "ClassesData", "ModuleScript", SRC / "shared/ClassesData.luau"),
         ("ReplicatedStorage", "Shared", "ItemsData", "ModuleScript", SRC / "shared/ItemsData.luau"),
         ("ReplicatedStorage", "Shared", "WorldConfig", "ModuleScript", SRC / "shared/WorldConfig.luau"),

@@ -1,11 +1,13 @@
 --!strict
 -- ReplicatedStorage/Simulation/Enemies (ModuleScript)
--- Server Authority: Act 1 Open-World Mobs + Tower Wave Mobs + Chancellor Lucian 3-Pattern Boss AI + Artus Mini-Boss
--- Zero math.hypot (pure Luau math.sqrt) & compact telegraph attributes (<450B per enemy)
+-- Phase 2-A: Server Authority Monsters + Bosses with D2 Defense Hit Chance, Shield Block & 4 Elemental Resistances
 
 local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local D2Formulas = require(Shared:WaitForChild("D2Formulas"))
 local Projectiles = require(script.Parent:WaitForChild("Projectiles"))
 
 local group = {}
@@ -25,21 +27,64 @@ local function distPointToSegment2D(px: number, pz: number, x1: number, z1: numb
 	return dist2D(px, pz, x1 + dx * t, z1 + dz * t)
 end
 
-local function damagePlayer(proot: BasePart, rawDmg: number, now: number)
+local function stepRandom(salt: number): Random
+	local step = math.floor(time() * 60 + 0.5)
+	return Random.new(step * 1000003 + salt)
+end
+
+local function damagePlayer(proot: BasePart, rawDmg: number, now: number, element: string, mlvl: number, isBoss: boolean)
 	if RunService:GetPredictionStatus(proot) == Enum.PredictionStatus.None then return end
 	local pcd3 = (proot:GetAttribute("CD3") :: Vector3?) or Vector3.zero
-	if now < pcd3.Y then return end
+	if now < pcd3.Z then return end -- invulnEnds is CD3.Z
 	local pv = (proot:GetAttribute("V") :: Vector3?) or Vector3.zero
 	if pv.X <= 0 then return end
+
+	local pv2 = (proot:GetAttribute("V2") :: Vector3?) or Vector3.new(60, 1, 0)
 	local pst = (proot:GetAttribute("St") :: Vector3?) or Vector3.new(20, 10, 15)
-	local dmg = math.max(4, math.floor(rawDmg * (100 / (100 + pst.Y * 2.2))))
+	local d2c = (proot:GetAttribute("D2C") :: Vector3?) or Vector3.new(100, 0, 0)
+	local r1 = (proot:GetAttribute("R1") :: Vector3?) or Vector3.zero
+	local r2 = (proot:GetAttribute("R2") :: Vector3?) or Vector3.zero
+
+	local clvl = math.max(1, math.floor(pv2.Y + 0.5))
+	local rng = stepRandom(math.floor(proot.Position.X * 17 + proot.Position.Z * 31) + mlvl)
+
+	local dmg = rawDmg
+	if element == "physical" then
+		-- D2 Enemy Hit Chance vs Player Defense
+		local isRunning = (proot:GetAttribute("An") :: string?) == "walk"
+		local mAr = D2Formulas.computeMonsterAr(mlvl, isBoss)
+		local enemyCth = D2Formulas.computeEnemyHitChance(mAr, pst.Y, mlvl, clvl, isRunning)
+		if rng:NextNumber() * 100 > enemyCth then
+			return -- Evaded by defense!
+		end
+		-- D2 Shield Block Check
+		local blockPct = d2c.Y
+		if blockPct > 0 and rng:NextNumber() * 100 < blockPct then
+			proot:SetAttribute("Blk", ((proot:GetAttribute("Blk") :: number?) or 0) + 1)
+			return
+		end
+		-- Defense softening + Physical DR%
+		local drPct = math.clamp(r2.Y, 0, 50)
+		dmg = math.max(3, math.floor(rawDmg * (100 / (100 + pst.Y * 1.4)) * (1 - drPct / 100)))
+	elseif element == "fire" then
+		dmg = D2Formulas.applyElementalRes(rawDmg, r1.X)
+	elseif element == "cold" then
+		dmg = D2Formulas.applyElementalRes(rawDmg, r1.Y)
+	elseif element == "lightning" then
+		dmg = D2Formulas.applyElementalRes(rawDmg, r1.Z)
+	elseif element == "poison" then
+		dmg = D2Formulas.applyElementalRes(rawDmg, r2.X)
+	else
+		dmg = math.max(3, math.floor(rawDmg))
+	end
+
 	proot:SetAttribute("V", Vector3.new(math.max(0, pv.X - dmg), pv.Y, pv.Z))
 	proot:SetAttribute("LD", now)
 end
 
-local function runBossPatterns(root: BasePart, targetRoot: BasePart, slot: number, bossKind: string, baseDmg: number, now: number)
-	local telT = (root:GetAttribute("TelT") :: Vector3?) or Vector3.zero -- (telEndsAt, telSeq, patReadyAt)
-	local telP = (root:GetAttribute("TelP") :: Vector3?) or Vector3.zero -- (telX, telZ, radiusOrAngle)
+local function runBossPatterns(root: BasePart, targetRoot: BasePart, slot: number, bossKind: string, baseDmg: number, mlvl: number, now: number)
+	local telT = (root:GetAttribute("TelT") :: Vector3?) or Vector3.zero
+	local telP = (root:GetAttribute("TelP") :: Vector3?) or Vector3.zero
 	local telActive = telT.X > 0
 
 	if telActive and now >= telT.X then
@@ -50,15 +95,19 @@ local function runBossPatterns(root: BasePart, targetRoot: BasePart, slot: numbe
 			if not proot then continue end
 			local pv2 = (proot:GetAttribute("V2") :: Vector3?) or Vector3.zero
 			if math.floor(pv2.Z + 0.5) ~= slot then continue end
-			if pat == "poison_nova" or pat == "frost_slam" then
+			if pat == "poison_nova" then
 				if dist2D(proot.Position.X, proot.Position.Z, tx, tz) <= param then
-					damagePlayer(proot, baseDmg * 1.45, now)
+					damagePlayer(proot, baseDmg * 1.45, now, "poison", mlvl, true)
+				end
+			elseif pat == "frost_slam" then
+				if dist2D(proot.Position.X, proot.Position.Z, tx, tz) <= param then
+					damagePlayer(proot, baseDmg * 1.45, now, "cold", mlvl, true)
 				end
 			elseif pat == "crimson_beam" then
 				local x2 = tx + math.cos(param) * 34
 				local z2 = tz + math.sin(param) * 34
 				if distPointToSegment2D(proot.Position.X, proot.Position.Z, tx, tz, x2, z2) <= 3.6 then
-					damagePlayer(proot, baseDmg * 1.75, now)
+					damagePlayer(proot, baseDmg * 1.75, now, "fire", mlvl, true)
 				end
 			end
 		end
@@ -88,7 +137,7 @@ local function runBossPatterns(root: BasePart, targetRoot: BasePart, slot: numbe
 			for _, deg in { -44, -22, 0, 22, 44 } do
 				local a = aimAngle + math.rad(deg)
 				local dir = Vector3.new(math.cos(a), 0, math.sin(a))
-				Projectiles.spawn(0, "enemy", "proj_poison_cloud", root.Position + dir * 2.5, dir, 30, baseDmg * 1.1, 1.3, 0, 0, slot)
+				Projectiles.spawn(0, "enemy", "proj_poison_cloud", root.Position + dir * 2.5, dir, 30, baseDmg * 1.1, 1.3, 0, 0, slot, 0)
 			end
 			root:SetAttribute("TelT", Vector3.new(0, telT.Y, now + cd))
 			root:SetAttribute("AtkEndsAt", now + 0.55)
@@ -117,6 +166,7 @@ function group.Simulate(_deltaTime: number)
 		local maxHp = (root:GetAttribute("MaxHp") :: number?) or 140
 		local hp = (root:GetAttribute("Hp") :: number?) or maxHp
 		local baseDmg = (root:GetAttribute("BaseDmg") :: number?) or 14
+		local mlvl = (root:GetAttribute("EnemyLevel") :: number?) or 1
 		local isBoss = root:GetAttribute("IsBoss") == true
 		local noRespawn = root:GetAttribute("NoRespawn") == true
 		local deadUntil = (root:GetAttribute("DeadUntil") :: number?) or 0
@@ -162,7 +212,7 @@ function group.Simulate(_deltaTime: number)
 			local diff = Vector3.new(targetRoot.Position.X - root.Position.X, 0, targetRoot.Position.Z - root.Position.Z)
 			if math.abs(diff.X) > 0.25 then facingX = if diff.X >= 0 then 1 else -1 end
 			if isBoss then
-				runBossPatterns(root, targetRoot, slot, (root:GetAttribute("BossKind") :: string?) or "lucian", baseDmg, now)
+				runBossPatterns(root, targetRoot, slot, (root:GetAttribute("BossKind") :: string?) or "lucian", baseDmg, mlvl, now)
 			end
 			local telT = (root:GetAttribute("TelT") :: Vector3?) or Vector3.zero
 			if telT.X > 0 then
@@ -171,7 +221,7 @@ function group.Simulate(_deltaTime: number)
 				local dir = diff.Unit; vx = dir.X * moveSpeed; vz = dir.Z * moveSpeed; animState = "walk"
 			elseif now >= atkReadyAt then
 				atkReadyAt = now + 1.45; atkEndsAt = now + 0.48; animState = "atk"
-				damagePlayer(targetRoot, baseDmg, now)
+				damagePlayer(targetRoot, baseDmg, now, "physical", mlvl, isBoss)
 			end
 		elseif slot == 0 then
 			local homeDiff = Vector3.new(spawnX - root.Position.X, 0, spawnZ - root.Position.Z)

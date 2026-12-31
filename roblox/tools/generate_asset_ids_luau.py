@@ -44,15 +44,16 @@ def main() -> None:
     lines.append("}")
     lines.append("")
 
-    # Sprite table (3 classes + 7 mobs/bosses + 5 town NPCs)
+    # Sprite table (8 classes + 7 mobs/bosses + 6 town NPCs)
     lines.append("AssetIds.Sprites = {")
-    for cls in ("barbarian", "sorceress", "amazon"):
+    for cls in ("barbarian", "sorceress", "amazon", "paladin", "necromancer", "assassin", "druid", "warlock"):
         lines.append(f'\t{cls} = {{')
         lines.append('\t\tstudWidth = 6.2, studHeight = 6.2, shadowWidth = 3.6, yOffset = 0.25,')
         lines.append('\t\tclips = {')
         walk_extra = ", scale = 1.16, yOffsetDelta = 0.45" if cls == "barbarian" else ""
+        atk_extra = ", scale = 1.07, yOffsetDelta = 0.20" if cls == "assassin" else ""
         lines.append(f'\t\t\twalk = {{ imageKey = "cls_{cls}_walk", cols = 3, rows = 2, frames = 6, cellW = 256, cellH = 256, fps = 11{walk_extra} }},')
-        lines.append(f'\t\t\tatk = {{ imageKey = "cls_{cls}_atk", cols = 3, rows = 2, frames = 6, cellW = 256, cellH = 256, fps = 15 }},')
+        lines.append(f'\t\t\tatk = {{ imageKey = "cls_{cls}_atk", cols = 3, rows = 2, frames = 6, cellW = 256, cellH = 256, fps = 15{atk_extra} }},')
         lines.append(f'\t\t\tidle = {{ imageKey = "cls_{cls}_idle", cols = 3, rows = 2, frames = 6, cellW = 256, cellH = 256, fps = 7 }},')
         lines.append('\t\t},')
         lines.append('\t},')

@@ -84,7 +84,7 @@ local function warpPlayer(player: Player, dest: Vector3, slot: number)
 		local v2 = (root:GetAttribute("V2") :: Vector3?) or Vector3.new(80, 1, 0)
 		local inB = (root:GetAttribute("InB") :: number?) or 0
 		root:SetAttribute("V2", Vector3.new(v2.X, v2.Y, slot))
-		root:SetAttribute("InB", bit32.band(inB, bit32.bnot(128)))
+		root:SetAttribute("InB", bit32.band(inB, bit32.bnot(256)))
 		root:SetAttribute("RP", 0)
 		root.CFrame = CFrame.new(dest + Vector3.new((math.random() - 0.5) * 4, 0, (math.random() - 0.5) * 4))
 		root.AssemblyLinearVelocity = Vector3.zero

@@ -1,9 +1,13 @@
 --!strict
 -- ReplicatedStorage/Simulation/Projectiles (ModuleScript)
--- Server Authority deterministic projectiles (compact attributes)
+-- Phase 2-A: Server Authority Deterministic Projectiles (Supports Spiral Blessed Hammer / Tornado + Elemental Resistance)
 
 local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
+
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local D2Formulas = require(Shared:WaitForChild("D2Formulas"))
 
 local group = {}
 
@@ -13,7 +17,8 @@ end
 
 function group.spawn(
 	ownerId: number, team: string, projKey: string, origin: Vector3, dirXZ: Vector3,
-	speed: number, dmg: number, ttl: number, splashRadius: number, freezeSec: number, sessionSlot: number
+	speed: number, dmg: number, ttl: number, splashRadius: number, freezeSec: number, sessionSlot: number,
+	spinRate: number?
 )
 	local folder = getFolder()
 	if not folder then return end
@@ -30,6 +35,9 @@ function group.spawn(
 	p:SetAttribute("Dir", Vector3.new(d.X, d.Z, speed))
 	p:SetAttribute("Hit", Vector3.new(dmg, splashRadius, freezeSec))
 	p:SetAttribute("Own", Vector3.new(ownerId, sessionSlot, time() + ttl))
+	if spinRate and spinRate ~= 0 then
+		p:SetAttribute("Spin", spinRate)
+	end
 	p:SetAttribute("Removed", false)
 	p.Parent = folder
 	if RunService:IsClient() then
@@ -64,11 +72,23 @@ function group.Simulate(deltaTime: number)
 		if now >= own.Z then inst:SetAttribute("Removed", true); continue end
 
 		local dv = (inst:GetAttribute("Dir") :: Vector3?) or Vector3.new(1, 0, 42)
+		local spin = (inst:GetAttribute("Spin") :: number?) or 0
+		local dx, dz, spd = dv.X, dv.Y, dv.Z
+		if spin ~= 0 then
+			local ang = spin * deltaTime
+			local c, s = math.cos(ang), math.sin(ang)
+			local ndx = dx * c - dz * s
+			local ndz = dx * s + dz * c
+			dx, dz = ndx, ndz
+			inst:SetAttribute("Dir", Vector3.new(dx, dz, spd))
+		end
+
 		local hv = (inst:GetAttribute("Hit") :: Vector3?) or Vector3.new(20, 0, 0)
-		local nextPos = inst.Position + Vector3.new(dv.X * dv.Z * deltaTime, 0, dv.Y * dv.Z * deltaTime)
+		local nextPos = inst.Position + Vector3.new(dx * spd * deltaTime, 0, dz * spd * deltaTime)
 		inst.CFrame = CFrame.new(nextPos.X, 2.8, nextPos.Z)
 
 		local team = (inst:GetAttribute("Tm") :: string?) or "player"
+		local pkey = (inst:GetAttribute("PK") :: string?) or ""
 		local dmg, splash, freezeSec = hv.X, hv.Y, hv.Z
 		local ownerId, slot = math.floor(own.X + 0.5), math.floor(own.Y + 0.5)
 
@@ -83,7 +103,7 @@ function group.Simulate(deltaTime: number)
 			if hitEnemy then
 				local step = math.floor(now * 60 + 0.5)
 				local isCrit = Random.new(step * 1000003 + ownerId):NextNumber() < 0.22
-				local finalDmg = if isCrit then math.floor(dmg * 1.6) else dmg
+				local finalDmg = if isCrit then math.floor(dmg * 1.65) else dmg
 				if splash > 0 then
 					for _, enemy in enemiesFolder:GetChildren() do
 						local eroot = enemy:FindFirstChild("HumanoidRootPart") :: BasePart?
@@ -105,12 +125,21 @@ function group.Simulate(deltaTime: number)
 				if math.floor(pv2.Z + 0.5) ~= slot then continue end
 				local pv = (proot:GetAttribute("V") :: Vector3?) or Vector3.zero
 				local pcd3 = (proot:GetAttribute("CD3") :: Vector3?) or Vector3.zero
-				if pv.X <= 0 or now < pcd3.Y then continue end
+				if pv.X <= 0 or now < pcd3.Z then continue end -- invulnEnds is CD3.Z
 				if Vector3.new(proot.Position.X - nextPos.X, 0, proot.Position.Z - nextPos.Z).Magnitude <= 2.8 then
-					local pst = (proot:GetAttribute("St") :: Vector3?) or Vector3.new(20, 10, 15)
-					local mitigated = math.max(4, math.floor(dmg * (100 / (100 + pst.Y * 2.2))))
+					local r1 = (proot:GetAttribute("R1") :: Vector3?) or Vector3.zero
+					local r2 = (proot:GetAttribute("R2") :: Vector3?) or Vector3.zero
+					local mitigated: number
+					if pkey == "proj_poison_cloud" then
+						mitigated = D2Formulas.applyElementalRes(dmg, r2.X)
+					elseif pkey == "proj_fireball" then
+						mitigated = D2Formulas.applyElementalRes(dmg, r1.X)
+					else
+						local pst = (proot:GetAttribute("St") :: Vector3?) or Vector3.new(20, 10, 15)
+						mitigated = math.max(4, math.floor(dmg * (100 / (100 + pst.Y * 1.6))))
+					end
 					proot:SetAttribute("V", Vector3.new(math.max(0, pv.X - mitigated), pv.Y, pv.Z))
-					proot:SetAttribute("CD3", Vector3.new(pcd3.X, math.max(pcd3.Y, now + 0.25), pcd3.Z))
+					proot:SetAttribute("CD3", Vector3.new(pcd3.X, pcd3.Y, math.max(pcd3.Z, now + 0.25)))
 					proot:SetAttribute("LD", now)
 					inst:SetAttribute("Removed", true)
 					break
