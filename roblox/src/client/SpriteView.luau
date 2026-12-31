@@ -15,6 +15,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local AssetIds = require(Shared:WaitForChild("AssetIds"))
 local I18n = require(Shared:WaitForChild("I18n"))
 local SkillsData = require(Shared:WaitForChild("SkillsData"))
+local StoryData = require(Shared:WaitForChild("StoryData"))
 
 local SpriteView = {}
 
@@ -227,10 +228,12 @@ function SpriteView.handleCombatEvent(payload: any)
 end
 
 local function resolveModelDisplayName(model: Model, i18nKey: string?, lang: I18n.Lang): string
-	local sKo = model:GetAttribute("StoryBossKo") :: string?
-	local sEn = model:GetAttribute("StoryBossEn") :: string?
-	if sKo and sEn then
-		return if lang == "ko" then sKo else sEn
+	local ep = model:GetAttribute("StoryEp") :: number?
+	if ep and ep > 0 then
+		local spec = StoryData.getEpisode(ep)
+		if spec then
+			return string.format("[Act %d] %s", spec.act, if lang == "ko" then spec.bossNameKo else spec.bossNameEn)
+		end
 	end
 	return if i18nKey then I18n.t(lang, i18nKey) else model.Name
 end
@@ -288,8 +291,7 @@ local function attach(model: Model, spriteKey: string, kind: "player" | "enemy" 
 					nl.Text = resolveModelDisplayName(model, i18nKey, currentLang)
 				end
 			end
-			model:GetAttributeChangedSignal("StoryBossKo"):Connect(refreshBossName)
-			model:GetAttributeChangedSignal("StoryBossEn"):Connect(refreshBossName)
+			model:GetAttributeChangedSignal("StoryEp"):Connect(refreshBossName)
 		end
 
 		if kind == "enemy" then

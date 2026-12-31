@@ -107,7 +107,7 @@ local function ensureEpisodeBossSpawned(ep: number, rebirthCount: number?)
 	local existing = activeStoryBosses[key]
 	if existing and existing.Parent then
 		local r = existing:FindFirstChild("HumanoidRootPart")
-		if r and ((r:GetAttribute("Hp") :: number?) or 0) > 0 then
+		if r and ((r:GetAttribute("Hp") :: number?) or 0) > 0 and r.Position.Y > -10 then
 			MultiplayerService.scaleBossRoot(existing, partyCount)
 			return
 		end
@@ -133,8 +133,6 @@ local function ensureEpisodeBossSpawned(ep: number, rebirthCount: number?)
 	m:SetAttribute("StoryEp", ep)
 	m:SetAttribute("StoryAct", spec.act)
 	m:SetAttribute("RebirthTier", rb)
-	m:SetAttribute("StoryBossEn", string.format("[Act %d] %s", spec.act, spec.bossNameEn))
-	m:SetAttribute("StoryBossKo", string.format("[Act %d] %s", spec.act, spec.bossNameKo))
 	local root = m:FindFirstChild("HumanoidRootPart") :: BasePart?
 	if root then
 		root:SetAttribute("StoryEp", ep)
@@ -363,36 +361,41 @@ function StoryService.start(spawnEnemyCallback: any)
 	task.spawn(function()
 		while true do
 			task.wait(0.4)
-			for _, p in Players:GetPlayers() do
-				local prof = ProfileStore.get(p)
-				local ep = prof.storyEp or 1
-				local rb = prof.rebirthCount or 0
-				if ep < 1 or ep > StoryData.MAX_EPISODE then continue end
-				if (prof.tutorialStep or 0) < 3 then continue end
-				ensureEpisodeBossSpawned(ep, rb)
+			local ok, err = pcall(function()
+				for _, p in Players:GetPlayers() do
+					local prof = ProfileStore.get(p)
+					local ep = prof.storyEp or 1
+					local rb = prof.rebirthCount or 0
+					if ep < 1 or ep > StoryData.MAX_EPISODE then continue end
+					if (prof.tutorialStep or 0) < 3 then continue end
+					ensureEpisodeBossSpawned(ep, rb)
 
-				local boss = activeStoryBosses[bossKey(rb, ep)]
-				local broot = boss and boss:FindFirstChild("HumanoidRootPart") :: BasePart?
-				local proot = p.Character and p.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
-				if not broot or not proot then continue end
-				local pv2 = (proot:GetAttribute("V2") :: Vector3?) or Vector3.zero
-				if not WorldConfig.isOpenSlot(math.floor(pv2.Z + 0.5)) then continue end
-				if ((broot:GetAttribute("Hp") :: number?) or 0) <= 0 then continue end
+					local boss = activeStoryBosses[bossKey(rb, ep)]
+					local broot = boss and boss:FindFirstChild("HumanoidRootPart") :: BasePart?
+					local proot = p.Character and p.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
+					if not broot or not proot then continue end
+					local pv2 = (proot:GetAttribute("V2") :: Vector3?) or Vector3.zero
+					if not WorldConfig.isOpenSlot(math.floor(pv2.Z + 0.5)) then continue end
+					if ((broot:GetAttribute("Hp") :: number?) or 0) <= 0 then continue end
 
-				local dist = (Vector3.new(proot.Position.X, 0, proot.Position.Z) - Vector3.new(broot.Position.X, 0, broot.Position.Z)).Magnitude
-				if dist <= 24 and dialogueShownForEp[p.UserId] ~= ep then
-					dialogueShownForEp[p.UserId] = ep
-					local spec = StoryData.getEpisode(ep)
-					if spec then
-						grantDialogueInvuln(p, 20)
-						storyRemote:FireClient(p, {
-							kind = "dialogue",
-							phase = "intro",
-							ep = ep,
-							lines = spec.introLines,
-						})
+					local dist = (Vector3.new(proot.Position.X, 0, proot.Position.Z) - Vector3.new(broot.Position.X, 0, broot.Position.Z)).Magnitude
+					if dist <= 24 and dialogueShownForEp[p.UserId] ~= ep then
+						dialogueShownForEp[p.UserId] = ep
+						local spec = StoryData.getEpisode(ep)
+						if spec then
+							grantDialogueInvuln(p, 20)
+							storyRemote:FireClient(p, {
+								kind = "dialogue",
+								phase = "intro",
+								ep = ep,
+								lines = spec.introLines,
+							})
+						end
 					end
 				end
+			end)
+			if not ok then
+				warn("[StoryService] Watcher tick error:", err)
 			end
 		end
 	end)

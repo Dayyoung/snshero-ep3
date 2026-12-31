@@ -2012,10 +2012,10 @@ function HudController.start()
 		if foundBoss and foundBossModel then
 			bossBar.Visible = true
 			local baseName: string
-			local sKo = foundBossModel:GetAttribute("StoryBossKo") :: string?
-			local sEn = foundBossModel:GetAttribute("StoryBossEn") :: string?
-			if sKo and sEn then
-				baseName = if currentLang == "ko" then sKo else sEn
+			local bEp = (foundBossModel:GetAttribute("StoryEp") :: number?) or (foundBoss:GetAttribute("StoryEp") :: number?)
+			local bSpec = if bEp and bEp > 0 then StoryData.getEpisode(bEp) else nil
+			if bSpec then
+				baseName = string.format("[Act %d] %s", bSpec.act, if currentLang == "ko" then bSpec.bossNameKo else bSpec.bossNameEn)
 			else
 				local ik = foundBossModel:GetAttribute("I18nKey") :: string?
 				baseName = if ik then I18n.t(currentLang, ik) else foundBossModel.Name
