@@ -4,8 +4,11 @@
 -- Pure Luau math.sqrt (no math.hypot) & compact HRP attributes
 
 local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
+
+local WorldConfig = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("WorldConfig"))
 
 local AimDriver = {}
 
@@ -59,7 +62,8 @@ function AimDriver.start()
 				for _, em in enemies:GetChildren() do
 					local eroot = em:FindFirstChild("HumanoidRootPart") :: BasePart?
 					if not eroot then continue end
-					if (eroot:GetAttribute("SessionSlot") or 0) ~= slot then continue end
+					local eslot = (eroot:GetAttribute("SessionSlot") or 0)
+					if eslot ~= slot and not (eroot:GetAttribute("IsDummy") == true and WorldConfig.isOpenSlot(slot)) then continue end
 					if ((eroot:GetAttribute("Hp") :: number?) or 0) <= 0 then continue end
 					local dx = eroot.Position.X - root.Position.X
 					local dz = eroot.Position.Z - root.Position.Z

@@ -8,6 +8,7 @@ local RunService = game:GetService("RunService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local D2Formulas = require(Shared:WaitForChild("D2Formulas"))
+local WorldConfig = require(Shared:WaitForChild("WorldConfig"))
 local Projectiles = require(script.Parent:WaitForChild("Projectiles"))
 
 local group = {}
@@ -196,7 +197,8 @@ function group.Simulate(_deltaTime: number)
 			end
 		end
 
-		local aggroRange = if slot > 0 then 90 else 28
+		local isOpen = WorldConfig.isOpenSlot(slot)
+		local aggroRange = if not isOpen then 90 else 28
 		local atkRange = if isBoss then 6.4 else 4.8
 		local targetRoot: BasePart? = nil
 		local bestDist = aggroRange
@@ -209,7 +211,7 @@ function group.Simulate(_deltaTime: number)
 			if math.floor(pv2.Z + 0.5) ~= slot then continue end
 			local pv = (proot:GetAttribute("V") :: Vector3?) or Vector3.zero
 			if pv.X <= 0 then continue end
-			if slot == 0 and proot.Position.X < 62 then continue end
+			if isOpen and proot.Position.X < 62 then continue end
 			-- Story Mid-Bosses hold off attacking while the player is reading their intro dialogue (CD3.Z invuln)
 			if storyEp > 0 then
 				local pcd3 = (proot:GetAttribute("CD3") :: Vector3?) or Vector3.zero
@@ -238,7 +240,7 @@ function group.Simulate(_deltaTime: number)
 				atkReadyAt = now + 1.45; atkEndsAt = now + 0.48; animState = "atk"
 				damagePlayer(targetRoot, baseDmg, now, "physical", mlvl, isBoss)
 			end
-		elseif slot == 0 then
+		elseif isOpen then
 			local homeDiff = Vector3.new(spawnX - root.Position.X, 0, spawnZ - root.Position.Z)
 			if homeDiff.Magnitude > 5 then
 				local dir = homeDiff.Unit; vx = dir.X * 9.0; vz = dir.Z * 9.0

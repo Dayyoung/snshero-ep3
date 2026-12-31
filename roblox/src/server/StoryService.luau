@@ -15,13 +15,18 @@ local WorldConfig = require(Shared:WaitForChild("WorldConfig"))
 
 local ProfileStore = require(script.Parent:WaitForChild("ProfileStore"))
 local LootService = require(script.Parent:WaitForChild("LootService"))
+local MultiplayerService = require(script.Parent:WaitForChild("MultiplayerService"))
 
 local StoryService = {}
 
 local storyRemote: RemoteEvent
 local spawnEnemyFn: (string, string, string, Vector3, number, number, number, number, number, number, boolean, string?, boolean) -> Model
-local activeStoryBosses: { [number]: Model } = {}
+local activeStoryBosses: { [string]: Model } = {} -- key = "rb_ep"
 local dialogueShownForEp: { [number]: number } = {} -- userId -> ep already greeted
+
+local function bossKey(rb: number, ep: number): string
+	return string.format("%d_%d", rb, ep)
+end
 
 local function buildScarecrowModel(pos: Vector3): Model
 	local enemiesFolder = workspace:WaitForChild("Enemies")
@@ -95,37 +100,46 @@ end
 local function ensureEpisodeBossSpawned(ep: number, rebirthCount: number?)
 	local spec = StoryData.getEpisode(ep)
 	if not spec then return end
-	local existing = activeStoryBosses[ep]
+	local rb = math.max(0, math.floor(rebirthCount or 0))
+	local key = bossKey(rb, ep)
+	local partyCount = math.max(1, MultiplayerService.getPartyCount(rb))
+
+	local existing = activeStoryBosses[key]
 	if existing and existing.Parent then
 		local r = existing:FindFirstChild("HumanoidRootPart")
 		if r and ((r:GetAttribute("Hp") :: number?) or 0) > 0 then
+			MultiplayerService.scaleBossRoot(existing, partyCount)
 			return
 		end
 		existing:Destroy()
-		activeStoryBosses[ep] = nil
+		activeStoryBosses[key] = nil
 	end
 
-	local rb = math.max(0, rebirthCount or 0)
 	local rbMult = 1 + rb * 0.35
 	local actSpec = StoryData.getAct(spec.act)
+	local openSlot = WorldConfig.openSlotForRebirth(rb)
+	local baseMaxHp = math.floor(spec.bossHp * rbMult)
 
-	local name = string.format("StoryBoss_EP%02d", ep)
+	local name = string.format("StoryBoss_R%d_EP%02d", rb, ep)
 	local m = spawnEnemyFn(
 		name, spec.bossSprite, "story_ep_" .. tostring(ep),
-		spec.bossPos, spec.bossLv,
-		math.floor(spec.bossHp * rbMult),
+		spec.bossPos, spec.bossLv + rb * 4,
+		baseMaxHp,
 		math.floor(spec.bossDmg * (1 + rb * 0.20)),
 		math.floor(spec.rewardXp * rbMult),
 		math.floor(spec.rewardGold * rbMult),
-		0, true, spec.bossKind, true
+		openSlot, true, spec.bossKind, true
 	)
 	m:SetAttribute("StoryEp", ep)
 	m:SetAttribute("StoryAct", spec.act)
+	m:SetAttribute("RebirthTier", rb)
 	m:SetAttribute("StoryBossEn", string.format("[Act %d] %s", spec.act, spec.bossNameEn))
 	m:SetAttribute("StoryBossKo", string.format("[Act %d] %s", spec.act, spec.bossNameKo))
 	local root = m:FindFirstChild("HumanoidRootPart") :: BasePart?
 	if root then
 		root:SetAttribute("StoryEp", ep)
+		root:SetAttribute("BaseMaxHp", baseMaxHp)
+		MultiplayerService.scaleBossRoot(m, partyCount)
 		local ring = Instance.new("Part")
 		ring.Name = "StoryBossRing"; ring.Anchored = true; ring.CanCollide = false; ring.CanQuery = false; ring.CastShadow = false
 		ring.Shape = Enum.PartType.Cylinder; ring.Material = Enum.Material.Neon; ring.Color = actSpec.accent; ring.Transparency = 0.42
@@ -133,7 +147,7 @@ local function ensureEpisodeBossSpawned(ep: number, rebirthCount: number?)
 		ring.CFrame = CFrame.new(spec.bossPos.X, 0.22, spec.bossPos.Z) * CFrame.Angles(0, 0, math.rad(90))
 		ring.Parent = m
 	end
-	activeStoryBosses[ep] = m
+	activeStoryBosses[key] = m
 end
 
 local function grantDialogueInvuln(player: Player, sec: number)
@@ -231,13 +245,14 @@ function StoryService.start(spawnEnemyCallback: any)
 				prof.builds[prof.activeClass].presetId = prevPreset
 			end
 
-			-- Warp back to Elwin Village Hub & ensure Act 1 EP 1 boss is ready
+			-- Warp back to Elwin Village Hub & switch into the NEW rebirth tier co-op slot!
 			local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
 			if root then
-				local v2 = (root:GetAttribute("V2") :: Vector3?) or Vector3.new(60, 1, 0)
-				root:SetAttribute("V2", Vector3.new(v2.X, 1, 0))
+				local v2 = (root:GetAttribute("V2") :: Vector3?) or Vector3.new(60, 1, WorldConfig.openSlotForRebirth(prof.rebirthCount))
+				root:SetAttribute("V2", Vector3.new(v2.X, 1, WorldConfig.openSlotForRebirth(prof.rebirthCount)))
 				root.CFrame = CFrame.new(WorldConfig.SPAWN_TOWN)
 			end
+			MultiplayerService.refreshAll()
 			ensureEpisodeBossSpawned(1, prof.rebirthCount)
 
 			ProfileStore.markDirty(player)
@@ -281,21 +296,24 @@ function StoryService.start(spawnEnemyCallback: any)
 		end
 	end)
 
-	-- Story Mid-Boss kills -> Outro Dialogue + Permanent Relic + Next Episode / Next Act / Act 4 Ending Credits!
+	-- Story Mid-Boss kills -> Co-op credit for ALL same-rebirth-tier allies nearby!
 	local killBus = bus:WaitForChild("EnemyKilled") :: BindableEvent
 	killBus.Event:Connect(function(enemy: Model, eroot: BasePart)
 		local ep = (eroot:GetAttribute("StoryEp") :: number?) or 0
 		if ep <= 0 then return end
 		local spec = StoryData.getEpisode(ep)
 		if not spec then return end
+		local bossSlot = (eroot:GetAttribute("SessionSlot") :: number?) or WorldConfig.OPEN_SLOT_BASE
+		local rb = WorldConfig.rebirthFromOpenSlot(bossSlot)
+		local key = bossKey(rb, ep)
 
 		task.delay(3.0, function()
 			if enemy and enemy.Parent then enemy:Destroy() end
-			if activeStoryBosses[ep] == enemy then activeStoryBosses[ep] = nil end
+			if activeStoryBosses[key] == enemy then activeStoryBosses[key] = nil end
 			for _, pl in Players:GetPlayers() do
 				local pr = ProfileStore.get(pl)
-				if pr.storyEp == ep then
-					ensureEpisodeBossSpawned(ep, pr.rebirthCount)
+				if (pr.rebirthCount or 0) == rb and pr.storyEp == ep then
+					ensureEpisodeBossSpawned(ep, rb)
 					break
 				end
 			end
@@ -304,9 +322,11 @@ function StoryService.start(spawnEnemyCallback: any)
 		for _, p in Players:GetPlayers() do
 			local proot = p.Character and p.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
 			if not proot then continue end
-			if (proot.Position - eroot.Position).Magnitude > 64 then continue end
+			local pv2 = (proot:GetAttribute("V2") :: Vector3?) or Vector3.zero
+			if math.floor(pv2.Z + 0.5) ~= bossSlot then continue end
+			if (proot.Position - eroot.Position).Magnitude > 95 then continue end
 			local prof = ProfileStore.get(p)
-			if prof.storyEp == ep then
+			if (prof.rebirthCount or 0) == rb and prof.storyEp == ep then
 				prof.storyCompleted[ep] = true
 				if spec.relic then
 					prof.storyRelics[spec.relic.id] = true
@@ -319,8 +339,7 @@ function StoryService.start(spawnEnemyCallback: any)
 				local clearedAct = if (ep % 10 == 0) then spec.act else nil
 				local isGameComplete = (ep >= StoryData.MAX_EPISODE)
 				if prof.storyEp <= StoryData.MAX_EPISODE then
-					ensureEpisodeBossSpawned(prof.storyEp, prof.rebirthCount)
-					-- When crossing into a new Act (11, 21, 31), gently return hero to Hub entrance for the new Act start!
+					ensureEpisodeBossSpawned(prof.storyEp, rb)
 					if clearedAct and clearedAct < 4 then
 						proot.CFrame = CFrame.new(WorldConfig.SPAWN_TOWN)
 					end
@@ -340,21 +359,24 @@ function StoryService.start(spawnEnemyCallback: any)
 		end
 	end)
 
-	-- Proximity watcher: approach active Story Mid-Boss (<=24 studs) -> Back-and-Forth Dialogue!
+	-- Proximity watcher: approach active Story Mid-Boss in your rebirth tier (<=24 studs) -> Back-and-Forth Dialogue!
 	task.spawn(function()
 		while true do
 			task.wait(0.4)
 			for _, p in Players:GetPlayers() do
 				local prof = ProfileStore.get(p)
 				local ep = prof.storyEp or 1
+				local rb = prof.rebirthCount or 0
 				if ep < 1 or ep > StoryData.MAX_EPISODE then continue end
 				if (prof.tutorialStep or 0) < 3 then continue end
-				ensureEpisodeBossSpawned(ep, prof.rebirthCount)
+				ensureEpisodeBossSpawned(ep, rb)
 
-				local boss = activeStoryBosses[ep]
+				local boss = activeStoryBosses[bossKey(rb, ep)]
 				local broot = boss and boss:FindFirstChild("HumanoidRootPart") :: BasePart?
 				local proot = p.Character and p.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
 				if not broot or not proot then continue end
+				local pv2 = (proot:GetAttribute("V2") :: Vector3?) or Vector3.zero
+				if not WorldConfig.isOpenSlot(math.floor(pv2.Z + 0.5)) then continue end
 				if ((broot:GetAttribute("Hp") :: number?) or 0) <= 0 then continue end
 
 				local dist = (Vector3.new(proot.Position.X, 0, proot.Position.Z) - Vector3.new(broot.Position.X, 0, broot.Position.Z)).Magnitude

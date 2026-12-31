@@ -8,6 +8,7 @@ local RunService = game:GetService("RunService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local D2Formulas = require(Shared:WaitForChild("D2Formulas"))
+local WorldConfig = require(Shared:WaitForChild("WorldConfig"))
 
 local group = {}
 
@@ -102,7 +103,8 @@ function group.Simulate(deltaTime: number)
 			local hitEnemy: BasePart? = nil
 			for _, enemy in enemiesFolder:GetChildren() do
 				local eroot = enemy:FindFirstChild("HumanoidRootPart") :: BasePart?
-				if not eroot or (eroot:GetAttribute("SessionSlot") or 0) ~= slot or ((eroot:GetAttribute("Hp") :: number?) or 0) <= 0 then continue end
+				local eslot = (eroot:GetAttribute("SessionSlot") :: number?) or 0
+				if not eroot or (eslot ~= slot and not (eroot:GetAttribute("IsDummy") == true and WorldConfig.isOpenSlot(slot))) or ((eroot:GetAttribute("Hp") :: number?) or 0) <= 0 then continue end
 				local hitR = if eroot:GetAttribute("IsBoss") == true then 4.6 else 3.1
 				if Vector3.new(eroot.Position.X - nextPos.X, 0, eroot.Position.Z - nextPos.Z).Magnitude <= hitR then hitEnemy = eroot; break end
 			end
@@ -114,7 +116,8 @@ function group.Simulate(deltaTime: number)
 				if splash > 0 then
 					for _, enemy in enemiesFolder:GetChildren() do
 						local eroot = enemy:FindFirstChild("HumanoidRootPart") :: BasePart?
-						if not eroot or (eroot:GetAttribute("SessionSlot") or 0) ~= slot then continue end
+						local eslot = (eroot:GetAttribute("SessionSlot") :: number?) or 0
+						if not eroot or (eslot ~= slot and not (eroot:GetAttribute("IsDummy") == true and WorldConfig.isOpenSlot(slot))) then continue end
 						if Vector3.new(eroot.Position.X - nextPos.X, 0, eroot.Position.Z - nextPos.Z).Magnitude <= splash then
 							damageEnemy(eroot, finalDmg, ownerId, freezeSec, isCrit, isHotbar)
 						end

@@ -10,6 +10,30 @@
 
 local WorldConfig = {}
 
+-- Open-World Rebirth-Tiered Co-op Slots:
+--   * Arena / Tower Co-op Instances: 1..99 (Lucian 1-2, Tower 11-12)
+--   * Open World by Rebirth Tier R:  100 + R (Rebirth 0 = 100, Rebirth 1 = 101, ...)
+-- All players with the SAME rebirthCount share the exact same open-world slot & co-op hunt together!
+WorldConfig.OPEN_SLOT_BASE = 100
+
+function WorldConfig.openSlotForRebirth(rebirthCount: number?): number
+	local rb = math.max(0, math.floor(tonumber(rebirthCount) or 0))
+	return WorldConfig.OPEN_SLOT_BASE + rb
+end
+
+function WorldConfig.isOpenSlot(slot: number?): boolean
+	local s = math.floor(tonumber(slot) or 0)
+	return s == 0 or s >= WorldConfig.OPEN_SLOT_BASE
+end
+
+function WorldConfig.rebirthFromOpenSlot(slot: number?): number
+	local s = math.floor(tonumber(slot) or 0)
+	if s >= WorldConfig.OPEN_SLOT_BASE then
+		return s - WorldConfig.OPEN_SLOT_BASE
+	end
+	return 0
+end
+
 WorldConfig.SPAWN_TOWN = Vector3.new(0, 3.2, 10)
 WorldConfig.SPAWN_BOSS_PLAZA = Vector3.new(316, 3.2, 0)
 

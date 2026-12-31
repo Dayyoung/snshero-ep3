@@ -16,6 +16,7 @@ local WorldConfig = require(Shared:WaitForChild("WorldConfig"))
 local ProfileStore = require(script.Parent:WaitForChild("ProfileStore"))
 local LootService = require(script.Parent:WaitForChild("LootService"))
 local LeaderboardService = require(script.Parent:WaitForChild("LeaderboardService"))
+local MultiplayerService = require(script.Parent:WaitForChild("MultiplayerService"))
 
 local CoopDirector = {}
 
@@ -24,6 +25,7 @@ local spawnEnemyFn: (string, string, string, Vector3, number, number, number, nu
 
 type Lobby = {
 	mode: "lucian" | "tower",
+	rebirth: number,
 	members: { Player },
 	expiresAt: number,
 	pos: Vector3,
@@ -32,6 +34,7 @@ type Lobby = {
 type ActiveSession = {
 	slot: number,
 	mode: "lucian" | "tower",
+	rebirth: number,
 	center: Vector3,
 	members: { Player },
 	floor: number,
@@ -44,18 +47,29 @@ type ActiveSession = {
 	ended: boolean,
 }
 
-local lobbies: { [string]: Lobby } = {
-	lucian = { mode = "lucian", members = {}, expiresAt = 0, pos = WorldConfig.BOSS_STAGING_POS },
-	tower = { mode = "tower", members = {}, expiresAt = 0, pos = WorldConfig.TOWER_STAGING_POS },
-}
+local lobbies: { [string]: Lobby } = {}
+
+local function getOrCreateLobby(mode: "lucian" | "tower", rebirth: number): Lobby
+	local key = string.format("%s_R%d", mode, rebirth)
+	local lob = lobbies[key]
+	if not lob then
+		lob = {
+			mode = mode,
+			rebirth = rebirth,
+			members = {},
+			expiresAt = 0,
+			pos = if mode == "lucian" then WorldConfig.BOSS_STAGING_POS else WorldConfig.TOWER_STAGING_POS,
+		}
+		lobbies[key] = lob
+	end
+	return lob
+end
 
 local sessions: { [number]: ActiveSession } = {}
 
+-- Boss HP scales directly with participating players N (1P = 1x, 2P = 2x, 3P = 3x, 4P = 4x)
 local function scaleMult(partySize: number): number
-	if partySize <= 1 then return 1.0
-	elseif partySize == 2 then return 1.65
-	elseif partySize == 3 then return 2.25
-	else return 2.85 end
+	return math.max(1, partySize)
 end
 
 local function isInList(list: { Player }, p: Player): boolean
@@ -78,17 +92,18 @@ local function getSlot(root: BasePart): number
 end
 
 local function warpPlayer(player: Player, dest: Vector3, slot: number)
+	local actualSlot = if slot == 0 then WorldConfig.openSlotForRebirth(ProfileStore.get(player).rebirthCount) else slot
 	local ch = player.Character
 	local root = ch and ch:FindFirstChild("HumanoidRootPart") :: BasePart?
 	if root then
-		local v2 = (root:GetAttribute("V2") :: Vector3?) or Vector3.new(80, 1, 0)
+		local v2 = (root:GetAttribute("V2") :: Vector3?) or Vector3.new(80, 1, actualSlot)
 		local inB = (root:GetAttribute("InB") :: number?) or 0
-		root:SetAttribute("V2", Vector3.new(v2.X, v2.Y, slot))
+		root:SetAttribute("V2", Vector3.new(v2.X, v2.Y, actualSlot))
 		root:SetAttribute("InB", bit32.band(inB, bit32.bnot(256)))
 		root:SetAttribute("RP", 0)
 		root.CFrame = CFrame.new(dest + Vector3.new((math.random() - 0.5) * 4, 0, (math.random() - 0.5) * 4))
 		root.AssemblyLinearVelocity = Vector3.zero
-		if slot == 0 then
+		if WorldConfig.isOpenSlot(actualSlot) then
 			local v = (root:GetAttribute("V") :: Vector3?) or Vector3.new(160, 160, 80)
 			if v.X <= 0 then
 				root:SetAttribute("V", Vector3.new(math.floor(v.Y * 0.7), v.Y, v.Z))
@@ -96,6 +111,7 @@ local function warpPlayer(player: Player, dest: Vector3, slot: number)
 		end
 	end
 	coopRemote:FireClient(player, { kind = "camera_snap" })
+	task.defer(MultiplayerService.refreshAll)
 end
 
 local function spawnRewardChest(sess: ActiveSession, rarity: ItemsData.Rarity)
@@ -174,7 +190,9 @@ end
 local function spawnTowerFloor(sess: ActiveSession)
 	clearSessionEnemies(sess)
 	local f = sess.floor
-	local mult = scaleMult(#sess.members) * (1 + (f - 1) * 0.24)
+	local partySize = math.max(1, #sess.members)
+	local rbMult = 1 + (sess.rebirth or 0) * 0.35
+	local floorMult = 1 + (f - 1) * 0.24
 	local isBossFloor = (f % 5 == 0)
 
 	for _, p in sess.members do
@@ -183,7 +201,7 @@ local function spawnTowerFloor(sess: ActiveSession)
 				kind = "tower_floor",
 				floor = f,
 				isBoss = isBossFloor,
-				partySize = #sess.members,
+				partySize = partySize,
 			})
 		end
 	end
@@ -193,15 +211,19 @@ local function spawnTowerFloor(sess: ActiveSession)
 		local bossSprite = if isLucian then "boss_lucian" else "boss_artus"
 		local bossI18n = if isLucian then "boss_lucian" else "boss_artus"
 		local bossKind = if isLucian then "lucian" else "artus"
-		local hp = math.floor((if isLucian then 900 else 650) * mult)
-		local dmg = math.floor((if isLucian then 30 else 24) * (1 + (f - 1) * 0.08))
+		local baseHp = math.floor((if isLucian then 900 else 650) * rbMult * floorMult)
+		local hp = math.floor(baseHp * scaleMult(partySize))
+		local dmg = math.floor((if isLucian then 30 else 24) * (1 + (f - 1) * 0.08) * (1 + (sess.rebirth or 0) * 0.20))
 		local m = spawnEnemyFn(
 			"TowerBoss_" .. tostring(sess.slot) .. "_F" .. tostring(f),
 			bossSprite, bossI18n,
 			sess.center + Vector3.new(0, 3.5, -14),
-			f + 4, hp, dmg, 240 + f * 35, 160 + f * 25,
+			f + 4 + (sess.rebirth or 0) * 4, hp, dmg, math.floor((240 + f * 35) * rbMult), math.floor((160 + f * 25) * rbMult),
 			sess.slot, true, bossKind, true
 		)
+		m:SetAttribute("PartyScale", partySize)
+		local er = m:FindFirstChild("HumanoidRootPart")
+		if er then er:SetAttribute("BaseMaxHp", baseHp); er:SetAttribute("PartyScale", partySize) end
 		table.insert(sess.aliveEnemies, m)
 	else
 		local pool = {
@@ -211,18 +233,22 @@ local function spawnTowerFloor(sess: ActiveSession)
 			{ sprite = "necrotic_viper", i18n = "mob_necrotic_viper", hp = 165, dmg = 20 },
 			{ sprite = "palaceguard", i18n = "mob_palaceguard", hp = 215, dmg = 21 },
 		}
-		-- Gentle onboarding on Floor 1 (2 Lv.1-2 mobs at 0.68x HP/DMG) so Lv.1-2 players can experience Floor Intermission cleanly
+		-- Monster COUNT scales proportionally with participating players N (capped at 12 per wave for smooth FPS)
 		local floorScale = if f == 1 then 0.68 else 1.0
-		local count = if f == 1 then 2 else math.min(6, 2 + math.floor((f + 1) / 2))
+		local baseCount = if f == 1 then 2 else math.min(5, 2 + math.floor((f + 1) / 2))
+		local count = math.min(12, baseCount * partySize)
 		for i = 1, count do
 			local pick = pool[((f + i - 2) % #pool) + 1]
 			local ang = (i / count) * math.pi * 2
-			local pos = sess.center + Vector3.new(math.cos(ang) * 16, 3.2, math.sin(ang) * 14 - 4)
+			local rad = if count > 6 then 19 else 15
+			local pos = sess.center + Vector3.new(math.cos(ang) * rad, 3.2, math.sin(ang) * (rad - 2) - 4)
 			local m = spawnEnemyFn(
 				string.format("TowerMob_%d_F%d_%d", sess.slot, f, i),
 				pick.sprite, pick.i18n, pos,
-				math.max(1, f), math.floor(pick.hp * mult * floorScale), math.floor(pick.dmg * (1 + (f - 1) * 0.06) * floorScale),
-				48 + f * 12, 28 + f * 8,
+				math.max(1, f) + (sess.rebirth or 0) * 4,
+				math.floor(pick.hp * rbMult * floorMult * floorScale),
+				math.floor(pick.dmg * (1 + (f - 1) * 0.06) * (1 + (sess.rebirth or 0) * 0.20) * floorScale),
+				math.floor((48 + f * 12) * rbMult), math.floor((28 + f * 8) * rbMult),
 				sess.slot, false, nil, true
 			)
 			table.insert(sess.aliveEnemies, m)
@@ -245,9 +271,12 @@ local function launchLobby(lob: Lobby)
 			if not sessions[a.slot] then chosenArena = a; break end
 		end
 		if not chosenArena then return end
+		local rb = lob.rebirth or 0
+		local rbMult = 1 + rb * 0.35
 		local sess: ActiveSession = {
 			slot = chosenArena.slot,
 			mode = "lucian",
+			rebirth = rb,
 			center = chosenArena.center,
 			members = members,
 			floor = 1,
@@ -263,13 +292,16 @@ local function launchLobby(lob: Lobby)
 			warpPlayer(p, chosenArena.playerSpawn, sess.slot)
 			coopRemote:FireClient(p, { kind = "boss_intro", partySize = #members })
 		end
-		local mult = scaleMult(#members)
+		local baseHp = math.floor(960 * rbMult)
 		local boss = spawnEnemyFn(
 			"ChancellorLucian_" .. tostring(sess.slot),
 			"boss_lucian", "boss_lucian", chosenArena.bossSpawn,
-			8, math.floor(960 * mult), math.floor(28 * (1 + (#members - 1) * 0.05)),
-			360, 260, sess.slot, true, "lucian", true
+			8 + rb * 4, math.floor(baseHp * scaleMult(#members)), math.floor(28 * (1 + rb * 0.20) * (1 + (#members - 1) * 0.05)),
+			math.floor(360 * rbMult), math.floor(260 * rbMult), sess.slot, true, "lucian", true
 		)
+		boss:SetAttribute("PartyScale", #members)
+		local br = boss:FindFirstChild("HumanoidRootPart")
+		if br then br:SetAttribute("BaseMaxHp", baseHp); br:SetAttribute("PartyScale", #members) end
 		table.insert(sess.aliveEnemies, boss)
 	else
 		local chosenArena = nil
@@ -281,6 +313,7 @@ local function launchLobby(lob: Lobby)
 		local sess: ActiveSession = {
 			slot = chosenArena.slot,
 			mode = "tower",
+			rebirth = lob.rebirth or 0,
 			center = chosenArena.center,
 			members = members,
 			floor = 1,
@@ -302,9 +335,9 @@ end
 local function joinLobby(mode: "lucian" | "tower", player: Player, pullParty: boolean)
 	local ch = player.Character
 	local root = ch and ch:FindFirstChild("HumanoidRootPart") :: BasePart?
-	if not root or getSlot(root) ~= 0 then return end
-
-	local lob = lobbies[mode]
+	if not root or not WorldConfig.isOpenSlot(getSlot(root)) then return end
+	local rb = ProfileStore.get(player).rebirthCount or 0
+	local lob = getOrCreateLobby(mode, rb)
 	if isInList(lob.members, player) or #lob.members >= 4 then return end
 	removeFromLobbies(player)
 
@@ -313,16 +346,16 @@ local function joinLobby(mode: "lucian" | "tower", player: Player, pullParty: bo
 		lob.expiresAt = os.clock() + (if mode == "tower" then 14 else 10)
 	end
 
-	-- Roblox Party API: pull party members in this server if requested
+	-- Roblox Party API: pull party members of the SAME rebirth tier in this server!
 	if pullParty and player.PartyId ~= "" then
 		local ok, partyMembers = pcall(function()
 			return SocialService:GetPlayersByPartyId(player.PartyId)
 		end)
 		if ok and type(partyMembers) == "table" then
 			for _, pm in partyMembers do
-				if pm ~= player and #lob.members < 4 and not isInList(lob.members, pm) then
+				if pm ~= player and #lob.members < 4 and not isInList(lob.members, pm) and (ProfileStore.get(pm).rebirthCount or 0) == rb then
 					local pr = pm.Character and pm.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
-					if pr and getSlot(pr) == 0 then
+					if pr and WorldConfig.isOpenSlot(getSlot(pr)) then
 						table.insert(lob.members, pm)
 						pr.CFrame = CFrame.new(lob.pos + Vector3.new(2, 3, 2))
 					end
@@ -347,9 +380,9 @@ function CoopDirector.start(spawnEnemyCallback: any)
 		if type(req) ~= "table" then return end
 		local act = req.action
 		if act == "join_nearby_tower" then
-			-- Warp nearby boss/courtyard player cleanly onto Tower Staging Ring & join!
+			-- Warp nearby same-rebirth-tier player cleanly onto Tower Staging Ring & join!
 			local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
-			if root and getSlot(root) == 0 then
+			if root and WorldConfig.isOpenSlot(getSlot(root)) then
 				root.CFrame = CFrame.new(WorldConfig.TOWER_STAGING_POS + Vector3.new(0, 3.0, 2))
 				joinLobby("tower", player, true)
 			end
@@ -414,7 +447,7 @@ function CoopDirector.start(spawnEnemyCallback: any)
 			-- 1. Check proximity standing on Boss Gate Ring & Tower Obelisk Ring
 			for _, p in Players:GetPlayers() do
 				local root = p.Character and p.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
-				if not root or getSlot(root) ~= 0 then continue end
+				if not root or not WorldConfig.isOpenSlot(getSlot(root)) then continue end
 				local dBoss = (Vector3.new(root.Position.X, 0, root.Position.Z) - Vector3.new(WorldConfig.BOSS_STAGING_POS.X, 0, WorldConfig.BOSS_STAGING_POS.Z)).Magnitude
 				local dTower = (Vector3.new(root.Position.X, 0, root.Position.Z) - Vector3.new(WorldConfig.TOWER_STAGING_POS.X, 0, WorldConfig.TOWER_STAGING_POS.Z)).Magnitude
 				if dBoss <= WorldConfig.STAGING_RADIUS then
@@ -422,7 +455,7 @@ function CoopDirector.start(spawnEnemyCallback: any)
 				elseif dTower <= WorldConfig.STAGING_RADIUS then
 					joinLobby("tower", p, true)
 				else
-					-- Auto-leave if player walked far away (>22 studs)
+					-- Auto-leave if player walked far away (>24 studs)
 					for _, lob in lobbies do
 						if isInList(lob.members, p) then
 							local d = (Vector3.new(root.Position.X, 0, root.Position.Z) - Vector3.new(lob.pos.X, 0, lob.pos.Z)).Magnitude
@@ -432,21 +465,21 @@ function CoopDirector.start(spawnEnemyCallback: any)
 				end
 			end
 
-			-- 2. Update lobbies & broadcast Boss-Nearby Tower Join Banner!
-			for mode, lob in lobbies do
+			-- 2. Update lobbies & broadcast Boss-Nearby Tower Join Banner (SAME rebirth tier only!)
+			for _, lob in lobbies do
 				if #lob.members > 0 then
 					local rem = math.max(0, math.ceil(lob.expiresAt - nowClk))
 					local names = {}
 					for _, m in lob.members do table.insert(names, m.DisplayName) end
 					for _, m in lob.members do
-						coopRemote:FireClient(m, { kind = "lobby_status", mode = mode, count = #lob.members, max = 4, rem = rem, names = names })
+						coopRemote:FireClient(m, { kind = "lobby_status", mode = lob.mode, count = #lob.members, max = 4, rem = rem, names = names, rebirth = lob.rebirth })
 					end
-					-- Broadcast Nearby Tower Co-op Callout to OTHER players near Boss/Dungeon (<=130 studs)!
-					if mode == "tower" and #lob.members < 4 then
+					if lob.mode == "tower" and #lob.members < 4 then
 						for _, p in Players:GetPlayers() do
 							if isInList(lob.members, p) then continue end
+							if (ProfileStore.get(p).rebirthCount or 0) ~= lob.rebirth then continue end
 							local root = p.Character and p.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
-							if not root or getSlot(root) ~= 0 then continue end
+							if not root or not WorldConfig.isOpenSlot(getSlot(root)) then continue end
 							local dist = (root.Position - WorldConfig.TOWER_STAGING_POS).Magnitude
 							if dist <= WorldConfig.NEARBY_TOWER_NOTIFY_RADIUS then
 								coopRemote:FireClient(p, {

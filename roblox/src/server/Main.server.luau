@@ -16,6 +16,7 @@ local WorldConfig = require(Shared:WaitForChild("WorldConfig"))
 local ProfileStore = require(script.Parent:WaitForChild("ProfileStore"))
 local LeaderboardService = require(script.Parent:WaitForChild("LeaderboardService"))
 local LootService = require(script.Parent:WaitForChild("LootService"))
+local MultiplayerService = require(script.Parent:WaitForChild("MultiplayerService"))
 local CoopDirector = require(script.Parent:WaitForChild("CoopDirector"))
 local StoryService = require(script.Parent:WaitForChild("StoryService"))
 
@@ -157,10 +158,7 @@ for _, spec in WorldConfig.NPCS do
 	m.Parent = npcsFolder
 end
 
--- Spawn Open-World Act 1 Field & Courtyard Monsters
-for _, m in WorldConfig.FIELD_SPAWNS do
-	spawnEnemy(m.name, m.sprite, m.i18nKey, m.pos, m.lv, m.hp, m.dmg, m.xp, m.gold, 0, false, nil, false)
-end
+-- Open-world Act 1-4 Field Monsters are dynamically spawned per Rebirth Tier & Party Size by MultiplayerService!
 
 -- Player Lifecycle
 local function setupCharacter(player: Player, character: Model)
@@ -199,7 +197,8 @@ Players.PlayerRemoving:Connect(function(p) ProfileStore.save(p, true) end)
 
 -- Start authoritative services
 LootService.start()
+MultiplayerService.start(spawnEnemy)
 CoopDirector.start(spawnEnemy)
 StoryService.start(spawnEnemy)
 
-print("[SNSHero v2.0 Server] 8-Class D2 + Scarecrow Tutorial + Act 1 Story Mid-Bosses + Co-op Tower READY!")
+print("[SNSHero v2.1 Server] Rebirth-Tiered Co-op Multiplayer + Title + 8-Class D2 + Act 1-4 + Ending & Reincarnation READY!")

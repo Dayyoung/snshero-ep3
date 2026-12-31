@@ -445,6 +445,29 @@ function HudController.start()
 		storyRemote:FireServer({ action = "skip_tutorial" })
 	end)
 
+	-- Rebirth-Tiered Co-op Multiplayer Status Pill (shows same-tier party count + Mob/Boss scaling)
+	local coopTierPill = Instance.new("Frame")
+	coopTierPill.Name = "CoopTierPill"; coopTierPill.Position = UDim2.new(0, 8, 0, 169)
+	coopTierPill.Size = UDim2.fromOffset(224, 24)
+	coopTierPill.BackgroundColor3 = Color3.fromRGB(16, 26, 38); coopTierPill.BackgroundTransparency = 0.08; coopTierPill.BorderSizePixel = 0
+	makeCorner(coopTierPill, UDim.new(0, 7))
+	local coopTierStroke = Instance.new("UIStroke")
+	coopTierStroke.Color = Color3.fromRGB(56, 189, 248); coopTierStroke.Thickness = 1.4; coopTierStroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+	coopTierStroke.Parent = coopTierPill
+	coopTierPill.Parent = sg
+
+	local coopTierLbl = Instance.new("TextLabel")
+	coopTierLbl.Name = "CoopTierLbl"; coopTierLbl.Position = UDim2.fromOffset(8, 0); coopTierLbl.Size = UDim2.new(1, -16, 1, 0)
+	coopTierLbl.BackgroundTransparency = 1; coopTierLbl.Font = Enum.Font.GothamBlack; coopTierLbl.TextSize = 11
+	coopTierLbl.TextXAlignment = Enum.TextXAlignment.Left; coopTierLbl.TextColor3 = Color3.fromRGB(165, 243, 252)
+	coopTierLbl.TextStrokeTransparency = 0.45; coopTierLbl.TextTruncate = Enum.TextTruncate.AtEnd
+	coopTierLbl.Text = "★0 · 1P"
+	coopTierLbl.Parent = coopTierPill
+
+	local coopTierState: { rebirth: number, partyCount: number, mobMult: number, bossHpMult: number, allies: { any } } = {
+		rebirth = 0, partyCount = 1, mobMult = 1, bossHpMult = 1, allies = {},
+	}
+
 	-- Downed / Revive Progress Bar
 	local reviveCard = Instance.new("Frame")
 	reviveCard.Name = "ReviveGauge"; reviveCard.AnchorPoint = Vector2.new(0.5, 1)
@@ -506,14 +529,14 @@ function HudController.start()
 	-- ===========================================================
 	local bossBar = Instance.new("Frame")
 	bossBar.Name = "BossHpPanel"; bossBar.AnchorPoint = Vector2.new(0.5, 0)
-	bossBar.Position = UDim2.new(0.5, 0, 0, 62); bossBar.Size = UDim2.fromOffset(250, 48)
+	bossBar.Position = UDim2.new(0.5, 0, 0, 62); bossBar.Size = UDim2.fromOffset(308, 48)
 	bossBar.BackgroundColor3 = Color3.fromRGB(24, 12, 16); bossBar.BackgroundTransparency = 0.08; bossBar.BorderSizePixel = 0
 	bossBar.Visible = false; makeCorner(bossBar, UDim.new(0, 10)); makeStroke(bossBar, Color3.fromRGB(244, 63, 94), 2); bossBar.Parent = sg
 
 	local bossNameLbl = Instance.new("TextLabel")
 	bossNameLbl.Position = UDim2.fromOffset(10, 4); bossNameLbl.Size = UDim2.new(1, -20, 0, 19)
 	bossNameLbl.BackgroundTransparency = 1; bossNameLbl.Font = Enum.Font.GothamBlack; bossNameLbl.TextSize = 13
-	bossNameLbl.TextColor3 = Color3.fromRGB(255, 226, 138); bossNameLbl.TextStrokeTransparency = 0.4; bossNameLbl.Parent = bossBar
+	bossNameLbl.TextColor3 = Color3.fromRGB(255, 226, 138); bossNameLbl.TextStrokeTransparency = 0.4; bossNameLbl.TextTruncate = Enum.TextTruncate.AtEnd; bossNameLbl.Parent = bossBar
 
 	local bossHpBg = Instance.new("Frame")
 	bossHpBg.Position = UDim2.fromOffset(10, 26); bossHpBg.Size = UDim2.new(1, -20, 0, 16)
@@ -1225,6 +1248,11 @@ function HudController.start()
 				addPin(ep.bossPos.X, ep.bossPos.Z, label, col, if isCur then 16 else 10, if isCur then 18 else 15)
 			end
 
+			-- Same-Rebirth-Tier Multiplayer Ally Pins on World Map
+			for _, ally in coopTierState.allies do
+				addPin(tonumber(ally.x) or 0, tonumber(ally.z) or 0, "● " .. tostring(ally.name or I18n.t(currentLang, "lbl_ally_pin")), Color3.fromRGB(74, 222, 128), 13, 19)
+			end
+
 			local pMarker = Instance.new("Frame")
 			pMarker.Name = "PlayerDot"; pMarker.AnchorPoint = Vector2.new(0.5, 0.5); pMarker.Position = UDim2.fromScale(0.15, 0.5)
 			pMarker.Size = UDim2.fromOffset(18, 18); pMarker.BackgroundColor3 = Color3.fromRGB(34, 238, 255); pMarker.BorderSizePixel = 0; pMarker.ZIndex = 20
@@ -1275,11 +1303,11 @@ function HudController.start()
 				addModalRow(
 					I18n.t(currentLang, "lbl_studio_tools"),
 					if dsOn then I18n.t(currentLang, "lbl_ds_on_hint") else I18n.t(currentLang, "lbl_ds_off_hint"),
+					I18n.t(currentLang, "lbl_studio_party"), Color3.fromRGB(14, 165, 233),
+					function() actionRemote:FireServer({ action = "studio_sim_party" }) end,
+					nil, nil, nil, if dsOn then Color3.fromRGB(52, 211, 153) else Color3.fromRGB(245, 158, 11),
 					I18n.t(currentLang, "lbl_studio_act"), Color3.fromRGB(147, 51, 234),
 					function() actionRemote:FireServer({ action = "studio_jump_act" }) end,
-					nil, nil, nil, if dsOn then Color3.fromRGB(52, 211, 153) else Color3.fromRGB(245, 158, 11),
-					I18n.t(currentLang, "lbl_studio_lv5"), Color3.fromRGB(34, 158, 92),
-					function() actionRemote:FireServer({ action = "studio_boost_lv" }) end,
 					84
 				)
 			end
@@ -1689,6 +1717,9 @@ function HudController.start()
 			showToast(I18n.t(currentLang, "toast_preset_ok"))
 		elseif payload.kind == "saved_ok" then
 			showToast(if payload.online == true then I18n.t(currentLang, "toast_saved_on") else I18n.t(currentLang, "toast_saved_off"))
+		elseif payload.kind == "coop_scale" then
+			AudioController.playSfx("sfx_levelup", 0.50)
+			showToast(string.format(I18n.t(currentLang, "toast_coop_scale"), payload.partyCount or 1, payload.mobMult or 1, payload.bossHpMult or 1))
 		elseif payload.kind == "leaderboard_data" and type(payload.entries) == "table" then
 			leaderboardEntries = payload.entries
 			if modal.Visible and activeModalMode == "leaderboard" then renderModal() end
@@ -1726,6 +1757,14 @@ function HudController.start()
 			AudioController.playSfx("sfx_levelup", 0.56)
 			interTitle.Text = string.format("%s %d — %s", I18n.t(currentLang, "tower_floor_hdr"), payload.floor or 1, I18n.t(currentLang, "tower_clear_title"))
 			interCard.Visible = true
+		elseif k == "coop_tier_status" then
+			coopTierState = {
+				rebirth = tonumber(payload.rebirth) or 0,
+				partyCount = math.max(1, tonumber(payload.partyCount) or 1),
+				mobMult = math.max(1, tonumber(payload.mobMult) or 1),
+				bossHpMult = math.max(1, tonumber(payload.bossHpMult) or 1),
+				allies = if type(payload.allies) == "table" then payload.allies else {},
+			}
 		elseif k == "session_end" then
 			interCard.Visible = false
 			if payload.reason == "defeat" then
@@ -1813,6 +1852,21 @@ function HudController.start()
 			xpTxt.Text = string.format("XP %d / %d", profileState.xp or 0, xpn)
 			goldLbl.Text = string.format("%s: %dG  ·  %s: F%d", I18n.t(currentLang, "lbl_gold"), profileState.gold or 0, I18n.t(currentLang, "lbl_best_tower"), profileState.towerBestFloor or 0)
 
+			local isOpenSlot = WorldConfig.isOpenSlot(slot)
+			local rb = if profileState then (profileState.rebirthCount or 0) else coopTierState.rebirth
+			local pCnt = math.max(1, coopTierState.partyCount or (profileState and profileState.coopPartyCount) or 1)
+			local mMult = math.max(1, coopTierState.mobMult or math.min(6, pCnt))
+			local bMult = math.max(1, coopTierState.bossHpMult or pCnt)
+			if pCnt >= 2 then
+				coopTierStroke.Color = Color3.fromRGB(52, 211, 153)
+				coopTierLbl.TextColor3 = Color3.fromRGB(167, 243, 208)
+				coopTierLbl.Text = string.format("★%d · %s %d%s (%s)", rb, I18n.t(currentLang, "lbl_coop_party"), pCnt, if currentLang == "ko" then "인" else "P", string.format(I18n.t(currentLang, "lbl_coop_scale_fmt"), mMult, bMult))
+			else
+				coopTierStroke.Color = Color3.fromRGB(56, 189, 248)
+				coopTierLbl.TextColor3 = Color3.fromRGB(186, 230, 253)
+				coopTierLbl.Text = string.format("%s ★%d", I18n.t(currentLang, "lbl_coop_solo"), rb)
+			end
+
 			local tStep = profileState.tutorialStep or 0
 			local sEp = profileState.storyEp or 1
 			if tStep < 3 then
@@ -1823,7 +1877,7 @@ function HudController.start()
 				else
 					qDescLbl.Text = I18n.t(currentLang, "tut_step2")
 				end
-				if slot == 0 then guideTarget = StoryData.SCARECROW_POS end
+				if isOpenSlot then guideTarget = StoryData.SCARECROW_POS end
 			elseif sEp <= StoryData.MAX_EPISODE then
 				tutSkipBtn.Visible = false
 				local epSpec = StoryData.getEpisode(sEp)
@@ -1832,7 +1886,7 @@ function HudController.start()
 					local bName = if currentLang == "ko" then epSpec.bossNameKo else epSpec.bossNameEn
 					local dist = math.floor((Vector3.new(root.Position.X, 0, root.Position.Z) - Vector3.new(epSpec.bossPos.X, 0, epSpec.bossPos.Z)).Magnitude)
 					qDescLbl.Text = string.format("> %s (%dm)", bName, dist)
-					if slot == 0 then guideTarget = epSpec.bossPos end
+					if isOpenSlot then guideTarget = epSpec.bossPos end
 				end
 			else
 				tutSkipBtn.Visible = false
@@ -1841,7 +1895,8 @@ function HudController.start()
 			end
 		end
 
-		if guideTarget and slot == 0 then
+		local isOpenNow = WorldConfig.isOpenSlot(slot)
+		if guideTarget and isOpenNow then
 			local d = (Vector3.new(root.Position.X, 0, root.Position.Z) - Vector3.new(guideTarget.X, 0, guideTarget.Z)).Magnitude
 			if d > 5.5 then
 				guideStartPart.Position = Vector3.new(root.Position.X, 1.3, root.Position.Z)
@@ -1856,7 +1911,7 @@ function HudController.start()
 
 		-- Live World Map Player Position Marker update
 		if modal.Visible and activeModalMode == "map" and mapPlayerMarker then
-			if slot == 0 then
+			if isOpenNow then
 				local ux = math.clamp((root.Position.X - (-62)) / (366 - (-62)), 0.02, 0.98)
 				local uz = math.clamp((root.Position.Z - (-52)) / (52 - (-52)), 0.06, 0.94)
 				mapPlayerMarker.Position = UDim2.fromScale(ux, uz)
@@ -1864,7 +1919,7 @@ function HudController.start()
 				mapPlayerMarker.Position = UDim2.fromScale(0.92, if slot >= 10 then 0.68 else 0.32)
 			end
 			if mapInfoLbl then
-				local goalStr = if guideTarget and slot == 0
+				local goalStr = if guideTarget and isOpenNow
 					then string.format(" · %s (%dm)", qDescLbl.Text, math.floor((Vector3.new(root.Position.X, 0, root.Position.Z) - Vector3.new(guideTarget.X, 0, guideTarget.Z)).Magnitude))
 					else ""
 				mapInfoLbl.Text = string.format("%s  (X:%d, Z:%d)%s", I18n.t(currentLang, z.i18nKey), math.floor(root.Position.X), math.floor(root.Position.Z), goalStr)
@@ -1898,7 +1953,7 @@ function HudController.start()
 		updCd(cdPotHp, cd3.X)
 		updCd(cdPotMp, cd3.Y)
 
-		-- Boss HP Bar (Instanced Boss OR nearby Open-World Story Mid-Boss!)
+		-- Boss HP Bar (Instanced Boss OR nearby Same-Rebirth-Tier Open-World Story Mid-Boss!)
 		local foundBoss: BasePart? = nil
 		local foundBossModel: Model? = nil
 		local enemies = workspace:FindFirstChild("Enemies")
@@ -1907,9 +1962,10 @@ function HudController.start()
 				local er = em:FindFirstChild("HumanoidRootPart") :: BasePart?
 				if not er or er:GetAttribute("IsBoss") ~= true or ((er:GetAttribute("Hp") :: number?) or 0) <= 0 then continue end
 				local eslot = (er:GetAttribute("SessionSlot") :: number?) or 0
-				if slot > 0 and eslot == slot then
+				if eslot ~= slot then continue end
+				if not isOpenNow then
 					foundBoss = er; foundBossModel = em :: Model; break
-				elseif slot == 0 and eslot == 0 then
+				else
 					local d = (Vector3.new(root.Position.X, 0, root.Position.Z) - Vector3.new(er.Position.X, 0, er.Position.Z)).Magnitude
 					if d <= 36 then
 						foundBoss = er; foundBossModel = em :: Model; break
@@ -1919,13 +1975,20 @@ function HudController.start()
 		end
 		if foundBoss and foundBossModel then
 			bossBar.Visible = true
+			local baseName: string
 			local sKo = foundBossModel:GetAttribute("StoryBossKo") :: string?
 			local sEn = foundBossModel:GetAttribute("StoryBossEn") :: string?
 			if sKo and sEn then
-				bossNameLbl.Text = if currentLang == "ko" then sKo else sEn
+				baseName = if currentLang == "ko" then sKo else sEn
 			else
 				local ik = foundBossModel:GetAttribute("I18nKey") :: string?
-				bossNameLbl.Text = if ik then I18n.t(currentLang, ik) else foundBossModel.Name
+				baseName = if ik then I18n.t(currentLang, ik) else foundBossModel.Name
+			end
+			local pScale = math.max(1, math.floor((foundBoss:GetAttribute("PartyScale") :: number?) or 1))
+			if pScale >= 2 then
+				bossNameLbl.Text = string.format("%s · %s %d%s (HP×%d)", baseName, I18n.t(currentLang, "lbl_coop_party"), pScale, if currentLang == "ko" then "인" else "P", pScale)
+			else
+				bossNameLbl.Text = baseName
 			end
 			local bhp = math.floor((foundBoss:GetAttribute("Hp") :: number?) or 0)
 			local bmhp = math.max(1, math.floor((foundBoss:GetAttribute("MaxHp") :: number?) or 1))

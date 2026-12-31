@@ -15,6 +15,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local ClassesData = require(Shared:WaitForChild("ClassesData"))
 local D2Formulas = require(Shared:WaitForChild("D2Formulas"))
 local SkillsData = require(Shared:WaitForChild("SkillsData"))
+local WorldConfig = require(Shared:WaitForChild("WorldConfig"))
 local Projectiles = require(script.Parent:WaitForChild("Projectiles"))
 
 local group = {}
@@ -163,7 +164,8 @@ local function sweepAoE(
 	for _, enemy in enemiesFolder:GetChildren() do
 		local eroot = enemy:FindFirstChild("HumanoidRootPart") :: BasePart?
 		if not eroot then continue end
-		if (eroot:GetAttribute("SessionSlot") or 0) ~= slot then continue end
+		local eslot = (eroot:GetAttribute("SessionSlot") :: number?) or 0
+		if eslot ~= slot and not (eroot:GetAttribute("IsDummy") == true and WorldConfig.isOpenSlot(slot)) then continue end
 		if ((eroot:GetAttribute("Hp") :: number?) or 0) <= 0 then continue end
 		local d = Vector3.new(eroot.Position.X - center.X, 0, eroot.Position.Z - center.Z).Magnitude
 		if d <= range then

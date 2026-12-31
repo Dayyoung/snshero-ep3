@@ -11,9 +11,11 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local D2Formulas = require(Shared:WaitForChild("D2Formulas"))
 local ItemsData = require(Shared:WaitForChild("ItemsData"))
 local SkillsData = require(Shared:WaitForChild("SkillsData"))
+local WorldConfig = require(Shared:WaitForChild("WorldConfig"))
 
 local ProfileStore = require(script.Parent:WaitForChild("ProfileStore"))
 local LeaderboardService = require(script.Parent:WaitForChild("LeaderboardService"))
+local MultiplayerService = require(script.Parent:WaitForChild("MultiplayerService"))
 
 local LootService = {}
 
@@ -66,7 +68,8 @@ function LootService.syncPlayer(player: Player, resetVitals: boolean?)
 	if root then
 		local oldV = root:GetAttribute("V") :: Vector3?
 		local oldV2 = root:GetAttribute("V2") :: Vector3?
-		local slot = if oldV2 then math.floor(oldV2.Z + 0.5) else 0
+		local oldSlot = if oldV2 then math.floor(oldV2.Z + 0.5) else 0
+		local slot = if WorldConfig.isOpenSlot(oldSlot) then WorldConfig.openSlotForRebirth(prof.rebirthCount) else oldSlot
 		local curHp = if resetVitals or not oldV then stats.maxHp else math.min(stats.maxHp, oldV.X)
 		local curMp = if resetVitals or not oldV then stats.maxMp else math.min(stats.maxMp, oldV.Z)
 
@@ -115,6 +118,7 @@ function LootService.syncPlayer(player: Player, resetVitals: boolean?)
 			storyCompleted = prof.storyCompleted or {},
 			storyRelics = prof.storyRelics or {},
 			rebirthCount = prof.rebirthCount or 0,
+			coopPartyCount = math.max(1, MultiplayerService.getPartyCount(prof.rebirthCount or 0)),
 			isStudio = RunService:IsStudio(),
 			dataStoreOnline = ProfileStore.isDataStoreOnline(),
 			build = build,
@@ -654,6 +658,9 @@ function LootService.handleAction(player: Player, req: any)
 		if toastRemote then
 			toastRemote:FireClient(player, { kind = "saved_ok", online = ProfileStore.isDataStoreOnline() })
 		end
+	elseif act == "studio_sim_party" and RunService:IsStudio() then
+		MultiplayerService.cycleStudioExtraParty(player)
+		LootService.syncPlayer(player, false)
 	end
 end
 
@@ -697,21 +704,24 @@ function LootService.start()
 	local bus = ReplicatedStorage:WaitForChild("ServerBus")
 	local killBus = bus:WaitForChild("EnemyKilled") :: BindableEvent
 	killBus.Event:Connect(function(enemy: Model, eroot: BasePart)
-		local slot = (eroot:GetAttribute("SessionSlot") :: number?) or 0
+		local slot = (eroot:GetAttribute("SessionSlot") :: number?) or WorldConfig.OPEN_SLOT_BASE
+		local isOpen = WorldConfig.isOpenSlot(slot)
 		local xp = (eroot:GetAttribute("RewardXp") :: number?) or 35
 		local gold = (eroot:GetAttribute("RewardGold") :: number?) or 18
 		local lv = (eroot:GetAttribute("EnemyLevel") :: number?) or 1
 		local isBoss = eroot:GetAttribute("IsBoss") == true
+		local partyMult = if isOpen then math.max(1, MultiplayerService.getPartyCount(WorldConfig.rebirthFromOpenSlot(slot))) else 1
+		local coopXpBonus = 1 + math.min(0.50, (partyMult - 1) * 0.10)
 
 		for _, p in Players:GetPlayers() do
 			local proot = p.Character and p.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
 			if not proot then continue end
 			local pv2 = (proot:GetAttribute("V2") :: Vector3?) or Vector3.zero
 			local pslot = math.floor(pv2.Z + 0.5)
-			local eligible = (slot > 0 and pslot == slot) or (slot == 0 and pslot == 0 and (proot.Position - eroot.Position).Magnitude <= 40)
+			local eligible = (not isOpen and pslot == slot) or (isOpen and pslot == slot and (proot.Position - eroot.Position).Magnitude <= 95)
 			if eligible then
-				LootService.grantXpAndGold(p, xp, gold)
-				if slot == 0 then
+				LootService.grantXpAndGold(p, math.floor(xp * coopXpBonus + 0.5), gold)
+				if isOpen then
 					LootService.advanceQuest(p, "kill")
 				end
 				local dropChance = if isBoss then 1.0 else 0.42

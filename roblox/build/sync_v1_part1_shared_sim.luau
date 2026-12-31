@@ -450,6 +450,12 @@ local DICT: { [string]: { en: string, ko: string } } = {
 	lbl_reincarnate_perk = { en = "Permanent Blessing: +15% ATK · +15% Max HP · +20% XP/Gold · Keep All Relics!", ko = "영구 환생 축복: ATK +15% · 최대 HP +15% · XP/골드 +20% · 스토리 유물 영구 보존!" },
 	toast_reborn = { en = "Reincarnated! Act I begins anew with Starlight Blessing!", ko = "환생 완료! 별빛 축복을 안고 Act 1부터 새로운 여정이 시작됩니다!" },
 	lbl_studio_act = { en = "Next Act", ko = "다음 액트" },
+	lbl_studio_party = { en = "Party +1", ko = "파티 +1" },
+	lbl_coop_solo = { en = "Solo 1P · Tier", ko = "솔로 1인 · 환생" },
+	lbl_coop_party = { en = "Co-op", ko = "합동" },
+	lbl_coop_scale_fmt = { en = "Mobs x%d · Boss HP x%d", ko = "몹×%d · 보스HP×%d" },
+	lbl_ally_pin = { en = "Ally", ko = "동료" },
+	toast_coop_scale = { en = "Co-op Hunt (%dP): Mobs x%d & Boss HP x%d!", ko = "합동 사냥 (%d인): 몬스터 수 ×%d · 보스 체력 ×%d!" },
 	lbl_str = { en = "STR", ko = "힘" },
 	lbl_dex = { en = "DEX", ko = "민첩" },
 	lbl_vit = { en = "VIT", ko = "체력" },
@@ -2191,6 +2197,30 @@ upsert('ReplicatedStorage', 'Shared', 'WorldConfig', 'ModuleScript', [=====[
 
 local WorldConfig = {}
 
+-- Open-World Rebirth-Tiered Co-op Slots:
+--   * Arena / Tower Co-op Instances: 1..99 (Lucian 1-2, Tower 11-12)
+--   * Open World by Rebirth Tier R:  100 + R (Rebirth 0 = 100, Rebirth 1 = 101, ...)
+-- All players with the SAME rebirthCount share the exact same open-world slot & co-op hunt together!
+WorldConfig.OPEN_SLOT_BASE = 100
+
+function WorldConfig.openSlotForRebirth(rebirthCount: number?): number
+	local rb = math.max(0, math.floor(tonumber(rebirthCount) or 0))
+	return WorldConfig.OPEN_SLOT_BASE + rb
+end
+
+function WorldConfig.isOpenSlot(slot: number?): boolean
+	local s = math.floor(tonumber(slot) or 0)
+	return s == 0 or s >= WorldConfig.OPEN_SLOT_BASE
+end
+
+function WorldConfig.rebirthFromOpenSlot(slot: number?): number
+	local s = math.floor(tonumber(slot) or 0)
+	if s >= WorldConfig.OPEN_SLOT_BASE then
+		return s - WorldConfig.OPEN_SLOT_BASE
+	end
+	return 0
+end
+
 WorldConfig.SPAWN_TOWN = Vector3.new(0, 3.2, 10)
 WorldConfig.SPAWN_BOSS_PLAZA = Vector3.new(316, 3.2, 0)
 
@@ -2714,6 +2744,7 @@ local RunService = game:GetService("RunService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local D2Formulas = require(Shared:WaitForChild("D2Formulas"))
+local WorldConfig = require(Shared:WaitForChild("WorldConfig"))
 
 local group = {}
 
@@ -2808,7 +2839,8 @@ function group.Simulate(deltaTime: number)
 			local hitEnemy: BasePart? = nil
 			for _, enemy in enemiesFolder:GetChildren() do
 				local eroot = enemy:FindFirstChild("HumanoidRootPart") :: BasePart?
-				if not eroot or (eroot:GetAttribute("SessionSlot") or 0) ~= slot or ((eroot:GetAttribute("Hp") :: number?) or 0) <= 0 then continue end
+				local eslot = (eroot:GetAttribute("SessionSlot") :: number?) or 0
+				if not eroot or (eslot ~= slot and not (eroot:GetAttribute("IsDummy") == true and WorldConfig.isOpenSlot(slot))) or ((eroot:GetAttribute("Hp") :: number?) or 0) <= 0 then continue end
 				local hitR = if eroot:GetAttribute("IsBoss") == true then 4.6 else 3.1
 				if Vector3.new(eroot.Position.X - nextPos.X, 0, eroot.Position.Z - nextPos.Z).Magnitude <= hitR then hitEnemy = eroot; break end
 			end
@@ -2820,7 +2852,8 @@ function group.Simulate(deltaTime: number)
 				if splash > 0 then
 					for _, enemy in enemiesFolder:GetChildren() do
 						local eroot = enemy:FindFirstChild("HumanoidRootPart") :: BasePart?
-						if not eroot or (eroot:GetAttribute("SessionSlot") or 0) ~= slot then continue end
+						local eslot = (eroot:GetAttribute("SessionSlot") :: number?) or 0
+						if not eroot or (eslot ~= slot and not (eroot:GetAttribute("IsDummy") == true and WorldConfig.isOpenSlot(slot))) then continue end
 						if Vector3.new(eroot.Position.X - nextPos.X, 0, eroot.Position.Z - nextPos.Z).Magnitude <= splash then
 							damageEnemy(eroot, finalDmg, ownerId, freezeSec, isCrit, isHotbar)
 						end
@@ -2901,6 +2934,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local ClassesData = require(Shared:WaitForChild("ClassesData"))
 local D2Formulas = require(Shared:WaitForChild("D2Formulas"))
 local SkillsData = require(Shared:WaitForChild("SkillsData"))
+local WorldConfig = require(Shared:WaitForChild("WorldConfig"))
 local Projectiles = require(script.Parent:WaitForChild("Projectiles"))
 
 local group = {}
@@ -3049,7 +3083,8 @@ local function sweepAoE(
 	for _, enemy in enemiesFolder:GetChildren() do
 		local eroot = enemy:FindFirstChild("HumanoidRootPart") :: BasePart?
 		if not eroot then continue end
-		if (eroot:GetAttribute("SessionSlot") or 0) ~= slot then continue end
+		local eslot = (eroot:GetAttribute("SessionSlot") :: number?) or 0
+		if eslot ~= slot and not (eroot:GetAttribute("IsDummy") == true and WorldConfig.isOpenSlot(slot)) then continue end
 		if ((eroot:GetAttribute("Hp") :: number?) or 0) <= 0 then continue end
 		local d = Vector3.new(eroot.Position.X - center.X, 0, eroot.Position.Z - center.Z).Magnitude
 		if d <= range then
@@ -3393,6 +3428,7 @@ local RunService = game:GetService("RunService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local D2Formulas = require(Shared:WaitForChild("D2Formulas"))
+local WorldConfig = require(Shared:WaitForChild("WorldConfig"))
 local Projectiles = require(script.Parent:WaitForChild("Projectiles"))
 
 local group = {}
@@ -3581,7 +3617,8 @@ function group.Simulate(_deltaTime: number)
 			end
 		end
 
-		local aggroRange = if slot > 0 then 90 else 28
+		local isOpen = WorldConfig.isOpenSlot(slot)
+		local aggroRange = if not isOpen then 90 else 28
 		local atkRange = if isBoss then 6.4 else 4.8
 		local targetRoot: BasePart? = nil
 		local bestDist = aggroRange
@@ -3594,7 +3631,7 @@ function group.Simulate(_deltaTime: number)
 			if math.floor(pv2.Z + 0.5) ~= slot then continue end
 			local pv = (proot:GetAttribute("V") :: Vector3?) or Vector3.zero
 			if pv.X <= 0 then continue end
-			if slot == 0 and proot.Position.X < 62 then continue end
+			if isOpen and proot.Position.X < 62 then continue end
 			-- Story Mid-Bosses hold off attacking while the player is reading their intro dialogue (CD3.Z invuln)
 			if storyEp > 0 then
 				local pcd3 = (proot:GetAttribute("CD3") :: Vector3?) or Vector3.zero
@@ -3623,7 +3660,7 @@ function group.Simulate(_deltaTime: number)
 				atkReadyAt = now + 1.45; atkEndsAt = now + 0.48; animState = "atk"
 				damagePlayer(targetRoot, baseDmg, now, "physical", mlvl, isBoss)
 			end
-		elseif slot == 0 then
+		elseif isOpen then
 			local homeDiff = Vector3.new(spawnX - root.Position.X, 0, spawnZ - root.Position.Z)
 			if homeDiff.Magnitude > 5 then
 				local dir = homeDiff.Unit; vx = dir.X * 9.0; vz = dir.Z * 9.0

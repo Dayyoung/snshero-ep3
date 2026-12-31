@@ -114,6 +114,7 @@ def main() -> None:
         ("ServerScriptService", "", "ProfileStore", "ModuleScript", SRC / "server/ProfileStore.luau"),
         ("ServerScriptService", "", "LeaderboardService", "ModuleScript", SRC / "server/LeaderboardService.luau"),
         ("ServerScriptService", "", "LootService", "ModuleScript", SRC / "server/LootService.luau"),
+        ("ServerScriptService", "", "MultiplayerService", "ModuleScript", SRC / "server/MultiplayerService.luau"),
         ("ServerScriptService", "", "CoopDirector", "ModuleScript", SRC / "server/CoopDirector.luau"),
         ("ServerScriptService", "", "StoryService", "ModuleScript", SRC / "server/StoryService.luau"),
         ("ServerScriptService", "", "Main", "Script", SRC / "server/Main.server.luau"),

@@ -413,9 +413,16 @@ function SpriteView.start()
 
 	RunService.RenderStepped:Connect(function(dt: number)
 		local now = time()
+		local lp = Players.LocalPlayer
+		local lroot = lp and lp.Character and lp.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
+		local lv2 = lroot and (lroot:GetAttribute("V2") :: Vector3?)
+		local mySlot = if lv2 then math.floor(lv2.Z + 0.5) else 100
+
 		for part, bb in projVisuals do
 			if part.Parent then
-				bb.Enabled = (part:GetAttribute("Removed") ~= true)
+				local pown = part:GetAttribute("Own") :: Vector2?
+				local pslot = if pown then math.floor(pown.X + 0.5) else mySlot
+				bb.Enabled = (part:GetAttribute("Removed") ~= true) and (pslot == mySlot)
 			end
 		end
 		for _, rec in records do
@@ -439,18 +446,28 @@ function SpriteView.start()
 				else ((root:GetAttribute("FacingX") :: number?) or 1)
 			local isDead = animState == "dead"
 
-			rec.gui.Enabled = not isDead
+			-- Hide enemies belonging to OTHER rebirth tiers / arena instances!
+			local hiddenByTier = false
+			if rec.kind == "enemy" and root:GetAttribute("IsDummy") ~= true then
+				local eslot = (root:GetAttribute("SessionSlot") :: number?) or 100
+				if eslot ~= mySlot then
+					hiddenByTier = true
+				end
+			end
+
+			local showRec = (not isDead) and (not hiddenByTier)
+			rec.gui.Enabled = showRec
 			local shadowSg = rec.shadowPart:FindFirstChild("ShadowSurface") :: SurfaceGui?
-			if shadowSg then shadowSg.Enabled = not isDead end
+			if shadowSg then shadowSg.Enabled = showRec end
 
 			if rec.hpBg and rec.hpFill then
 				local hp = (root:GetAttribute("Hp") :: number?) or 100
 				local maxHp = math.max(1, (root:GetAttribute("MaxHp") :: number?) or 100)
-				rec.hpBg.Visible = not isDead
-				if rec.nameLabel then rec.nameLabel.Visible = not isDead end
+				rec.hpBg.Visible = showRec
+				if rec.nameLabel then rec.nameLabel.Visible = showRec end
 				rec.hpFill.Size = UDim2.fromScale(math.clamp(hp / maxHp, 0, 1), 1)
 			end
-			if isDead then continue end
+			if not showRec then continue end
 
 			local hitSeq = (root:GetAttribute("HitSeq") :: number?) or 0
 			if hitSeq > rec.lastHitSeq then
