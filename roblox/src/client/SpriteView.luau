@@ -226,8 +226,18 @@ function SpriteView.handleCombatEvent(payload: any)
 	end
 end
 
+local function resolveModelDisplayName(model: Model, i18nKey: string?, lang: I18n.Lang): string
+	local sKo = model:GetAttribute("StoryBossKo") :: string?
+	local sEn = model:GetAttribute("StoryBossEn") :: string?
+	if sKo and sEn then
+		return if lang == "ko" then sKo else sEn
+	end
+	return if i18nKey then I18n.t(lang, i18nKey) else model.Name
+end
+
 local function attach(model: Model, spriteKey: string, kind: "player" | "enemy" | "npc")
 	if records[model] then return end
+	if model:GetAttribute("IsDummy") == true then return end
 	local spec = (AssetIds.Sprites :: any)[spriteKey] or AssetIds.Sprites.barbarian
 	local root = model:WaitForChild("HumanoidRootPart", 8) :: BasePart?
 	if not root or records[model] then return end
@@ -266,12 +276,21 @@ local function attach(model: Model, spriteKey: string, kind: "player" | "enemy" 
 		nl.Font = Enum.Font.GothamBold; nl.TextScaled = true
 		nl.TextColor3 = if kind == "npc" then Color3.fromRGB(250, 218, 120) else Color3.fromRGB(244, 248, 255)
 		nl.TextStrokeTransparency = 0.2
-		nl.Text = if i18nKey then I18n.t(currentLang, i18nKey) else model.Name
+		nl.Text = resolveModelDisplayName(model, i18nKey, currentLang)
 		nl.Parent = barGui
 		if kind == "npc" then
 			local c = Instance.new("UICorner"); c.CornerRadius = UDim.new(0.25, 0); c.Parent = nl
 		end
 		nameLabel = nl
+		if kind == "enemy" then
+			local function refreshBossName()
+				if nl.Parent then
+					nl.Text = resolveModelDisplayName(model, i18nKey, currentLang)
+				end
+			end
+			model:GetAttributeChangedSignal("StoryBossKo"):Connect(refreshBossName)
+			model:GetAttributeChangedSignal("StoryBossEn"):Connect(refreshBossName)
+		end
 
 		if kind == "enemy" then
 			local bg = Instance.new("Frame")
@@ -341,8 +360,8 @@ end
 function SpriteView.setLanguage(lang: I18n.Lang)
 	currentLang = lang
 	for _, rec in records do
-		if rec.nameLabel and rec.i18nKey then
-			rec.nameLabel.Text = I18n.t(lang, rec.i18nKey)
+		if rec.nameLabel then
+			rec.nameLabel.Text = resolveModelDisplayName(rec.model, rec.i18nKey, lang)
 		end
 	end
 end

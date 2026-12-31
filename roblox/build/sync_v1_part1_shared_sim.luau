@@ -47,7 +47,9 @@ upsert('ReplicatedStorage', 'Shared', 'AssetIds', 'ModuleScript', [=====[
 local AssetIds = {}
 
 AssetIds.Images = {
+	["atlas_classes_v2"] = "rbxassetid://117713331984354",
 	["atlas_items_v1"] = "rbxassetid://104787892081090",
+	["atlas_portraits_act1"] = "rbxassetid://107864769242858",
 	["atlas_sk_amazon"] = "rbxassetid://128968070414419",
 	["atlas_sk_assassin"] = "rbxassetid://104633601631504",
 	["atlas_sk_barbarian"] = "rbxassetid://71749382777224",
@@ -125,6 +127,9 @@ AssetIds.Images = {
 	["tile_red_palace"] = "rbxassetid://135519894896605",
 	["tile_starlight_shrine"] = "rbxassetid://78254725492392",
 	["tile_village_cobble"] = "rbxassetid://111542127949302",
+	["title_bg_starlight"] = "rbxassetid://rbxassetid://93521278253104",
+	["title_logo_en"] = "rbxassetid://rbxassetid://122378303666427",
+	["title_logo_ko"] = "rbxassetid://rbxassetid://85051038169770",
 	["vfx_ama_lightning_fury"] = "rbxassetid://81069006567397",
 	["vfx_asn_phoenix_burst"] = "rbxassetid://116797665773475",
 	["vfx_bar_battle_orders"] = "rbxassetid://83204462335989",
@@ -391,11 +396,60 @@ local DICT: { [string]: { en: string, ko: string } } = {
 	cls_warlock = { en = "Warlock", ko = "악마술사" },
 	cls_warlock_desc = { en = "Abyssal heretic. Apocalypse, Abyss, Eldritch Blades & Bound Demons.", ko = "심연의 악마술사. 종말·심연·엘드리치 칼날과 악마 소환으로 적을 멸합니다." },
 
-	-- Phase 2-A D2 Stats, Skill Tree & 4-Slot Hotbar UI
+	-- Phase 2-A / 2-C D2 Stats, One-Click Build Presets, 8-Class Picker, Tutorial & Act 1 Story UI
 	btn_stats = { en = "Stats", ko = "스탯" },
-	btn_skills = { en = "Skills", ko = "스킬" },
+	btn_skills = { en = "Build", ko = "빌드" },
+	btn_map = { en = "Map", ko = "지도" },
+	btn_class = { en = "Class", ko = "직업 변경" },
+	hdr_world_map = { en = "Act I World Map (M)", ko = "Act I 전체 지도 (M)" },
+	lbl_you_are_here = { en = "YOU", ko = "나" },
+	lbl_fast_travel = { en = "Fast Travel Waypoints", ko = "거점 빠른 이동" },
+	wp_town = { en = "Elwin Hub", ko = "엘윈 마을" },
+	wp_wilds = { en = "North Wilds", ko = "북방 설원" },
+	wp_court = { en = "Red Court", ko = "붉은 궁정" },
+	wp_plaza = { en = "Boss Plaza", ko = "보스·타워 광장" },
+	lbl_studio_tools = { en = "Studio Test Helper (Dev Only)", ko = "스튜디오 테스트 도우미 (개발용)" },
+	lbl_ds_on_hint = { en = "Cloud Save ACTIVE — Level & Story persist across restarts!", ko = "클라우드 자동 저장 활성 — 재시작해도 레벨과 스토리가 유지됩니다!" },
+	lbl_ds_off_hint = { en = "Studio API Access is OFF (resets on Stop). Enable: Game Settings > Security > Enable Studio Access to API Services", ko = "Studio API Access가 꺼져 있어 재시작 시 초기화됩니다. [게임 설정 > 보안 > API 서비스 Studio 액세스]를 켜세요!" },
+	lbl_studio_lv5 = { en = "+5 Lv", ko = "+5 레벨" },
+	lbl_studio_ep = { en = "Next EP", ko = "다음 화" },
+	lbl_studio_save = { en = "Save Now", ko = "즉시 저장" },
+	toast_saved_on = { en = "Saved to Roblox Cloud DataStore!", ko = "Roblox 클라우드에 즉시 저장되었습니다!" },
+	toast_saved_off = { en = "API Access OFF — Enable Studio API Access in Game Settings to persist!", ko = "Studio API Access가 꺼져 저장 실패 — 게임 설정>보안에서 켜주세요!" },
 	hdr_stats_modal = { en = "Character Stats (D2)", ko = "캐릭터 스탯 (D2)" },
-	hdr_skills_modal = { en = "Skill Tree & 4-Skill Hotbar", ko = "스킬트리 & 4스킬 핫바" },
+	hdr_skills_modal = { en = "Select Build Preset (Auto-Skills)", ko = "빌드 프리셋 선택 (스킬 자동분배)" },
+	hdr_class_select = { en = "Choose Your Hero (8 D2 Classes)", ko = "영웅 직업 선택 (8직업)" },
+	lbl_start_class = { en = "Select", ko = "선택" },
+	lbl_build_auto_hint = { en = "Pick a build — skills & [Q/E/R/F] hotbar are set automatically!", ko = "빌드를 선택하면 스킬과 [Q/E/R/F] 스킬창이 자동으로 분배됩니다!" },
+	lbl_current_hotbar = { en = "Equipped Auto-Hotbar", ko = "자동 분배된 스킬창" },
+	tut_title = { en = "TRAINING TUTORIAL", ko = "전투 튜토리얼" },
+	tut_step1 = { en = "Hit Scarecrow (Basic LMB)", ko = "허수아비 기본 공격 (LMB)" },
+	tut_step2 = { en = "Hit Scarecrow with Skill (Q)", ko = "허수아비에게 스킬(Q) 적중" },
+	lbl_skip_tut = { en = "Skip", ko = "건너뛰기" },
+	lbl_next = { en = "NEXT >", ko = "다음 >" },
+	lbl_skip = { en = "SKIP", ko = "건너뛰기" },
+	hdr_codex = { en = "Act I Story Codex (EP 1–10)", ko = "Act I 스토리 도감 (1~10화)" },
+	lbl_replay = { en = "Replay", ko = "다시보기" },
+	lbl_relic_got = { en = "Story Relic Earned:", ko = "스토리 유물 획득:" },
+	lbl_act1_complete = { en = "All 4 Acts Complete! View Ending & Reincarnate!", ko = "Act 1~4 완결! 엔딩 크레딧 & 환생 가능!" },
+
+	-- Title Screen, Settings, Acts 1-4, Ending Credits & Reincarnation
+	title_sub = { en = "ACT I – IV · STARLIGHT SAGA", ko = "ACT I – IV · 별빛의 서사시" },
+	title_start = { en = "START GAME", ko = "게임 시작" },
+	title_continue = { en = "CONTINUE", ko = "이어하기" },
+	title_settings = { en = "SETTINGS", ko = "설정" },
+	title_back = { en = "Back", ko = "돌아가기" },
+	hdr_settings = { en = "Game Settings", ko = "게임 설정" },
+	lbl_language = { en = "Language", ko = "언어 설정" },
+	lbl_music = { en = "Background Music (BGM)", ko = "배경 음악 (BGM)" },
+	lbl_return_title = { en = "Return to Title Screen", ko = "타이틀 화면으로" },
+	lbl_rebirth_badge = { en = "Rebirth", ko = "환생" },
+	lbl_act_clear = { en = "CLEARED! Advancing to next Act!", ko = "클리어! 다음 액트로 여정이 이어집니다!" },
+	hdr_ending = { en = "ACT I – IV GRAND FINALE", ko = "ACT I – IV 대서사시 완결" },
+	lbl_reincarnate_btn = { en = "★ REINCARNATE & RESTART ACT I", ko = "★ 환생하여 Act 1부터 다시 시작" },
+	lbl_reincarnate_perk = { en = "Permanent Blessing: +15% ATK · +15% Max HP · +20% XP/Gold · Keep All Relics!", ko = "영구 환생 축복: ATK +15% · 최대 HP +15% · XP/골드 +20% · 스토리 유물 영구 보존!" },
+	toast_reborn = { en = "Reincarnated! Act I begins anew with Starlight Blessing!", ko = "환생 완료! 별빛 축복을 안고 Act 1부터 새로운 여정이 시작됩니다!" },
+	lbl_studio_act = { en = "Next Act", ko = "다음 액트" },
 	lbl_str = { en = "STR", ko = "힘" },
 	lbl_dex = { en = "DEX", ko = "민첩" },
 	lbl_vit = { en = "VIT", ko = "체력" },
@@ -513,7 +567,7 @@ local DICT: { [string]: { en: string, ko: string } } = {
 	-- HUD & Modals
 	btn_bag = { en = "Gear", ko = "장비/가방" },
 	btn_town = { en = "Town", ko = "마을 귀환" },
-	lang_toggle = { en = "한국어", ko = "EN" },
+	lang_toggle = { en = "Set", ko = "설정" },
 	lbl_level = { en = "Lv.", ko = "Lv." },
 	lbl_gold = { en = "Gold", ko = "골드" },
 	lbl_bank_gold = { en = "Bank Vault", ko = "은행 예치금" },
@@ -573,6 +627,960 @@ end
 return I18n
 
 ]=====], nil)
+upsert('ReplicatedStorage', 'Shared', 'StoryData', 'ModuleScript', [=====[
+--!strict
+-- ReplicatedStorage/Shared/StoryData (ModuleScript)
+-- AUTO-GENERATED from src/quest/storyCampaign.ts by roblox/tools/generate_story_luau.py
+-- Full Act 1 ~ Act 4 Campaign (40 Episodes) + Elwin Scarecrow Tutorial + Starlight Ending Credits & Reincarnation
+
+export type PortraitSpec = { col: number, row: number }
+
+export type ActSpec = {
+	act: number,
+	epStart: number,
+	epEnd: number,
+	nameEn: string,
+	nameKo: string,
+	subtitleEn: string,
+	subtitleKo: string,
+	lvRange: string,
+	accent: Color3,
+	zone1En: string, zone1Ko: string,
+	zone2En: string, zone2Ko: string,
+	zone3En: string, zone3Ko: string,
+}
+
+export type DialogueLine = {
+	speaker: string,
+	nameEn: string,
+	nameKo: string,
+	side: "left" | "right",
+	en: string,
+	ko: string,
+}
+
+export type RelicSpec = {
+	id: string,
+	nameEn: string,
+	nameKo: string,
+	atk: number?,
+	hp: number?,
+	defPct: number?,
+	frwPct: number?,
+}
+
+export type EpisodeSpec = {
+	act: number,
+	ep: number,
+	titleEn: string,
+	titleKo: string,
+	locEn: string,
+	locKo: string,
+	summaryEn: string,
+	summaryKo: string,
+	bossNameEn: string,
+	bossNameKo: string,
+	bossSprite: string,
+	bossKind: string,
+	bossPos: Vector3,
+	bossLv: number,
+	bossHp: number,
+	bossDmg: number,
+	rewardXp: number,
+	rewardGold: number,
+	relic: RelicSpec?,
+	introLines: { DialogueLine },
+	outroLines: { DialogueLine },
+}
+
+local StoryData = {}
+
+StoryData.MAX_EPISODE = 40
+StoryData.SCARECROW_POS = Vector3.new(14, 3.2, 12)
+
+StoryData.ACTS = {
+	[1] = {
+		act = 1, epStart = 1, epEnd = 10, lvRange = "Lv.1–9",
+		nameEn = "ACT I · Northern Blizzard & Red Court", nameKo = "ACT I · 북방 설원과 붉은 궁정",
+		subtitleEn = "Elwin Village to Chancellor Lucian", subtitleKo = "엘윈 마을에서 재상 루시안까지",
+		accent = Color3.fromRGB(96, 180, 255),
+		zone1En = "Elwin Hub", zone1Ko = "엘윈 마을",
+		zone2En = "Northern Wilds", zone2Ko = "북방 설원",
+		zone3En = "Red Glass Court", zone3Ko = "붉은 유리 궁정",
+	},
+	[2] = {
+		act = 2, epStart = 11, epEnd = 20, lvRange = "Lv.10–19",
+		nameEn = "ACT II · Mist Lake & Wind Isle", nameKo = "ACT II · 안개 호수와 바람섬 성전",
+		subtitleEn = "Prison Escape to Abyss Dragon Leviathan", subtitleKo = "감옥 탈출에서 심연용 리바이어던까지",
+		accent = Color3.fromRGB(52, 211, 153),
+		zone1En = "Elwin Haven", zone1Ko = "엘윈 거점",
+		zone2En = "Mist Lake Trail", zone2Ko = "안개 호수 길",
+		zone3En = "Wind Isle Sanctum", zone3Ko = "바람섬 검은 성전",
+	},
+	[3] = {
+		act = 3, epStart = 21, epEnd = 30, lvRange = "Lv.20–29",
+		nameEn = "ACT III · Strait Siege & Palace Revolt", nameKo = "ACT III · 해협 철갑선과 황궁 탈환",
+		subtitleEn = "Ironclad Fleet to Venom Hellfire Bargast", subtitleKo = "철갑 함대에서 맹독 지옥불 바르가스트까지",
+		accent = Color3.fromRGB(248, 113, 113),
+		zone1En = "Elwin Base", zone1Ko = "엘윈 본영",
+		zone2En = "Strait Armada", zone2Ko = "해협 철갑선",
+		zone3En = "Imperial Palace", zone3Ko = "황궁 내궁 수문",
+	},
+	[4] = {
+		act = 4, epStart = 31, epEnd = 40, lvRange = "Lv.30–40",
+		nameEn = "ACT IV · Abyss Seal & New Dawn", nameKo = "ACT IV · 환영 회랑과 심연의 봉인",
+		subtitleEn = "Six Masters' Legacy to Farewell Dawn", subtitleKo = "여섯 스승의 유산에서 새벽의 대련까지",
+		accent = Color3.fromRGB(192, 132, 252),
+		zone1En = "Starlight Camp", zone1Ko = "별빛 거점",
+		zone2En = "Mist Corridor", zone2Ko = "환영 회랑",
+		zone3En = "Abyss Seal Gate", zone3Ko = "심연 봉인 제단",
+	},
+} :: { [number]: ActSpec }
+
+StoryData.PORTRAITS = {
+	kadan = { col = 0, row = 0 },
+	gawain = { col = 1, row = 0 },
+	grimli = { col = 2, row = 0 },
+	malfuon = { col = 3, row = 0 },
+	celia = { col = 0, row = 1 },
+	aleksandar = { col = 1, row = 1 },
+	elwin = { col = 2, row = 1 },
+	hercul = { col = 3, row = 1 },
+	fenrir = { col = 0, row = 2 },
+	artus = { col = 1, row = 2 },
+	belphegor = { col = 2, row = 2 },
+	gorgo = { col = 3, row = 2 },
+	bargast = { col = 0, row = 3 },
+	ignis = { col = 1, row = 3 },
+	lucian = { col = 2, row = 3 },
+	raider = { col = 3, row = 3 },
+} :: { [string]: PortraitSpec }
+
+StoryData.CLASS_PORTRAITS = {
+	barbarian = { col = 0, row = 0 },
+	sorceress = { col = 1, row = 0 },
+	amazon = { col = 2, row = 0 },
+	paladin = { col = 3, row = 0 },
+	necromancer = { col = 0, row = 1 },
+	assassin = { col = 1, row = 1 },
+	druid = { col = 2, row = 1 },
+	warlock = { col = 3, row = 1 },
+} :: { [string]: PortraitSpec }
+
+StoryData.TUTORIAL_START_LINES = {
+	{
+		speaker = "gawain", nameEn = "Master Gawain", nameKo = "검성 가웨인", side = "right",
+		en = "Good choice! Before facing Act I, test your basic attack (LMB) on the Training Scarecrow right beside us.",
+		ko = "탁월한 선택이다! Act 1의 여정을 떠나기 전에, 바로 옆 훈련용 허수아비로 기본 공격(LMB)을 시험해 보거라.",
+	},
+	{
+		speaker = "kadan", nameEn = "Kadan (Hero)", nameKo = "카단 (플레이어)", side = "left",
+		en = "Got it, Master Gawain! I'll strike the scarecrow and warm up my build skills right away.",
+		ko = "알겠습니다, 가웨인 사부님! 허수아비로 기본 공격과 자동 분배된 스킬을 바로 시험해 보겠습니다.",
+	},
+} :: { DialogueLine }
+
+StoryData.TUTORIAL_DONE_LINES = {
+	{
+		speaker = "gawain", nameEn = "Master Gawain", nameKo = "검성 가웨인", side = "right",
+		en = "Sharp form! Follow the golden beam east into Act I — clear all 4 Acts to seal the Abyss!",
+		ko = "날카로운 솜씨구나! 황금 길 안내를 따라 Act 1부터 Act 4까지 완주하여 심연을 봉인하거라!",
+	},
+	{
+		speaker = "kadan", nameEn = "Kadan (Hero)", nameKo = "카단 (플레이어)", side = "left",
+		en = "Act I begins now! Whoever blocks Elwin Bridge won't stop me!",
+		ko = "Act 1이 시작되는군! 엘윈 마을 동쪽 다리를 막아선 토벌대장부터 쓰러뜨리겠다!",
+	},
+} :: { DialogueLine }
+
+StoryData.ENDING_CREDITS = {
+	{ roleEn = "ACT I – IV COMPLETE", roleKo = "ACT I – IV 대서사시 완결", nameEn = "SNSHero · Starlight Saga", nameKo = "SNS 영웅 · 별빛의 서사시" },
+	{ roleEn = "Protagonist", roleKo = "주인공", nameEn = "Kadan · Heir of Aleksandar", nameKo = "카단 · 알렉산다르의 후예" },
+	{ roleEn = "Heroine", roleKo = "동행자", nameEn = "Princess Celia of the Starlight Wind", nameKo = "별빛 바람의 공주 실리아" },
+	{ roleEn = "The Six Masters & Allies", roleKo = "여섯 스승과 동료들", nameEn = "Gawain · Grimli · Malfuon · Elwin · Balian · King Fenrir", nameKo = "가웨인 · 그림리 · 말퓨온 · 엘윈 · 발리안 · 펜리르 왕" },
+	{ roleEn = "Act I – IV Adversaries", roleKo = "Act 1~4의 숙적들", nameEn = "Artus · Gorgo · Leviathan · Bargast · Chancellor Lucian", nameKo = "아르투스 · 고르고 · 리바이어던 · 바르가스트 · 재상 루시안" },
+	{ roleEn = "Created By", roleKo = "제작", nameEn = "SNS Hero Studio · 100% Free Global Edition", nameKo = "SNS Hero Studio · 100% 무료 글로벌 에디션" },
+	{ roleEn = "Special Thanks", roleKo = "감사 인사", nameEn = "Thank you for playing! Reincarnate with eternal Starlight power!", nameKo = "플레이해 주셔서 감사합니다! 별빛의 축복을 안고 환생하여 새로운 전설을 써 내려가세요!" },
+}
+
+StoryData.EPISODES = {
+	{
+		act = 1, ep = 1,
+		titleEn = "EP 1 · Two Vows Beneath the Blizzard", titleKo = "1화 · 눈보라 아래 두 서약",
+		locEn = "Red Glass Vanguard Captain", locKo = "붉은 유리 궁정 토벌대장",
+		summaryEn = "Aleksandar! Drop your blade and kneel. Confess to treason, and Elwin may yet live!", summaryKo = "알렉산다르! 칼을 버리고 무릎을 꿇어라! 네놈이 반역을 자백한다면 엘윈만은 살려 두겠다!",
+		bossNameEn = "Vanguard Commander Artus", bossNameKo = "토벌대장 아르투스",
+		bossSprite = "boss_artus", bossKind = "artus",
+		bossPos = Vector3.new(86, 3.4, 0),
+		bossLv = 1, bossHp = 275, bossDmg = 12, rewardXp = 113, rewardGold = 119,
+		relic = { id = "rel_ep01", nameEn = "Silver Dagger (+3 ATK)", nameKo = "은빛 단검 (ATK +3)", atk = 3 },
+		introLines = {
+			{ speaker = "elwin", nameEn = "Elwin", nameKo = "엘윈", side = "left", en = "Aleksandar… Even before the blizzard buried our fences, Red Glass soldiers surrounded the valley!", ko = "알렉산다르… 눈보라가 틈새를 덮기도 전에 붉은 유리 궁정의 병사들이 마을 밖까지 들이닥쳤어요!" },
+			{ speaker = "artus", nameEn = "Vanguard Commander Artus", nameKo = "토벌대장 아르투스", side = "right", en = "Aleksandar! Drop your blade and kneel! None shall cross that bridge alive!", ko = "알렉산다르! 칼을 버리고 무릎을 꿇어라! 저 다리 너머로 단 한 명도 살려 보내지 않겠다!" },
+			{ speaker = "aleksandar", nameEn = "Paladin Aleksandar", nameKo = "성기사 알렉산다르", side = "left", en = "Elwin, if a son is born to us, name him Kadan—the shield that stands to the end. May this silver dagger’s rune guard his path.", ko = "엘윈, 내 아들이 태어나면 끝까지 버텨 내는 방패 ‘카단’이라 불러 주게. 이 은빛 단검의 진실의 룬이 아이의 길을 지켜 줄 걸세." },
+		},
+		outroLines = {
+			{ speaker = "aleksandar", nameEn = "Kadan & Allies", nameKo = "카단 일행", side = "left", en = "Elwin… live on beyond the snowfields with our child. Spring will never lose its way!", ko = "엘윈… 설원 너머에서 부디 아이와 함께 살아남아 다오. 봄은 결코 길을 잃지 않을 걸세!" },
+		},
+	},
+	{
+		act = 1, ep = 2,
+		titleEn = "EP 2 · Oath of the Seven Pursuers", titleKo = "2화 · 일곱 추적자의 맹세",
+		locEn = "Hammer of the Seven Pursuers", locKo = "일곱 추적자의 망치",
+		summaryEn = "Not one child goes to the palace hounds! Drop that filthy weapon!", summaryKo = "황궁의 충견 놈들에게 넘겨줄 아이는 단 한 놈도 없다! 그 더러운 무기를 버려라!",
+		bossNameEn = "Blacksmith Grimli", bossNameKo = "대장장이 그림리",
+		bossSprite = "palaceguard", bossKind = "artus",
+		bossPos = Vector3.new(118, 3.4, -14),
+		bossLv = 2, bossHp = 350, bossDmg = 13, rewardXp = 141, rewardGold = 143,
+		relic = { id = "rel_ep02", nameEn = "Bronze Bell Medallion (+18 HP)", nameKo = "취선루 청동 종표 (HP +18)", hp = 18 },
+		introLines = {
+			{ speaker = "hercul", nameEn = "Pilgrim Hercul", nameKo = "순례자 헤르쿨", side = "left", en = "All I found in Elwin’s ashes was a broken blade and a royal crest… Master Grimli, I am not here to harm the harbor children!", ko = "엘윈 마을의 잿더미에서 건진 것은 반 토막 난 쌍검과 사령부의 문장뿐… 그림리 공, 항구 아이들을 해치러 온 게 아니오!" },
+			{ speaker = "grimli", nameEn = "Blacksmith Grimli", nameKo = "대장장이 그림리", side = "right", en = "Halt, cloaked knight! Not one harbor orphan goes to the palace hounds!", ko = "거기 서라, 망토 쓴 기사놈! 황궁의 충견 놈들에게 넘겨줄 아이는 단 한 놈도 없다!" },
+			{ speaker = "hercul", nameEn = "Pilgrim Hercul", nameKo = "순례자 헤르쿨", side = "left", en = "It’s a misunderstanding! I am old Paladin Hercul—here to protect these children and Aleksandar’s lost heir!", ko = "오해요, 그림리 공! 나는 옛 성기사 헤르쿨—붉은 유리 궁정으로 끌려가던 아이들과 알렉산다르의 핏줄을 지키려는 자요!" },
+		},
+		outroLines = {
+			{ speaker = "hercul", nameEn = "Kadan & Allies", nameKo = "카단 일행", side = "left", en = "Our misunderstanding is cleared! In eighteen years at Drunken Bell Tower, let our two children meet!", ko = "오해가 풀렸군! 열여덟 해 뒤 별취한 종탑에서, 우리가 기른 두 아이와 함께 다시 만납시다!" },
+		},
+	},
+	{
+		act = 1, ep = 3,
+		titleEn = "EP 3 · Blood on the Mist Cliff", titleKo = "3화 · 안개 절벽의 피",
+		locEn = "Nine Shadows Obsidian Mage", locKo = "나인섀도우의 흑요석 결정술사",
+		summaryEn = "Hahaha! Ragtag hunters! Your hearts will forge the final piece of my obsidian armor!", summaryKo = "크하하하! 오합지졸 사냥꾼 놈들! 너희 심장은 내 흑요석 갑옷을 완성할 제물이다!",
+		bossNameEn = "Crystalmancer Belphegor", bossNameKo = "결정술사 벨페고르",
+		bossSprite = "boss_lucian", bossKind = "artus",
+		bossPos = Vector3.new(150, 3.4, 14),
+		bossLv = 3, bossHp = 425, bossDmg = 15, rewardXp = 169, rewardGold = 167,
+		relic = { id = "rel_ep03", nameEn = "Nine Shadows Codex (+4 ATK)", nameKo = "나인섀도우 코덱스 (ATK +4)", atk = 4 },
+		introLines = {
+			{ speaker = "gawain", nameEn = "Leader Gawain", nameKo = "맹인 검사 가웨인", side = "left", en = "The wind is twisting toward one point and the stench of corpses rises… Scatter! Belphegor is above Mist Cliff!", ko = "바람이 한 지점으로 뒤틀리고 시체 냄새가 진동한다… 모두 흩어져라! 벨페고르가 안개 절벽 위를 덮친다!" },
+			{ speaker = "belphegor", nameEn = "Crystalmancer Belphegor", nameKo = "결정술사 벨페고르", side = "right", en = "Hahaha! Ragtag hunters! Your hearts will complete my obsidian armor!", ko = "크하하하! 오합지졸 사냥꾼 놈들! 너희의 심장은 나의 흑요석 갑옷을 완성할 훌륭한 제물이 될 것이다!" },
+			{ speaker = "gawain", nameEn = "Leader Gawain", nameKo = "맹인 검사 가웨인", side = "left", en = "Belphegor! Through the crack Robinyard shattered with his life, my blade ends you!", ko = "벨페고르! 로비냐드가 목숨과 맞바꿔 부순 흑요석 틈으로 네 숨통을 끊어 주마!" },
+		},
+		outroLines = {
+			{ speaker = "gawain", nameEn = "Kadan & Allies", nameKo = "카단 일행", side = "left", en = "Go north and find the child… I swear on my life, Robinyard, we will fulfill your dying wish.", ko = "북쪽으로 가라던 로비냐드의 마지막 부탁… 반드시 알렉산다르의 아이를 찾아 키워 내겠다." },
+		},
+	},
+	{
+		act = 1, ep = 4,
+		titleEn = "EP 4 · The Child Raised in the Wastes", titleKo = "4화 · 황야에서 자란 아이",
+		locEn = "Wildland Red-Horse Assassin", locKo = "와일드랜드의 적마 암살대장",
+		summaryEn = "Loose arrows! Sink that ragged farmboy beneath the frozen river too!", summaryKo = "활을 쏴라! 저 촌뜨기 놈까지 모조리 얼음 강물에 수장시켜라!",
+		bossNameEn = "Imperial Red-Horse Captain", bossNameKo = "황실 적마 암살대장",
+		bossSprite = "redglass_lancer", bossKind = "artus",
+		bossPos = Vector3.new(180, 3.4, -14),
+		bossLv = 4, bossHp = 500, bossDmg = 16, rewardXp = 197, rewardGold = 191,
+		relic = nil,
+		introLines = {
+			{ speaker = "hercul", nameEn = "Young Gilgamesh", nameKo = "소년 길가메시", side = "left", en = "Kadan… I’m sorry, my sprained ankle let the Red-Horse assassins catch up to us!", ko = "카단… 미안해, 내가 발목을 다쳐서 적마 암살대가 강둑까지 따라왔어!" },
+			{ speaker = "raider", nameEn = "Imperial Red-Horse Captain", nameKo = "황실 적마 암살대장", side = "right", en = "Haha… How far did you think you’d run with that injured nomad boy on your back?!", ko = "크하하… 다친 유목민 꼬마를 등에 업고 어디까지 도망칠 수 있을 것 같으냐!" },
+			{ speaker = "kadan", nameEn = "Kadan", nameKo = "카단", side = "left", en = "Mother taught me it’s shameful to leave a bleeding child behind! Stay back!", ko = "눈앞에서 피를 흘리는 아이를 버리고 도망치는 건 부끄러운 짓이라 어머니께 배웠어. 이곳에서 사람을 해치지 마라!" },
+		},
+		outroLines = {
+			{ speaker = "kadan", nameEn = "Kadan & Allies", nameKo = "카단 일행", side = "left", en = "King Fenrir’s wolf cavalry broke their line! Gilgamesh, from today on you’re my brother-in-arms!", ko = "좋아, 펜릴 왕의 백은 늑대 기병대가 들이닥쳤어! 길가메시, 이제 넌 내 전우야!" },
+		},
+	},
+	{
+		act = 1, ep = 5,
+		titleEn = "EP 5 · Phantom in the Downpour", titleKo = "5화 · 폭우 속의 유령",
+		locEn = "Serpent-Eyed Witch of the Storm", locKo = "폭우 속 뱀눈의 마녀",
+		summaryEn = "For six years I hunted your old hounds. Now Aleksandar’s whelp dies right beside you!", summaryKo = "육 년 동안 너희 늙은 사냥개들을 뒤쫓았다. 알렉산다르의 핏줄까지 한자리에서 끝장내 주마!",
+		bossNameEn = "Medusa Gorgo", bossNameKo = "메두사 고르고",
+		bossSprite = "necrotic_viper", bossKind = "lucian",
+		bossPos = Vector3.new(208, 3.4, 10),
+		bossLv = 5, bossHp = 575, bossDmg = 18, rewardXp = 225, rewardGold = 215,
+		relic = nil,
+		introLines = {
+			{ speaker = "gawain", nameEn = "Master Gawain", nameKo = "맹인 검사 가웨인", side = "left", en = "Close your eyes, Kadan! That witch does not stand where your eyes look—venom fog is closing in!", ko = "눈을 감아라, 카단! 저 마녀는 네 시야 안에 존재하지 않는다. 유황과 썩은 이끼 냄새의 독기가 번지고 있어!" },
+			{ speaker = "gorgo", nameEn = "Medusa Gorgo", nameKo = "메두사 고르고", side = "right", en = "Six years I tracked you old hounds across the wilds—and now Aleksandar’s bloodline is mine too!", ko = "육 년 동안 너희 늙은 사냥개들의 발자국을 쫓아 왔다. 마침내 알렉산다르의 핏줄까지 한자리에서 거두는구나!" },
+			{ speaker = "gawain", nameEn = "Master Gawain", nameKo = "맹인 검사 가웨인", side = "left", en = "Eyes see illusions, yet raindrops and air currents never lie. Remember Sage Aeolus’s path of sound!", ko = "시각은 허상을 보여주지만 빗방울과 공기의 결은 거짓을 말하지 않는다. 에올루스 경의 음파의 길을 떠올려라!" },
+		},
+		outroLines = {
+			{ speaker = "kadan", nameEn = "Kadan & Allies", nameKo = "카단 일행", side = "left", en = "The venom fog broke! No illusion can fool a heart anchored in truth!", ko = "폭우 속 독안개가 걷혔어! 어떤 교묘한 환각도 흔들리지 않는 마음은 속이지 못해!" },
+		},
+	},
+	{
+		act = 1, ep = 6,
+		titleEn = "EP 6 · The Art of Breathing Stars", titleKo = "6화 · 별을 호흡하는 법",
+		locEn = "Starlight Trial of the Six Masters", locKo = "여섯 스승의 성좌 시련",
+		summaryEn = "If counting the stars makes you miss a comrade behind you, whom does that shield serve?!", summaryKo = "별을 세느라 등 뒤 동료의 발소리를 놓친다면, 그 방패는 대체 누구를 위한 것이냐!",
+		bossNameEn = "Trial of Star-Breathing (Gawain)", bossNameKo = "성진호흡의 시험 (가웨인)",
+		bossSprite = "boss_artus", bossKind = "artus",
+		bossPos = Vector3.new(236, 3.4, -12),
+		bossLv = 6, bossHp = 650, bossDmg = 19, rewardXp = 253, rewardGold = 239,
+		relic = { id = "rel_ep06", nameEn = "Star-Breathing Scroll (+5% FRW)", nameKo = "성진호흡 두루마리 (이속 +5%)", frwPct = 5 },
+		introLines = {
+			{ speaker = "malfuon", nameEn = "Archsage Malfuon", nameKo = "대현자 말퓨온", side = "left", en = "Breathe in a night star with each inhale, and return a snowflake to the earth with each exhale.", ko = "눈을 감고 숨을 들이쉴 때마다 밤하늘의 샛별 하나를 가슴에 모으고, 내쉴 때마다 대지로 눈송이를 돌려보내거라." },
+			{ speaker = "gawain", nameEn = "Trial of Star-Breathing (Gawain)", nameKo = "성진호흡의 시험 (가웨인)", side = "right", en = "You lean on brute muscle alone, so the mountain pushes back. The six arts still clash within you.", ko = "너는 오직 팔다리의 힘으로만 버티려 드니 산이 너를 밀어내는 것이다. 여섯 갈래 기예가 아직 서로 부딪치고 있구나." },
+			{ speaker = "kadan", nameEn = "Kadan", nameKo = "카단", side = "left", en = "My shield exists not for my own life, but to guard the warmth of those shivering behind me!", ko = "제 방패는 제 목숨이 아니라, 등 뒤에서 추위에 떠는 사람들의 온기를 지키기 위함입니다!" },
+		},
+		outroLines = {
+			{ speaker = "malfuon", nameEn = "Kadan & Allies", nameKo = "카단 일행", side = "left", en = "Your eyes have changed, Kadan. At last they carry the dawn of the continent!", ko = "눈빛이 달라졌구나, 카단. 이제야 네 눈에 대륙의 새벽빛이 담겼어!" },
+		},
+	},
+	{
+		act = 1, ep = 7,
+		titleEn = "EP 7 · The Traitors' Camp", titleKo = "7화 · 배신자들의 천막",
+		locEn = "Blood-Brother Turned Traitor", locKo = "심연 세력과 내통한 의형제",
+		summaryEn = "Take this necklace back and surrender, brother! The Imperial host already surrounds the hill!", summaryKo = "이 목걸이를 돌려드릴 테니 이제 그만 항복하십시오, 형님! 황궁의 군대가 언덕을 포위했소!",
+		bossNameEn = "Traitor Warlord Bargast", bossNameKo = "반역 맹장 바르가스트",
+		bossSprite = "boss_artus", bossKind = "artus",
+		bossPos = Vector3.new(258, 3.4, 16),
+		bossLv = 7, bossHp = 725, bossDmg = 21, rewardXp = 281, rewardGold = 263,
+		relic = { id = "rel_ep07", nameEn = "Northern Iron Shield (+4% DEF)", nameKo = "북방 무쇠 방패 (DEF +4%)", defPct = 4 },
+		introLines = {
+			{ speaker = "fenrir", nameEn = "King Fenrir", nameKo = "북방 패왕 펜릴", side = "left", en = "For thirty years I called Bargast my blood-brother… yet he laced my feast with venom and dealt with the Abyssal forces!", ko = "바르가스트는 삼십 년 동안 피를 나눈 아우라 믿었건만… 내 축제 술잔에 마비 독을 타고 심연 세력과 내통했구나!" },
+			{ speaker = "bargast", nameEn = "Traitor Warlord Bargast", nameKo = "반역 맹장 바르가스트", side = "right", en = "Why unite the tribes and provoke the crown?! Take back this necklace and surrender, Fenrir!", ko = "왜 무리하게 부족들을 묶어 황궁의 미움을 사려 하십니까! 이 목걸이를 돌려드릴 테니 이제 그만 항복하십시오!" },
+			{ speaker = "fenrir", nameEn = "King Fenrir", nameKo = "북방 패왕 펜릴", side = "left", en = "I mean to stop children spilling blood over the same well each year! If tradition only digs graves, I shatter it!", ko = "아이들이 해마다 같은 우물을 놓고 피를 흘리는 비극을 끝내려는 거다. 전통이 무덤만 늘리는 핑계라면 내 손으로 깨부숴야지!" },
+		},
+		outroLines = {
+			{ speaker = "fenrir", nameEn = "Kadan & Allies", nameKo = "카단 일행", side = "left", en = "Bargast’s mutiny is crushed! The northern clans stand unbroken with King Fenrir!", ko = "바르가스트의 반역을 진압했다! 북방 천막과 펜릴 왕의 결속은 무너지지 않아!" },
+		},
+	},
+	{
+		act = 1, ep = 8,
+		titleEn = "EP 8 · Rider of the Crimson Mane", titleKo = "8화 · 붉은 갈기의 기수",
+		locEn = "Pegasus Valley Horse Raiders", locKo = "페가수스 밸리의 적갈기 강탈단",
+		summaryEn = "Hand over the horse and silver! That wild steed feeds our crew for a full year!", summaryKo = "말과 돈을 얌전히 넘겨라! 저 야생 군마 한 필이면 우리 패거리가 일 년을 산다!",
+		bossNameEn = "Valley Marauder Chief", bossNameKo = "장터의 약탈 두목",
+		bossSprite = "crimsonraider", bossKind = "artus",
+		bossPos = Vector3.new(280, 3.4, -14),
+		bossLv = 8, bossHp = 800, bossDmg = 22, rewardXp = 309, rewardGold = 287,
+		relic = { id = "rel_ep08", nameEn = "Crimson Mane Saddle (+5% FRW)", nameKo = "적갈기 명마 안장 (이속 +5%)", frwPct = 5 },
+		introLines = {
+			{ speaker = "celia", nameEn = "Ragged Maiden Celia", nameKo = "거지 옷의 소녀 실리아", side = "left", en = "Calming wild Crimson Mane with breath alone… Thank you for clearing my name back at the flour stall.", ko = "채찍도 없이 거친 적갈기를 호흡만으로 진정시키다니… 아까 밀가루 자루 누명을 벗겨 줘서 고마워요." },
+			{ speaker = "raider", nameEn = "Valley Marauder Chief", nameKo = "장터의 약탈 두목", side = "right", en = "Hold right there! Both the girl and that black-coated crimson steed belong to us!", ko = "거기 섰거라! 저 소녀는 내 빚쟁이고 그 검은 적갈기는 우리 몫이다. 얌전히 넘기면 목숨은 살려 주지!" },
+			{ speaker = "kadan", nameEn = "Kadan", nameKo = "카단", side = "left", en = "Anyone desperate enough to pretend hunger is truly starving! I’m handing over neither Crimson Mane nor her!", ko = "증거가 분명한데 누명을 씌우고, 배고픈 척까지 할 아이면 진짜로 굶주린 거지! 적갈기도 이 아이도 못 넘긴다!" },
+		},
+		outroLines = {
+			{ speaker = "kadan", nameEn = "Kadan & Allies", nameKo = "카단 일행", side = "left", en = "On my way to find White Flame Captain Ignis in the capital, I gained a steed and an ally!", ko = "황궁의 백색 화염 기사단장 이그니스를 만나러 수도로 가는 길에 든든한 동료가 생겼어!" },
+		},
+	},
+	{
+		act = 1, ep = 9,
+		titleEn = "EP 9 · Wind in Beggar's Clothes", titleKo = "9화 · 거지 옷의 바람",
+		locEn = "Commander of the White Flame", locKo = "백색 화염 기사단장",
+		summaryEn = "A lowly northern drifter challenging the White Flame’s honor?! My sword will burn your rusted shield!", summaryKo = "와일드랜드에서 온 천한 부랑자가 황실 백색 화염 기사단의 명예에 도전하느냐! 녹슨 방패째 태워 주마!",
+		bossNameEn = "Knight-Captain Ignis", bossNameKo = "기사단장 이그니스",
+		bossSprite = "redglass_lancer", bossKind = "artus",
+		bossPos = Vector3.new(302, 3.4, 12),
+		bossLv = 9, bossHp = 875, bossDmg = 24, rewardXp = 337, rewardGold = 311,
+		relic = { id = "rel_ep09", nameEn = "Moonlit Herb (+22 HP)", nameKo = "달빛 약초 월광초 (HP +22)", hp = 22 },
+		introLines = {
+			{ speaker = "celia", nameEn = "Princess Celia", nameKo = "바람의 왕녀 실리아", side = "left", en = "The underground runes are reacting to Ignis’s mana, Kadan! This royal arena is a trap!", ko = "땅 밑의 룬 장치들이 이그니스의 마나에 반응하고 있어요, 카단! 저건 정당한 결투가 아니라 함정이에요!" },
+			{ speaker = "ignis", nameEn = "Knight-Captain Ignis", nameKo = "기사단장 이그니스", side = "right", en = "A ragged beggar intruding upon the Royal Knights’ duel! That rusted shield will be your coffin!", ko = "일개 떠돌이 거지가 감히 황실 기사단의 명예로운 결투에 난입하다니! 그 녹슨 방패가 네 관짝이 될 것이다!" },
+			{ speaker = "kadan", nameEn = "Kadan", nameKo = "카단", side = "left", en = "Once you’ve won, why humiliate the fallen?! Stake the palace Moonlit Herb and face me squarely!", ko = "이겼다면 더 이상 증명할 게 없는데 왜 패자를 모욕하지?! 황궁 지하의 약초 달빛잎을 걸고 정식으로 붙자!" },
+		},
+		outroLines = {
+			{ speaker = "celia", nameEn = "Kadan & Allies", nameKo = "카단 일행", side = "left", en = "Just as Archsage Malfuon said… That White Flame knight Ignis carries the very look of Uncle Balian’s lost son!", ko = "말퓨온 어르신 말씀대로야… 저 백색 화염 기사 이그니스야말로 열여덟 해 전 헤어진 발리안 숙부님의 아들인가 봐!" },
+		},
+	},
+	{
+		act = 1, ep = 10,
+		titleEn = "EP 10 · Prisoner of the Flame Court", titleKo = "10화 · 불꽃 궁정의 포로",
+		locEn = "Tyrant of the Red Glass Court", locKo = "붉은 유리 궁전의 권신",
+		summaryEn = "Until Balian yields the Throne Crest, his torment continues! Burn to ash like your father!", summaryKo = "발리안이 성기사단의 옥좌 문장을 내놓지 않는 한 고통은 끝나지 않는다! 네놈도 잿더미로 만들어 주마!",
+		bossNameEn = "Chancellor Lucian", bossNameKo = "재상 루시안",
+		bossSprite = "boss_lucian", bossKind = "lucian",
+		bossPos = Vector3.new(330, 3.6, 0),
+		bossLv = 10, bossHp = 1130, bossDmg = 25, rewardXp = 525, rewardGold = 535,
+		relic = { id = "rel_ep10", nameEn = "Red Court Seal (+5 ATK)", nameKo = "붉은 궁정 인장 (ATK +5)", atk = 5 },
+		introLines = {
+			{ speaker = "celia", nameEn = "Princess Celia", nameKo = "바람의 왕녀 실리아", side = "left", en = "Hold steady, Kadan! I’ve mapped the palace vents—we can break Gorgo’s memory curse on Lady Ysela!", ko = "참아야 해요, 카단! 저 지하 약초원의 환기구 구조를 제가 읽었어요. 이셀라 님의 망각 주술도 바람 룬으로 풀 수 있어요!" },
+			{ speaker = "lucian", nameEn = "Chancellor Lucian", nameKo = "재상 루시안", side = "right", en = "So Aleksandar’s whelp walks right into my Red Glass Court! Loyalty is proven by obedience!", ko = "제 발로 호랑이 굴에 들어왔구나, 알렉산다르의 핏줄이여! 충성은 검끝이 아니라 복종으로 증명하는 법이지!" },
+			{ speaker = "kadan", nameEn = "Kadan", nameKo = "카단", side = "left", en = "Lady Ysela, remember that blizzard night in Elwin?! Lucian, your tyranny ends tonight!", ko = "이셀라 아주머니, 눈보라 치던 엘윈 마을의 밤을 기억하십니까?! 루시안, 네 검은 야욕을 여기서 꺾겠다!" },
+		},
+		outroLines = {
+			{ speaker = "kadan", nameEn = "Kadan & Allies", nameKo = "카단 일행", side = "left", en = "Lady Ysela’s memory has awakened! Now straight down to Dungeon Seven to save Uncle Balian!", ko = "이셀라 아주머니의 기억이 깨어나셨어! 이제 제7 지하 감옥으로 내려가 발리안 숙부님을 구하자!" },
+		},
+	},
+	{
+		act = 2, ep = 11,
+		titleEn = "EP 11 · The Dagger That Wakes Memory", titleKo = "11화 · 기억을 깨우는 단검",
+		locEn = "Viper Warden of Dungeon Seven", locKo = "제7 지하 감옥의 독사 간수장",
+		summaryEn = "Think twin silver daggers will work a miracle? Fall upon this lava bridge!", summaryKo = "두 자루의 은빛 단검이 만났다고 기적이 일어날 줄 아니? 용암 다리 위에서 독니에 잠들어라!",
+		bossNameEn = "Warden Gorgo", bossNameKo = "감옥장 고르고",
+		bossSprite = "necrotic_viper", bossKind = "artus",
+		bossPos = Vector3.new(86, 3.4, 0),
+		bossLv = 11, bossHp = 1285, bossDmg = 30, rewardXp = 393, rewardGold = 359,
+		relic = nil,
+		introLines = {
+			{ speaker = "celia", nameEn = "Lady Ysela", nameKo = "이셀라", side = "left", en = "Kadan… that blade is Aleksandar’s silver dagger! And Ignis—don’t raise your thumb like that, the flame burns your wrist!", ko = "카단… 그 칼은 알렉산다르 형님의 은빛 단검이구나! 이그니스야, 엄지손가락을 그리 치켜세우면 불꽃이 혈관을 태운단다…!" },
+			{ speaker = "gorgo", nameEn = "Warden Gorgo", nameKo = "감옥장 고르고", side = "right", en = "We meet again, little paladin! Neither you nor those prisoners cross this lava bridge alive!", ko = "또 만났네, 꼬마 성기사! 죄수 놈들과 함께 이 용암 감옥 다리에서 살아 나갈 생각 마라!" },
+			{ speaker = "kadan", nameEn = "Kadan", nameKo = "카단", side = "left", en = "Medusa Gorgo! Eighteen years of suffering end beneath my shield today!", ko = "메두사 고르고! 발리안 숙부님과 이셀라 아주머니의 열여덟 해 한을 오늘 내 방패로 끊어 내겠다!" },
+		},
+		outroLines = {
+			{ speaker = "elwin", nameEn = "Kadan & Allies", nameKo = "카단 일행", side = "left", en = "We broke past Dungeon Seven’s bridge! Ignis saw the truth—let’s shelter at the old shrine!", ko = "제7 감옥 다리를 돌파했다! 이그니스도 진실을 보았을 거야—이제 옛 성소로 피하자!" },
+		},
+	},
+	{
+		act = 2, ep = 12,
+		titleEn = "EP 12 · Spring Between Two Graves", titleKo = "12화 · 두 무덤 사이의 봄",
+		locEn = "Flame Guard Besieging the Shrine", locKo = "옛 성소를 포위한 황실 토벌대",
+		summaryEn = "What a sight, Lord Balian—gasping beneath ruins! Torch the shrine and drag him out!", summaryKo = "발리안 경, 돌무더기 속에서 쥐처럼 헐떡이는 꼴이 볼만하군! 성소를 불태우고 끌어내라!",
+		bossNameEn = "Imperial Flame Guard Captain", bossNameKo = "황실 불꽃 근위대장",
+		bossSprite = "palaceguard", bossKind = "artus",
+		bossPos = Vector3.new(118, 3.4, -14),
+		bossLv = 12, bossHp = 1360, bossDmg = 32, rewardXp = 421, rewardGold = 383,
+		relic = { id = "rel_ep12", nameEn = "Dungeon Seven Key (+28 HP)", nameKo = "제7 감옥 열쇠 (HP +28)", hp = 28 },
+		introLines = {
+			{ speaker = "elwin", nameEn = "Balian", nameKo = "발리안", side = "left", en = "Ysela… with your memory restored beside me, eighteen years of hell melt away like spring snow.", ko = "이셀라… 당신이 기억을 되찾고 내 곁에 있어 주니, 십팔 년의 지옥 같은 어둠이 봄눈 녹듯 사라지는구려." },
+			{ speaker = "lucian", nameEn = "Imperial Flame Guard Captain", nameKo = "황실 불꽃 근위대장", side = "right", en = "Traitor Balian and that ragged boy! Surrender the Throne Crest or burn behind your shield!", ko = "반역자 발리안과 천한 애송이 놈! 성기사단의 옥좌 문양을 내놓고 네놈의 방패째로 잿더미가 되어라!" },
+			{ speaker = "kadan", nameEn = "Kadan", nameKo = "카단", side = "left", en = "So long as someone stands behind me to protect, my shield will never break in any flame!", ko = "지켜야 할 사람이 있는 한, 내 방패는 그 어떤 불길 앞에서도 부서지지 않는다!" },
+		},
+		outroLines = {
+			{ speaker = "kadan", nameEn = "Kadan & Allies", nameKo = "카단 일행", side = "left", en = "Uncle Balian, Father… I will never forget the white snowdrop blooming between your two graves.", ko = "숙부님, 아버지… 두 분의 무덤 사이에 피어난 하얀 설강화를 평생 잊지 않겠습니다." },
+		},
+	},
+	{
+		act = 2, ep = 13,
+		titleEn = "EP 13 · Master of the Jade Staff", titleKo = "13화 · 녹옥 지팡이의 주인",
+		locEn = "Elder of the Nomad Coalition", locKo = "녹옥 지팡이를 지닌 유랑민 연맹 수장",
+		summaryEn = "Can you flow with the earth instead of forcing it? Weather an old veteran’s spear!", summaryKo = "힘으로 맞서지 않고 자연의 결을 따라 흘려보낼 수 있느냐! 노장의 대련을 버텨 보거라!",
+		bossNameEn = "Veteran Leonar", bossNameKo = "노장 레오나르",
+		bossSprite = "crimsonraider", bossKind = "artus",
+		bossPos = Vector3.new(150, 3.4, 14),
+		bossLv = 13, bossHp = 1435, bossDmg = 33, rewardXp = 449, rewardGold = 407,
+		relic = nil,
+		introLines = {
+			{ speaker = "celia", nameEn = "Celia", nameKo = "실리아", side = "left", en = "Someone down in the cedar woods is burning a perfectly good boar roast to charcoal!", ko = "저기 삼나무 숲 아래에서 멧돼지 다리 고기가 숯검정이 되도록 타는 냄새가 나요! 노인네, 요리 솜씨가 엉망이네요!" },
+			{ speaker = "gawain", nameEn = "Veteran Leonar", nameKo = "노장 레오나르", side = "right", en = "Mm! Crispy outside and tender inside! Now—show me whether you’re worthy to carry the Jade Staff!", ko = "크으! 겉은 바삭하고 속은 녹아내리는구나! 솔향과 백리향이 어우러져 황궁 산해진미도 부럽지 않다! 자, 이제 녹옥 지팡이를 받을 자격이 있는지 시험하마!" },
+			{ speaker = "kadan", nameEn = "Kadan", nameKo = "카단", side = "left", en = "Yes, Elder Leonar—a staff meant to shelter the weary, not crush them. Test my shield!", ko = "알고 있습니다, 레오나르 어르신. 힘으로 누르는 게 아니라 약한 이들을 품는 뜻—제 방패로 보여 드리겠습니다!" },
+		},
+		outroLines = {
+			{ speaker = "gawain", nameEn = "Kadan & Allies", nameKo = "카단 일행", side = "left", en = "Paladin stalwartness and Wind Isle grace in one soul! Aleksandar would have roared with laughter to see you!", ko = "옛 성기사단의 수호벽과 바람섬의 유려함이 한 몸에 있구나. 알렉산다르가 살아 보았다면 껄껄 웃었을 게다!" },
+		},
+	},
+	{
+		act = 2, ep = 14,
+		titleEn = "EP 14 · Guests of the Mist Lake", titleKo = "14화 · 안개 호수의 손님들",
+		locEn = "Corrupted Serpent of Mist Lake", locKo = "안개 호수 일흔두 석주의 괴수",
+		summaryEn = "Grrr… Drag Cloud-Return Manor’s pilings and refugees beneath the waves!", summaryKo = "크르르… 구름돌아오는장원의 나무 기둥과 피난민들을 물밑으로 끌어내려라!",
+		bossNameEn = "Abyssal Lake Serpent", bossNameKo = "심연의 수룡",
+		bossSprite = "boss_lucian", bossKind = "artus",
+		bossPos = Vector3.new(180, 3.4, -14),
+		bossLv = 14, bossHp = 1510, bossDmg = 35, rewardXp = 477, rewardGold = 431,
+		relic = nil,
+		introLines = {
+			{ speaker = "grimli", nameEn = "Ferryman Rondol", nameKo = "뱃사공 론돌", side = "left", en = "So the runaway princess returns—and you even noticed the wind rune on my wooden leg! Come help guard the manor pilings!", ko = "결국 돌아왔구나, 섬을 떠났던 어린 왕녀여. 게다가 알렉산다르 형님이 늘 칭송하던 의족 룬까지 알아보다니—어디 한 번 장원 기둥을 지켜 보자!" },
+			{ speaker = "gorgo", nameEn = "Abyssal Lake Serpent", nameKo = "심연의 수룡", side = "right", en = "Grrr… Gorgo’s venom stains the lake! Drag Cloud-Return Manor into the depths!", ko = "크르르… 고르고의 독기가 물속을 적셨다! 구름돌아오는장원을 물밑으로 끌어내려라!" },
+			{ speaker = "kadan", nameEn = "Kadan", nameKo = "카단", side = "left", en = "Uncle Rondol’s ward array shares roots with our paladin arts! Stay back from these refugees!", ko = "론돌 숙부님의 대지 완충 마법진은 북방 성기사단의 기예와 닮았어! 감히 무고한 피난민들을 노리지 마라!" },
+		},
+		outroLines = {
+			{ speaker = "grimli", nameEn = "Kadan & Allies", nameKo = "카단 일행", side = "left", en = "Rank means nothing when sharing a hot meal! Even stubborn Ignis warmed up a little tonight.", ko = "사람이 사람에게 따뜻한 밥을 건네는 데 신분이 무슨 상관이냐! 이그니스 녀석도 따뜻한 국 한 그릇에 마음이 좀 녹았겠지." },
+		},
+	},
+	{
+		act = 2, ep = 15,
+		titleEn = "EP 15 · Night of Serpent and Lion", titleKo = "15화 · 독사와 사자의 밤",
+		locEn = "Necrotic Assassin Trap from the Court", locKo = "황실 인장이 찍힌 암살 상자의 저주",
+		summaryEn = "Hssss— Vipers hidden beneath the Imperial seal devour everyone in this hall!", summaryKo = "치이익— 황실 인장 속에 숨긴 사령 독사 떼가 장원 홀의 난민들을 집어삼킨다!",
+		bossNameEn = "Gorgo’s Necrotic Viper Lord", bossNameKo = "고르고의 사령 독사 군주",
+		bossSprite = "necrotic_viper", bossKind = "lucian",
+		bossPos = Vector3.new(208, 3.4, 10),
+		bossLv = 15, bossHp = 1585, bossDmg = 36, rewardXp = 505, rewardGold = 455,
+		relic = { id = "rel_ep15", nameEn = "Mist Lake Tear (+6 ATK)", nameKo = "안개 호수의 눈물 (ATK +6)", atk = 6 },
+		introLines = {
+			{ speaker = "gawain", nameEn = "Veteran Leonar", nameKo = "노장 레오나르", side = "left", en = "Filthy vermin targeting innocent children! That crate from the black skiff holds Gorgo’s forbidden venom curse!", ko = "이 더러운 버러지 놈들이 어디서 어린것들을 넘보느냐! 검은 돛배가 던진 상자엔 고르고의 금지된 사령 독이 들어 있다!" },
+			{ speaker = "gorgo", nameEn = "Gorgo’s Necrotic Viper Lord", nameKo = "고르고의 사령 독사 군주", side = "right", en = "Hssss— Even the lake turns crimson! Both elders and refugees shall perish!", ko = "치이익— 호수의 물결까지 검붉게 물들었다! 장원의 피난민들과 노장은 재가 될지어다!" },
+			{ speaker = "kadan", nameEn = "Kadan", nameKo = "카단", side = "left", en = "Black blood on the elder’s back… Foul spirits shall not stain a righteous man’s blood!", ko = "할아버지 등에서 검은 피가 흐르고 있어… 더러운 원혼들이 감히 의로운 자의 피를 더럽히지 못한다!" },
+		},
+		outroLines = {
+			{ speaker = "gawain", nameEn = "Kadan & Allies", nameKo = "카단 일행", side = "left", en = "An Imperial seal on a poison crate… At last Ignis saw the true face of the court he served!", ko = "황실 인장이 찍힌 루시안의 암살 도구였어… 이제 이그니스도 자신이 섬긴 황궁의 거짓을 똑똑히 보았다!" },
+		},
+	},
+	{
+		act = 2, ep = 16,
+		titleEn = "EP 16 · Brothers Before the Ruins", titleKo = "16화 · 폐허 앞의 형제",
+		locEn = "Lucian’s Pier Ambush Assassins", locKo = "루시안이 보낸 부두 습격 암살대",
+		summaryEn = "Eliminate Ignis and Kadan on this dock! By Chancellor Lucian’s decree!", summaryKo = "배신한 이그니스와 카단을 부두에서 끝장내라! 루시안 각하의 어명이다!",
+		bossNameEn = "Crimson Fang Inquisitor Captain", bossNameKo = "홍련의 이빨 감찰대장",
+		bossSprite = "boss_artus", bossKind = "artus",
+		bossPos = Vector3.new(236, 3.4, -12),
+		bossLv = 16, bossHp = 1660, bossDmg = 38, rewardXp = 533, rewardGold = 479,
+		relic = nil,
+		introLines = {
+			{ speaker = "ignis", nameEn = "Brother Ignis", nameKo = "형제 이그니스", side = "left", en = "Kadan… Balian’s letter said my blade must guard shivering children, not a tyrant’s throne.", ko = "카단… 발리안 아버지께서 남기신 서신에 적혀 있었어. 내 검이 향해야 할 곳은 왕좌가 아니라 추위에 떠는 아이들의 손이라고." },
+			{ speaker = "lucian", nameEn = "Crimson Fang Inquisitor Captain", nameKo = "홍련의 이빨 감찰대장", side = "right", en = "Casting aside royal honor for frontier rebels?! Crimson Fang, rush the pier!", ko = "황실의 영예가 깃든 검을 버리고 반역자 놈들과 어울리다니! 홍련의 이빨 감찰대, 전원 쇄도하라!" },
+			{ speaker = "kadan", nameEn = "Kadan", nameKo = "카단", side = "left", en = "Dropping a false sword isn’t defeat, Ignis—empty your grip to hold what truly matters! We’re brothers!", ko = "칼을 버리는 건 패배가 아니다, 이그니스. 손을 비워야 비로소 지켜야 할 온기를 품는 법! 우리는 형제다!" },
+		},
+		outroLines = {
+			{ speaker = "ignis", nameEn = "Kadan & Allies", nameKo = "카단 일행", side = "left", en = "A weapon is meant to be a roof shielding the weak from the storm… Tonight we proved it!", ko = "무기는 폭풍을 막아 주는 지붕이어야 한다는 스승님의 가르침… 오늘 우리가 그 증거가 되었어!" },
+		},
+	},
+	{
+		act = 2, ep = 17,
+		titleEn = "EP 17 · Invitation to the Wind Isle", titleKo = "17화 · 바람섬의 초대장",
+		locEn = "Traitor Elder of the Jade Barrier", locKo = "비취 결계탑을 팔아넘긴 배후 장로",
+		summaryEn = "Outsiders are forbidden on Wind Isle! Sink upon the Razor Reef!", summaryKo = "외부인은 바람 속삭임 섬에 발을 들일 수 없다! 칼날 산호초에 처박혀 가라앉아라!",
+		bossNameEn = "Grand Elder Zephyr", bossNameKo = "대장로 제피르",
+		bossSprite = "palaceguard", bossKind = "artus",
+		bossPos = Vector3.new(258, 3.4, 16),
+		bossLv = 17, bossHp = 1735, bossDmg = 39, rewardXp = 561, rewardGold = 503,
+		relic = { id = "rel_ep17", nameEn = "Wind Isle Feather (+6% FRW)", nameKo = "바람섬의 깃털 (이속 +6%)", frwPct = 6 },
+		introLines = {
+			{ speaker = "grimli", nameEn = "Ferryman Rondol", nameKo = "뱃사공 론돌", side = "left", en = "Zephyr locked King Aeolus away to sell Wind Isle’s barrier! Even through Razor Reef, this old peg-leg still holds steady!", ko = "티타니아의 전서대로라면 제피르가 국왕을 유폐하고 비취 결계탑을 루시안에 넘기려 한다더군! 칼날 산호초 해협이라도 론돌의 외다리가 아직 녹슬지 않았음을 증명해 보이마!" },
+			{ speaker = "malfuon", nameEn = "Grand Elder Zephyr", nameKo = "대장로 제피르", side = "right", en = "Outsiders and runaway princesses go no further! Blockade fleet, sink their ship!", ko = "외부인과 도망친 왕녀는 바람섬에 발을 들일 수 없다! 봉쇄 함대, 적선을 침몰시켜라!" },
+			{ speaker = "kadan", nameEn = "Kadan", nameKo = "카단", side = "left", en = "Lucian’s filth reaches even across the sea! Enemy ships closing—prepare to board!", ko = "루시안의 더러운 손길이 대해의 성역까지 뻗쳤군! 적선이 접근한다—선상 난전을 준비하라!" },
+		},
+		outroLines = {
+			{ speaker = "grimli", nameEn = "Kadan & Allies", nameKo = "카단 일행", side = "left", en = "Zephyr’s blockade is breached and we found the sea-cave! Into the Black Sanctum beneath the isle!", ko = "제피르의 봉쇄선을 뚫고 비밀 해저 동굴을 찾아냈어! 어서 섬 지하의 검은 성전으로 들어가자!" },
+		},
+	},
+	{
+		act = 2, ep = 18,
+		titleEn = "EP 18 · Secret of the Black Sanctum", titleKo = "18화 · 검은 성전의 비밀",
+		locEn = "Obsidian Sentinel of the Stone Archive", locKo = "기억 벽화를 봉인한 흑요석 파수꾼",
+		summaryEn = "All who pry into the obsidian stone memories shall sleep beneath the ruins!", summaryKo = "흑요석 성전의 기억을 엿보는 자, 누구든 돌무덤 아래 잠들리라!",
+		bossNameEn = "Dark Sanctum Obsidian Colossus", bossNameKo = "검은 성전의 암흑 골렘",
+		bossSprite = "crimsonraider", bossKind = "artus",
+		bossPos = Vector3.new(280, 3.4, -14),
+		bossLv = 18, bossHp = 1810, bossDmg = 41, rewardXp = 589, rewardGold = 527,
+		relic = nil,
+		introLines = {
+			{ speaker = "celia", nameEn = "Celia", nameKo = "실리아", side = "left", en = "Look at the glowing obsidian murals… It wasn’t the paladins who slew my mother—it was Zephyr and Lucian!", ko = "보여요? 흑요석 벽면에 새겨진 푸른 기억들이… 어머니를 시해한 건 성기사단이 아니라 제피르와 루시안의 반역이었어요!" },
+			{ speaker = "raider", nameEn = "Dark Sanctum Obsidian Colossus", nameKo = "검은 성전의 암흑 골렘", side = "right", en = "Cast out the intruders! None may alter the court’s verdict upon these walls!", ko = "검은 성전의 침입자들을 배제하라! 성기사들이 여왕을 시해했다는 진실 외에는 허락하지 않는다!" },
+			{ speaker = "kadan", nameEn = "Kadan", nameKo = "카단", side = "left", en = "Paper history bends to tyrants, yet the stones of the earth never lie! No more shadow deceit!", ko = "종이로 된 역사는 권력자의 붓끝에 조작되지만, 대지의 돌은 거짓을 말하지 않는다! 더는 그림자 괴물들에게 속지 않아!" },
+		},
+		outroLines = {
+			{ speaker = "celia", nameEn = "Kadan & Allies", nameKo = "카단 일행", side = "left", en = "The memory crystal holds the truth! Now climb the spiral stairs to Sky Altar and wake King Aeolus!", ko = "기억 수정에 진실이 모두 담겼어! 이제 비취 결계탑 아래 ‘하늘 제단’에 유폐된 에올루스 국왕을 만나러 가자!" },
+		},
+	},
+	{
+		act = 2, ep = 19,
+		titleEn = "EP 19 · Three Trials", titleKo = "19화 · 세 가지 시험",
+		locEn = "Wind King Beyond the Sky Bridge", locKo = "하늘 석교 너머 바람의 정령왕",
+		summaryEn = "Will you slash wildly at the storm, or bear its weight upon your shield? Pass my Three Trials!", summaryKo = "칼로 바람을 베려 드는가, 아니면 대지의 몸으로 폭풍을 품고 나아갈 텐가! 세 가지 시험을 넘어 보아라!",
+		bossNameEn = "King Aeolus (Sky Altar Trial)", bossNameKo = "에올루스 국왕 (하늘 제단의 시험)",
+		bossSprite = "redglass_lancer", bossKind = "artus",
+		bossPos = Vector3.new(302, 3.4, 12),
+		bossLv = 19, bossHp = 1885, bossDmg = 42, rewardXp = 617, rewardGold = 551,
+		relic = nil,
+		introLines = {
+			{ speaker = "celia", nameEn = "Celia", nameKo = "실리아", side = "left", en = "Father! Look at Mother’s staff and this memory crystal! Zephyr murdered her—not the paladins!", ko = "아버지! 제 손에 들린 어머니의 지팡이와 기억 수정을 보세요! 어머니를 죽인 건 성기사단이 아니라 제피르예요!" },
+			{ speaker = "malfuon", nameEn = "King Aeolus (Sky Altar Trial)", nameKo = "에올루스 국왕 (하늘 제단의 시험)", side = "right", en = "Celia… I want to believe you, yet an island’s fate demands proof. Cross Sky Bridge and face my Three Trials!", ko = "실리아… 네 말을 믿고 싶지만 왕국의 운명을 건 맹세는 말뿐으로 가릴 수 없다. 하늘 석교 너머 세 가지 시험을 넘거라!" },
+			{ speaker = "kadan", nameEn = "Kadan", nameKo = "카단", side = "left", en = "To prove Master Aleksandar’s honor and Celia’s truth, I’ll cross this bridge through every storm!", ko = "알렉산다르 스승님의 결백과 실리아의 진심을 증명할 수 있다면, 어떤 시련이든 방패로 받아 내겠습니다!" },
+		},
+		outroLines = {
+			{ speaker = "malfuon", nameEn = "Kadan & Allies", nameKo = "카단 일행", side = "left", en = "Unblinded by hatred, you shattered the trials to protect others… Wind Isle stands with you!", ko = "복수심에 눈멀지 않고 지키려는 마음으로 환영까지 부수었구나… 바람 속삭임 섬은 너희의 편이다!" },
+		},
+	},
+	{
+		act = 2, ep = 20,
+		titleEn = "EP 20 · The Wave That Swallowed the Flower Ship", titleKo = "20화 · 꽃배를 삼킨 파도",
+		locEn = "Sea Dragon Corrupted by Zephyr’s Dark Core", locKo = "제피르의 흑마나에 잠식된 심해 거룡",
+		summaryEn = "ROOOAAR—!! The black tide Zephyr unleashed rises to swallow every flower-ship!!", summaryKo = "크아아아—!! 제피르가 연 검은 해일이 항구의 모든 꽃배를 집어삼킨다!!",
+		bossNameEn = "Abyss Dragon Leviathan", bossNameKo = "심연용 리바이어던",
+		bossSprite = "boss_lucian", bossKind = "lucian",
+		bossPos = Vector3.new(330, 3.6, 0),
+		bossLv = 20, bossHp = 2140, bossDmg = 44, rewardXp = 805, rewardGold = 775,
+		relic = { id = "rel_ep20", nameEn = "Leviathan Fang (+8 ATK, +35 HP)", nameKo = "리바이어던의 송곳니 (ATK +8, HP +35)", atk = 8, hp = 35 },
+		introLines = {
+			{ speaker = "celia", nameEn = "Celia", nameKo = "실리아", side = "left", en = "People of Wind Isle, board the festival flower-ships in the harbor! Tonight they become our arks of salvation!", ko = "바람섬 백성들이여, 항구에 정박한 축제 꽃배에 모두 올라타세요! 오늘 그 꽃배들이 우리를 살릴 구원의 방주가 될 거예요!" },
+			{ speaker = "gorgo", nameEn = "Abyss Dragon Leviathan", nameKo = "심연용 리바이어던", side = "right", en = "ROOOAAR—!! Zephyr’s dark codex tore open the deep! A towering black tidal wave rises!", ko = "크아아아—!! 제피르의 코덱스 흑마나가 바다의 심연을 열었다! 수백 길 검은 해일이 덮친다!" },
+			{ speaker = "grimli", nameEn = "Ferryman Rondol", nameKo = "뱃사공 론돌", side = "left", en = "Children and elders aboard first! By Rondol’s name, we lose not one soul to the sea!", ko = "아이들과 노약자부터 태워라! 론돌의 이름을 걸고 단 한 사람도 파도에 빼앗기지 않는다!" },
+		},
+		outroLines = {
+			{ speaker = "kadan", nameEn = "Kadan & Allies", nameKo = "카단 일행", side = "left", en = "The dark core shattered and the black tide subsided! Flower-ship armada, sail for the mainland!", ko = "어둠의 핵이 부서지자 거대한 검은 해일이 잦아들었어! 수백 척 꽃배 선단, 이제 본토로 항해하자!" },
+		},
+	},
+	{
+		act = 3, ep = 21,
+		titleEn = "EP 21 · Betrayal Aboard the Burning Ship", titleKo = "21화 · 불탄 배의 흔적",
+		locEn = "Sevenbridge Port Purge Force", locKo = "세븐브리지 항구 토벌대",
+		summaryEn = "Rats left hiding in the ruins! Ignis, Lucian placed the realm’s highest bounty on your head!", summaryKo = "숨어 있는 쥐새끼들이 감히 살아남아 있었군! 이그니스, 네 목엔 제국 최고의 현상금이 걸렸다!",
+		bossNameEn = "Red Wolf Inquisitor Captain", bossNameKo = "붉은 늑대 기사단 감찰대장",
+		bossSprite = "crimsonraider", bossKind = "artus",
+		bossPos = Vector3.new(86, 3.4, 0),
+		bossLv = 21, bossHp = 2295, bossDmg = 49, rewardXp = 673, rewardGold = 599,
+		relic = nil,
+		introLines = {
+			{ speaker = "ignis", nameEn = "Ignis", nameKo = "이그니스", side = "left", en = "Brother! Lucian’s Red Wolf Knights torched Sevenbridge Pier and the clinic—twenty children are hiding in the western salt vault!", ko = "형님! 루시안의 붉은 늑대 기사단이 세븐브리지 부두와 무료 진료소를 불태웠어요. 서쪽 소금 창고에 아이들 스무 명이 숨어 있답니다!" },
+			{ speaker = "raider", nameEn = "Red Wolf Inquisitor Captain", nameKo = "붉은 늑대 기사단 감찰대장", side = "right", en = "Ignis! Betraying the court for these rebels?! By Lucian’s decree, purge them all!", ko = "이그니스! 네놈이 황궁의 은혜를 저버리고 반역자의 하수인이 되다니! 루시안 각하의 어명으로 모조리 소각한다!" },
+			{ speaker = "kadan", nameEn = "Kadan", nameKo = "카단", side = "left", en = "Torching fishing boats and a relief shelter to trap refugees—we’ll make you pay for every ruined home!", ko = "피난민의 발을 묶겠다고 민간 부두와 어선까지 불태우다니—엄마를 찾아주고 집을 짓밟은 자들에게 죗값을 묻겠다!" },
+		},
+		outroLines = {
+			{ speaker = "kadan", nameEn = "Kadan & Allies", nameKo = "카단 일행", side = "left", en = "The Red Wolf Knights are routed! Eat slowly, little ones—hundreds of flower-ships await outside to carry you safe.", ko = "붉은 늑대 기사단을 물리쳤다! 천천히 씹어 먹어라—밖의 바다엔 너희를 태울 수백 척의 꽃배가 기다리고 있다." },
+		},
+	},
+	{
+		act = 3, ep = 22,
+		titleEn = "EP 22 · Four on a Deserted Island", titleKo = "22화 · 무인도의 투석기",
+		locEn = "Siren Strait Ballista Commander", locKo = "사이렌 해협 쇠뇌 포탑 지휘관",
+		summaryEn = "Frost boulders flying from Gull Rock Crag?! Every ballista, fire!", summaryKo = "갈매기바위섬 절벽에서 서리 포탄이 날아온다고?! 전 포탑, 요격하라!",
+		bossNameEn = "Imperial 1st Ironclad Commander", bossNameKo = "황실 제1철갑선 포대장",
+		bossSprite = "palaceguard", bossKind = "artus",
+		bossPos = Vector3.new(118, 3.4, -14),
+		bossLv = 22, bossHp = 2370, bossDmg = 50, rewardXp = 701, rewardGold = 623,
+		relic = nil,
+		introLines = {
+			{ speaker = "grimli", nameEn = "Engineer Grimli", nameKo = "기술자 그림리", side = "left", en = "A dwarf’s hammer makes sea monsters dance! Kadan, your dagger-work rivals master carpenters—the triple catapult is ready!", ko = "드워프의 망치질 소리는 바다 괴물도 춤추게 만들지! 카단, 그 은빛 단검으로 나무 결을 깎는 품이 일류 목수 뺨치는구나—삼중 회전 투석기 완성이다!" },
+			{ speaker = "lucian", nameEn = "Imperial 1st Ironclad Commander", nameKo = "황실 제1철갑선 포대장", side = "right", en = "What?! Frost-rune boulders flying down from Gull Rock Reef?! All ironclad batteries, open fire!", ko = "뭣이?! 조류가 거친 갈매기바위섬 절벽 위에서 서리 룬 포탄이 날아오다니?! 철갑선 전 포대 사격하라!" },
+			{ speaker = "kadan", nameEn = "Kadan", nameKo = "카단", side = "left", en = "Craft is wisdom to protect lives, not destroy them! These frost shells will silence only their cannons!", ko = "기술이란 파괴가 아니라 소중한 이들을 지키는 지혜입니다! 이 포탄은 적들의 대포만 얼려 침묵시킬 뿐!" },
+		},
+		outroLines = {
+			{ speaker = "grimli", nameEn = "Kadan & Allies", nameKo = "카단 일행", side = "left", en = "The 1st Ironclad and cliff ballistas fell silent! Flower-ship armada, sail through Siren Strait!", ko = "황실 제1철갑선과 쇠뇌 포탑의 불길이 꺼졌어! 수백 척 꽃배 선단, 사이렌 해협을 통과한다!" },
+		},
+	},
+	{
+		act = 3, ep = 23,
+		titleEn = "EP 23 · The Record Sleeping in the Cave", titleKo = "23화 · 석굴의 기록",
+		locEn = "Twelve Wraiths of Dragon Grotto", locKo = "용의 석굴을 오염시킨 12망령",
+		summaryEn = "Both the paladin logs and the palace map belong to the restless dead!", summaryKo = "성기사단의 기록도 비밀 수로의 수첩도 원혼들의 재물이 될 뿐이다!",
+		bossNameEn = "Gorgo’s Necrotic Wraith Lord", bossNameKo = "고르고의 사령 망령 군주",
+		bossSprite = "crimsonraider", bossKind = "artus",
+		bossPos = Vector3.new(150, 3.4, 14),
+		bossLv = 23, bossHp = 2445, bossDmg = 52, rewardXp = 729, rewardGold = 647,
+		relic = { id = "rel_ep23", nameEn = "Ironclad Compass (+6% DEF)", nameKo = "철갑선 나침반 (DEF +6%)", defPct = 6 },
+		introLines = {
+			{ speaker = "celia", nameEn = "Celia", nameKo = "실리아", side = "left", en = "Kadan! The moment we found Balian’s secret palace map, twelve necrotic wraiths Gorgo planted woke from the stalactites!", ko = "카단! 알렉산다르 스승님과 발리안 숙부님의 비밀 작전 일지를 찾은 순간, 고르고가 석굴 종유석에 심어 둔 사령 망령 열두 마리가 깨어났어요!" },
+			{ speaker = "gorgo", nameEn = "Gorgo’s Necrotic Wraith Lord", nameKo = "고르고의 사령 망령 군주", side = "right", en = "With serpent tails and skull masks, we devour the warmth of the living! None touch this old paladin vault!", ko = "뱀의 꼬리와 해골의 얼굴로 침입자들의 생기를 삼킨다! 감히 성기사단의 옛 거점을 밟지 마라!" },
+			{ speaker = "kadan", nameEn = "Kadan", nameKo = "카단", side = "left", en = "Don’t blame yourself, Ignis. Your father left that map so your own hands could shatter those hellish gates!", ko = "자책하지 마라, 이그니스. 숙부님이 지도를 남기신 건 네가 과거를 후회하라고가 아니라 네 손으로 지옥의 문을 부수길 바라셨기 때문이다!" },
+		},
+		outroLines = {
+			{ speaker = "celia", nameEn = "Kadan & Allies", nameKo = "카단 일행", side = "left", en = "The wraiths are purified, and we claimed the jade key to the Trinity Chamber!", ko = "사령의 망령들을 정화하고 삼위일체 석실로 향하는 비취 열쇠를 얻었어!" },
+		},
+	},
+	{
+		act = 3, ep = 24,
+		titleEn = "EP 24 · Seven Nights in the Sealed Chamber", titleKo = "24화 · 봉인된 석실",
+		locEn = "Imperial Iron Hound Raid Captain", locKo = "석실에 난입한 황실 철견대장",
+		summaryEn = "You rats found the ancient vault! Surrender that legendary shield and kneel!", summaryKo = "쥐새끼들이 선대의 보물창고를 찾아냈구나! 그 전설의 방패를 바치고 목을 내놓아라!",
+		bossNameEn = "Iron Hound Captain Barto", bossNameKo = "철견대장 바르토",
+		bossSprite = "redglass_lancer", bossKind = "artus",
+		bossPos = Vector3.new(180, 3.4, -14),
+		bossLv = 24, bossHp = 2520, bossDmg = 53, rewardXp = 757, rewardGold = 671,
+		relic = nil,
+		introLines = {
+			{ speaker = "ignis", nameEn = "Ignis", nameKo = "이그니스", side = "left", en = "Starlight, jade, and White Flame resonated to open the Trinity Seal—Aleksandar’s Dragon Breaker has returned!", ko = "별빛과 비취, 순백 화염의 마나가 하나 되어 삼위일체의 봉인이 열렸어! 알렉산다르 숙부님의 드래곤 브레이커가 돌아왔다!" },
+			{ speaker = "bargast", nameEn = "Iron Hound Captain Barto", nameKo = "철견대장 바르토", side = "right", en = "You rats actually found the ancient armory! That legendary shield belongs to the crown—Iron Hounds, crush them!", ko = "쥐새끼들이 용케도 선대의 보물창고를 찾아냈구나! 그 전설의 방패는 황실 것이다—철견대, 모조리 박살 내라!" },
+			{ speaker = "kadan", nameEn = "Kadan", nameKo = "카단", side = "left", en = "No imperial siege weapon can pierce Dragon Breaker! Test your mace against it, Barto!", ko = "새로 태어난 드래곤 브레이커 앞에서 루시안의 어떤 공성포도 통하지 않는다! 네 둔기부터 시험해 봐라, 바르토!" },
+		},
+		outroLines = {
+			{ speaker = "kadan", nameEn = "Kadan & Allies", nameKo = "카단 일행", side = "left", en = "Everything is ready to end the court’s lies! Forward through the hidden tunnels to the cathedral!", ko = "황궁의 위선과 거짓을 끝장낼 준비는 끝났어! 가자, 형제들이여—비밀 수로를 통해 백리석 대성당으로!" },
+		},
+	},
+	{
+		act = 3, ep = 25,
+		titleEn = "EP 25 · Night of the False Wedding", titleKo = "25화 · 거짓된 혼례",
+		locEn = "Dark Knight of the Sham Wedding", locKo = "거짓 혼례식의 제단 호위자",
+		summaryEn = "Ruining Lord Lucian’s imperial wedding?! Guards, dye the marble red with their blood!", summaryKo = "감히 루시안 각하의 거룩한 국혼식을 망치다니! 친위대, 저 반역자들의 목을 베라!",
+		bossNameEn = "Death Knight Artus", bossNameKo = "죽음의 기사 아르투스",
+		bossSprite = "boss_artus", bossKind = "lucian",
+		bossPos = Vector3.new(208, 3.4, 10),
+		bossLv = 25, bossHp = 2595, bossDmg = 55, rewardXp = 785, rewardGold = 695,
+		relic = { id = "rel_ep25", nameEn = "Artus Frost Crest (+9 ATK)", nameKo = "아르투스 서리 문장 (ATK +9)", atk = 9 },
+		introLines = {
+			{ speaker = "ignis", nameEn = "Ignis", nameKo = "이그니스", side = "left", en = "Lady Sylvia wears Gorgo’s puppet shackles and poison mist fills the air! Purge it with Star-Breathing and shatter this sham wedding!", ko = "실비아 영애 손목에 고르고의 마비 족쇄가 채워져 있어! 공기 중 독기를 별 호흡으로 정화하며 저 거짓 혼례를 깨부수자, 형님!" },
+			{ speaker = "artus", nameEn = "Death Knight Artus", nameKo = "죽음의 기사 아르투스", side = "right", en = "Rebels crashing the royal rite! While my master withdraws, my obsidian blade settles your fate!", ko = "거짓된 혼례로 백성들을 속이는 데 반역자 놈들이 끼어들었군! 주인이 도망칠 동안 내 흑요석 검으로 찢어 주마!" },
+			{ speaker = "kadan", nameEn = "Kadan", nameKo = "카단", side = "left", en = "Rest assured, Lady Sylvia—none touch you behind Dragon Breaker! Artus, you’re nothing but a discarded puppet!", ko = "안심하십시오, 실비아 영애! 드래곤 브레이커 방패가 있는 한 누구도 해치지 못합니다. 아르투스, 넌 버림받은 꼭두각시일 뿐이다!" },
+		},
+		outroLines = {
+			{ speaker = "kadan", nameEn = "Kadan & Allies", nameKo = "카단 일행", side = "left", en = "The sham wedding crumbled and Lady Sylvia’s chains shattered! Citizens across Lighthaven rise in cheers!", ko = "거짓 혼례식이 무너지고 실비아 영애의 족쇄가 풀렸어! 억눌렸던 수도 시민들이 함성을 지르며 일어난다!" },
+		},
+	},
+	{
+		act = 3, ep = 26,
+		titleEn = "EP 26 · Open Door, Closed Heart", titleKo = "26화 · 열린 문, 닫힌 마음",
+		locEn = "Hexed Mentor of the Sun Gate", locKo = "태양 철문의 세뇌된 스승",
+		summaryEn = "How dare rebels enter the inner court! You’ll fertilize these palace gardens!", summaryKo = "감히 황제의 궁정에 발을 들이다니! 내궁 정원의 거름으로 만들어 주마!",
+		bossNameEn = "Count Balthazar the Gatekeeper", bossNameKo = "수문장 발타자르 백작",
+		bossSprite = "boss_artus", bossKind = "artus",
+		bossPos = Vector3.new(236, 3.4, -12),
+		bossLv = 26, bossHp = 2670, bossDmg = 56, rewardXp = 813, rewardGold = 719,
+		relic = nil,
+		introLines = {
+			{ speaker = "ignis", nameEn = "Ignis", nameKo = "이그니스", side = "left", en = "Sulfur poisons the fountains and Gorgo’s hex emptied the knights’ hearts—even Count Balthazar, who taught me swordcraft as a boy!", ko = "분수대에 유황 폐수가 흐르고 귀족과 친위대가 전부 고르고의 독기에 세뇌되어 감정을 잃었소… 어릴 적 내게 검을 가르친 발타자르 백작님까지!" },
+			{ speaker = "lucian", nameEn = "Count Balthazar the Gatekeeper", nameKo = "수문장 발타자르 백작", side = "right", en = "Foolish commoners and traitor knights! Trespassing in the inner court ends in steel tonight!", ko = "어리석은 하층민 놈들과 반역자 기사들이여! 황제의 궁정을 더럽힌 대가로 오늘 밤 모조리 베어 넘기마!" },
+			{ speaker = "kadan", nameEn = "Kadan", nameKo = "카단", side = "left", en = "Didn’t you teach Ignis that a knight shields the people?! Sever only the serpent curse, Ignis!", ko = "황실 기사는 백성을 지키는 방패라 가르치셨던 백작님이 아니십니까! 썩은 살을 도려내듯 저주의 사슬만 끊어 내자, 이그니스!" },
+		},
+		outroLines = {
+			{ speaker = "lucian", nameEn = "Kadan & Allies", nameKo = "카단 일행", side = "left", en = "Count Balthazar broke free from the serpent’s fear! Advance through the Sun Gate toward the Jade Council!", ko = "공포에 닫혀 있던 백작님의 마음이 다시 열렸어! 태양의 철문 너머 비취 평의회로 진격하자!" },
+		},
+	},
+	{
+		act = 3, ep = 27,
+		titleEn = "EP 27 · Between Two Promises", titleKo = "27화 · 두 개의 약속 사이에서",
+		locEn = "Midnight Assassins of the Terrace", locKo = "자정 결전 전야의 암살단",
+		summaryEn = "Draw your last breath in this midnight garden before tomorrow’s council clash!", summaryKo = "내일 평의회 결전을 보기 전에 이 정원에서 조용히 숨을 거둬라!",
+		bossNameEn = "Inner Palace Obsidian Assassin", bossNameKo = "내궁 흑철 자객대장",
+		bossSprite = "palaceguard", bossKind = "artus",
+		bossPos = Vector3.new(258, 3.4, 16),
+		bossLv = 27, bossHp = 2745, bossDmg = 58, rewardXp = 841, rewardGold = 743,
+		relic = nil,
+		introLines = {
+			{ speaker = "ignis", nameEn = "Ignis", nameKo = "이그니스", side = "left", en = "My father’s wooden horse keepsake… Only by paying my debts will my soul feel light. What is your own wish when this war ends, Kadan?", ko = "아버지가 남기신 나무 말 장난감이다… 내 손으로 지은 죗값을 치러야 내 영혼도 비로소 가벼워지겠지. 카단, 넌 무슨 소원이 있느냐?" },
+			{ speaker = "lucian", nameEn = "Inner Palace Obsidian Assassin", nameKo = "내궁 흑철 자객대장", side = "right", en = "Dropping your guard in the midnight mist! You die in the garden before ever reaching the council!", ko = "자정의 밤안개 속에서 방심했구나! 평의회 문턱을 밟기 전에 여기서 끝내 주마!" },
+			{ speaker = "kadan", nameEn = "Kadan", nameKo = "카단", side = "left", en = "I’ll return north, mend the broken fences, sow barley, and keep a warm hearth—I promised Celia we’d watch green shoots rise in spring!", ko = "전쟁이 끝나면 북방 고향으로 돌아가 부서진 울타리를 고치고 밭에 보리를 심어, 길손들을 위한 따뜻한 모닥불을 피울 거다—실리아와 봄 보리싹을 보러 가자 약속했어!" },
+		},
+		outroLines = {
+			{ speaker = "kadan", nameEn = "Kadan & Allies", nameKo = "카단 일행", side = "left", en = "The midnight assassins are routed! Carrying Celia’s promise of spring, on to the Jade Council!", ko = "밤의 암살자들을 모두 물리쳤다! 실리아와 나눈 봄의 약속을 가슴에 품고, 자정의 비취 평의회로 간다!" },
+		},
+	},
+	{
+		act = 3, ep = 28,
+		titleEn = "EP 28 · Revolt of the Jade Council", titleKo = "28화 · 비취 평의회의 반란",
+		locEn = "Mastermind of the Rift at Jade Council", locKo = "비취 평의회 차원 균열의 흑막",
+		summaryEn = "By the Emperor’s blood I open the Abyss Gate—let this palace crumble into black-sun ash!", summaryKo = "황제의 피를 바쳐 심연의 차원문을 열고, 이 황궁 전체를 검은 태양의 잿더미로 만들어 주마!",
+		bossNameEn = "Chancellor Lucian (Abyss Core)", bossNameKo = "최고 재상 루시안 (심연의 핵)",
+		bossSprite = "crimsonraider", bossKind = "lucian",
+		bossPos = Vector3.new(280, 3.4, -14),
+		bossLv = 28, bossHp = 2820, bossDmg = 59, rewardXp = 869, rewardGold = 767,
+		relic = { id = "rel_ep28", nameEn = "Abyss Core Shard (+45 HP)", nameKo = "심연의 핵 파편 (HP +45)", hp = 45 },
+		introLines = {
+			{ speaker = "ignis", nameEn = "Ignis", nameKo = "이그니스", side = "left", en = "Lucian drove his own blood into the Abyss Core! Even Celia’s wind barrier is buckling—someone has to seal it from within!", ko = "루시안이 제 손바닥의 피까지 ‘심연의 핵’에 꽂아 차원문을 폭주시켰소! 실리아의 바람 결계도 버티지 못해—내가 뛰어들어야 해!" },
+			{ speaker = "lucian", nameEn = "Chancellor Lucian (Abyss Core)", nameKo = "최고 재상 루시안 (심연의 핵)", side = "right", en = "The hour has come! Death Knight Artus, tear those rebels apart inside my abyssal rift!", ko = "시간이 되었다! 죽음의 기사 아르투스여, 저 반역자들을 찢고 심연의 잿더미 속에 가둬라!" },
+			{ speaker = "kadan", nameEn = "Kadan", nameKo = "카단", side = "left", en = "Ignis, stop!! Don’t leap into that rift alone!! Wait while I cleave through Artus!", ko = "이그니스, 멈춰라! 제발 혼자 그 균열 속으로 뛰어들지 마!! 내가 아르투스와 핵을 함께 막아 낸다!" },
+		},
+		outroLines = {
+			{ speaker = "kadan", nameEn = "Kadan & Allies", nameKo = "카단 일행", side = "left", en = "IGNIS————!! Your noble sacrifice and white glass ember will never burn out inside my heart.", ko = "이그니스————!! 네 고결한 희생과 순백의 유리 불씨는 내 가슴속에서 영원히 꺼지지 않아." },
+		},
+	},
+	{
+		act = 3, ep = 29,
+		titleEn = "EP 29 · Queen of the Wind", titleKo = "29화 · 바람의 여왕",
+		locEn = "Venom Queen Guarding the Plaza Route", locKo = "네 수문의 맹독 길을 가로막은 독사 여왕",
+		summaryEn = "A Wind Queen? Laughable! Watch my toxic mist swallow this entire plaza!", summaryKo = "바람의 여왕이라니 웃기는군! 이 해방 광장을 내 맹독 안개로 물들여 주마!",
+		bossNameEn = "Venom Queen Arachne", bossNameKo = "맹독여왕 아라크네",
+		bossSprite = "necrotic_viper", bossKind = "artus",
+		bossPos = Vector3.new(302, 3.4, 12),
+		bossLv = 29, bossHp = 2895, bossDmg = 61, rewardXp = 897, rewardGold = 791,
+		relic = nil,
+		introLines = {
+			{ speaker = "celia", nameEn = "Wind Queen Celia", nameKo = "바람의 여왕 실리아", side = "left", en = "The court hails me Wind Queen, yet wind never sits upon a throne. Ignis’s glass ember points north—toward Lucian’s Four Sluices!", ko = "신하들이 저를 바람의 여왕이라 부르지만—바람은 왕좌에 앉지 않아요. 품속의 유리 불씨가 검은 늪으로 퇴각한 루시안의 ‘네 수문’ 약점을 가리키고 있어요!" },
+			{ speaker = "gorgo", nameEn = "Venom Queen Arachne", nameKo = "맹독여왕 아라크네", side = "right", en = "Going nowhere! My underground venom will turn this plaza into a toxic grave!", ko = "어딜 가려느냐! 루시안 각하의 북방 길목은 내가 푼 지하 독기로 피바다가 될 것이다!" },
+			{ speaker = "kadan", nameEn = "Kadan", nameKo = "카단", side = "left", en = "Our brother showed us the path, Celia. My shield yields to no poison!", ko = "형제가 길을 열어주었다, 실리아. 내 방패는 어떤 맹독 앞에서도 물러서지 않는다!" },
+		},
+		outroLines = {
+			{ speaker = "celia", nameEn = "Kadan & Allies", nameKo = "카단 일행", side = "left", en = "Arachne’s venom trap shattered! Forward to the Four Sluices Fortress Ignis revealed!", ko = "아라크네의 맹독 결계가 무너졌어! 이그니스가 가리킨 네 수문 요새로 주저 없이 돌파하자!" },
+		},
+	},
+	{
+		act = 3, ep = 30,
+		titleEn = "EP 30 · Poison at the Four Gates", titleKo = "30화 · 네 수문의 맹독",
+		locEn = "Commander of the Four Sluices Fortress", locKo = "네 수문 요새의 마지막 화염 지휘관",
+		summaryEn = "Acid mist that melts steel and toxic hellfire! Burn to ashes before the main floodgate!", summaryKo = "쇠붙이마저 삭히는 산성 독무와 맹독 지옥불이다! 중앙 주 수문 앞에서 잿더미가 되어라!",
+		bossNameEn = "Bargast (Venom Hellfire)", bossNameKo = "반역 맹장 바르가스트 (맹독의 지옥불)",
+		bossSprite = "boss_artus", bossKind = "lucian",
+		bossPos = Vector3.new(330, 3.6, 0),
+		bossLv = 30, bossHp = 3150, bossDmg = 62, rewardXp = 1085, rewardGold = 1015,
+		relic = { id = "rel_ep30", nameEn = "Hellfire Warhorn (+10 ATK)", nameKo = "지옥불 전쟁뿔피리 (ATK +10)", atk = 10 },
+		introLines = {
+			{ speaker = "grimli", nameEn = "Ferryman Rondol", nameKo = "뱃사공 론돌", side = "left", en = "East and West sluices fell to Grimli’s hammer and Celia’s silver gale—yet this acid mist melts iron itself!", ko = "동쪽과 서쪽 수문은 그림리의 쇠망치와 실리아의 은빛 폭풍으로 침묵했다! 허나 이 산성 독무는 쇠붙이마저 삭혀 버리는구먼!" },
+			{ speaker = "bargast", nameEn = "Bargast (Venom Hellfire)", nameKo = "반역 맹장 바르가스트 (맹독의 지옥불)", side = "right", en = "None pass the main northern sluice! My toxic hellfire melts flesh and stone alike!", ko = "중앙 주 수문만은 못 뚫는다! 내 최후의 맹독 지옥불로 뼈다귀도 남김없이 녹여 버리마!" },
+			{ speaker = "celia", nameEn = "Celia", nameKo = "실리아", side = "left", en = "Poison dares not touch the white glass ember—Ignis’s spirit is raising an unseen ward around us!", ko = "유리 불씨 주변으로 독기가 감히 범접하지 못하고 있어요! 이그니스의 거룩한 마나가 보이지 않는 방벽이 되어 주고 있어요!" },
+		},
+		outroLines = {
+			{ speaker = "kadan", nameEn = "Kadan & Allies", nameKo = "카단 일행", side = "left", en = "The silver tempest washed all four floodgates clean! Onward across the Flowing Sands!", ko = "네 개의 수문 독기가 은빛 폭풍에 완전히 씻겨 나갔어! 이제 흐르는 모래강을 건너 검은 늪지로 간다!" },
+		},
+	},
+	{
+		act = 4, ep = 31,
+		titleEn = "EP 31 · The Hand That Wagered Everything", titleKo = "31화 · 내기에 건 손",
+		locEn = "Rigged-Dice Lord of Flowing Sands", locKo = "흐르는 모래강의 자석 주사위 도박왕",
+		summaryEn = "Kihihi! Bogart never breathes for free! Lose my dice wager and forfeit your left arm!", summaryKo = "키히힉! 이 보가트는 공짜로는 숨도 쉬지 않는다! 자석 주사위 내기에서 지면 왼팔을 내놓아라!",
+		bossNameEn = "Goblin King Bogart", bossNameKo = "고블린 왕 보가트",
+		bossSprite = "boss_artus", bossKind = "artus",
+		bossPos = Vector3.new(86, 3.4, 0),
+		bossLv = 31, bossHp = 3305, bossDmg = 67, rewardXp = 953, rewardGold = 839,
+		relic = nil,
+		introLines = {
+			{ speaker = "grimli", nameEn = "Blacksmith Grimli", nameKo = "대장장이 그림리", side = "left", en = "The Flowing Sands swallow wagons whole—only Goblin King Bogart holds the hundred reed boats needed to cross!", ko = "흐르는 모래강은 수렁이라 배가 없으면 못 건넌다! 강 건너편 루시안의 요새로 갈 갈대나룻배 백 척은 고블린 왕 ‘보가트’ 놈이 틀어쥐고 있지!" },
+			{ speaker = "bargast", nameEn = "Goblin King Bogart", nameKo = "고블린 왕 보가트", side = "right", en = "Kihihi! My rigged dice hit 12 every throw! Beat 12 for a hundred boats—lose and leave your left arm!", ko = "키히힉! 황궁을 뒤집은 성기사 애송이와 왕녀님이 내 소굴에 어쩐 일이신가? 내 황금 컵 주사위가 ‘12’를 띄울 테니 이기면 배 백 척, 지면 네 왼팔이다!" },
+			{ speaker = "kadan", nameEn = "Kadan", nameKo = "카단", side = "left", en = "Magnetic loaded dice?! Star-Breathing split your second die clean in two—six, six, and one makes 13!", ko = "자철석을 심어 사기를 치다니! 별 호흡의 마나 충격으로 두 번째 주사위를 정확히 반으로 쪼갰다—‘6’과 ‘6’, 그리고 ‘1’, 합은 13이다!" },
+		},
+		outroLines = {
+			{ speaker = "kadan", nameEn = "Kadan & Allies", nameKo = "카단 일행", side = "left", en = "Exposed for cheating, Bogart’s crew scattered! We take the hundred reed boats across Flowing Sands!", ko = "자석 주사위 사기극이 들통난 고블린들이 흩어졌어! 갈대나룻배 백 척을 타고 모래강을 건넌다!" },
+		},
+	},
+	{
+		act = 4, ep = 32,
+		titleEn = "EP 32 · Echo of First Love", titleKo = "32화 · 첫사랑의 메아리",
+		locEn = "Illusion Demoness of Willow Forest", locKo = "속삭이는 버드나무 숲의 환각 몽마",
+		summaryEn = "KRAAGH! A crude reed flute shattering my sweetest illusion?!", summaryKo = "크아악! 천박한 피리 소리가 내 달콤한 환각의 예술을 망치다니!",
+		bossNameEn = "Nightmare Witch Lilith", bossNameKo = "나인섀도우 몽마 릴리스",
+		bossSprite = "palaceguard", bossKind = "artus",
+		bossPos = Vector3.new(118, 3.4, -14),
+		bossLv = 32, bossHp = 3380, bossDmg = 69, rewardXp = 981, rewardGold = 863,
+		relic = nil,
+		introLines = {
+			{ speaker = "celia", nameEn = "Celia", nameKo = "실리아", side = "left", en = "Mother… is it really you…? That sweet willow mist nearly pulled me under…", ko = "어머니… 정말 어머니예요…? 버드나무 숲의 향기가 너무 달콤해서 저도 모르게 잠시 흔들렸어요…" },
+			{ speaker = "belphegor", nameEn = "Nightmare Witch Lilith", nameKo = "나인섀도우 몽마 릴리스", side = "right", en = "Why return to grief when you can remain beside your mother in this willow dream forever…?", ko = "왜 고통스러운 현실로 돌아가려 하니? 이 버드나무 숲의 꿈속에선 어머니와 영원히 함께인데…" },
+			{ speaker = "kadan", nameEn = "Kadan", nameKo = "카단", side = "left", en = "Ignis’s glass ember flashes red! Celia, your mother never taught you to flee—that phantom is Lilith’s trap!", ko = "이그니스의 유리 불씨가 경고하며 깜빡인다! 실리아, 네 어머니는 결코 딸에게 도망치라 가르치지 않았다—저건 몽마 릴리스의 덫이다!" },
+		},
+		outroLines = {
+			{ speaker = "celia", nameEn = "Kadan & Allies", nameKo = "카단 일행", side = "left", en = "Lilith’s mirage shattered like glass! Ahead beyond the willows rises the heart of Black Marsh!", ko = "릴리스의 환각 안개가 유리처럼 깨졌어! 속삭이는 버드나무 숲 너머 검은 늪의 본진이 보인다!" },
+		},
+	},
+	{
+		act = 4, ep = 33,
+		titleEn = "EP 33 · Grudge of the Black Marsh", titleKo = "33화 · 검은 늪",
+		locEn = "Undead Wyrm of the Black Citadel Gate", locKo = "검은 성채 정문의 언데드 거룡",
+		summaryEn = "ROOOAAR—!! Corrosive bone-flame sweeps your coalition into the lava moat!", summaryKo = "크아아아—!! 부식성 화염 브레스로 검은 늪 해자를 잿더미로 만들겠다!",
+		bossNameEn = "Ancient Bone Dragon", bossNameKo = "고대 본드래곤",
+		bossSprite = "boss_lucian", bossKind = "artus",
+		bossPos = Vector3.new(150, 3.4, 14),
+		bossLv = 33, bossHp = 3455, bossDmg = 70, rewardXp = 1009, rewardGold = 887,
+		relic = { id = "rel_ep33", nameEn = "Bone Dragon Rib (+55 HP)", nameKo = "고대 본드래곤 유골 (HP +55)", hp = 55 },
+		introLines = {
+			{ speaker = "gawain", nameEn = "Master Gawain", nameKo = "맹인 스승 가웨인", side = "left", en = "Lava fills the moat and Lucian plans to detonate the continent’s ley lines! We six masters will carve the opening path!", ko = "성문 해자엔 펄펄 끓는 용암이 흐르고, 성채가 지맥을 역류시켜 온 대륙을 불바다로 만들려 하고 있다! 우리 여섯 스승이 앞장서 길을 열겠다!" },
+			{ speaker = "raider", nameEn = "Ancient Bone Dragon", nameKo = "고대 본드래곤", side = "right", en = "ROOOAAR—!! Taste the corrosive bone-flame raised by the Nine Shadows Codex!", ko = "크아아아—!! 나인섀도우 코덱스로 깨어난 고대 본드래곤의 부식성 브레스를 받아 보아라!" },
+			{ speaker = "kadan", nameEn = "Kadan", nameKo = "카단", side = "left", en = "Overlap shields and trust the shoulder beside you! Dragon Breaker turns the breath skyward!", ko = "방패를 겹쳐 동료들의 어깨를 믿고 전진하라! 드래곤 브레이커로 브레스의 중심축을 하늘로 쳐올린다!" },
+		},
+		outroLines = {
+			{ speaker = "gawain", nameEn = "Kadan & Allies", nameKo = "카단 일행", side = "left", en = "The Ancient Bone Dragons are down and the Black Citadel gate stands open! Coalition forces, charge!", ko = "고대 본드래곤을 쓰러뜨리고 검은 성채 대성문을 열었어! 연합군 전원, 성채 안으로 돌격!" },
+		},
+	},
+	{
+		act = 4, ep = 34,
+		titleEn = "EP 34 · The Fallen Wind Isle", titleKo = "34화 · 쓰러진 바람섬",
+		locEn = "Colossus of the Collapsing Hall", locKo = "대륙 붕괴 룬 아래 폭주한 암흑 거신",
+		summaryEn = "The Ruin Rune erupts! Be buried alive beneath the crumbling mountains!", summaryKo = "대륙 붕괴의 룬이 가동됐다! 천장 바위와 함께 영원히 생매장당해라!",
+		bossNameEn = "Abyssal Dark Golem Commander", bossNameKo = "심연의 암흑 골렘 군단장",
+		bossSprite = "redglass_lancer", bossKind = "artus",
+		bossPos = Vector3.new(180, 3.4, -14),
+		bossLv = 34, bossHp = 3530, bossDmg = 72, rewardXp = 1037, rewardGold = 911,
+		relic = nil,
+		introLines = {
+			{ speaker = "grimli", nameEn = "Blacksmith Grimli", nameKo = "대장장이 그림리", side = "left", en = "The pillars are snapping! A dwarf’s anvil earns its worth after a thousand blows—we’ll hold the ceiling while you run, Kadan!", ko = "지맥의 기둥들이 부러지고 성채가 무너진다! 드워프의 모루는 천 번을 두들겨 맞아야 제 몫을 하지—내 마지막 망치질로 기둥을 받치마, 달려라 카단!" },
+			{ speaker = "raider", nameEn = "Abyssal Dark Golem Commander", nameKo = "심연의 암흑 골렘 군단장", side = "right", en = "The Ruin Rune destabilizes the magma below! Not a single soul escapes this collapsing hall!", ko = "대륙 붕괴의 룬이 지하 마나를 폭주시켰다! 살아서 나갈 구멍은 어디에도 없다!" },
+			{ speaker = "kadan", nameEn = "Kadan", nameKo = "카단", side = "left", en = "Master Grimli, Uncle Rondol—no! Without you beside me, what meaning does my shield have?!", ko = "그림리 스승님, 론돌 숙부님—안 됩니다! 스승님들과 함께 가지 않으면 제 방패는 아무 의미가 없습니다!" },
+		},
+		outroLines = {
+			{ speaker = "grimli", nameEn = "Kadan & Allies", nameKo = "카단 일행", side = "left", en = "Do not weep, young princess… Our road to meet Sir Aleksandar isn’t lonely. Bring down Lucian!", ko = "울지 마라, 어린 왕녀여… 알렉산다르 경을 뵈러 가는 길은 외롭지 않단다. 반드시 루시안을 꺾으렴!" },
+		},
+	},
+	{
+		act = 4, ep = 35,
+		titleEn = "EP 35 · Mistaken in the Fog", titleKo = "35화 · 안개 속의 착각",
+		locEn = "Death Lord of Phantom Mist Corridor", locKo = "환영 안개 회랑의 죽음의 군주",
+		summaryEn = "Orphans grieving your fallen masters! Find my true blade among five phantoms in the fog!", summaryKo = "스승들을 무덤에 묻고 온 고아들이여! 다섯 환영 가운데 진짜 내 검을 찾아 봐라!",
+		bossNameEn = "Shadow Clone Artus", bossNameKo = "그림자 분신 아르투스",
+		bossSprite = "boss_lucian", bossKind = "lucian",
+		bossPos = Vector3.new(208, 3.4, 10),
+		bossLv = 35, bossHp = 3605, bossDmg = 73, rewardXp = 1065, rewardGold = 935,
+		relic = { id = "rel_ep35", nameEn = "Six Masters Emblem (+8% DEF)", nameKo = "여섯 스승의 유품 (DEF +8%)", defPct = 8 },
+		introLines = {
+			{ speaker = "celia", nameEn = "Celia", nameKo = "실리아", side = "left", en = "Those voices in the fog aren’t our masters—only soul-eating illusions and five shadow clones of Death Knight Artus!", ko = "안개 속에서 들리는 건 스승님들이 아니에요… 영혼을 갉아먹는 환청과 다섯으로 갈라진 죽음기사 아르투스뿐이에요!" },
+			{ speaker = "artus", nameEn = "Shadow Clone Artus", nameKo = "그림자 분신 아르투스", side = "right", en = "Pathetic orphans mourning your masters… No living soul escapes this labyrinth of the dead!", ko = "스승들을 무덤에 묻고 온 가련한 고아들이여… 산 자는 죽은 자들의 미로를 빠져나갈 수 없다!" },
+			{ speaker = "kadan", nameEn = "Kadan", nameKo = "카단", side = "left", en = "Let go of sight! Aleksandar taught me we hear earth’s pulse best when blinded—come at me, Artus!", ko = "시각을 버려라! 알렉산다르 스승님은 눈이 가려졌을 때 비로소 대지의 맥박을 들을 수 있다 하셨다—은빛 단검의 붉은 매듭을 걸고 맞선다!" },
+		},
+		outroLines = {
+			{ speaker = "kadan", nameEn = "Kadan & Allies", nameKo = "카단 일행", side = "left", en = "We pierced Phantom Mist Corridor! Ahead lie the Starlight Archive and the Altar of Ruin!", ko = "환영의 안개 회랑을 뚫었어! 이제 별빛의 기록실과 파멸의 제단이 눈앞이야!" },
+		},
+	},
+	{
+		act = 4, ep = 36,
+		titleEn = "EP 36 · Map of the Cross-Shaped Scar", titleKo = "36화 · 십자 흉터의 지도",
+		locEn = "Guardian of the Starlight Archive", locKo = "별빛 기록실 대문 결계의 수호자",
+		summaryEn = "Even decoding the Cross-Scar Map won’t open the Altar gate!", summaryKo = "십자 흉터의 지도를 해독해도 파멸의 제단 대문은 열리지 않는다!",
+		bossNameEn = "Obsidian Gate Ward Knight", bossNameKo = "흑요석 대문 결계 수호기사",
+		bossSprite = "boss_artus", bossKind = "artus",
+		bossPos = Vector3.new(236, 3.4, -12),
+		bossLv = 36, bossHp = 3680, bossDmg = 75, rewardXp = 1093, rewardGold = 959,
+		relic = nil,
+		introLines = {
+			{ speaker = "celia", nameEn = "Celia", nameKo = "실리아", side = "left", en = "Northern snow, ocean wind, imperial flame, and earth shield… The ancestors’ Cross-Scar Map points straight to the Altar of Ruin!", ko = "북방의 눈꽃, 대해의 바람, 황실의 성화, 대지의 방패… 선대 영웅들이 남긴 ‘십자 흉터의 지도’가 파멸의 제단 중심부를 가리키고 있어요!" },
+			{ speaker = "artus", nameEn = "Obsidian Gate Ward Knight", nameKo = "흑요석 대문 결계 수호기사", side = "right", en = "Sealed beneath the Nine Shadows ward, this archive gate never opens! Go no further!", ko = "나인섀도우의 결계 아래 별빛 기록실 대문은 영원히 닫혀 있다! 한 발도 들이지 마라!" },
+			{ speaker = "kadan", nameEn = "Kadan", nameKo = "카단", side = "left", en = "Ignis’s ember and our masters’ oaths beat as one! With Fenrir holding the canyon, we shatter this obsidian gate!", ko = "이그니스의 불꽃과 세 스승의 맹세가 우리 손끝에서 하나가 되었다! 펜릴 왕이 외곽을 맡아 준 지금, 네 가지 힘의 교차점으로 대문을 부순다!" },
+		},
+		outroLines = {
+			{ speaker = "celia", nameEn = "Kadan & Allies", nameKo = "카단 일행", side = "left", en = "The Nine Shadows obsidian gate unlocked! Ascend into the Throne Corridor!", ko = "나인섀도우의 흑요석 대문이 해체됐다! 이제 파멸의 옥좌 회랑으로 올라간다!" },
+		},
+	},
+	{
+		act = 4, ep = 37,
+		titleEn = "EP 37 · War of the Conqueror King", titleKo = "37화 · 패왕의 전쟁",
+		locEn = "Blood-Mutated Captain of the Throne", locKo = "고르고의 피로 변이한 옥좌 호위대장",
+		summaryEn = "A hundred blood-knights bound in Gorgo’s blood! Face my serrated bone greatsword!", summaryKo = "고르고의 피로 결속된 혈갑병 백 명이다! 내 뼈의 혈인검을 받아 보아라!",
+		bossNameEn = "Blood Knight Karnak", bossNameKo = "혈기사 카르낙",
+		bossSprite = "palaceguard", bossKind = "artus",
+		bossPos = Vector3.new(258, 3.4, 16),
+		bossLv = 37, bossHp = 3755, bossDmg = 76, rewardXp = 1121, rewardGold = 983,
+		relic = nil,
+		introLines = {
+			{ speaker = "fenrir", nameEn = "King Fenrir", nameKo = "북방 패왕 펜릴", side = "left", en = "Brother Aleksandar, watch from the heavens! My silver wolves hold the death-knights—break past Karnak, Kadan!", ko = "알렉산다르 형제여, 하늘에서 지켜보아라! 북방의 백은 늑대들이 사령 기사단을 봉쇄한다—카단, 카르낙을 뚫고 올라가라!" },
+			{ speaker = "artus", nameEn = "Blood Knight Karnak", nameKo = "혈기사 카르낙", side = "right", en = "A hundred knights fused by Gorgo’s blood bar this corridor! None reach the throne alive!", ko = "메두사 고르고의 피로 하나 된 백 명의 혈갑병이 옥좌 회랑을 지킨다! 살아서 지나갈 수 있겠느냐!" },
+			{ speaker = "kadan", nameEn = "Kadan", nameKo = "카단", side = "left", en = "Your blood was spilled to trample others, while this shield carries the oath of heroes who died to protect! Lower your blades!", ko = "너희의 피는 타인을 짓밟기 위해 흘린 피지만, 이 방패의 피는 약한 자들을 지키기 위해 흘린 고결한 맹세다! 칼을 거두어라!" },
+		},
+		outroLines = {
+			{ speaker = "kadan", nameEn = "Kadan & Allies", nameKo = "카단 일행", side = "left", en = "Your shield truly holds up the realm like a mountain… Break the Three Seals behind Lucian’s throne.", ko = "그대의 방패는 진정 대륙을 지탱할 산맥이로군… 루시안의 옥좌 뒤편, 세 봉인을 부수어 다오." },
+		},
+	},
+	{
+		act = 4, ep = 38,
+		titleEn = "EP 38 · Three Silk Seals", titleKo = "38화 · 세 개의 명주 봉인",
+		locEn = "Abyss-Fused Tyrant of the Three Seals", locKo = "세 개의 명주 봉인을 쥔 최후의 패왕",
+		summaryEn = "Preach futile justice like your father Aleksandar, and vanish into dust!!", summaryKo = "네 아비 알렉산다르처럼 부질없는 정의를 외치다 먼지로 사라져라!!",
+		bossNameEn = "Abyss Avatar Lucian", bossNameKo = "심연화신 루시안",
+		bossSprite = "crimsonraider", bossKind = "lucian",
+		bossPos = Vector3.new(280, 3.4, -14),
+		bossLv = 38, bossHp = 3830, bossDmg = 78, rewardXp = 1149, rewardGold = 1007,
+		relic = { id = "rel_ep38", nameEn = "Starlight Seal (+12 ATK)", nameKo = "심연 봉인 별빛 인장 (ATK +12)", atk = 12 },
+		introLines = {
+			{ speaker = "hercul", nameEn = "Paladin Hercul", nameKo = "순례자 헤르쿨", side = "left", en = "Our eighteen-year oath culminates at this throne, Kadan! Only the final core fused into Lucian’s heart remains!", ko = "열여덟 해 전의 맹세가 마침내 이 옥좌에서 완성되는구나, 카단! 네가 부순 두 봉인에 이어 루시안 심장과 융합된 마지막 핵만 남았다!" },
+			{ speaker = "lucian", nameEn = "Abyss Avatar Lucian", nameKo = "심연화신 루시안", side = "right", en = "With Gorgo’s wings, Belphegor’s horns, and the Abyss itself inside me, what can mere mortals do?!", ko = "고르고의 날개와 벨페고르의 뿔, 심연의 권능까지 삼킨 내 앞에서 인간 따위가 무엇을 할 수 있느냐!!" },
+			{ speaker = "kadan", nameEn = "Kadan", nameKo = "카단", side = "left", en = "I come for every burned village, frozen prisoner, fallen master, and Ignis! You won’t touch a single soul behind me!", ko = "네가 불태운 마을과 광산에서 얼어 죽은 백성, 그리고 스승님들과 이그니스의 생명으로 왔다! 내 등 뒤의 사람은 단 한 줌도 다치게 할 수 없다!" },
+		},
+		outroLines = {
+			{ speaker = "kadan", nameEn = "Kadan & Allies", nameKo = "카단 일행", side = "left", en = "The long age of shadow is over… Parents, masters, Ignis—all your wishes brought this dawn.", ko = "길고 긴 어둠의 시대가 끝났어… 부모님, 스승님들, 이그니스—모두의 염원이 이 승리를 이루었습니다." },
+		},
+	},
+	{
+		act = 4, ep = 39,
+		titleEn = "EP 39 · The World Worth Protecting", titleKo = "39화 · 지킬 만한 가치가 있는 세상",
+		locEn = "Last Fallen Knight Behind the Throne", locKo = "무너진 옥좌 뒤편의 마지막 기사",
+		summaryEn = "A knight’s oath remained unbroken even in darkness… Sever this nightmare with your light!", summaryKo = "기사의 맹세는 어둠 속에서도 더럽혀지지 않았다… 네 빛으로 이 악몽을 끊어 다오!",
+		bossNameEn = "Death Knight Artus (Remnant)", bossNameKo = "죽음의 기사 아르투스 (잔념)",
+		bossSprite = "redglass_lancer", bossKind = "artus",
+		bossPos = Vector3.new(302, 3.4, 12),
+		bossLv = 39, bossHp = 3905, bossDmg = 79, rewardXp = 1177, rewardGold = 1031,
+		relic = nil,
+		introLines = {
+			{ speaker = "celia", nameEn = "Celia", nameKo = "실리아", side = "left", en = "Behind the shattered throne, Sir Artus drags his broken armor… Though twisted into a monster, his knight’s heart begs for release!", ko = "무너진 옥좌 뒤편에서 부러진 갑주를 끌며 아르투스 경이 걸어 나와요… 육신은 괴물이 되었지만, 가슴속 기사의 심장은 아직 해방을 갈망하고 있어요!" },
+			{ speaker = "artus", nameEn = "Death Knight Artus (Remnant)", nameKo = "죽음의 기사 아르투스 (잔념)", side = "right", en = "A knight’s… oath was never… stained inside the dark… End this endless war with your light, Kadan!", ko = "기사의… 맹세는… 어둠 속에서도… 결코 더럽혀지지… 않았다… 카단, 네 빛으로 이 끝없는 전장을 끝내 다오!" },
+			{ speaker = "kadan", nameEn = "Kadan", nameKo = "카단", side = "left", en = "Sir Artus—once a proud paladin captain and Uncle Balian’s friend. Let Aleksandar’s Starlight Liberation free your soul!", ko = "아르투스 경, 당신은 과거 성기사단의 맹장이자 발리안 숙부님의 친우였습니다. 알렉산다르 스승님이 전수한 ‘별빛의 영혼 해방’으로 그 사악한 사슬을 끊어 드리겠습니다!" },
+		},
+		outroLines = {
+			{ speaker = "kadan", nameEn = "Kadan & Allies", nameKo = "카단 일행", side = "left", en = "Thank you, child of Aleksandar… This world was worth protecting after all… At last I can face Balian and Aleksandar again.", ko = "고맙다, 알렉산다르의 아이여… 이 세상은 여전히 지킬 만한 가치가 있는 곳이었어… 이제 발리안과 알렉산다르를 뵈러 갈 수 있겠구나." },
+		},
+	},
+	{
+		act = 4, ep = 40,
+		titleEn = "EP 40 · One Who Is Not Called a Hero", titleKo = "40화 · 영웅이라 불리지 않는 자",
+		locEn = "Joyful Farewell Spar After the Banquet", locKo = "승전 연회 뒤 영웅의 작별 대련",
+		summaryEn = "Bwaha! Turning down the Grand Marshal’s crown in a heartbeat—share one hearty spar before heading home!", summaryKo = "크하하! 대원수 작위도 하루아침에 털어버리다니—고향으로 돌아가기 전에 나랑 한 판 겨루자고!",
+		bossNameEn = "King Fenrir (Farewell Spar)", bossNameKo = "북방 패왕 펜릴 (작별 기념 대련)",
+		bossSprite = "boss_artus", bossKind = "lucian",
+		bossPos = Vector3.new(330, 3.6, 0),
+		bossLv = 40, bossHp = 4160, bossDmg = 81, rewardXp = 1365, rewardGold = 1255,
+		relic = { id = "rel_ep40", nameEn = "Dawn of Elwin Crown (+15 ATK, +80 HP)", nameKo = "엘윈의 새벽 왕관 (ATK +15, HP +80)", atk = 15, hp = 80 },
+		introLines = {
+			{ speaker = "grimli", nameEn = "Ferryman Rondol", nameKo = "뱃사공 론돌", side = "left", en = "Wind Isle’s flower-ships now carry peaceful trade across Sevenbridge Port! Queen Sylphid must be smiling down on you both!", ko = "바람섬의 꽃배들이 이제 평화의 무역선이 되어 세븐브리지 항구를 오가고 있어! 실피드 여왕님도 하늘에서 자랑스럽게 웃고 계실 게다, 카단!" },
+			{ speaker = "fenrir", nameEn = "King Fenrir (Farewell Spar)", nameKo = "북방 패왕 펜릴 (작별 기념 대련)", side = "right", en = "Bwaha! You turn down the Grand Marshal’s crown and the empress’s diadem alike—your hearts stand firmer than Aleksandar’s!", ko = "크하하! 평생 땅을 다툰 내가 부끄럽구나—대원수 작위도 황후의 관도 훌훌 털어버리다니, 진정 알렉산다르 형제보다 단단한 마음이야!" },
+			{ speaker = "kadan", nameEn = "Kadan", nameKo = "카단", side = "left", en = "I’m no grand hero—just a wanderer who raised a shield for cold children. I’ll keep a warm hearth burning in our northern cottage for you all!", ko = "저는 영웅이 아니라 추위에 떠는 아이들의 손을 잡아주려 방패를 들었던 방랑자입니다. 북방의 작은 오두막에 따뜻한 모닥불을 피워 두고 여러분을 기다리겠습니다!" },
+		},
+		outroLines = {
+			{ speaker = "kadan", nameEn = "Kadan & Allies", nameKo = "카단 일행", side = "left", en = "Spring never lost its way… Our warm hearth on Elwin ridge will always welcome everyone home!", ko = "봄은 결코 길을 잃지 않았다… 엘윈 언덕의 따뜻한 모닥불 곁에서 언제든 모두를 기다릴게!" },
+		},
+	},
+} :: { EpisodeSpec }
+
+function StoryData.getEpisode(ep: number): EpisodeSpec?
+	return StoryData.EPISODES[ep]
+end
+
+function StoryData.getActOfEpisode(ep: number): number
+	return math.clamp(math.floor((math.max(1, ep) - 1) / 10) + 1, 1, 4)
+end
+
+function StoryData.getAct(actNum: number): ActSpec
+	return StoryData.ACTS[math.clamp(actNum, 1, 4)] or StoryData.ACTS[1]
+end
+
+return StoryData
+
+]=====], nil)
 upsert('ReplicatedStorage', 'Shared', 'D2Formulas', 'ModuleScript', [=====[
 --!strict
 -- ReplicatedStorage/Shared/D2Formulas (ModuleScript)
@@ -580,6 +1588,7 @@ upsert('ReplicatedStorage', 'Shared', 'D2Formulas', 'ModuleScript', [=====[
 -- Ported faithfully from src/dia/diaD2CombatFormulas.ts & src/dia/diaRpgState.ts
 
 local SkillsData = require(script.Parent:WaitForChild("SkillsData"))
+local StoryData = require(script.Parent:WaitForChild("StoryData"))
 
 local D2Formulas = {}
 
@@ -744,7 +1753,9 @@ function D2Formulas.computeDerivedStats(
 	equipped: { [string]: any }?,
 	altarHp: number?,
 	altarAtk: number?,
-	altarCrit: number?
+	altarCrit: number?,
+	storyRelics: { [string]: boolean }?,
+	rebirthCount: number?
 ): DerivedStats
 	local cls = SkillsData.CLASSES[classId] or SkillsData.CLASSES.barbarian
 	local lv = math.max(1, level)
@@ -826,6 +1837,19 @@ function D2Formulas.computeDerivedStats(
 	local skillAllRes, skillFRes, skillCRes, skillLRes, skillPRes = 0, 0, 0, 0, 0
 	local skillPointsSpent = 0
 
+	-- Apply permanent Act 1 Story Relics
+	if storyRelics then
+		for _, ep in StoryData.EPISODES do
+			local rel = ep.relic
+			if rel and storyRelics[rel.id] then
+				gearAtk += (rel.atk or 0)
+				gearHp += (rel.hp or 0)
+				skillDefPct += (rel.defPct or 0)
+				gearFrw += (rel.frwPct or 0)
+			end
+		end
+	end
+
 	for sid, hardRank in skills do
 		local hr = math.max(0, math.floor(hardRank or 0))
 		if hr <= 0 then continue end
@@ -883,11 +1907,13 @@ function D2Formulas.computeDerivedStats(
 	local baseHpPool = cls.baseHp * 2.2 + invVit * cls.hpPerVit * 2.0 + (lv - 1) * (cls.hpPerLevel * 8) + gearHp + skillHpFlat + gearVit * cls.hpPerVit * 2.0
 	local baseMpPool = cls.baseMp * 2.4 + invEne * cls.mpPerEne * 2.0 + (lv - 1) * (cls.mpPerLevel * 5) + gearMp + skillMpFlat + gearEne * cls.mpPerEne * 2.0
 
-	-- Starlight Altar blessings (Celia)
+	-- Starlight Altar blessings (Celia) & Reincarnation Blessing (+15% MaxHP & +15% ATK per rebirth)
 	local aHp = altarHp or 0
 	local aAtk = altarAtk or 0
 	local aCrit = altarCrit or 0
+	local rb = math.max(0, math.floor(rebirthCount or 0))
 	if aHp > 0 then baseHpPool = math.floor(baseHpPool * (1 + aHp * 0.12)) end
+	if rb > 0 then baseHpPool = math.floor(baseHpPool * (1 + rb * 0.15)) end
 
 	-- Attack Rating, Defense, Block Chance
 	local baseAr = math.max(25, totalDex * 5 - 35 + gearAr + lv * 10)
@@ -907,8 +1933,9 @@ function D2Formulas.computeDerivedStats(
 	local rawAtk = math.max(14, 18 + gearAtk + (lv - 1) * 3.8)
 	local atk = math.floor(rawAtk * (1 + (statEdPct + skillAtkPct) / 100) + 0.5)
 	if aAtk > 0 then atk = math.floor(atk * (1 + aAtk * 0.10)) end
+	if rb > 0 then atk = math.floor(atk * (1 + rb * 0.15)) end
 
-	local spellPowerPct = math.floor(totalEne * 1.25 + gearSpellPct + skillSpellPct + gearFcr * 0.35 + 0.5)
+	local spellPowerPct = math.floor(totalEne * 1.25 + gearSpellPct + skillSpellPct + gearFcr * 0.35 + rb * 10 + 0.5)
 
 	-- Critical Strike + Deadly Strike sequential roll
 	local baseCrit = math.clamp(6 + totalDex * 0.15 + gearCrit + skillCritPct + aCrit * 4, 5, 85)
@@ -1697,7 +2724,7 @@ end
 function group.spawn(
 	ownerId: number, team: string, projKey: string, origin: Vector3, dirXZ: Vector3,
 	speed: number, dmg: number, ttl: number, splashRadius: number, freezeSec: number, sessionSlot: number,
-	spinRate: number?
+	spinRate: number?, isHotbar: boolean?
 )
 	local folder = getFolder()
 	if not folder then return end
@@ -1713,9 +2740,13 @@ function group.spawn(
 	p:SetAttribute("PK", projKey)
 	p:SetAttribute("Dir", Vector3.new(d.X, d.Z, speed))
 	p:SetAttribute("Hit", Vector3.new(dmg, splashRadius, freezeSec))
-	p:SetAttribute("Own", Vector3.new(ownerId, sessionSlot, time() + ttl))
+	p:SetAttribute("OwnId", ownerId)
+	p:SetAttribute("Own", Vector2.new(sessionSlot, time() + ttl))
 	if spinRate and spinRate ~= 0 then
 		p:SetAttribute("Spin", spinRate)
+	end
+	if isHotbar then
+		p:SetAttribute("HB", true)
 	end
 	p:SetAttribute("Removed", false)
 	p.Parent = folder
@@ -1724,7 +2755,7 @@ function group.spawn(
 	end
 end
 
-local function damageEnemy(enemyRoot: BasePart, dmg: number, ownerId: number, freezeSec: number, isCrit: boolean)
+local function damageEnemy(enemyRoot: BasePart, dmg: number, ownerId: number, freezeSec: number, isCrit: boolean, isHotbar: boolean)
 	if RunService:GetPredictionStatus(enemyRoot) == Enum.PredictionStatus.None then return end
 	local hp = (enemyRoot:GetAttribute("Hp") :: number?) or 0
 	if hp <= 0 then return end
@@ -1732,6 +2763,7 @@ local function damageEnemy(enemyRoot: BasePart, dmg: number, ownerId: number, fr
 	enemyRoot:SetAttribute("HitSeq", ((enemyRoot:GetAttribute("HitSeq") :: number?) or 0) + 1)
 	enemyRoot:SetAttribute("LastHitDmg", dmg)
 	enemyRoot:SetAttribute("LastHitCrit", isCrit)
+	enemyRoot:SetAttribute("LastHitHotbar", isHotbar)
 	enemyRoot:SetAttribute("LastHitAt", time())
 	enemyRoot:SetAttribute("LastAttackerId", ownerId)
 	if freezeSec > 0 then enemyRoot:SetAttribute("SlowUntil", time() + freezeSec) end
@@ -1747,8 +2779,8 @@ function group.Simulate(deltaTime: number)
 		if not inst:IsA("BasePart") or inst:GetAttribute("Removed") == true then continue end
 		if RunService:GetPredictionStatus(inst) == Enum.PredictionStatus.None then continue end
 
-		local own = (inst:GetAttribute("Own") :: Vector3?) or Vector3.zero
-		if now >= own.Z then inst:SetAttribute("Removed", true); continue end
+		local own = (inst:GetAttribute("Own") :: Vector2?) or Vector2.zero
+		if now >= own.Y then inst:SetAttribute("Removed", true); continue end
 
 		local dv = (inst:GetAttribute("Dir") :: Vector3?) or Vector3.new(1, 0, 42)
 		local spin = (inst:GetAttribute("Spin") :: number?) or 0
@@ -1769,7 +2801,8 @@ function group.Simulate(deltaTime: number)
 		local team = (inst:GetAttribute("Tm") :: string?) or "player"
 		local pkey = (inst:GetAttribute("PK") :: string?) or ""
 		local dmg, splash, freezeSec = hv.X, hv.Y, hv.Z
-		local ownerId, slot = math.floor(own.X + 0.5), math.floor(own.Y + 0.5)
+		local ownerId = (inst:GetAttribute("OwnId") :: number?) or 0
+		local slot = math.floor(own.X + 0.5)
 
 		if team == "player" and enemiesFolder then
 			local hitEnemy: BasePart? = nil
@@ -1783,16 +2816,17 @@ function group.Simulate(deltaTime: number)
 				local step = math.floor(now * 60 + 0.5)
 				local isCrit = Random.new(step * 1000003 + ownerId):NextNumber() < 0.22
 				local finalDmg = if isCrit then math.floor(dmg * 1.65) else dmg
+				local isHotbar = inst:GetAttribute("HB") == true
 				if splash > 0 then
 					for _, enemy in enemiesFolder:GetChildren() do
 						local eroot = enemy:FindFirstChild("HumanoidRootPart") :: BasePart?
 						if not eroot or (eroot:GetAttribute("SessionSlot") or 0) ~= slot then continue end
 						if Vector3.new(eroot.Position.X - nextPos.X, 0, eroot.Position.Z - nextPos.Z).Magnitude <= splash then
-							damageEnemy(eroot, finalDmg, ownerId, freezeSec, isCrit)
+							damageEnemy(eroot, finalDmg, ownerId, freezeSec, isCrit, isHotbar)
 						end
 					end
 				else
-					damageEnemy(hitEnemy, finalDmg, ownerId, freezeSec, isCrit)
+					damageEnemy(hitEnemy, finalDmg, ownerId, freezeSec, isCrit, isHotbar)
 				end
 				inst:SetAttribute("Removed", true)
 			end
@@ -1922,7 +2956,8 @@ local function hitEnemy(
 	knockback: number,
 	slowSec: number,
 	isPhysical: boolean,
-	isRanged: boolean
+	isRanged: boolean,
+	isHotbar: boolean
 ): (number, number)
 	if RunService:GetPredictionStatus(enemyRoot) == Enum.PredictionStatus.None then return 0, 0 end
 	local hp = (enemyRoot:GetAttribute("Hp") :: number?) or 0
@@ -1936,10 +2971,11 @@ local function hitEnemy(
 	local clvl = math.max(1, math.floor(v2.Y + 0.5))
 	local mlvl = math.max(1, (enemyRoot:GetAttribute("EnemyLevel") :: number?) or 1)
 	local isBoss = enemyRoot:GetAttribute("IsBoss") == true
+	local isDummy = enemyRoot:GetAttribute("IsDummy") == true
 	local rng = stepRandom(attacker.UserId + math.floor(enemyRoot.Position.X * 19 + enemyRoot.Position.Z * 7))
 
-	-- D2 Physical Attack Rating vs Monster Defense Hit Check (spells always hit)
-	if isPhysical then
+	-- D2 Physical Attack Rating vs Monster Defense Hit Check (spells & training dummy always hit)
+	if isPhysical and not isDummy then
 		local mDef = D2Formulas.computeMonsterDef(mlvl, isBoss)
 		local cth = D2Formulas.computeHitChance(d2c.X, mDef, clvl, mlvl)
 		if rng:NextNumber() * 100 > cth then
@@ -1947,6 +2983,7 @@ local function hitEnemy(
 			enemyRoot:SetAttribute("HitSeq", ((enemyRoot:GetAttribute("HitSeq") :: number?) or 0) + 1)
 			enemyRoot:SetAttribute("LastHitDmg", 0)
 			enemyRoot:SetAttribute("LastHitCrit", false)
+			enemyRoot:SetAttribute("LastHitHotbar", isHotbar)
 			enemyRoot:SetAttribute("LastHitAt", time())
 			return 0, 0
 		end
@@ -1959,7 +2996,7 @@ local function hitEnemy(
 
 	-- D2 Crushing Blow (physical / melee / ranged)
 	local cbPct = d2l.Z
-	if isPhysical and cbPct > 0 and rng:NextNumber() * 100 < cbPct then
+	if isPhysical and not isDummy and cbPct > 0 and rng:NextNumber() * 100 < cbPct then
 		local cbDmg = D2Formulas.computeCrushingBlowDmg(hp, isBoss, isRanged)
 		dmg += cbDmg
 		isCrit = true
@@ -1969,10 +3006,11 @@ local function hitEnemy(
 	enemyRoot:SetAttribute("HitSeq", ((enemyRoot:GetAttribute("HitSeq") :: number?) or 0) + 1)
 	enemyRoot:SetAttribute("LastHitDmg", dmg)
 	enemyRoot:SetAttribute("LastHitCrit", isCrit)
+	enemyRoot:SetAttribute("LastHitHotbar", isHotbar)
 	enemyRoot:SetAttribute("LastHitAt", time())
 	enemyRoot:SetAttribute("LastAttackerId", attacker.UserId)
 	if slowSec > 0 then enemyRoot:SetAttribute("SlowUntil", time() + slowSec) end
-	if knockback > 0 and not isBoss then
+	if knockback > 0 and not isBoss and not isDummy then
 		local delta = Vector3.new(enemyRoot.Position.X - attackerRoot.Position.X, 0, enemyRoot.Position.Z - attackerRoot.Position.Z)
 		if delta.Magnitude > 0.01 then
 			local push = delta.Unit * knockback
@@ -1999,7 +3037,8 @@ local function sweepAoE(
 	slowSec: number,
 	maxTargets: number?,
 	isPhysical: boolean,
-	isRanged: boolean
+	isRanged: boolean,
+	isHotbar: boolean
 ): (number, number)
 	local enemiesFolder = workspace:FindFirstChild("Enemies")
 	if not enemiesFolder then return 0, 0 end
@@ -2014,7 +3053,7 @@ local function sweepAoE(
 		if ((eroot:GetAttribute("Hp") :: number?) or 0) <= 0 then continue end
 		local d = Vector3.new(eroot.Position.X - center.X, 0, eroot.Position.Z - center.Z).Magnitude
 		if d <= range then
-			local ll, ml = hitEnemy(attacker, attackerRoot, eroot, baseDmg, knockback, slowSec, isPhysical, isRanged)
+			local ll, ml = hitEnemy(attacker, attackerRoot, eroot, baseDmg, knockback, slowSec, isPhysical, isRanged, isHotbar)
 			totalLl += ll
 			totalMl += ml
 			count += 1
@@ -2071,7 +3110,7 @@ function group.SimulatePlayer(player: Player, _humanoid: Humanoid, root: BasePar
 	local lastSkillId = (root:GetAttribute("LS") :: string?) or ""
 	local facingX = f.X
 
-	local function fireD2Skill(sk: SkillsData.SkillDef, effRank: number, synMult: number)
+	local function fireD2Skill(sk: SkillsData.SkillDef, effRank: number, synMult: number, isHotbar: boolean)
 		local r = math.max(1, effRank)
 		local isPhys = (sk.element == "physical")
 		local rankMult = 1 + (r - 1) * 0.24 + (sk.reqLevel / 30) * 0.65
@@ -2085,7 +3124,7 @@ function group.SimulatePlayer(player: Player, _humanoid: Humanoid, root: BasePar
 
 		local beh = sk.behavior
 		if beh == "melee_cleave" then
-			local ll, ml = sweepAoE(player, root, root.Position + aimDir * 3.2, 7.6, dmg, 16, coldSlow, nil, isPhys, false)
+			local ll, ml = sweepAoE(player, root, root.Position + aimDir * 3.2, 7.6, dmg, 16, coldSlow, nil, isPhys, false, isHotbar)
 			hp = math.min(effectiveMaxHp, hp + ll)
 			mp = math.min(effectiveMaxMp, mp + ml)
 		elseif beh == "whirlwind" then
@@ -2097,7 +3136,7 @@ function group.SimulatePlayer(player: Player, _humanoid: Humanoid, root: BasePar
 			root.CFrame = CFrame.new(dest.X, root.Position.Y, dest.Z)
 			invulnEnds = math.max(invulnEnds, now + 0.35)
 			vfxTx = dest.X; vfxTz = dest.Z
-			local ll, ml = sweepAoE(player, root, dest, 10.5, math.floor(dmg * 1.35), 22, coldSlow, nil, isPhys, false)
+			local ll, ml = sweepAoE(player, root, dest, 10.5, math.floor(dmg * 1.35), 22, coldSlow, nil, isPhys, false, isHotbar)
 			hp = math.min(effectiveMaxHp, hp + ll)
 			mp = math.min(effectiveMaxMp, mp + ml)
 		elseif beh == "teleport" then
@@ -2108,7 +3147,7 @@ function group.SimulatePlayer(player: Player, _humanoid: Humanoid, root: BasePar
 		elseif beh == "proj_single" then
 			local pkey = if sk.projKey ~= "" then sk.projKey else "proj_fireball"
 			local splash = if sk.element ~= "physical" then 6.2 else 0
-			Projectiles.spawn(player.UserId, "player", pkey, root.Position + aimDir * 2.2, aimDir, 54, dmg, 0.78, splash, coldSlow, slot, 0)
+			Projectiles.spawn(player.UserId, "player", pkey, root.Position + aimDir * 2.2, aimDir, 54, dmg, 0.78, splash, coldSlow, slot, 0, isHotbar)
 		elseif beh == "proj_multi" then
 			local pkey = if sk.projKey ~= "" then sk.projKey else "proj_arrow"
 			local count = math.min(5, 3 + math.floor((r - 1) / 4))
@@ -2118,36 +3157,36 @@ function group.SimulatePlayer(player: Player, _humanoid: Humanoid, root: BasePar
 				local rad = math.rad(deg)
 				local rx = aimDir.X * math.cos(rad) - aimDir.Z * math.sin(rad)
 				local rz = aimDir.X * math.sin(rad) + aimDir.Z * math.cos(rad)
-				Projectiles.spawn(player.UserId, "player", pkey, root.Position + Vector3.new(rx, 0, rz) * 2.0, Vector3.new(rx, 0, rz), 56, math.floor(dmg * 0.72), 0.68, 0, coldSlow, slot, 0)
+				Projectiles.spawn(player.UserId, "player", pkey, root.Position + Vector3.new(rx, 0, rz) * 2.0, Vector3.new(rx, 0, rz), 56, math.floor(dmg * 0.72), 0.68, 0, coldSlow, slot, 0, isHotbar)
 			end
 		elseif beh == "proj_spiral" then
 			local pkey = if sk.projKey ~= "" then sk.projKey else "proj_blessed_hammer"
 			-- Authentic spiraling Blessed Hammer / Tornado / Frozen Orb!
 			local spinRate = if sk.id == "pal_blessed_hammer" then 5.2 elseif sk.id == "sor_frozen_orb" then 2.4 else 3.2
-			Projectiles.spawn(player.UserId, "player", pkey, root.Position + aimDir * 2.2, aimDir, 38, math.floor(dmg * 1.15), 1.35, 5.2, coldSlow, slot, spinRate)
+			Projectiles.spawn(player.UserId, "player", pkey, root.Position + aimDir * 2.2, aimDir, 38, math.floor(dmg * 1.15), 1.35, 5.2, coldSlow, slot, spinRate, isHotbar)
 			if sk.id == "sor_frozen_orb" then
 				for _, deg in { -45, 45 } do
 					local rad = math.rad(deg)
 					local rx = aimDir.X * math.cos(rad) - aimDir.Z * math.sin(rad)
 					local rz = aimDir.X * math.sin(rad) + aimDir.Z * math.cos(rad)
-					Projectiles.spawn(player.UserId, "player", "proj_ice_arrow", root.Position + Vector3.new(rx, 0, rz) * 2.0, Vector3.new(rx, 0, rz), 50, math.floor(dmg * 0.65), 0.65, 4.0, 3.2, slot, 0)
+					Projectiles.spawn(player.UserId, "player", "proj_ice_arrow", root.Position + Vector3.new(rx, 0, rz) * 2.0, Vector3.new(rx, 0, rz), 50, math.floor(dmg * 0.65), 0.65, 4.0, 3.2, slot, 0, isHotbar)
 				end
 			end
 		elseif beh == "nova_aoe" then
 			vfxTx = root.Position.X; vfxTz = root.Position.Z
-			local ll, ml = sweepAoE(player, root, root.Position, 14.5, math.floor(dmg * 1.15), 14, math.max(coldSlow, if sk.id == "bar_war_cry" or sk.id == "dru_shock_wave" then 2.2 else 0), nil, isPhys, false)
+			local ll, ml = sweepAoE(player, root, root.Position, 14.5, math.floor(dmg * 1.15), 14, math.max(coldSlow, if sk.id == "bar_war_cry" or sk.id == "dru_shock_wave" then 2.2 else 0), nil, isPhys, false, isHotbar)
 			hp = math.min(effectiveMaxHp, hp + ll)
 			mp = math.min(effectiveMaxMp, mp + ml)
 		elseif beh == "target_aoe" then
 			local impact = root.Position + aimDir * 13.5
 			vfxTx = impact.X; vfxTz = impact.Z
-			sweepAoE(player, root, impact, 12.0, math.floor(dmg * 1.65), 18, coldSlow, nil, false, true)
+			sweepAoE(player, root, impact, 12.0, math.floor(dmg * 1.65), 18, coldSlow, nil, false, true, isHotbar)
 		elseif beh == "chain_lightning" then
 			local center = root.Position + aimDir * 12.5
 			vfxTx = center.X; vfxTz = center.Z
 			local pkey = if sk.projKey ~= "" then sk.projKey else "proj_lightning_bolt"
-			Projectiles.spawn(player.UserId, "player", pkey, root.Position + aimDir * 2.0, aimDir, 62, math.floor(dmg * 0.65), 0.55, 8.0, 0, slot, 0)
-			sweepAoE(player, root, center, 14.0, math.floor(dmg * 1.30), 8, 0, 6, false, true)
+			Projectiles.spawn(player.UserId, "player", pkey, root.Position + aimDir * 2.0, aimDir, 62, math.floor(dmg * 0.65), 0.55, 8.0, 0, slot, 0, isHotbar)
+			sweepAoE(player, root, center, 14.0, math.floor(dmg * 1.30), 8, 0, 6, false, true, isHotbar)
 		elseif beh == "buff_aura" then
 			local boVal = if sk.id == "bar_battle_orders" then (35 + (r - 1) * 3) else math.min(45, 18 + (r - 1) * 2)
 			local atkVal = math.min(55, 22 + (r - 1) * 3)
@@ -2174,7 +3213,7 @@ function group.SimulatePlayer(player: Player, _humanoid: Humanoid, root: BasePar
 			-- Tactical Summon/Trap/Curse Burst: radial strike + debuff slow + brief personal shield buff
 			local center = root.Position + aimDir * 10.0
 			vfxTx = center.X; vfxTz = center.Z
-			sweepAoE(player, root, center, 13.0, math.floor(dmg * 1.40), 12, 3.0, 8, false, true)
+			sweepAoE(player, root, center, 13.0, math.floor(dmg * 1.40), 12, 3.0, 8, false, true, isHotbar)
 			buffEnds = math.max(buffEnds, now + 8.0)
 			buffAtkPct = math.max(buffAtkPct, 18 + r)
 		end
@@ -2187,7 +3226,7 @@ function group.SimulatePlayer(player: Player, _humanoid: Humanoid, root: BasePar
 		local starter = SkillsData.SKILLS[cls.starterSkillId] or SkillsData.SKILLS.bar_bash
 		rBasic = now + math.max(0.28, 0.40 * iasMult)
 		atkEnds = math.max(atkEnds, now + 0.28)
-		fireD2Skill(starter, 1, 1.0)
+		fireD2Skill(starter, 1, 1.0, false)
 	end
 	inB = setBit(inB, 2, basicHeld)
 
@@ -2208,7 +3247,7 @@ function group.SimulatePlayer(player: Player, _humanoid: Humanoid, root: BasePar
 					mp -= mpCost
 					readyAt = now + SkillsData.getCooldown(sk, effRank, fcrMult, iasMult)
 					atkEnds = math.max(atkEnds, now + 0.30)
-					fireD2Skill(sk, effRank, synMult)
+					fireD2Skill(sk, effRank, synMult, true)
 				end
 			end
 		end
@@ -2224,7 +3263,7 @@ function group.SimulatePlayer(player: Player, _humanoid: Humanoid, root: BasePar
 	-- Active Whirlwind / Hurricane / Blade Shield continuous tick
 	if now < whirlEnds and now >= whirlTick then
 		whirlTick = now + math.max(0.18, 0.25 * iasMult)
-		local ll, ml = sweepAoE(player, root, root.Position, 10.0, if whirlDmg > 0 then whirlDmg else atkPower * 0.78, 12, 0, nil, true, false)
+		local ll, ml = sweepAoE(player, root, root.Position, 10.0, if whirlDmg > 0 then whirlDmg else atkPower * 0.78, 12, 0, nil, true, false, true)
 		hp = math.min(effectiveMaxHp, hp + ll)
 		mp = math.min(effectiveMaxMp, mp + ml)
 	end
@@ -2269,6 +3308,7 @@ function group.Start()
 	local combatEvent = (remotes:FindFirstChild("CombatEvent") or Instance.new("RemoteEvent", remotes)) :: RemoteEvent; combatEvent.Name = "CombatEvent"
 	local serverBus = ReplicatedStorage:FindFirstChild("ServerBus") or Instance.new("Folder", ReplicatedStorage); serverBus.Name = "ServerBus"
 	local killBus = (serverBus:FindFirstChild("EnemyKilled") or Instance.new("BindableEvent", serverBus)) :: BindableEvent; killBus.Name = "EnemyKilled"
+	local dummyBus = (serverBus:FindFirstChild("DummyHit") or Instance.new("BindableEvent", serverBus)) :: BindableEvent; dummyBus.Name = "DummyHit"
 
 	local lastEnemyHit: { [Instance]: number } = {}
 	local lastEnemyDead: { [Instance]: boolean } = {}
@@ -2290,6 +3330,13 @@ function group.Start()
 						dmg = (eroot:GetAttribute("LastHitDmg") :: number?) or 0,
 						crit = eroot:GetAttribute("LastHitCrit") == true,
 					})
+					if eroot:GetAttribute("IsDummy") == true then
+						local atkUid = (eroot:GetAttribute("LastAttackerId") :: number?) or 0
+						local atkPlr = if atkUid ~= 0 then Players:GetPlayerByUserId(atkUid) else nil
+						if atkPlr then
+							dummyBus:Fire(atkPlr, eroot:GetAttribute("LastHitHotbar") == true)
+						end
+					end
 				end
 				local hp = (eroot:GetAttribute("Hp") :: number?) or 0
 				local wasDead = lastEnemyDead[eroot] == true
@@ -2500,6 +3547,15 @@ function group.Simulate(_deltaTime: number)
 		local root = enemy:FindFirstChild("HumanoidRootPart") :: BasePart?
 		if not root or RunService:GetPredictionStatus(root) == Enum.PredictionStatus.None then continue end
 
+		-- Elwin Village Training Scarecrow: indestructible, stationary dummy for tutorial
+		if root:GetAttribute("IsDummy") == true then
+			if ((root:GetAttribute("Hp") :: number?) or 0) < 5000 then
+				root:SetAttribute("Hp", 9999)
+			end
+			root:SetAttribute("AnimState", "idle")
+			continue
+		end
+
 		local slot = (root:GetAttribute("SessionSlot") :: number?) or 0
 		local maxHp = (root:GetAttribute("MaxHp") :: number?) or 140
 		local hp = (root:GetAttribute("Hp") :: number?) or maxHp
@@ -2530,6 +3586,7 @@ function group.Simulate(_deltaTime: number)
 		local targetRoot: BasePart? = nil
 		local bestDist = aggroRange
 
+		local storyEp = (root:GetAttribute("StoryEp") :: number?) or 0
 		for _, player in Players:GetPlayers() do
 			local proot = player.Character and player.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
 			if not proot then continue end
@@ -2538,6 +3595,11 @@ function group.Simulate(_deltaTime: number)
 			local pv = (proot:GetAttribute("V") :: Vector3?) or Vector3.zero
 			if pv.X <= 0 then continue end
 			if slot == 0 and proot.Position.X < 62 then continue end
+			-- Story Mid-Bosses hold off attacking while the player is reading their intro dialogue (CD3.Z invuln)
+			if storyEp > 0 then
+				local pcd3 = (proot:GetAttribute("CD3") :: Vector3?) or Vector3.zero
+				if now < pcd3.Z then continue end
+			end
 			local d = Vector3.new(proot.Position.X - root.Position.X, 0, proot.Position.Z - root.Position.Z).Magnitude
 			if d < bestDist then bestDist = d; targetRoot = proot end
 		end
@@ -2600,4 +3662,4 @@ return group
 upsert('ReplicatedStorage', 'Simulation', 'Client', 'Script', 'require(script.Parent).Start()', Enum.RunContext.Client)
 upsert('ReplicatedStorage', 'Simulation', 'Server', 'Script', 'require(script.Parent).Start()', Enum.RunContext.Server)
 ChangeHistoryService:SetWaypoint('SNSHero v1.0 Shared & Simulation synced')
-return { ok = true, chunk = 'sync_v1_part1_shared_sim.luau', count = 12 }
+return { ok = true, chunk = 'sync_v1_part1_shared_sim.luau', count = 13 }

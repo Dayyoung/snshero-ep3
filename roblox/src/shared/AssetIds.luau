@@ -3,7 +3,9 @@
 local AssetIds = {}
 
 AssetIds.Images = {
+	["atlas_classes_v2"] = "rbxassetid://117713331984354",
 	["atlas_items_v1"] = "rbxassetid://104787892081090",
+	["atlas_portraits_act1"] = "rbxassetid://107864769242858",
 	["atlas_sk_amazon"] = "rbxassetid://128968070414419",
 	["atlas_sk_assassin"] = "rbxassetid://104633601631504",
 	["atlas_sk_barbarian"] = "rbxassetid://71749382777224",
@@ -81,6 +83,9 @@ AssetIds.Images = {
 	["tile_red_palace"] = "rbxassetid://135519894896605",
 	["tile_starlight_shrine"] = "rbxassetid://78254725492392",
 	["tile_village_cobble"] = "rbxassetid://111542127949302",
+	["title_bg_starlight"] = "rbxassetid://rbxassetid://93521278253104",
+	["title_logo_en"] = "rbxassetid://rbxassetid://122378303666427",
+	["title_logo_ko"] = "rbxassetid://rbxassetid://85051038169770",
 	["vfx_ama_lightning_fury"] = "rbxassetid://81069006567397",
 	["vfx_asn_phoenix_burst"] = "rbxassetid://116797665773475",
 	["vfx_bar_battle_orders"] = "rbxassetid://83204462335989",

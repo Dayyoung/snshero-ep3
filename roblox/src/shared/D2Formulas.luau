@@ -4,6 +4,7 @@
 -- Ported faithfully from src/dia/diaD2CombatFormulas.ts & src/dia/diaRpgState.ts
 
 local SkillsData = require(script.Parent:WaitForChild("SkillsData"))
+local StoryData = require(script.Parent:WaitForChild("StoryData"))
 
 local D2Formulas = {}
 
@@ -168,7 +169,9 @@ function D2Formulas.computeDerivedStats(
 	equipped: { [string]: any }?,
 	altarHp: number?,
 	altarAtk: number?,
-	altarCrit: number?
+	altarCrit: number?,
+	storyRelics: { [string]: boolean }?,
+	rebirthCount: number?
 ): DerivedStats
 	local cls = SkillsData.CLASSES[classId] or SkillsData.CLASSES.barbarian
 	local lv = math.max(1, level)
@@ -250,6 +253,19 @@ function D2Formulas.computeDerivedStats(
 	local skillAllRes, skillFRes, skillCRes, skillLRes, skillPRes = 0, 0, 0, 0, 0
 	local skillPointsSpent = 0
 
+	-- Apply permanent Act 1 Story Relics
+	if storyRelics then
+		for _, ep in StoryData.EPISODES do
+			local rel = ep.relic
+			if rel and storyRelics[rel.id] then
+				gearAtk += (rel.atk or 0)
+				gearHp += (rel.hp or 0)
+				skillDefPct += (rel.defPct or 0)
+				gearFrw += (rel.frwPct or 0)
+			end
+		end
+	end
+
 	for sid, hardRank in skills do
 		local hr = math.max(0, math.floor(hardRank or 0))
 		if hr <= 0 then continue end
@@ -307,11 +323,13 @@ function D2Formulas.computeDerivedStats(
 	local baseHpPool = cls.baseHp * 2.2 + invVit * cls.hpPerVit * 2.0 + (lv - 1) * (cls.hpPerLevel * 8) + gearHp + skillHpFlat + gearVit * cls.hpPerVit * 2.0
 	local baseMpPool = cls.baseMp * 2.4 + invEne * cls.mpPerEne * 2.0 + (lv - 1) * (cls.mpPerLevel * 5) + gearMp + skillMpFlat + gearEne * cls.mpPerEne * 2.0
 
-	-- Starlight Altar blessings (Celia)
+	-- Starlight Altar blessings (Celia) & Reincarnation Blessing (+15% MaxHP & +15% ATK per rebirth)
 	local aHp = altarHp or 0
 	local aAtk = altarAtk or 0
 	local aCrit = altarCrit or 0
+	local rb = math.max(0, math.floor(rebirthCount or 0))
 	if aHp > 0 then baseHpPool = math.floor(baseHpPool * (1 + aHp * 0.12)) end
+	if rb > 0 then baseHpPool = math.floor(baseHpPool * (1 + rb * 0.15)) end
 
 	-- Attack Rating, Defense, Block Chance
 	local baseAr = math.max(25, totalDex * 5 - 35 + gearAr + lv * 10)
@@ -331,8 +349,9 @@ function D2Formulas.computeDerivedStats(
 	local rawAtk = math.max(14, 18 + gearAtk + (lv - 1) * 3.8)
 	local atk = math.floor(rawAtk * (1 + (statEdPct + skillAtkPct) / 100) + 0.5)
 	if aAtk > 0 then atk = math.floor(atk * (1 + aAtk * 0.10)) end
+	if rb > 0 then atk = math.floor(atk * (1 + rb * 0.15)) end
 
-	local spellPowerPct = math.floor(totalEne * 1.25 + gearSpellPct + skillSpellPct + gearFcr * 0.35 + 0.5)
+	local spellPowerPct = math.floor(totalEne * 1.25 + gearSpellPct + skillSpellPct + gearFcr * 0.35 + rb * 10 + 0.5)
 
 	-- Critical Strike + Deadly Strike sequential roll
 	local baseCrit = math.clamp(6 + totalDex * 0.15 + gearCrit + skillCritPct + aCrit * 4, 5, 85)

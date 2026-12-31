@@ -121,6 +121,70 @@
     }
   },
   "images": {
+    "atlas_classes_v2": {
+      "assetId": "117713331984354",
+      "cellH": 256,
+      "cellW": 256,
+      "cols": 4,
+      "file": "roblox/build/upload_ready/images/atlas_classes_v2.png",
+      "height": 512,
+      "key": "atlas_classes_v2",
+      "moderationState": "Uploaded",
+      "rows": 2,
+      "sha256": "3032b083f17a020420fa294fd46bc529bb42c7ffae6654edb57746515ba91905",
+      "slots": {
+        "amazon": {
+          "col": 2,
+          "row": 0,
+          "x": 512,
+          "y": 0
+        },
+        "assassin": {
+          "col": 1,
+          "row": 1,
+          "x": 256,
+          "y": 256
+        },
+        "barbarian": {
+          "col": 0,
+          "row": 0,
+          "x": 0,
+          "y": 0
+        },
+        "druid": {
+          "col": 2,
+          "row": 1,
+          "x": 512,
+          "y": 256
+        },
+        "necromancer": {
+          "col": 0,
+          "row": 1,
+          "x": 0,
+          "y": 256
+        },
+        "paladin": {
+          "col": 3,
+          "row": 0,
+          "x": 768,
+          "y": 0
+        },
+        "sorceress": {
+          "col": 1,
+          "row": 0,
+          "x": 256,
+          "y": 0
+        },
+        "warlock": {
+          "col": 3,
+          "row": 1,
+          "x": 768,
+          "y": 256
+        }
+      },
+      "source": "atlas:4x2",
+      "width": 1024
+    },
     "atlas_items_v1": {
       "assetId": "104787892081090",
       "cellH": 128,
@@ -232,6 +296,118 @@
       },
       "source": "atlas:4x4",
       "width": 512
+    },
+    "atlas_portraits_act1": {
+      "assetId": "107864769242858",
+      "cellH": 256,
+      "cellW": 256,
+      "cols": 4,
+      "file": "roblox/build/upload_ready/images/atlas_portraits_act1.png",
+      "height": 1024,
+      "key": "atlas_portraits_act1",
+      "moderationState": "Uploaded",
+      "rows": 4,
+      "sha256": "4785b3345079e859c457c999a9023f35d5839b0dd918ff043efb5382df09d22b",
+      "slots": {
+        "aleksandar": {
+          "col": 1,
+          "row": 1,
+          "x": 256,
+          "y": 256
+        },
+        "artus": {
+          "col": 1,
+          "row": 2,
+          "x": 256,
+          "y": 512
+        },
+        "bargast": {
+          "col": 0,
+          "row": 3,
+          "x": 0,
+          "y": 768
+        },
+        "belphegor": {
+          "col": 2,
+          "row": 2,
+          "x": 512,
+          "y": 512
+        },
+        "celia": {
+          "col": 0,
+          "row": 1,
+          "x": 0,
+          "y": 256
+        },
+        "elwin": {
+          "col": 2,
+          "row": 1,
+          "x": 512,
+          "y": 256
+        },
+        "fenrir": {
+          "col": 0,
+          "row": 2,
+          "x": 0,
+          "y": 512
+        },
+        "gawain": {
+          "col": 1,
+          "row": 0,
+          "x": 256,
+          "y": 0
+        },
+        "gorgo": {
+          "col": 3,
+          "row": 2,
+          "x": 768,
+          "y": 512
+        },
+        "grimli": {
+          "col": 2,
+          "row": 0,
+          "x": 512,
+          "y": 0
+        },
+        "hercul": {
+          "col": 3,
+          "row": 1,
+          "x": 768,
+          "y": 256
+        },
+        "ignis": {
+          "col": 1,
+          "row": 3,
+          "x": 256,
+          "y": 768
+        },
+        "kadan": {
+          "col": 0,
+          "row": 0,
+          "x": 0,
+          "y": 0
+        },
+        "lucian": {
+          "col": 2,
+          "row": 3,
+          "x": 512,
+          "y": 768
+        },
+        "malfuon": {
+          "col": 3,
+          "row": 0,
+          "x": 768,
+          "y": 0
+        },
+        "raider": {
+          "col": 3,
+          "row": 3,
+          "x": 768,
+          "y": 768
+        }
+      },
+      "source": "atlas:4x4",
+      "width": 1024
     },
     "atlas_sk_amazon": {
       "assetId": "128968070414419",
@@ -3017,6 +3193,18 @@
       "sha256": "b3ba5104ce88b6d8ef05bdc450bb7288c9edad042d310180aa97e13385c50c8e",
       "source": "public/dia-assets/skill-vfx/vfx_war_apocalypse.webp",
       "width": 384
+    },
+    "title_bg_starlight": {
+      "assetId": "rbxassetid://93521278253104",
+      "source": "public/dia-assets/ui-vfx/bg_elwin_title_keyart.webp"
+    },
+    "title_logo_en": {
+      "assetId": "rbxassetid://122378303666427",
+      "source": "public/hs-assets/brand/logo-en.webp"
+    },
+    "title_logo_ko": {
+      "assetId": "rbxassetid://85051038169770",
+      "source": "public/hs-assets/brand/logo-ko.webp"
     }
   },
   "models": {

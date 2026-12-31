@@ -162,6 +162,15 @@ function group.Simulate(_deltaTime: number)
 		local root = enemy:FindFirstChild("HumanoidRootPart") :: BasePart?
 		if not root or RunService:GetPredictionStatus(root) == Enum.PredictionStatus.None then continue end
 
+		-- Elwin Village Training Scarecrow: indestructible, stationary dummy for tutorial
+		if root:GetAttribute("IsDummy") == true then
+			if ((root:GetAttribute("Hp") :: number?) or 0) < 5000 then
+				root:SetAttribute("Hp", 9999)
+			end
+			root:SetAttribute("AnimState", "idle")
+			continue
+		end
+
 		local slot = (root:GetAttribute("SessionSlot") :: number?) or 0
 		local maxHp = (root:GetAttribute("MaxHp") :: number?) or 140
 		local hp = (root:GetAttribute("Hp") :: number?) or maxHp
@@ -192,6 +201,7 @@ function group.Simulate(_deltaTime: number)
 		local targetRoot: BasePart? = nil
 		local bestDist = aggroRange
 
+		local storyEp = (root:GetAttribute("StoryEp") :: number?) or 0
 		for _, player in Players:GetPlayers() do
 			local proot = player.Character and player.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
 			if not proot then continue end
@@ -200,6 +210,11 @@ function group.Simulate(_deltaTime: number)
 			local pv = (proot:GetAttribute("V") :: Vector3?) or Vector3.zero
 			if pv.X <= 0 then continue end
 			if slot == 0 and proot.Position.X < 62 then continue end
+			-- Story Mid-Bosses hold off attacking while the player is reading their intro dialogue (CD3.Z invuln)
+			if storyEp > 0 then
+				local pcd3 = (proot:GetAttribute("CD3") :: Vector3?) or Vector3.zero
+				if now < pcd3.Z then continue end
+			end
 			local d = Vector3.new(proot.Position.X - root.Position.X, 0, proot.Position.Z - root.Position.Z).Magnitude
 			if d < bestDist then bestDist = d; targetRoot = proot end
 		end

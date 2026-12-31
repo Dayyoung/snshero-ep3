@@ -88,6 +88,7 @@ def main() -> None:
     part1 = [
         ("ReplicatedStorage", "Shared", "AssetIds", "ModuleScript", SRC / "shared/AssetIds.luau"),
         ("ReplicatedStorage", "Shared", "I18n", "ModuleScript", SRC / "shared/I18n.luau"),
+        ("ReplicatedStorage", "Shared", "StoryData", "ModuleScript", SRC / "shared/StoryData.luau"),
         ("ReplicatedStorage", "Shared", "D2Formulas", "ModuleScript", SRC / "shared/D2Formulas.luau"),
         ("ReplicatedStorage", "Shared", "ClassesData", "ModuleScript", SRC / "shared/ClassesData.luau"),
         ("ReplicatedStorage", "Shared", "ItemsData", "ModuleScript", SRC / "shared/ItemsData.luau"),
@@ -114,6 +115,7 @@ def main() -> None:
         ("ServerScriptService", "", "LeaderboardService", "ModuleScript", SRC / "server/LeaderboardService.luau"),
         ("ServerScriptService", "", "LootService", "ModuleScript", SRC / "server/LootService.luau"),
         ("ServerScriptService", "", "CoopDirector", "ModuleScript", SRC / "server/CoopDirector.luau"),
+        ("ServerScriptService", "", "StoryService", "ModuleScript", SRC / "server/StoryService.luau"),
         ("ServerScriptService", "", "Main", "Script", SRC / "server/Main.server.luau"),
     ]
     emit_chunk("sync_v1_part2_server.luau", part2, [], "SNSHero v1.0 Server services synced")

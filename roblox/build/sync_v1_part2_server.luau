@@ -61,6 +61,8 @@ local STORE_NAME = "SNSHero_PlayerProfile_v1"
 local LOCK_STALE_SEC = 300
 
 local store: DataStore? = nil
+local storeOnline = false
+local lastSaveAt: { [number]: number } = {}
 do
 	local ok, ds = pcall(function()
 		return DataStoreService:GetDataStore(STORE_NAME)
@@ -70,6 +72,10 @@ do
 	else
 		warn("[ProfileStore] DataStore unavailable (Studio API access off?); running in memory-safe mode:", ds)
 	end
+end
+
+function ProfileStore.isDataStoreOnline(): boolean
+	return storeOnline
 end
 
 export type ClassBuild = {
@@ -95,6 +101,13 @@ export type Profile = {
 	altarCrit: number,
 	questStep: number,
 	questKills: number,
+	classPicked: boolean,
+	tutorialStep: number,
+	tutorialHits: number,
+	storyEp: number,
+	storyCompleted: { [number]: boolean },
+	storyRelics: { [string]: boolean },
+	rebirthCount: number,
 	builds: { [string]: ClassBuild },
 	equipped: { [string]: ItemsData.ItemInstance },
 	inventory: { ItemsData.ItemInstance },
@@ -182,6 +195,13 @@ local function defaultProfile(): Profile
 		altarCrit = 0,
 		questStep = 1,
 		questKills = 0,
+		classPicked = false,
+		tutorialStep = 0,
+		tutorialHits = 0,
+		storyEp = 1,
+		storyCompleted = {},
+		storyRelics = {},
+		rebirthCount = 0,
 		builds = {
 			barbarian = ProfileStore.makeDefaultBuild("barbarian"),
 		},
@@ -213,6 +233,13 @@ local function stripInternal(p: Profile): { [string]: any }
 		altarCrit = p.altarCrit,
 		questStep = p.questStep,
 		questKills = p.questKills,
+		classPicked = p.classPicked,
+		tutorialStep = p.tutorialStep,
+		tutorialHits = p.tutorialHits,
+		storyEp = p.storyEp,
+		storyCompleted = p.storyCompleted,
+		storyRelics = p.storyRelics,
+		rebirthCount = p.rebirthCount or 0,
 		builds = p.builds,
 		equipped = p.equipped,
 		inventory = p.inventory,
@@ -241,6 +268,7 @@ function ProfileStore.load(player: Player): Profile
 			end)
 		end)
 		if ok and type(saved) == "table" then
+			storeOnline = true
 			local clsId = tostring(saved.activeClass or "barbarian")
 			prof.activeClass = if SkillsData.CLASSES[clsId] then clsId else "barbarian"
 			prof.level = math.max(1, tonumber(saved.level) or 1)
@@ -256,6 +284,20 @@ function ProfileStore.load(player: Player): Profile
 			prof.altarCrit = math.max(0, tonumber(saved.altarCrit) or 0)
 			prof.questStep = math.max(1, tonumber(saved.questStep) or 1)
 			prof.questKills = math.max(0, tonumber(saved.questKills) or 0)
+			prof.classPicked = saved.classPicked == true
+			prof.tutorialStep = math.clamp(math.floor(tonumber(saved.tutorialStep) or 0), 0, 3)
+			prof.tutorialHits = math.max(0, math.floor(tonumber(saved.tutorialHits) or 0))
+			prof.storyEp = math.clamp(math.floor(tonumber(saved.storyEp) or 1), 1, 41)
+			local sc: { [number]: boolean } = {}
+			if type(saved.storyCompleted) == "table" then
+				for k, v in saved.storyCompleted do
+					local nk = tonumber(k)
+					if nk and v == true then sc[nk] = true end
+				end
+			end
+			prof.storyCompleted = sc
+			prof.storyRelics = if type(saved.storyRelics) == "table" then saved.storyRelics else {}
+			prof.rebirthCount = math.max(0, math.floor(tonumber(saved.rebirthCount) or 0))
 			prof.builds = if type(saved.builds) == "table" then saved.builds else {}
 			prof.equipped = if type(saved.equipped) == "table" then saved.equipped else prof.equipped
 			prof.inventory = if type(saved.inventory) == "table" then saved.inventory else {}
@@ -305,22 +347,27 @@ function ProfileStore.save(player: Player, releaseLock: boolean)
 		end)
 	end)
 	if ok then
+		storeOnline = true
 		prof._dirty = false
+		lastSaveAt[uid] = os.clock()
 	else
 		warn("[ProfileStore] Save failed for", uid, err)
 	end
 	if releaseLock then
 		cache[uid] = nil
+		lastSaveAt[uid] = nil
 	end
 end
 
--- Periodic 60s dirty autosave & graceful BindToClose
+-- Fast 6s debounced dirty autosave so Studio Stop & live leaves never lose level/story progress
 task.spawn(function()
 	while true do
-		task.wait(60)
+		task.wait(5)
+		if not storeOnline then continue end
+		local now = os.clock()
 		for _, p in Players:GetPlayers() do
 			local prof = cache[p.UserId]
-			if prof and prof._dirty then
+			if prof and prof._dirty and (now - (lastSaveAt[p.UserId] or 0)) >= 6 then
 				ProfileStore.save(p, false)
 			end
 		end
@@ -328,8 +375,17 @@ task.spawn(function()
 end)
 
 game:BindToClose(function()
+	local remaining = 0
 	for _, p in Players:GetPlayers() do
-		ProfileStore.save(p, true)
+		remaining += 1
+		task.spawn(function()
+			ProfileStore.save(p, true)
+			remaining -= 1
+		end)
+	end
+	local deadline = os.clock() + 4.5
+	while remaining > 0 and os.clock() < deadline do
+		task.wait(0.05)
 	end
 end)
 
@@ -506,7 +562,9 @@ function LootService.computeStats(prof: ProfileStore.Profile): D2Formulas.Derive
 		prof.equipped,
 		prof.altarHp,
 		prof.altarAtk,
-		prof.altarCrit
+		prof.altarCrit,
+		prof.storyRelics,
+		prof.rebirthCount
 	)
 end
 
@@ -525,6 +583,9 @@ end
 function LootService.syncPlayer(player: Player, resetVitals: boolean?)
 	local prof = ProfileStore.get(player)
 	local build = ProfileStore.ensureBuild(prof, prof.activeClass)
+	if not build.presetId or build.hotbar[2] == "" then
+		applyPresetToBuild(prof, prof.activeClass, build.presetId)
+	end
 	local stats = LootService.computeStats(prof)
 
 	local ch = player.Character
@@ -574,6 +635,15 @@ function LootService.syncPlayer(player: Player, resetVitals: boolean?)
 			altarCrit = prof.altarCrit or 0,
 			questStep = prof.questStep or 1,
 			questKills = prof.questKills or 0,
+			classPicked = prof.classPicked == true,
+			tutorialStep = prof.tutorialStep or 0,
+			tutorialHits = prof.tutorialHits or 0,
+			storyEp = prof.storyEp or 1,
+			storyCompleted = prof.storyCompleted or {},
+			storyRelics = prof.storyRelics or {},
+			rebirthCount = prof.rebirthCount or 0,
+			isStudio = RunService:IsStudio(),
+			dataStoreOnline = ProfileStore.isDataStoreOnline(),
 			build = build,
 			equipped = prof.equipped,
 			inventory = prof.inventory,
@@ -582,15 +652,23 @@ function LootService.syncPlayer(player: Player, resetVitals: boolean?)
 	end
 end
 
+-- Forward declaration for automatic preset skill allocation
+local applyPresetToBuild: (prof: ProfileStore.Profile, classId: string, presetId: string?) -> ()
+
 function LootService.grantXpAndGold(player: Player, xpGain: number, goldGain: number)
 	local prof = ProfileStore.get(player)
-	prof.xp += xpGain
-	prof.gold += goldGain
+	local rbMult = 1 + (prof.rebirthCount or 0) * 0.20
+	prof.xp += math.floor(xpGain * rbMult + 0.5)
+	prof.gold += math.floor(goldGain * rbMult + 0.5)
 	local leveled = false
 	while prof.xp >= xpForNextLevel(prof.level) do
 		prof.xp -= xpForNextLevel(prof.level)
 		prof.level += 1
 		leveled = true
+	end
+	if leveled then
+		local build = ProfileStore.ensureBuild(prof, prof.activeClass)
+		applyPresetToBuild(prof, prof.activeClass, build.presetId)
 	end
 	ProfileStore.markDirty(player)
 	LootService.syncPlayer(player, leveled)
@@ -757,6 +835,74 @@ local function investWithPrereqs(build: ProfileStore.ClassBuild, skillId: string
 	return ptsLeft
 end
 
+-- Automatically allocates skills & fills all 4 hotbar slots [Q/E/R/F] from a chosen Build Preset
+applyPresetToBuild = function(prof: ProfileStore.Profile, classId: string, presetId: string?)
+	local cls = SkillsData.CLASSES[classId]
+	if not cls then return end
+	local chosen: SkillsData.PresetDef? = nil
+	if presetId and presetId ~= "" then
+		for _, pr in cls.presets do
+			if pr.id == presetId then chosen = pr; break end
+		end
+	end
+	if not chosen then
+		chosen = cls.presets[1]
+	end
+	if not chosen then return end
+
+	local build = ProfileStore.ensureBuild(prof, classId)
+	build.skills = {}
+	build.presetId = chosen.id
+
+	-- 1) Immediately unlock the preset's 4 signature skills at Lv.1 and assign them to Q/E/R/F hotbar
+	build.hotbar = { "", "", "", "" }
+	local used: { [string]: boolean } = {}
+	local hIdx = 1
+	for _, sid in chosen.skillBar do
+		local sk = SkillsData.SKILLS[sid]
+		if hIdx <= 4 and sk and SkillsData.isEquippable(sk) and not used[sid] then
+			build.skills[sid] = 1
+			build.hotbar[hIdx] = sid
+			used[sid] = true
+			hIdx += 1
+		end
+	end
+	-- Fill any remaining empty slot with class starter / active skills so all 4 buttons are always ready
+	if hIdx <= 4 then
+		for _, tree in cls.trees do
+			for _, sid in tree.skillIds do
+				local sk = SkillsData.SKILLS[sid]
+				if hIdx <= 4 and sk and SkillsData.isEquippable(sk) and not used[sid] then
+					build.skills[sid] = 1
+					build.hotbar[hIdx] = sid
+					used[sid] = true
+					hIdx += 1
+				end
+			end
+		end
+	end
+
+	-- 2) Invest remaining level-earned skill points automatically following the preset's priority plan
+	local ptsLeft = math.max(0, D2Formulas.getTotalSkillPoints(prof.level))
+	for _, step in chosen.plan do
+		if ptsLeft <= 0 then break end
+		local sk = SkillsData.SKILLS[step.id]
+		if not sk then continue end
+		local target = math.min(sk.maxRank, step.rank)
+		while ptsLeft > 0 and (build.skills[step.id] or 0) < target do
+			build.skills[step.id] = (build.skills[step.id] or 0) + 1
+			ptsLeft -= 1
+		end
+	end
+	-- Pour any leftover points into the preset's main signature skill (slot 1)
+	if ptsLeft > 0 and build.hotbar[1] ~= "" then
+		local mainSk = SkillsData.SKILLS[build.hotbar[1]]
+		if mainSk then
+			build.skills[mainSk.id] = math.min(mainSk.maxRank, (build.skills[mainSk.id] or 1) + ptsLeft)
+		end
+	end
+end
+
 function LootService.handleAction(player: Player, req: any)
 	if type(req) ~= "table" then return end
 	local prof = ProfileStore.get(player)
@@ -766,7 +912,10 @@ function LootService.handleAction(player: Player, req: any)
 		local cid = tostring(req.classId)
 		if SkillsData.CLASSES[cid] then
 			prof.activeClass = cid
-			ProfileStore.ensureBuild(prof, cid)
+			local build = ProfileStore.ensureBuild(prof, cid)
+			if not build.presetId or build.hotbar[2] == "" then
+				applyPresetToBuild(prof, cid, build.presetId)
+			end
 			ProfileStore.markDirty(player)
 			LootService.syncPlayer(player, true)
 		end
@@ -851,47 +1000,7 @@ function LootService.handleAction(player: Player, req: any)
 		local presetId = tostring(req.presetId)
 		local cls = SkillsData.CLASSES[prof.activeClass]
 		if not cls then return end
-		local chosen: SkillsData.PresetDef? = nil
-		for _, pr in cls.presets do
-			if pr.id == presetId then chosen = pr; break end
-		end
-		if not chosen then return end
-
-		local build = ProfileStore.ensureBuild(prof, prof.activeClass)
-		build.skills = {}
-		build.presetId = chosen.id
-		local ptsLeft = D2Formulas.getTotalSkillPoints(prof.level)
-		for _, step in chosen.plan do
-			if ptsLeft <= 0 then break end
-			local sk = SkillsData.SKILLS[step.id]
-			if not sk or prof.level < sk.reqLevel then continue end
-			local target = math.min(sk.maxRank, step.rank)
-			while ptsLeft > 0 and (build.skills[step.id] or 0) < target do
-				local before = ptsLeft
-				ptsLeft = investWithPrereqs(build, step.id, prof.level, ptsLeft)
-				if ptsLeft == before then break end
-			end
-		end
-		-- Fallback: ensure starter skill learned if preset targets require higher level
-		if ptsLeft == D2Formulas.getTotalSkillPoints(prof.level) then
-			build.skills[cls.starterSkillId] = 1
-		end
-		-- Populate 4-slot hotbar from preset skillBar (using unlocked skills first, then any learned active skills)
-		build.hotbar = { "", "", "", "" }
-		local used: { [string]: boolean } = {}
-		local hIdx = 1
-		for _, sid in chosen.skillBar do
-			local sk = SkillsData.SKILLS[sid]
-			if hIdx <= 4 and sk and (build.skills[sid] or 0) >= 1 and SkillsData.isEquippable(sk) and not used[sid] then
-				build.hotbar[hIdx] = sid; used[sid] = true; hIdx += 1
-			end
-		end
-		for sid, rank in build.skills do
-			local sk = SkillsData.SKILLS[sid]
-			if hIdx <= 4 and rank >= 1 and sk and SkillsData.isEquippable(sk) and not used[sid] then
-				build.hotbar[hIdx] = sid; used[sid] = true; hIdx += 1
-			end
-		end
+		applyPresetToBuild(prof, prof.activeClass, presetId)
 		ProfileStore.markDirty(player)
 		LootService.syncPlayer(player, true)
 		if toastRemote then
@@ -905,6 +1014,7 @@ function LootService.handleAction(player: Player, req: any)
 		end
 		prof.gold -= cost
 		prof.builds[prof.activeClass] = ProfileStore.makeDefaultBuild(prof.activeClass)
+		applyPresetToBuild(prof, prof.activeClass, nil)
 		ProfileStore.markDirty(player)
 		LootService.syncPlayer(player, true)
 		if toastRemote then
@@ -1011,6 +1121,66 @@ function LootService.handleAction(player: Player, req: any)
 		end
 	elseif act == "request_state" then
 		LootService.syncPlayer(player, false)
+	elseif act == "studio_boost_lv" and RunService:IsStudio() then
+		prof.level = math.min(30, (prof.level or 1) + 5)
+		prof.gold = (prof.gold or 0) + 500
+		local build = ProfileStore.ensureBuild(prof, prof.activeClass)
+		applyPresetToBuild(prof, prof.activeClass, build.presetId)
+		ProfileStore.markDirty(player)
+		task.spawn(ProfileStore.save, player, false)
+		LootService.syncPlayer(player, true)
+		if toastRemote then
+			toastRemote:FireClient(player, { kind = "levelup", level = prof.level })
+		end
+	elseif act == "studio_next_ep" and RunService:IsStudio() then
+		prof.classPicked = true
+		prof.tutorialStep = 3
+		if (prof.storyEp or 1) <= 40 then
+			prof.storyCompleted[prof.storyEp] = true
+			prof.storyEp = math.min(41, (prof.storyEp or 1) + 1)
+		else
+			prof.storyEp = 1
+		end
+		ProfileStore.markDirty(player)
+		task.spawn(ProfileStore.save, player, false)
+		LootService.syncPlayer(player, false)
+	elseif act == "studio_jump_act" and RunService:IsStudio() then
+		prof.classPicked = true
+		prof.tutorialStep = 3
+		local cur = prof.storyEp or 1
+		if cur < 11 then
+			for i = 1, 10 do prof.storyCompleted[i] = true end
+			prof.storyEp = 11
+			prof.level = math.max(prof.level, 10)
+		elseif cur < 21 then
+			for i = 1, 20 do prof.storyCompleted[i] = true end
+			prof.storyEp = 21
+			prof.level = math.max(prof.level, 20)
+		elseif cur < 31 then
+			for i = 1, 30 do prof.storyCompleted[i] = true end
+			prof.storyEp = 31
+			prof.level = math.max(prof.level, 30)
+		else
+			for i = 1, 40 do prof.storyCompleted[i] = true end
+			prof.storyEp = 41
+			prof.level = math.max(prof.level, 40)
+			local storyEv = ReplicatedStorage:FindFirstChild("Remotes") and ReplicatedStorage.Remotes:FindFirstChild("StoryEvent") :: RemoteEvent?
+			if storyEv then
+				storyEv:FireClient(player, { kind = "ending_credits" })
+			end
+		end
+		local build = ProfileStore.ensureBuild(prof, prof.activeClass)
+		applyPresetToBuild(prof, prof.activeClass, build.presetId)
+		ProfileStore.markDirty(player)
+		task.spawn(ProfileStore.save, player, false)
+		LootService.syncPlayer(player, true)
+	elseif act == "studio_force_save" and RunService:IsStudio() then
+		ProfileStore.markDirty(player)
+		ProfileStore.save(player, false)
+		LootService.syncPlayer(player, false)
+		if toastRemote then
+			toastRemote:FireClient(player, { kind = "saved_ok", online = ProfileStore.isDataStoreOnline() })
+		end
 	end
 end
 
@@ -1451,9 +1621,15 @@ function CoopDirector.start(spawnEnemyCallback: any)
 			end
 		elseif act == "leave_lobby" then
 			removeFromLobbies(player)
-		elseif act == "warp_plaza" then
+		elseif act == "warp_plaza" or act == "warp_boss_plaza" then
 			removeFromLobbies(player)
 			warpPlayer(player, WorldConfig.SPAWN_BOSS_PLAZA, 0)
+		elseif act == "warp_wilds" then
+			removeFromLobbies(player)
+			warpPlayer(player, Vector3.new(74, 3.2, 0), 0)
+		elseif act == "warp_court" then
+			removeFromLobbies(player)
+			warpPlayer(player, Vector3.new(230, 3.2, 0), 0)
 		elseif act == "warp_town" then
 			removeFromLobbies(player)
 			-- Remove from active session if inside one
@@ -1650,6 +1826,392 @@ end
 return CoopDirector
 
 ]=====], nil)
+upsert('ServerScriptService', '', 'StoryService', 'ModuleScript', [=====[
+--!strict
+-- ServerScriptService/StoryService (ModuleScript)
+-- Phase 2-C+:
+--   1. Elwin Village 3D Training Scarecrow (Combat Tutorial: Basic Attack 3x -> Skill Q -> Act 1 EP 1)
+--   2. Full Act 1 ~ Act 4 Story Mode (EP 1~40) with World Story Mid-Boss Spawns & Back-and-Forth Dialogue Triggers
+--   3. Permanent Story Relics, 4-Act Codex Replay, Ending Credits (EP 40) & Reincarnation (환생 -> Act 1)
+
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local StoryData = require(Shared:WaitForChild("StoryData"))
+local WorldConfig = require(Shared:WaitForChild("WorldConfig"))
+
+local ProfileStore = require(script.Parent:WaitForChild("ProfileStore"))
+local LootService = require(script.Parent:WaitForChild("LootService"))
+
+local StoryService = {}
+
+local storyRemote: RemoteEvent
+local spawnEnemyFn: (string, string, string, Vector3, number, number, number, number, number, number, boolean, string?, boolean) -> Model
+local activeStoryBosses: { [number]: Model } = {}
+local dialogueShownForEp: { [number]: number } = {} -- userId -> ep already greeted
+
+local function buildScarecrowModel(pos: Vector3): Model
+	local enemiesFolder = workspace:WaitForChild("Enemies")
+	local old = enemiesFolder:FindFirstChild("TrainingScarecrow")
+	if old then old:Destroy() end
+
+	local m = Instance.new("Model")
+	m.Name = "TrainingScarecrow"
+	m:SetAttribute("IsDummy", true)
+	m:SetAttribute("I18nKey", "npc_scarecrow")
+
+	local root = Instance.new("Part")
+	root.Name = "HumanoidRootPart"
+	root.Size = Vector3.new(3.2, 4.4, 3.2)
+	root.Position = pos
+	root.Anchored = true
+	root.CanCollide = true
+	root.Transparency = 1
+	root:SetAttribute("IsDummy", true)
+	root:SetAttribute("MaxHp", 9999)
+	root:SetAttribute("Hp", 9999)
+	root:SetAttribute("BaseDmg", 0)
+	root:SetAttribute("EnemyLevel", 1)
+	root:SetAttribute("SessionSlot", 0)
+	root:SetAttribute("IsBoss", false)
+	root:SetAttribute("NoRespawn", true)
+	root:SetAttribute("SpawnX", pos.X)
+	root:SetAttribute("SpawnZ", pos.Z)
+	root:SetAttribute("FacingX", -1)
+	root:SetAttribute("AnimState", "idle")
+	root:SetAttribute("HitSeq", 0)
+	root.Parent = m
+
+	local function part(name: string, sz: Vector3, offset: Vector3, col: Color3, mat: Enum.Material, shape: Enum.PartType?)
+		local p = Instance.new("Part")
+		p.Name = name; p.Size = sz; p.Position = pos + offset
+		p.Color = col; p.Material = mat; p.Anchored = true; p.CanCollide = false; p.CastShadow = true
+		if shape then p.Shape = shape end
+		p.Parent = m
+		return p
+	end
+
+	part("Post", Vector3.new(0.7, 5.4, 0.7), Vector3.new(0, 0.1, 0), Color3.fromRGB(110, 74, 42), Enum.Material.Wood)
+	part("Arms", Vector3.new(4.4, 0.6, 0.6), Vector3.new(0, 1.2, 0), Color3.fromRGB(118, 80, 46), Enum.Material.Wood)
+	part("Torso", Vector3.new(2.2, 2.5, 1.6), Vector3.new(0, 0.8, 0), Color3.fromRGB(214, 178, 98), Enum.Material.Fabric)
+	part("TargetRing", Vector3.new(1.5, 1.5, 1.72), Vector3.new(0, 0.9, 0), Color3.fromRGB(224, 52, 56), Enum.Material.SmoothPlastic)
+	part("TargetCore", Vector3.new(0.7, 0.7, 1.80), Vector3.new(0, 0.9, 0), Color3.fromRGB(255, 236, 128), Enum.Material.Neon)
+	part("Head", Vector3.new(1.5, 1.5, 1.5), Vector3.new(0, 2.7, 0), Color3.fromRGB(228, 198, 128), Enum.Material.Fabric, Enum.PartType.Ball)
+	part("HatBrim", Vector3.new(2.8, 0.25, 2.8), Vector3.new(0, 3.45, 0), Color3.fromRGB(182, 134, 52), Enum.Material.WoodPlanks)
+	part("HatTop", Vector3.new(1.4, 0.8, 1.4), Vector3.new(0, 3.9, 0), Color3.fromRGB(168, 118, 44), Enum.Material.WoodPlanks)
+
+	local ring = part("TutRing", Vector3.new(7.4, 0.12, 7.4), Vector3.new(0, -2.95, 0), Color3.fromRGB(250, 204, 21), Enum.Material.Neon, Enum.PartType.Cylinder)
+	ring.CFrame = CFrame.new(pos.X, 0.18, pos.Z) * CFrame.Angles(0, 0, math.rad(90))
+	ring.Transparency = 0.55
+
+	local bb = Instance.new("BillboardGui")
+	bb.Name = "DummyPlate"; bb.Adornee = root; bb.AlwaysOnTop = false; bb.MaxDistance = 160
+	bb.Size = UDim2.fromScale(6.4, 1.05); bb.StudsOffsetWorldSpace = Vector3.new(0, 4.9, 0); bb.Parent = root
+	local nl = Instance.new("TextLabel")
+	nl.Size = UDim2.fromScale(1, 1); nl.BackgroundColor3 = Color3.fromRGB(24, 18, 12); nl.BackgroundTransparency = 0.2
+	nl.Font = Enum.Font.GothamBlack; nl.TextScaled = true; nl.TextColor3 = Color3.fromRGB(255, 224, 102)
+	nl.Text = "Training Scarecrow / 훈련용 허수아비"
+	nl.Parent = bb
+	local c = Instance.new("UICorner"); c.CornerRadius = UDim.new(0.25, 0); c.Parent = nl
+
+	m.PrimaryPart = root
+	m.Parent = enemiesFolder
+	return m
+end
+
+local function ensureEpisodeBossSpawned(ep: number, rebirthCount: number?)
+	local spec = StoryData.getEpisode(ep)
+	if not spec then return end
+	local existing = activeStoryBosses[ep]
+	if existing and existing.Parent then
+		local r = existing:FindFirstChild("HumanoidRootPart")
+		if r and ((r:GetAttribute("Hp") :: number?) or 0) > 0 then
+			return
+		end
+		existing:Destroy()
+		activeStoryBosses[ep] = nil
+	end
+
+	local rb = math.max(0, rebirthCount or 0)
+	local rbMult = 1 + rb * 0.35
+	local actSpec = StoryData.getAct(spec.act)
+
+	local name = string.format("StoryBoss_EP%02d", ep)
+	local m = spawnEnemyFn(
+		name, spec.bossSprite, "story_ep_" .. tostring(ep),
+		spec.bossPos, spec.bossLv,
+		math.floor(spec.bossHp * rbMult),
+		math.floor(spec.bossDmg * (1 + rb * 0.20)),
+		math.floor(spec.rewardXp * rbMult),
+		math.floor(spec.rewardGold * rbMult),
+		0, true, spec.bossKind, true
+	)
+	m:SetAttribute("StoryEp", ep)
+	m:SetAttribute("StoryAct", spec.act)
+	m:SetAttribute("StoryBossEn", string.format("[Act %d] %s", spec.act, spec.bossNameEn))
+	m:SetAttribute("StoryBossKo", string.format("[Act %d] %s", spec.act, spec.bossNameKo))
+	local root = m:FindFirstChild("HumanoidRootPart") :: BasePart?
+	if root then
+		root:SetAttribute("StoryEp", ep)
+		local ring = Instance.new("Part")
+		ring.Name = "StoryBossRing"; ring.Anchored = true; ring.CanCollide = false; ring.CanQuery = false; ring.CastShadow = false
+		ring.Shape = Enum.PartType.Cylinder; ring.Material = Enum.Material.Neon; ring.Color = actSpec.accent; ring.Transparency = 0.42
+		ring.Size = Vector3.new(0.14, 11, 11)
+		ring.CFrame = CFrame.new(spec.bossPos.X, 0.22, spec.bossPos.Z) * CFrame.Angles(0, 0, math.rad(90))
+		ring.Parent = m
+	end
+	activeStoryBosses[ep] = m
+end
+
+local function grantDialogueInvuln(player: Player, sec: number)
+	local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
+	if not root then return end
+	local cd3 = (root:GetAttribute("CD3") :: Vector3?) or Vector3.zero
+	root:SetAttribute("CD3", Vector3.new(cd3.X, cd3.Y, if sec > 0 then (time() + sec) else 0))
+end
+
+function StoryService.onPlayerReady(player: Player)
+	local prof = ProfileStore.get(player)
+	if prof.storyEp <= StoryData.MAX_EPISODE then
+		ensureEpisodeBossSpawned(prof.storyEp, prof.rebirthCount)
+	end
+end
+
+function StoryService.start(spawnEnemyCallback: any)
+	spawnEnemyFn = spawnEnemyCallback
+
+	local remotes = ReplicatedStorage:WaitForChild("Remotes")
+	storyRemote = (remotes:FindFirstChild("StoryEvent") or Instance.new("RemoteEvent", remotes)) :: RemoteEvent
+	storyRemote.Name = "StoryEvent"
+
+	buildScarecrowModel(StoryData.SCARECROW_POS)
+	ensureEpisodeBossSpawned(1, 0)
+
+	storyRemote.OnServerEvent:Connect(function(player: Player, req: any)
+		if type(req) ~= "table" then return end
+		local prof = ProfileStore.get(player)
+		local act = req.action
+
+		if act == "pick_initial_class" then
+			local cid = tostring(req.classId or "barbarian")
+			prof.classPicked = true
+			LootService.handleAction(player, { action = "switch_class", classId = cid })
+			if prof.tutorialStep == 0 then
+				prof.tutorialStep = 1
+				prof.tutorialHits = 0
+				ProfileStore.markDirty(player)
+				LootService.syncPlayer(player, true)
+				storyRemote:FireClient(player, {
+					kind = "dialogue",
+					phase = "tutorial_start",
+					ep = 0,
+					lines = StoryData.TUTORIAL_START_LINES,
+				})
+			else
+				ProfileStore.markDirty(player)
+				LootService.syncPlayer(player, true)
+			end
+		elseif act == "skip_tutorial" then
+			if prof.tutorialStep < 3 then
+				prof.classPicked = true
+				prof.tutorialStep = 3
+				ProfileStore.markDirty(player)
+				ensureEpisodeBossSpawned(prof.storyEp, prof.rebirthCount)
+				LootService.syncPlayer(player, false)
+			end
+		elseif act == "dialogue_done" then
+			grantDialogueInvuln(player, 0.35)
+		elseif act == "replay_codex" then
+			local ep = math.floor(tonumber(req.ep) or 1)
+			local spec = StoryData.getEpisode(ep)
+			if spec then
+				local combined = {}
+				for _, l in spec.introLines do table.insert(combined, l) end
+				for _, l in spec.outroLines do table.insert(combined, l) end
+				storyRemote:FireClient(player, {
+					kind = "dialogue",
+					phase = "codex",
+					ep = ep,
+					lines = combined,
+				})
+			end
+		elseif act == "reincarnate" then
+			-- Reincarnation (환생): requires Act 4 EP 40 cleared (or Studio dev test)
+			if (prof.storyEp or 1) <= StoryData.MAX_EPISODE and not RunService:IsStudio() then
+				return
+			end
+			prof.rebirthCount = (prof.rebirthCount or 0) + 1
+			prof.level = 1
+			prof.xp = 0
+			prof.storyEp = 1
+			prof.storyCompleted = {}
+			prof.questStep = 1
+			prof.questKills = 0
+			prof.classPicked = true
+			prof.tutorialStep = 3
+			dialogueShownForEp[player.UserId] = nil
+
+			-- Keep current class & build preset, reset stat allocation cleanly for Lv.1 NG+
+			local prevPreset = prof.builds[prof.activeClass] and prof.builds[prof.activeClass].presetId
+			prof.builds[prof.activeClass] = ProfileStore.makeDefaultBuild(prof.activeClass)
+			if prevPreset then
+				prof.builds[prof.activeClass].presetId = prevPreset
+			end
+
+			-- Warp back to Elwin Village Hub & ensure Act 1 EP 1 boss is ready
+			local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
+			if root then
+				local v2 = (root:GetAttribute("V2") :: Vector3?) or Vector3.new(60, 1, 0)
+				root:SetAttribute("V2", Vector3.new(v2.X, 1, 0))
+				root.CFrame = CFrame.new(WorldConfig.SPAWN_TOWN)
+			end
+			ensureEpisodeBossSpawned(1, prof.rebirthCount)
+
+			ProfileStore.markDirty(player)
+			task.spawn(ProfileStore.save, player, false)
+			LootService.syncPlayer(player, true)
+			storyRemote:FireClient(player, {
+				kind = "reborn",
+				rebirthCount = prof.rebirthCount,
+			})
+		end
+	end)
+
+	-- Training Scarecrow hits -> Tutorial Step 1 (3 Basic Hits) -> Step 2 (1 Skill Hit) -> Act 1 EP 1
+	local bus = ReplicatedStorage:WaitForChild("ServerBus")
+	local dummyBus = (bus:FindFirstChild("DummyHit") or Instance.new("BindableEvent", bus)) :: BindableEvent
+	dummyBus.Name = "DummyHit"
+	dummyBus.Event:Connect(function(attacker: Player, isHotbarSkill: boolean)
+		local prof = ProfileStore.get(attacker)
+		if prof.tutorialStep == 1 then
+			prof.tutorialHits = (prof.tutorialHits or 0) + 1
+			if prof.tutorialHits >= 3 then
+				prof.tutorialStep = 2
+				ProfileStore.markDirty(attacker)
+				LootService.syncPlayer(attacker, false)
+				storyRemote:FireClient(attacker, { kind = "tut_step", step = 2 })
+			else
+				ProfileStore.markDirty(attacker)
+				LootService.syncPlayer(attacker, false)
+			end
+		elseif prof.tutorialStep == 2 and isHotbarSkill then
+			prof.tutorialStep = 3
+			ProfileStore.markDirty(attacker)
+			ensureEpisodeBossSpawned(prof.storyEp, prof.rebirthCount)
+			LootService.grantXpAndGold(attacker, 90, 100)
+			storyRemote:FireClient(attacker, {
+				kind = "dialogue",
+				phase = "tutorial_done",
+				ep = 0,
+				lines = StoryData.TUTORIAL_DONE_LINES,
+			})
+		end
+	end)
+
+	-- Story Mid-Boss kills -> Outro Dialogue + Permanent Relic + Next Episode / Next Act / Act 4 Ending Credits!
+	local killBus = bus:WaitForChild("EnemyKilled") :: BindableEvent
+	killBus.Event:Connect(function(enemy: Model, eroot: BasePart)
+		local ep = (eroot:GetAttribute("StoryEp") :: number?) or 0
+		if ep <= 0 then return end
+		local spec = StoryData.getEpisode(ep)
+		if not spec then return end
+
+		task.delay(3.0, function()
+			if enemy and enemy.Parent then enemy:Destroy() end
+			if activeStoryBosses[ep] == enemy then activeStoryBosses[ep] = nil end
+			for _, pl in Players:GetPlayers() do
+				local pr = ProfileStore.get(pl)
+				if pr.storyEp == ep then
+					ensureEpisodeBossSpawned(ep, pr.rebirthCount)
+					break
+				end
+			end
+		end)
+
+		for _, p in Players:GetPlayers() do
+			local proot = p.Character and p.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
+			if not proot then continue end
+			if (proot.Position - eroot.Position).Magnitude > 64 then continue end
+			local prof = ProfileStore.get(p)
+			if prof.storyEp == ep then
+				prof.storyCompleted[ep] = true
+				if spec.relic then
+					prof.storyRelics[spec.relic.id] = true
+				end
+				prof.storyEp = math.min(StoryData.MAX_EPISODE + 1, ep + 1)
+				dialogueShownForEp[p.UserId] = nil
+				ProfileStore.markDirty(p)
+				task.spawn(ProfileStore.save, p, false)
+
+				local clearedAct = if (ep % 10 == 0) then spec.act else nil
+				local isGameComplete = (ep >= StoryData.MAX_EPISODE)
+				if prof.storyEp <= StoryData.MAX_EPISODE then
+					ensureEpisodeBossSpawned(prof.storyEp, prof.rebirthCount)
+					-- When crossing into a new Act (11, 21, 31), gently return hero to Hub entrance for the new Act start!
+					if clearedAct and clearedAct < 4 then
+						proot.CFrame = CFrame.new(WorldConfig.SPAWN_TOWN)
+					end
+				end
+
+				LootService.syncPlayer(p, true)
+				storyRemote:FireClient(p, {
+					kind = "dialogue",
+					phase = "outro",
+					ep = ep,
+					lines = spec.outroLines,
+					relic = spec.relic,
+					actCleared = clearedAct,
+					triggerEnding = isGameComplete,
+				})
+			end
+		end
+	end)
+
+	-- Proximity watcher: approach active Story Mid-Boss (<=24 studs) -> Back-and-Forth Dialogue!
+	task.spawn(function()
+		while true do
+			task.wait(0.4)
+			for _, p in Players:GetPlayers() do
+				local prof = ProfileStore.get(p)
+				local ep = prof.storyEp or 1
+				if ep < 1 or ep > StoryData.MAX_EPISODE then continue end
+				if (prof.tutorialStep or 0) < 3 then continue end
+				ensureEpisodeBossSpawned(ep, prof.rebirthCount)
+
+				local boss = activeStoryBosses[ep]
+				local broot = boss and boss:FindFirstChild("HumanoidRootPart") :: BasePart?
+				local proot = p.Character and p.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
+				if not broot or not proot then continue end
+				if ((broot:GetAttribute("Hp") :: number?) or 0) <= 0 then continue end
+
+				local dist = (Vector3.new(proot.Position.X, 0, proot.Position.Z) - Vector3.new(broot.Position.X, 0, broot.Position.Z)).Magnitude
+				if dist <= 24 and dialogueShownForEp[p.UserId] ~= ep then
+					dialogueShownForEp[p.UserId] = ep
+					local spec = StoryData.getEpisode(ep)
+					if spec then
+						grantDialogueInvuln(p, 20)
+						storyRemote:FireClient(p, {
+							kind = "dialogue",
+							phase = "intro",
+							ep = ep,
+							lines = spec.introLines,
+						})
+					end
+				end
+			end
+		end
+	end)
+
+	Players.PlayerRemoving:Connect(function(p)
+		dialogueShownForEp[p.UserId] = nil
+	end)
+end
+
+return StoryService
+
+]=====], nil)
 upsert('ServerScriptService', '', 'Main', 'Script', [=====[
 --!strict
 -- ServerScriptService/Main (Script)
@@ -1670,6 +2232,7 @@ local ProfileStore = require(script.Parent:WaitForChild("ProfileStore"))
 local LeaderboardService = require(script.Parent:WaitForChild("LeaderboardService"))
 local LootService = require(script.Parent:WaitForChild("LootService"))
 local CoopDirector = require(script.Parent:WaitForChild("CoopDirector"))
+local StoryService = require(script.Parent:WaitForChild("StoryService"))
 
 local PLAYER_GROUP = "SNSHeroPlayers"
 local ENEMY_GROUP = "SNSHeroEnemies"
@@ -1842,6 +2405,7 @@ local function onPlayerAdded(player: Player)
 	LeaderboardService.setupPlayer(player, prof.level, prof.towerBestFloor, prof.lucianKills)
 	player.CharacterAdded:Connect(function(ch) setupCharacter(player, ch) end)
 	if player.Character then task.spawn(setupCharacter, player, player.Character) end
+	StoryService.onPlayerReady(player)
 end
 
 Players.PlayerAdded:Connect(onPlayerAdded)
@@ -1851,9 +2415,10 @@ Players.PlayerRemoving:Connect(function(p) ProfileStore.save(p, true) end)
 -- Start authoritative services
 LootService.start()
 CoopDirector.start(spawnEnemy)
+StoryService.start(spawnEnemy)
 
-print("[SNSHero v1.0 Server] Elwin Hub + Act 1 Wilds + Lucian Boss + Boss-Nearby Co-op Tower READY!")
+print("[SNSHero v2.0 Server] 8-Class D2 + Scarecrow Tutorial + Act 1 Story Mid-Bosses + Co-op Tower READY!")
 
 ]=====], nil)
 ChangeHistoryService:SetWaypoint('SNSHero v1.0 Server services synced')
-return { ok = true, chunk = 'sync_v1_part2_server.luau', count = 5 }
+return { ok = true, chunk = 'sync_v1_part2_server.luau', count = 6 }

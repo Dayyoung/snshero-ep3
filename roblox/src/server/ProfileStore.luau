@@ -17,6 +17,8 @@ local STORE_NAME = "SNSHero_PlayerProfile_v1"
 local LOCK_STALE_SEC = 300
 
 local store: DataStore? = nil
+local storeOnline = false
+local lastSaveAt: { [number]: number } = {}
 do
 	local ok, ds = pcall(function()
 		return DataStoreService:GetDataStore(STORE_NAME)
@@ -26,6 +28,10 @@ do
 	else
 		warn("[ProfileStore] DataStore unavailable (Studio API access off?); running in memory-safe mode:", ds)
 	end
+end
+
+function ProfileStore.isDataStoreOnline(): boolean
+	return storeOnline
 end
 
 export type ClassBuild = {
@@ -51,6 +57,13 @@ export type Profile = {
 	altarCrit: number,
 	questStep: number,
 	questKills: number,
+	classPicked: boolean,
+	tutorialStep: number,
+	tutorialHits: number,
+	storyEp: number,
+	storyCompleted: { [number]: boolean },
+	storyRelics: { [string]: boolean },
+	rebirthCount: number,
 	builds: { [string]: ClassBuild },
 	equipped: { [string]: ItemsData.ItemInstance },
 	inventory: { ItemsData.ItemInstance },
@@ -138,6 +151,13 @@ local function defaultProfile(): Profile
 		altarCrit = 0,
 		questStep = 1,
 		questKills = 0,
+		classPicked = false,
+		tutorialStep = 0,
+		tutorialHits = 0,
+		storyEp = 1,
+		storyCompleted = {},
+		storyRelics = {},
+		rebirthCount = 0,
 		builds = {
 			barbarian = ProfileStore.makeDefaultBuild("barbarian"),
 		},
@@ -169,6 +189,13 @@ local function stripInternal(p: Profile): { [string]: any }
 		altarCrit = p.altarCrit,
 		questStep = p.questStep,
 		questKills = p.questKills,
+		classPicked = p.classPicked,
+		tutorialStep = p.tutorialStep,
+		tutorialHits = p.tutorialHits,
+		storyEp = p.storyEp,
+		storyCompleted = p.storyCompleted,
+		storyRelics = p.storyRelics,
+		rebirthCount = p.rebirthCount or 0,
 		builds = p.builds,
 		equipped = p.equipped,
 		inventory = p.inventory,
@@ -197,6 +224,7 @@ function ProfileStore.load(player: Player): Profile
 			end)
 		end)
 		if ok and type(saved) == "table" then
+			storeOnline = true
 			local clsId = tostring(saved.activeClass or "barbarian")
 			prof.activeClass = if SkillsData.CLASSES[clsId] then clsId else "barbarian"
 			prof.level = math.max(1, tonumber(saved.level) or 1)
@@ -212,6 +240,20 @@ function ProfileStore.load(player: Player): Profile
 			prof.altarCrit = math.max(0, tonumber(saved.altarCrit) or 0)
 			prof.questStep = math.max(1, tonumber(saved.questStep) or 1)
 			prof.questKills = math.max(0, tonumber(saved.questKills) or 0)
+			prof.classPicked = saved.classPicked == true
+			prof.tutorialStep = math.clamp(math.floor(tonumber(saved.tutorialStep) or 0), 0, 3)
+			prof.tutorialHits = math.max(0, math.floor(tonumber(saved.tutorialHits) or 0))
+			prof.storyEp = math.clamp(math.floor(tonumber(saved.storyEp) or 1), 1, 41)
+			local sc: { [number]: boolean } = {}
+			if type(saved.storyCompleted) == "table" then
+				for k, v in saved.storyCompleted do
+					local nk = tonumber(k)
+					if nk and v == true then sc[nk] = true end
+				end
+			end
+			prof.storyCompleted = sc
+			prof.storyRelics = if type(saved.storyRelics) == "table" then saved.storyRelics else {}
+			prof.rebirthCount = math.max(0, math.floor(tonumber(saved.rebirthCount) or 0))
 			prof.builds = if type(saved.builds) == "table" then saved.builds else {}
 			prof.equipped = if type(saved.equipped) == "table" then saved.equipped else prof.equipped
 			prof.inventory = if type(saved.inventory) == "table" then saved.inventory else {}
@@ -261,22 +303,27 @@ function ProfileStore.save(player: Player, releaseLock: boolean)
 		end)
 	end)
 	if ok then
+		storeOnline = true
 		prof._dirty = false
+		lastSaveAt[uid] = os.clock()
 	else
 		warn("[ProfileStore] Save failed for", uid, err)
 	end
 	if releaseLock then
 		cache[uid] = nil
+		lastSaveAt[uid] = nil
 	end
 end
 
--- Periodic 60s dirty autosave & graceful BindToClose
+-- Fast 6s debounced dirty autosave so Studio Stop & live leaves never lose level/story progress
 task.spawn(function()
 	while true do
-		task.wait(60)
+		task.wait(5)
+		if not storeOnline then continue end
+		local now = os.clock()
 		for _, p in Players:GetPlayers() do
 			local prof = cache[p.UserId]
-			if prof and prof._dirty then
+			if prof and prof._dirty and (now - (lastSaveAt[p.UserId] or 0)) >= 6 then
 				ProfileStore.save(p, false)
 			end
 		end
@@ -284,8 +331,17 @@ task.spawn(function()
 end)
 
 game:BindToClose(function()
+	local remaining = 0
 	for _, p in Players:GetPlayers() do
-		ProfileStore.save(p, true)
+		remaining += 1
+		task.spawn(function()
+			ProfileStore.save(p, true)
+			remaining -= 1
+		end)
+	end
+	local deadline = os.clock() + 4.5
+	while remaining > 0 and os.clock() < deadline do
+		task.wait(0.05)
 	end
 end)
 

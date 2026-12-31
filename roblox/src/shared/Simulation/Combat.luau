@@ -70,7 +70,8 @@ local function hitEnemy(
 	knockback: number,
 	slowSec: number,
 	isPhysical: boolean,
-	isRanged: boolean
+	isRanged: boolean,
+	isHotbar: boolean
 ): (number, number)
 	if RunService:GetPredictionStatus(enemyRoot) == Enum.PredictionStatus.None then return 0, 0 end
 	local hp = (enemyRoot:GetAttribute("Hp") :: number?) or 0
@@ -84,10 +85,11 @@ local function hitEnemy(
 	local clvl = math.max(1, math.floor(v2.Y + 0.5))
 	local mlvl = math.max(1, (enemyRoot:GetAttribute("EnemyLevel") :: number?) or 1)
 	local isBoss = enemyRoot:GetAttribute("IsBoss") == true
+	local isDummy = enemyRoot:GetAttribute("IsDummy") == true
 	local rng = stepRandom(attacker.UserId + math.floor(enemyRoot.Position.X * 19 + enemyRoot.Position.Z * 7))
 
-	-- D2 Physical Attack Rating vs Monster Defense Hit Check (spells always hit)
-	if isPhysical then
+	-- D2 Physical Attack Rating vs Monster Defense Hit Check (spells & training dummy always hit)
+	if isPhysical and not isDummy then
 		local mDef = D2Formulas.computeMonsterDef(mlvl, isBoss)
 		local cth = D2Formulas.computeHitChance(d2c.X, mDef, clvl, mlvl)
 		if rng:NextNumber() * 100 > cth then
@@ -95,6 +97,7 @@ local function hitEnemy(
 			enemyRoot:SetAttribute("HitSeq", ((enemyRoot:GetAttribute("HitSeq") :: number?) or 0) + 1)
 			enemyRoot:SetAttribute("LastHitDmg", 0)
 			enemyRoot:SetAttribute("LastHitCrit", false)
+			enemyRoot:SetAttribute("LastHitHotbar", isHotbar)
 			enemyRoot:SetAttribute("LastHitAt", time())
 			return 0, 0
 		end
@@ -107,7 +110,7 @@ local function hitEnemy(
 
 	-- D2 Crushing Blow (physical / melee / ranged)
 	local cbPct = d2l.Z
-	if isPhysical and cbPct > 0 and rng:NextNumber() * 100 < cbPct then
+	if isPhysical and not isDummy and cbPct > 0 and rng:NextNumber() * 100 < cbPct then
 		local cbDmg = D2Formulas.computeCrushingBlowDmg(hp, isBoss, isRanged)
 		dmg += cbDmg
 		isCrit = true
@@ -117,10 +120,11 @@ local function hitEnemy(
 	enemyRoot:SetAttribute("HitSeq", ((enemyRoot:GetAttribute("HitSeq") :: number?) or 0) + 1)
 	enemyRoot:SetAttribute("LastHitDmg", dmg)
 	enemyRoot:SetAttribute("LastHitCrit", isCrit)
+	enemyRoot:SetAttribute("LastHitHotbar", isHotbar)
 	enemyRoot:SetAttribute("LastHitAt", time())
 	enemyRoot:SetAttribute("LastAttackerId", attacker.UserId)
 	if slowSec > 0 then enemyRoot:SetAttribute("SlowUntil", time() + slowSec) end
-	if knockback > 0 and not isBoss then
+	if knockback > 0 and not isBoss and not isDummy then
 		local delta = Vector3.new(enemyRoot.Position.X - attackerRoot.Position.X, 0, enemyRoot.Position.Z - attackerRoot.Position.Z)
 		if delta.Magnitude > 0.01 then
 			local push = delta.Unit * knockback
@@ -147,7 +151,8 @@ local function sweepAoE(
 	slowSec: number,
 	maxTargets: number?,
 	isPhysical: boolean,
-	isRanged: boolean
+	isRanged: boolean,
+	isHotbar: boolean
 ): (number, number)
 	local enemiesFolder = workspace:FindFirstChild("Enemies")
 	if not enemiesFolder then return 0, 0 end
@@ -162,7 +167,7 @@ local function sweepAoE(
 		if ((eroot:GetAttribute("Hp") :: number?) or 0) <= 0 then continue end
 		local d = Vector3.new(eroot.Position.X - center.X, 0, eroot.Position.Z - center.Z).Magnitude
 		if d <= range then
-			local ll, ml = hitEnemy(attacker, attackerRoot, eroot, baseDmg, knockback, slowSec, isPhysical, isRanged)
+			local ll, ml = hitEnemy(attacker, attackerRoot, eroot, baseDmg, knockback, slowSec, isPhysical, isRanged, isHotbar)
 			totalLl += ll
 			totalMl += ml
 			count += 1
@@ -219,7 +224,7 @@ function group.SimulatePlayer(player: Player, _humanoid: Humanoid, root: BasePar
 	local lastSkillId = (root:GetAttribute("LS") :: string?) or ""
 	local facingX = f.X
 
-	local function fireD2Skill(sk: SkillsData.SkillDef, effRank: number, synMult: number)
+	local function fireD2Skill(sk: SkillsData.SkillDef, effRank: number, synMult: number, isHotbar: boolean)
 		local r = math.max(1, effRank)
 		local isPhys = (sk.element == "physical")
 		local rankMult = 1 + (r - 1) * 0.24 + (sk.reqLevel / 30) * 0.65
@@ -233,7 +238,7 @@ function group.SimulatePlayer(player: Player, _humanoid: Humanoid, root: BasePar
 
 		local beh = sk.behavior
 		if beh == "melee_cleave" then
-			local ll, ml = sweepAoE(player, root, root.Position + aimDir * 3.2, 7.6, dmg, 16, coldSlow, nil, isPhys, false)
+			local ll, ml = sweepAoE(player, root, root.Position + aimDir * 3.2, 7.6, dmg, 16, coldSlow, nil, isPhys, false, isHotbar)
 			hp = math.min(effectiveMaxHp, hp + ll)
 			mp = math.min(effectiveMaxMp, mp + ml)
 		elseif beh == "whirlwind" then
@@ -245,7 +250,7 @@ function group.SimulatePlayer(player: Player, _humanoid: Humanoid, root: BasePar
 			root.CFrame = CFrame.new(dest.X, root.Position.Y, dest.Z)
 			invulnEnds = math.max(invulnEnds, now + 0.35)
 			vfxTx = dest.X; vfxTz = dest.Z
-			local ll, ml = sweepAoE(player, root, dest, 10.5, math.floor(dmg * 1.35), 22, coldSlow, nil, isPhys, false)
+			local ll, ml = sweepAoE(player, root, dest, 10.5, math.floor(dmg * 1.35), 22, coldSlow, nil, isPhys, false, isHotbar)
 			hp = math.min(effectiveMaxHp, hp + ll)
 			mp = math.min(effectiveMaxMp, mp + ml)
 		elseif beh == "teleport" then
@@ -256,7 +261,7 @@ function group.SimulatePlayer(player: Player, _humanoid: Humanoid, root: BasePar
 		elseif beh == "proj_single" then
 			local pkey = if sk.projKey ~= "" then sk.projKey else "proj_fireball"
 			local splash = if sk.element ~= "physical" then 6.2 else 0
-			Projectiles.spawn(player.UserId, "player", pkey, root.Position + aimDir * 2.2, aimDir, 54, dmg, 0.78, splash, coldSlow, slot, 0)
+			Projectiles.spawn(player.UserId, "player", pkey, root.Position + aimDir * 2.2, aimDir, 54, dmg, 0.78, splash, coldSlow, slot, 0, isHotbar)
 		elseif beh == "proj_multi" then
 			local pkey = if sk.projKey ~= "" then sk.projKey else "proj_arrow"
 			local count = math.min(5, 3 + math.floor((r - 1) / 4))
@@ -266,36 +271,36 @@ function group.SimulatePlayer(player: Player, _humanoid: Humanoid, root: BasePar
 				local rad = math.rad(deg)
 				local rx = aimDir.X * math.cos(rad) - aimDir.Z * math.sin(rad)
 				local rz = aimDir.X * math.sin(rad) + aimDir.Z * math.cos(rad)
-				Projectiles.spawn(player.UserId, "player", pkey, root.Position + Vector3.new(rx, 0, rz) * 2.0, Vector3.new(rx, 0, rz), 56, math.floor(dmg * 0.72), 0.68, 0, coldSlow, slot, 0)
+				Projectiles.spawn(player.UserId, "player", pkey, root.Position + Vector3.new(rx, 0, rz) * 2.0, Vector3.new(rx, 0, rz), 56, math.floor(dmg * 0.72), 0.68, 0, coldSlow, slot, 0, isHotbar)
 			end
 		elseif beh == "proj_spiral" then
 			local pkey = if sk.projKey ~= "" then sk.projKey else "proj_blessed_hammer"
 			-- Authentic spiraling Blessed Hammer / Tornado / Frozen Orb!
 			local spinRate = if sk.id == "pal_blessed_hammer" then 5.2 elseif sk.id == "sor_frozen_orb" then 2.4 else 3.2
-			Projectiles.spawn(player.UserId, "player", pkey, root.Position + aimDir * 2.2, aimDir, 38, math.floor(dmg * 1.15), 1.35, 5.2, coldSlow, slot, spinRate)
+			Projectiles.spawn(player.UserId, "player", pkey, root.Position + aimDir * 2.2, aimDir, 38, math.floor(dmg * 1.15), 1.35, 5.2, coldSlow, slot, spinRate, isHotbar)
 			if sk.id == "sor_frozen_orb" then
 				for _, deg in { -45, 45 } do
 					local rad = math.rad(deg)
 					local rx = aimDir.X * math.cos(rad) - aimDir.Z * math.sin(rad)
 					local rz = aimDir.X * math.sin(rad) + aimDir.Z * math.cos(rad)
-					Projectiles.spawn(player.UserId, "player", "proj_ice_arrow", root.Position + Vector3.new(rx, 0, rz) * 2.0, Vector3.new(rx, 0, rz), 50, math.floor(dmg * 0.65), 0.65, 4.0, 3.2, slot, 0)
+					Projectiles.spawn(player.UserId, "player", "proj_ice_arrow", root.Position + Vector3.new(rx, 0, rz) * 2.0, Vector3.new(rx, 0, rz), 50, math.floor(dmg * 0.65), 0.65, 4.0, 3.2, slot, 0, isHotbar)
 				end
 			end
 		elseif beh == "nova_aoe" then
 			vfxTx = root.Position.X; vfxTz = root.Position.Z
-			local ll, ml = sweepAoE(player, root, root.Position, 14.5, math.floor(dmg * 1.15), 14, math.max(coldSlow, if sk.id == "bar_war_cry" or sk.id == "dru_shock_wave" then 2.2 else 0), nil, isPhys, false)
+			local ll, ml = sweepAoE(player, root, root.Position, 14.5, math.floor(dmg * 1.15), 14, math.max(coldSlow, if sk.id == "bar_war_cry" or sk.id == "dru_shock_wave" then 2.2 else 0), nil, isPhys, false, isHotbar)
 			hp = math.min(effectiveMaxHp, hp + ll)
 			mp = math.min(effectiveMaxMp, mp + ml)
 		elseif beh == "target_aoe" then
 			local impact = root.Position + aimDir * 13.5
 			vfxTx = impact.X; vfxTz = impact.Z
-			sweepAoE(player, root, impact, 12.0, math.floor(dmg * 1.65), 18, coldSlow, nil, false, true)
+			sweepAoE(player, root, impact, 12.0, math.floor(dmg * 1.65), 18, coldSlow, nil, false, true, isHotbar)
 		elseif beh == "chain_lightning" then
 			local center = root.Position + aimDir * 12.5
 			vfxTx = center.X; vfxTz = center.Z
 			local pkey = if sk.projKey ~= "" then sk.projKey else "proj_lightning_bolt"
-			Projectiles.spawn(player.UserId, "player", pkey, root.Position + aimDir * 2.0, aimDir, 62, math.floor(dmg * 0.65), 0.55, 8.0, 0, slot, 0)
-			sweepAoE(player, root, center, 14.0, math.floor(dmg * 1.30), 8, 0, 6, false, true)
+			Projectiles.spawn(player.UserId, "player", pkey, root.Position + aimDir * 2.0, aimDir, 62, math.floor(dmg * 0.65), 0.55, 8.0, 0, slot, 0, isHotbar)
+			sweepAoE(player, root, center, 14.0, math.floor(dmg * 1.30), 8, 0, 6, false, true, isHotbar)
 		elseif beh == "buff_aura" then
 			local boVal = if sk.id == "bar_battle_orders" then (35 + (r - 1) * 3) else math.min(45, 18 + (r - 1) * 2)
 			local atkVal = math.min(55, 22 + (r - 1) * 3)
@@ -322,7 +327,7 @@ function group.SimulatePlayer(player: Player, _humanoid: Humanoid, root: BasePar
 			-- Tactical Summon/Trap/Curse Burst: radial strike + debuff slow + brief personal shield buff
 			local center = root.Position + aimDir * 10.0
 			vfxTx = center.X; vfxTz = center.Z
-			sweepAoE(player, root, center, 13.0, math.floor(dmg * 1.40), 12, 3.0, 8, false, true)
+			sweepAoE(player, root, center, 13.0, math.floor(dmg * 1.40), 12, 3.0, 8, false, true, isHotbar)
 			buffEnds = math.max(buffEnds, now + 8.0)
 			buffAtkPct = math.max(buffAtkPct, 18 + r)
 		end
@@ -335,7 +340,7 @@ function group.SimulatePlayer(player: Player, _humanoid: Humanoid, root: BasePar
 		local starter = SkillsData.SKILLS[cls.starterSkillId] or SkillsData.SKILLS.bar_bash
 		rBasic = now + math.max(0.28, 0.40 * iasMult)
 		atkEnds = math.max(atkEnds, now + 0.28)
-		fireD2Skill(starter, 1, 1.0)
+		fireD2Skill(starter, 1, 1.0, false)
 	end
 	inB = setBit(inB, 2, basicHeld)
 
@@ -356,7 +361,7 @@ function group.SimulatePlayer(player: Player, _humanoid: Humanoid, root: BasePar
 					mp -= mpCost
 					readyAt = now + SkillsData.getCooldown(sk, effRank, fcrMult, iasMult)
 					atkEnds = math.max(atkEnds, now + 0.30)
-					fireD2Skill(sk, effRank, synMult)
+					fireD2Skill(sk, effRank, synMult, true)
 				end
 			end
 		end
@@ -372,7 +377,7 @@ function group.SimulatePlayer(player: Player, _humanoid: Humanoid, root: BasePar
 	-- Active Whirlwind / Hurricane / Blade Shield continuous tick
 	if now < whirlEnds and now >= whirlTick then
 		whirlTick = now + math.max(0.18, 0.25 * iasMult)
-		local ll, ml = sweepAoE(player, root, root.Position, 10.0, if whirlDmg > 0 then whirlDmg else atkPower * 0.78, 12, 0, nil, true, false)
+		local ll, ml = sweepAoE(player, root, root.Position, 10.0, if whirlDmg > 0 then whirlDmg else atkPower * 0.78, 12, 0, nil, true, false, true)
 		hp = math.min(effectiveMaxHp, hp + ll)
 		mp = math.min(effectiveMaxMp, mp + ml)
 	end
@@ -417,6 +422,7 @@ function group.Start()
 	local combatEvent = (remotes:FindFirstChild("CombatEvent") or Instance.new("RemoteEvent", remotes)) :: RemoteEvent; combatEvent.Name = "CombatEvent"
 	local serverBus = ReplicatedStorage:FindFirstChild("ServerBus") or Instance.new("Folder", ReplicatedStorage); serverBus.Name = "ServerBus"
 	local killBus = (serverBus:FindFirstChild("EnemyKilled") or Instance.new("BindableEvent", serverBus)) :: BindableEvent; killBus.Name = "EnemyKilled"
+	local dummyBus = (serverBus:FindFirstChild("DummyHit") or Instance.new("BindableEvent", serverBus)) :: BindableEvent; dummyBus.Name = "DummyHit"
 
 	local lastEnemyHit: { [Instance]: number } = {}
 	local lastEnemyDead: { [Instance]: boolean } = {}
@@ -438,6 +444,13 @@ function group.Start()
 						dmg = (eroot:GetAttribute("LastHitDmg") :: number?) or 0,
 						crit = eroot:GetAttribute("LastHitCrit") == true,
 					})
+					if eroot:GetAttribute("IsDummy") == true then
+						local atkUid = (eroot:GetAttribute("LastAttackerId") :: number?) or 0
+						local atkPlr = if atkUid ~= 0 then Players:GetPlayerByUserId(atkUid) else nil
+						if atkPlr then
+							dummyBus:Fire(atkPlr, eroot:GetAttribute("LastHitHotbar") == true)
+						end
+					end
 				end
 				local hp = (eroot:GetAttribute("Hp") :: number?) or 0
 				local wasDead = lastEnemyDead[eroot] == true

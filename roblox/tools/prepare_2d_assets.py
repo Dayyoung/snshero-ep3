@@ -396,11 +396,58 @@ def build_phase2a() -> None:
     print(f"\nPhase 2-A 2D Summary: {len(entries)} total ({cached_cnt} cached, {new_cnt} new ready for upload)")
 
 
+def build_phase2c() -> None:
+    """Prepares Phase 2-C Story Portraits (4x4 @ 256px) and 8-Class Portraits (4x2 @ 256px)."""
+    OUT_IMAGES.mkdir(parents=True, exist_ok=True)
+    manifest = load_manifest()
+    entries: list[dict] = []
+
+    # 1. 8-Class Portrait Atlas (4x2 @ 256px = 1024x512)
+    class_portraits = [
+        ("barbarian", PUBLIC_DIR / "dia-assets/classes/barbarian.png"),
+        ("sorceress", PUBLIC_DIR / "dia-assets/classes/sorceress.png"),
+        ("amazon", PUBLIC_DIR / "dia-assets/classes/amazon.png"),
+        ("paladin", PUBLIC_DIR / "dia-assets/classes/paladin.png"),
+        ("necromancer", PUBLIC_DIR / "dia-assets/classes/necromancer.png"),
+        ("assassin", PUBLIC_DIR / "dia-assets/classes/assassin.png"),
+        ("druid", PUBLIC_DIR / "dia-assets/classes/druid.png"),
+        ("warlock", PUBLIC_DIR / "dia-assets/classes/warlock.png"),
+    ]
+    entries.append(pack_atlas_grid("atlas_classes_v2", class_portraits, 4, 2, 256))
+
+    # 2. Act 1 Story Portrait Atlas (4x4 @ 256px = 1024x1024)
+    story_portraits = [
+        ("kadan", PUBLIC_DIR / "hs-assets/upper-hd/041_Kadan.webp"),
+        ("gawain", PUBLIC_DIR / "hs-assets/upper-hd/045_Gawain.webp"),
+        ("grimli", PUBLIC_DIR / "hs-assets/upper-hd/074_Grimli.webp"),
+        ("malfuon", PUBLIC_DIR / "hs-assets/upper-hd/066_Malfuon.webp"),
+        ("celia", PUBLIC_DIR / "hs-assets/upper-hd/062_Celia.webp"),
+        ("aleksandar", PUBLIC_DIR / "hs-assets/upper-hd/050_Aleksandar.webp"),
+        ("elwin", PUBLIC_DIR / "hs-assets/characters/cutouts/042_Elwin.webp"),
+        ("hercul", PUBLIC_DIR / "hs-assets/upper-hd/049_Hercul.webp"),
+        ("fenrir", PUBLIC_DIR / "hs-assets/upper-hd/081_Fenrir.webp"),
+        ("artus", PUBLIC_DIR / "hs-assets/upper-hd/060_Death_Knight_Artus.webp"),
+        ("belphegor", PUBLIC_DIR / "hs-assets/upper-hd/013_Belphegor.webp"),
+        ("gorgo", PUBLIC_DIR / "hs-assets/upper-hd/089_Medusa_Gorgo.webp"),
+        ("bargast", PUBLIC_DIR / "hs-assets/bosses/cutouts/boss_bargast.webp"),
+        ("ignis", PUBLIC_DIR / "hs-assets/upper-hd/011_Ignis.webp"),
+        ("lucian", PUBLIC_DIR / "hs-assets/upper-hd/061_Lucian.webp"),
+        ("raider", PUBLIC_DIR / "hs-assets/upper-hd/069_Gandar.webp"),
+    ]
+    entries.append(pack_atlas_grid("atlas_portraits_act1", story_portraits, 4, 4, 256))
+
+    new_cnt, cached_cnt = merge_entries(manifest, entries)
+    save_manifest(manifest)
+    print(f"\nPhase 2-C Portraits Summary: {len(entries)} total ({cached_cnt} cached, {new_cnt} new ready for upload)")
+
+
 if __name__ == "__main__":
     mode = sys.argv[1] if len(sys.argv) > 1 else "phase1"
     if mode == "phase1":
         build_phase1()
     elif mode == "phase2a":
         build_phase2a()
+    elif mode == "phase2c":
+        build_phase2c()
     else:
         raise SystemExit(f"Unknown mode: {mode}")

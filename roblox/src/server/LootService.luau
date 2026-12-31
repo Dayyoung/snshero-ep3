@@ -35,7 +35,9 @@ function LootService.computeStats(prof: ProfileStore.Profile): D2Formulas.Derive
 		prof.equipped,
 		prof.altarHp,
 		prof.altarAtk,
-		prof.altarCrit
+		prof.altarCrit,
+		prof.storyRelics,
+		prof.rebirthCount
 	)
 end
 
@@ -54,6 +56,9 @@ end
 function LootService.syncPlayer(player: Player, resetVitals: boolean?)
 	local prof = ProfileStore.get(player)
 	local build = ProfileStore.ensureBuild(prof, prof.activeClass)
+	if not build.presetId or build.hotbar[2] == "" then
+		applyPresetToBuild(prof, prof.activeClass, build.presetId)
+	end
 	local stats = LootService.computeStats(prof)
 
 	local ch = player.Character
@@ -103,6 +108,15 @@ function LootService.syncPlayer(player: Player, resetVitals: boolean?)
 			altarCrit = prof.altarCrit or 0,
 			questStep = prof.questStep or 1,
 			questKills = prof.questKills or 0,
+			classPicked = prof.classPicked == true,
+			tutorialStep = prof.tutorialStep or 0,
+			tutorialHits = prof.tutorialHits or 0,
+			storyEp = prof.storyEp or 1,
+			storyCompleted = prof.storyCompleted or {},
+			storyRelics = prof.storyRelics or {},
+			rebirthCount = prof.rebirthCount or 0,
+			isStudio = RunService:IsStudio(),
+			dataStoreOnline = ProfileStore.isDataStoreOnline(),
 			build = build,
 			equipped = prof.equipped,
 			inventory = prof.inventory,
@@ -111,15 +125,23 @@ function LootService.syncPlayer(player: Player, resetVitals: boolean?)
 	end
 end
 
+-- Forward declaration for automatic preset skill allocation
+local applyPresetToBuild: (prof: ProfileStore.Profile, classId: string, presetId: string?) -> ()
+
 function LootService.grantXpAndGold(player: Player, xpGain: number, goldGain: number)
 	local prof = ProfileStore.get(player)
-	prof.xp += xpGain
-	prof.gold += goldGain
+	local rbMult = 1 + (prof.rebirthCount or 0) * 0.20
+	prof.xp += math.floor(xpGain * rbMult + 0.5)
+	prof.gold += math.floor(goldGain * rbMult + 0.5)
 	local leveled = false
 	while prof.xp >= xpForNextLevel(prof.level) do
 		prof.xp -= xpForNextLevel(prof.level)
 		prof.level += 1
 		leveled = true
+	end
+	if leveled then
+		local build = ProfileStore.ensureBuild(prof, prof.activeClass)
+		applyPresetToBuild(prof, prof.activeClass, build.presetId)
 	end
 	ProfileStore.markDirty(player)
 	LootService.syncPlayer(player, leveled)
@@ -286,6 +308,74 @@ local function investWithPrereqs(build: ProfileStore.ClassBuild, skillId: string
 	return ptsLeft
 end
 
+-- Automatically allocates skills & fills all 4 hotbar slots [Q/E/R/F] from a chosen Build Preset
+applyPresetToBuild = function(prof: ProfileStore.Profile, classId: string, presetId: string?)
+	local cls = SkillsData.CLASSES[classId]
+	if not cls then return end
+	local chosen: SkillsData.PresetDef? = nil
+	if presetId and presetId ~= "" then
+		for _, pr in cls.presets do
+			if pr.id == presetId then chosen = pr; break end
+		end
+	end
+	if not chosen then
+		chosen = cls.presets[1]
+	end
+	if not chosen then return end
+
+	local build = ProfileStore.ensureBuild(prof, classId)
+	build.skills = {}
+	build.presetId = chosen.id
+
+	-- 1) Immediately unlock the preset's 4 signature skills at Lv.1 and assign them to Q/E/R/F hotbar
+	build.hotbar = { "", "", "", "" }
+	local used: { [string]: boolean } = {}
+	local hIdx = 1
+	for _, sid in chosen.skillBar do
+		local sk = SkillsData.SKILLS[sid]
+		if hIdx <= 4 and sk and SkillsData.isEquippable(sk) and not used[sid] then
+			build.skills[sid] = 1
+			build.hotbar[hIdx] = sid
+			used[sid] = true
+			hIdx += 1
+		end
+	end
+	-- Fill any remaining empty slot with class starter / active skills so all 4 buttons are always ready
+	if hIdx <= 4 then
+		for _, tree in cls.trees do
+			for _, sid in tree.skillIds do
+				local sk = SkillsData.SKILLS[sid]
+				if hIdx <= 4 and sk and SkillsData.isEquippable(sk) and not used[sid] then
+					build.skills[sid] = 1
+					build.hotbar[hIdx] = sid
+					used[sid] = true
+					hIdx += 1
+				end
+			end
+		end
+	end
+
+	-- 2) Invest remaining level-earned skill points automatically following the preset's priority plan
+	local ptsLeft = math.max(0, D2Formulas.getTotalSkillPoints(prof.level))
+	for _, step in chosen.plan do
+		if ptsLeft <= 0 then break end
+		local sk = SkillsData.SKILLS[step.id]
+		if not sk then continue end
+		local target = math.min(sk.maxRank, step.rank)
+		while ptsLeft > 0 and (build.skills[step.id] or 0) < target do
+			build.skills[step.id] = (build.skills[step.id] or 0) + 1
+			ptsLeft -= 1
+		end
+	end
+	-- Pour any leftover points into the preset's main signature skill (slot 1)
+	if ptsLeft > 0 and build.hotbar[1] ~= "" then
+		local mainSk = SkillsData.SKILLS[build.hotbar[1]]
+		if mainSk then
+			build.skills[mainSk.id] = math.min(mainSk.maxRank, (build.skills[mainSk.id] or 1) + ptsLeft)
+		end
+	end
+end
+
 function LootService.handleAction(player: Player, req: any)
 	if type(req) ~= "table" then return end
 	local prof = ProfileStore.get(player)
@@ -295,7 +385,10 @@ function LootService.handleAction(player: Player, req: any)
 		local cid = tostring(req.classId)
 		if SkillsData.CLASSES[cid] then
 			prof.activeClass = cid
-			ProfileStore.ensureBuild(prof, cid)
+			local build = ProfileStore.ensureBuild(prof, cid)
+			if not build.presetId or build.hotbar[2] == "" then
+				applyPresetToBuild(prof, cid, build.presetId)
+			end
 			ProfileStore.markDirty(player)
 			LootService.syncPlayer(player, true)
 		end
@@ -380,47 +473,7 @@ function LootService.handleAction(player: Player, req: any)
 		local presetId = tostring(req.presetId)
 		local cls = SkillsData.CLASSES[prof.activeClass]
 		if not cls then return end
-		local chosen: SkillsData.PresetDef? = nil
-		for _, pr in cls.presets do
-			if pr.id == presetId then chosen = pr; break end
-		end
-		if not chosen then return end
-
-		local build = ProfileStore.ensureBuild(prof, prof.activeClass)
-		build.skills = {}
-		build.presetId = chosen.id
-		local ptsLeft = D2Formulas.getTotalSkillPoints(prof.level)
-		for _, step in chosen.plan do
-			if ptsLeft <= 0 then break end
-			local sk = SkillsData.SKILLS[step.id]
-			if not sk or prof.level < sk.reqLevel then continue end
-			local target = math.min(sk.maxRank, step.rank)
-			while ptsLeft > 0 and (build.skills[step.id] or 0) < target do
-				local before = ptsLeft
-				ptsLeft = investWithPrereqs(build, step.id, prof.level, ptsLeft)
-				if ptsLeft == before then break end
-			end
-		end
-		-- Fallback: ensure starter skill learned if preset targets require higher level
-		if ptsLeft == D2Formulas.getTotalSkillPoints(prof.level) then
-			build.skills[cls.starterSkillId] = 1
-		end
-		-- Populate 4-slot hotbar from preset skillBar (using unlocked skills first, then any learned active skills)
-		build.hotbar = { "", "", "", "" }
-		local used: { [string]: boolean } = {}
-		local hIdx = 1
-		for _, sid in chosen.skillBar do
-			local sk = SkillsData.SKILLS[sid]
-			if hIdx <= 4 and sk and (build.skills[sid] or 0) >= 1 and SkillsData.isEquippable(sk) and not used[sid] then
-				build.hotbar[hIdx] = sid; used[sid] = true; hIdx += 1
-			end
-		end
-		for sid, rank in build.skills do
-			local sk = SkillsData.SKILLS[sid]
-			if hIdx <= 4 and rank >= 1 and sk and SkillsData.isEquippable(sk) and not used[sid] then
-				build.hotbar[hIdx] = sid; used[sid] = true; hIdx += 1
-			end
-		end
+		applyPresetToBuild(prof, prof.activeClass, presetId)
 		ProfileStore.markDirty(player)
 		LootService.syncPlayer(player, true)
 		if toastRemote then
@@ -434,6 +487,7 @@ function LootService.handleAction(player: Player, req: any)
 		end
 		prof.gold -= cost
 		prof.builds[prof.activeClass] = ProfileStore.makeDefaultBuild(prof.activeClass)
+		applyPresetToBuild(prof, prof.activeClass, nil)
 		ProfileStore.markDirty(player)
 		LootService.syncPlayer(player, true)
 		if toastRemote then
@@ -540,6 +594,66 @@ function LootService.handleAction(player: Player, req: any)
 		end
 	elseif act == "request_state" then
 		LootService.syncPlayer(player, false)
+	elseif act == "studio_boost_lv" and RunService:IsStudio() then
+		prof.level = math.min(30, (prof.level or 1) + 5)
+		prof.gold = (prof.gold or 0) + 500
+		local build = ProfileStore.ensureBuild(prof, prof.activeClass)
+		applyPresetToBuild(prof, prof.activeClass, build.presetId)
+		ProfileStore.markDirty(player)
+		task.spawn(ProfileStore.save, player, false)
+		LootService.syncPlayer(player, true)
+		if toastRemote then
+			toastRemote:FireClient(player, { kind = "levelup", level = prof.level })
+		end
+	elseif act == "studio_next_ep" and RunService:IsStudio() then
+		prof.classPicked = true
+		prof.tutorialStep = 3
+		if (prof.storyEp or 1) <= 40 then
+			prof.storyCompleted[prof.storyEp] = true
+			prof.storyEp = math.min(41, (prof.storyEp or 1) + 1)
+		else
+			prof.storyEp = 1
+		end
+		ProfileStore.markDirty(player)
+		task.spawn(ProfileStore.save, player, false)
+		LootService.syncPlayer(player, false)
+	elseif act == "studio_jump_act" and RunService:IsStudio() then
+		prof.classPicked = true
+		prof.tutorialStep = 3
+		local cur = prof.storyEp or 1
+		if cur < 11 then
+			for i = 1, 10 do prof.storyCompleted[i] = true end
+			prof.storyEp = 11
+			prof.level = math.max(prof.level, 10)
+		elseif cur < 21 then
+			for i = 1, 20 do prof.storyCompleted[i] = true end
+			prof.storyEp = 21
+			prof.level = math.max(prof.level, 20)
+		elseif cur < 31 then
+			for i = 1, 30 do prof.storyCompleted[i] = true end
+			prof.storyEp = 31
+			prof.level = math.max(prof.level, 30)
+		else
+			for i = 1, 40 do prof.storyCompleted[i] = true end
+			prof.storyEp = 41
+			prof.level = math.max(prof.level, 40)
+			local storyEv = ReplicatedStorage:FindFirstChild("Remotes") and ReplicatedStorage.Remotes:FindFirstChild("StoryEvent") :: RemoteEvent?
+			if storyEv then
+				storyEv:FireClient(player, { kind = "ending_credits" })
+			end
+		end
+		local build = ProfileStore.ensureBuild(prof, prof.activeClass)
+		applyPresetToBuild(prof, prof.activeClass, build.presetId)
+		ProfileStore.markDirty(player)
+		task.spawn(ProfileStore.save, player, false)
+		LootService.syncPlayer(player, true)
+	elseif act == "studio_force_save" and RunService:IsStudio() then
+		ProfileStore.markDirty(player)
+		ProfileStore.save(player, false)
+		LootService.syncPlayer(player, false)
+		if toastRemote then
+			toastRemote:FireClient(player, { kind = "saved_ok", online = ProfileStore.isDataStoreOnline() })
+		end
 	end
 end
 

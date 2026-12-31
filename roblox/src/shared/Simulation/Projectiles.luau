@@ -18,7 +18,7 @@ end
 function group.spawn(
 	ownerId: number, team: string, projKey: string, origin: Vector3, dirXZ: Vector3,
 	speed: number, dmg: number, ttl: number, splashRadius: number, freezeSec: number, sessionSlot: number,
-	spinRate: number?
+	spinRate: number?, isHotbar: boolean?
 )
 	local folder = getFolder()
 	if not folder then return end
@@ -34,9 +34,13 @@ function group.spawn(
 	p:SetAttribute("PK", projKey)
 	p:SetAttribute("Dir", Vector3.new(d.X, d.Z, speed))
 	p:SetAttribute("Hit", Vector3.new(dmg, splashRadius, freezeSec))
-	p:SetAttribute("Own", Vector3.new(ownerId, sessionSlot, time() + ttl))
+	p:SetAttribute("OwnId", ownerId)
+	p:SetAttribute("Own", Vector2.new(sessionSlot, time() + ttl))
 	if spinRate and spinRate ~= 0 then
 		p:SetAttribute("Spin", spinRate)
+	end
+	if isHotbar then
+		p:SetAttribute("HB", true)
 	end
 	p:SetAttribute("Removed", false)
 	p.Parent = folder
@@ -45,7 +49,7 @@ function group.spawn(
 	end
 end
 
-local function damageEnemy(enemyRoot: BasePart, dmg: number, ownerId: number, freezeSec: number, isCrit: boolean)
+local function damageEnemy(enemyRoot: BasePart, dmg: number, ownerId: number, freezeSec: number, isCrit: boolean, isHotbar: boolean)
 	if RunService:GetPredictionStatus(enemyRoot) == Enum.PredictionStatus.None then return end
 	local hp = (enemyRoot:GetAttribute("Hp") :: number?) or 0
 	if hp <= 0 then return end
@@ -53,6 +57,7 @@ local function damageEnemy(enemyRoot: BasePart, dmg: number, ownerId: number, fr
 	enemyRoot:SetAttribute("HitSeq", ((enemyRoot:GetAttribute("HitSeq") :: number?) or 0) + 1)
 	enemyRoot:SetAttribute("LastHitDmg", dmg)
 	enemyRoot:SetAttribute("LastHitCrit", isCrit)
+	enemyRoot:SetAttribute("LastHitHotbar", isHotbar)
 	enemyRoot:SetAttribute("LastHitAt", time())
 	enemyRoot:SetAttribute("LastAttackerId", ownerId)
 	if freezeSec > 0 then enemyRoot:SetAttribute("SlowUntil", time() + freezeSec) end
@@ -68,8 +73,8 @@ function group.Simulate(deltaTime: number)
 		if not inst:IsA("BasePart") or inst:GetAttribute("Removed") == true then continue end
 		if RunService:GetPredictionStatus(inst) == Enum.PredictionStatus.None then continue end
 
-		local own = (inst:GetAttribute("Own") :: Vector3?) or Vector3.zero
-		if now >= own.Z then inst:SetAttribute("Removed", true); continue end
+		local own = (inst:GetAttribute("Own") :: Vector2?) or Vector2.zero
+		if now >= own.Y then inst:SetAttribute("Removed", true); continue end
 
 		local dv = (inst:GetAttribute("Dir") :: Vector3?) or Vector3.new(1, 0, 42)
 		local spin = (inst:GetAttribute("Spin") :: number?) or 0
@@ -90,7 +95,8 @@ function group.Simulate(deltaTime: number)
 		local team = (inst:GetAttribute("Tm") :: string?) or "player"
 		local pkey = (inst:GetAttribute("PK") :: string?) or ""
 		local dmg, splash, freezeSec = hv.X, hv.Y, hv.Z
-		local ownerId, slot = math.floor(own.X + 0.5), math.floor(own.Y + 0.5)
+		local ownerId = (inst:GetAttribute("OwnId") :: number?) or 0
+		local slot = math.floor(own.X + 0.5)
 
 		if team == "player" and enemiesFolder then
 			local hitEnemy: BasePart? = nil
@@ -104,16 +110,17 @@ function group.Simulate(deltaTime: number)
 				local step = math.floor(now * 60 + 0.5)
 				local isCrit = Random.new(step * 1000003 + ownerId):NextNumber() < 0.22
 				local finalDmg = if isCrit then math.floor(dmg * 1.65) else dmg
+				local isHotbar = inst:GetAttribute("HB") == true
 				if splash > 0 then
 					for _, enemy in enemiesFolder:GetChildren() do
 						local eroot = enemy:FindFirstChild("HumanoidRootPart") :: BasePart?
 						if not eroot or (eroot:GetAttribute("SessionSlot") or 0) ~= slot then continue end
 						if Vector3.new(eroot.Position.X - nextPos.X, 0, eroot.Position.Z - nextPos.Z).Magnitude <= splash then
-							damageEnemy(eroot, finalDmg, ownerId, freezeSec, isCrit)
+							damageEnemy(eroot, finalDmg, ownerId, freezeSec, isCrit, isHotbar)
 						end
 					end
 				else
-					damageEnemy(hitEnemy, finalDmg, ownerId, freezeSec, isCrit)
+					damageEnemy(hitEnemy, finalDmg, ownerId, freezeSec, isCrit, isHotbar)
 				end
 				inst:SetAttribute("Removed", true)
 			end

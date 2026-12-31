@@ -362,9 +362,15 @@ function CoopDirector.start(spawnEnemyCallback: any)
 			end
 		elseif act == "leave_lobby" then
 			removeFromLobbies(player)
-		elseif act == "warp_plaza" then
+		elseif act == "warp_plaza" or act == "warp_boss_plaza" then
 			removeFromLobbies(player)
 			warpPlayer(player, WorldConfig.SPAWN_BOSS_PLAZA, 0)
+		elseif act == "warp_wilds" then
+			removeFromLobbies(player)
+			warpPlayer(player, Vector3.new(74, 3.2, 0), 0)
+		elseif act == "warp_court" then
+			removeFromLobbies(player)
+			warpPlayer(player, Vector3.new(230, 3.2, 0), 0)
 		elseif act == "warp_town" then
 			removeFromLobbies(player)
 			-- Remove from active session if inside one

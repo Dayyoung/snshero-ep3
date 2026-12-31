@@ -17,6 +17,7 @@ local ProfileStore = require(script.Parent:WaitForChild("ProfileStore"))
 local LeaderboardService = require(script.Parent:WaitForChild("LeaderboardService"))
 local LootService = require(script.Parent:WaitForChild("LootService"))
 local CoopDirector = require(script.Parent:WaitForChild("CoopDirector"))
+local StoryService = require(script.Parent:WaitForChild("StoryService"))
 
 local PLAYER_GROUP = "SNSHeroPlayers"
 local ENEMY_GROUP = "SNSHeroEnemies"
@@ -189,6 +190,7 @@ local function onPlayerAdded(player: Player)
 	LeaderboardService.setupPlayer(player, prof.level, prof.towerBestFloor, prof.lucianKills)
 	player.CharacterAdded:Connect(function(ch) setupCharacter(player, ch) end)
 	if player.Character then task.spawn(setupCharacter, player, player.Character) end
+	StoryService.onPlayerReady(player)
 end
 
 Players.PlayerAdded:Connect(onPlayerAdded)
@@ -198,5 +200,6 @@ Players.PlayerRemoving:Connect(function(p) ProfileStore.save(p, true) end)
 -- Start authoritative services
 LootService.start()
 CoopDirector.start(spawnEnemy)
+StoryService.start(spawnEnemy)
 
-print("[SNSHero v1.0 Server] Elwin Hub + Act 1 Wilds + Lucian Boss + Boss-Nearby Co-op Tower READY!")
+print("[SNSHero v2.0 Server] 8-Class D2 + Scarecrow Tutorial + Act 1 Story Mid-Bosses + Co-op Tower READY!")
