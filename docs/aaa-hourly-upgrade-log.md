@@ -873,3 +873,17 @@
     - **오버킬 연쇄 폭발(`overkillQueryBuf`, `lastOverkillBlastAt`)**: 처형 피니셔·치명타·피버 상태에서 비보스 몬스터를 초과 피해로 처치 시(350ms 쿨다운, 재귀 방지 `allowOverkill=false`) 반경 `88px` 주변 적에게 처치 타격의 `35%`(최대 `1.8×` ATK) 광역 폭발·넉백·그을음·크림슨-골드 충격파·햅틱(`10ms`) 발동.
     - **성진 피버 종결 폭발(`triggerFeverSupernova`)**: 성진 피버 종료 순간 반경 `178px` 범위에 `2.4×` ATK(처형 가능·보스 무력화 `+18`) 슈퍼노바 충격파와 `0.045s` 히트스톱·카메라 쉐이크(`5.4`)·모바일 햅틱(`24ms`)·이중 황금/에메랄드 링을 방출해 피버에 확실한 클라이맥스를 부여.
 - **빌드 검증 결과**: `npx tsc --noEmit` 통과(에러 0건), `npm run build` 성공(`vite build` 33.52s + `post-build.js`), `public/version.json`·`public/sitemap.xml` 원복 완료.
+
+## AAA-046
+- **실행 일시**: 2027-01-02 14:21 KST
+- **작업 브랜치**: `dev`
+- **선정 영역**: 영역 (2) 비주얼·UI/UX·아트 완성도 (다이제틱 마검 연격 회전 원소 문장 & 성진 피버 폭발 예고 링, 오픈월드 256×256 Zero-GC 비네팅 캐시 및 엘윈 마을·선술집 60fps 조명 최적화)
+- **안티-클러터 준수**: 신규 HUD 버튼·게이지·모달 0건. AAA-045의 마검 연격·피버 폭발 타이밍을 영웅 발밑 캔버스 다이제틱 링만으로 시각화해 화면 밀도를 유지했으며, `prefers-reduced-motion`·`perfTier === 'low'`·Zero-Emoji·`ko`/`en`·`localStorage` 100% 하위 호환.
+- **핵심 변경 파일 및 내용**:
+  - `src/quest/arenaEngine.ts`
+    - **다이제틱 마검 연격 회전 원소 문장(`spellbladeTimer > 0`)**: 액티브 스킬 시전 후 다음 기본 공격이 강화된 상태임을 영웅 발밑의 스킬 원소 색상 이중 회전 아크(반경 `33px`) 및 Zero-GC 글로우 스탬프로 직관적으로 표시.
+    - **성진 피버 슈퍼노바 폭발 예고 펄스**: 피버 종료 1.25초 전부터 카운트다운 링이 크림슨-골드 펄스로 전환되며 외곽 확장 예고 링이 나타나 178px 종결 폭발 타이밍을 자연스럽게 인지 가능.
+  - `src/quest/engine.ts`
+    - **오픈월드 Zero-GC 비네팅 캐시(`getFieldVignetteStamp`)**: 매 프레임 60~240회 동적 할당되던 풀스크린 `createRadialGradient`(시네마틱 깊이·저체력·피격·치명타 비네팅)를 사전 베이킹된 `256×256` 오프스크린 캔버스 3종(`fieldDepthVigCanvas`·`fieldDangerVigCanvas`·`fieldGoldVigCanvas`) + `globalAlpha` 합성으로 전면 교체(`destroy()` 해제 포함).
+    - **엘윈 마을·선술집 조명 Zero-GC 최적화**: 선술집 벽난로·촛불 및 엘윈 기지마을 가로등의 매 프레임 `createRadialGradient` 생성을 캐시된 `getCachedRadialStamp('warm')` + `reducedMotion` 대응으로 교체해 60fps 안정성 향상.
+- **빌드 검증 결과**: `npx tsc --noEmit` 통과(에러 0건), `npm run build` 성공(`vite build` 32.75s + `post-build.js`), `public/version.json`·`public/sitemap.xml` 원복 완료.
