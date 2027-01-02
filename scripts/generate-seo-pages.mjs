@@ -679,7 +679,7 @@ ${FAVICON_HEAD_SNIPPET}
   // Build /en/game from dist/game/index.html with full English OG/Twitter/JSON-LD/noscript parity
   const gameDistHtml = fs.readFileSync(path.join(distDir, 'game/index.html'), 'utf8');
   const enGameDesc =
-    "Launch SNSHero: Kadan's Journey free in your browser with zero install! Explore a 40-episode open-world Action RPG with 4-way Elemental Reactions, Boss Guard-Break, hourly :30 World Siege, Elwin Colosseum, 12 Runewords & Multi-Runeword Resonance, 6 Account Masteries, 16-track OST, and one-handed AUTO mode.";
+    "Launch SNSHero: Kadan's Journey free in your browser with zero install! Explore a 40-episode open-world Action RPG with 4-way Elemental Reactions, Projectile Deflection & Execution Finishers, hourly :30 World Siege, Elwin Colosseum, 4-Piece Set Capstones, 12 Skill Synergies, 12 Runewords, Reincarnation Prestige Mastery, 16-track OST, and one-handed AUTO mode.";
   const enGameOgTitle = "SNSHero : Kadan's Journey — 40-Episode Free Browser Action RPG";
   const enGameImgAlt = "SNSHero: Kadan's Journey 40-episode open-world browser Action RPG gameplay";
   const enGameJsonLd = JSON.stringify({
@@ -704,14 +704,14 @@ ${FAVICON_HEAD_SNIPPET}
           priceCurrency: 'USD',
         },
         featureList: [
-          '40-Episode Open-World Campaign & 4-Act Chronicle Mastery',
-          '4-Hero Party Ultimates, 4-Way Elemental Reactions & Boss Guard-Break Combat',
+          '40-Episode Open-World Campaign, 4-Act Chronicle Mastery & 4-Tier Reincarnation Prestige Mastery (NG+1~10)',
+          '4-Hero Party Ultimates, 4-Way Elemental Reactions, Boss Guard-Break, Projectile Deflection & Execution Finishers',
           'Synchronized Hourly :30 World Siege & Siege Conqueror Mastery',
           'Elwin Grand Colosseum 1v1 Arena & Endless Tower Waves',
-          '4 Legendary Gear Sets, 12 Runewords & Multi-Runeword Resonance, 3D Library & 16-Track Original OST',
+          '4-Piece Legendary Set Capstones, 12 Cross-Build Skill Synergies, 12 Runewords & Resonance, 3D Library & 16-Track OST',
         ],
         description:
-          "Play SNSHero: Kadan's Journey instantly in your browser with zero download or sign-up. Conquer a 40-episode open-world Action RPG featuring 4-way Elemental Reactions, hourly :30 World Siege, Elwin Colosseum, Endless Tower, 12 Runewords with Multi-Runeword Resonance, 6 Account Masteries, and a 16-track Original OST.",
+          "Play SNSHero: Kadan's Journey instantly in your browser with zero download or sign-up. Conquer a 40-episode open-world Action RPG featuring 4-way Elemental Reactions, Projectile Deflection & Execution Finishers, hourly :30 World Siege, Elwin Colosseum, Endless Tower, 4-Piece Set Capstones, 12 Skill Synergies, 12 Runewords, Reincarnation Prestige Mastery, and a 16-track Original OST.",
       },
       {
         '@type': 'FAQPage',
@@ -739,7 +739,7 @@ ${FAVICON_HEAD_SNIPPET}
   const enGameNoscript = `<noscript>
     <main style="max-width:760px;margin:0 auto;padding:24px;font-family:sans-serif;color:#241c17;">
       <h1>SNSHero : Kadan's Journey — 40-Episode Free Browser Action RPG</h1>
-      <p>Play the original 40-episode open-world Action RPG with 4-hero Tower wave combat, 4-way Elemental Reactions, hourly :30 World Siege, Elwin Colosseum, 12 Runewords &amp; Multi-Runeword Resonance, and Elwin Base Village (3D Library, 3D Cinema &amp; 16-Track OST) directly in your browser with zero download or sign-up.</p>
+      <p>Play the original 40-episode open-world Action RPG with 4-hero Tower wave combat, 4-way Elemental Reactions, Projectile Deflection &amp; Execution Finishers, hourly :30 World Siege, Elwin Colosseum, 4-Piece Set Capstones, 12 Skill Synergies, 12 Runewords &amp; Resonance, Reincarnation Prestige Mastery, and Elwin Base Village (3D Library, 3D Cinema &amp; 16-Track OST) directly in your browser with zero download or sign-up.</p>
       <nav>
         <a href="/en/">Official Showcase</a> · <a href="/game">한국어 액션 RPG</a> · <a href="/en/book/">40-EP Web Novel</a> · <a href="/en/webtoon/">40-EP Webtoon</a> · <a href="/en/community/">Community</a>
       </nav>

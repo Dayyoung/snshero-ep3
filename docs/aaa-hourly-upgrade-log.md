@@ -843,3 +843,21 @@
   - `src/quest/components/QuestEndingCreditsOverlay.tsx`
     - 환생 안내 모달의 구형 계승 수치(`+6 ATK, +25 HP`)를 실제 스탯 공식(`+10 ATK, +45 HP`)과 동기화하고, 다음 환생 회차에 활성화되는 **환생 초월 마스터리 칭호·효과** 미리보기 행을 통합.
 - **빌드 검증 결과**: `npx tsc --noEmit` 통과(에러 0건), `npm run build` 성공(`vite build` 39.08s + `post-build.js`), `public/version.json`·`public/sitemap.xml` 원복 완료.
+
+## AAA-044
+- **실행 일시**: 2027-01-02 12:07 KST
+- **작업 브랜치**: `dev`
+- **선정 영역**: 영역 (4) 마케팅·바이럴·유입 전환 (빌드 도전장 공유 카드 치명타율 100배 표기 버그 수정 및 4세트·12종 스킬 시너지·환생 초월 칭호 통합, 제40화 엔딩 공유 환생 칭호 연동, 한·영 `/game`·`/en/game/` SEO·JSON-LD·`<noscript>` 최신화)
+- **안티-클러터 준수**: 신규 HUD 버튼·모달·배너 0건. 기존 인벤토리 빌드 공유 버튼과 제40화 엔딩 공유 버튼의 출력 품질(치명타율 정확도·시너지·환생 칭호)과 검색·소셜 메타데이터만 고도화. Zero-Emoji·`ko`/`en` 이중 언어·`localStorage` 100% 하위 호환.
+- **핵심 변경 파일 및 내용**:
+  - `src/quest/components/InventoryModal.tsx`
+    - **바이럴 빌드 카드 치명타율 100배 표기 버그 수정**: 이미 백분율 정수인 `totalStats.critChance`에 `* 100`을 중복 곱해 `1200%`로 표기되던 결함을 `Math.round(totalStats.critChance || 0)`로 바로잡음.
+    - 빌드 공유 시 활성화된 **12종 스킬 각성 시너지(`activeSynergyLabels`)**와 **환생 초월 마스터리 칭호(`reincarnationMastery.activeTier`)**를 최우선 하이라이트로 전달.
+  - `src/quest/shareBridge.ts`
+    - `HeroBuildShareParams`에 `activeSynergyLabels?: string[]`를 추가하고, 1200×630 빌드 도전장 PNG 카드의 세트 행을 `세트·시너지 / SETS & SYN`으로 확장해 4세트 캡스톤과 각성 스킬 시너지를 함께 노출.
+    - `VictoryShareParams`에 `prestigeTitle?: string`을 추가해 제40화 완결·환생 공유 문구에 해금된 환생 초월 칭호가 자동 포함되도록 개선.
+  - `src/quest/components/QuestEndingCreditsOverlay.tsx`
+    - 제40화 엔딩 공유(`handleShareFinale`) 시 다음 환생 회차에 해금되는 환생 초월 마스터리 칭호(`getReincarnationMasterySummary`)를 자동 주입.
+  - `game.html` & `scripts/generate-seo-pages.mjs`
+    - 한국어 `/game` 및 영문 `/en/game/`의 `<meta name="description">`, JSON-LD `VideoGame.featureList`·`description`, `<noscript>` 본문을 최신 코어 피처(4원소 반응·탄환 반사·처형 피니셔, 4세트 캡스톤·12종 스킬 시너지·12종 룬워드·4티어 환생 초월 마스터리)와 1:1 동기화.
+- **빌드 검증 결과**: `npx tsc --noEmit` 통과(에러 0건), `npm run build` 성공(`vite build` 33.04s + `post-build.js` 190개 다국어 SEO 페이지 생성), `public/version.json`·`public/sitemap.xml` 원복 완료.
