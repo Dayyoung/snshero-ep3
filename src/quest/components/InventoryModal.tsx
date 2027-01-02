@@ -313,6 +313,13 @@ export const InventoryModal: React.FC<InventoryModalProps> = ({
                       : totalStats.runewordResonance.activeTier.nameEn,
                   );
                 }
+                if (totalStats.heroFellowship.activeTier) {
+                  masteryLabels.push(
+                    isKo
+                      ? totalStats.heroFellowship.activeTier.nameKo
+                      : totalStats.heroFellowship.activeTier.nameEn,
+                  );
+                }
                 if (totalStats.reincarnationMastery.activeTier) {
                   masteryLabels.unshift(
                     isKo
@@ -508,6 +515,26 @@ export const InventoryModal: React.FC<InventoryModalProps> = ({
                           {isKo
                             ? `· 다음 공명 +${totalStats.enhanceResonance.nextTier.threshold}`
                             : `· Next +${totalStats.enhanceResonance.nextTier.threshold}`}
+                        </span>
+                      )}
+                    </div>
+                  )}
+                  {totalStats.heroFellowship.activeTier && (
+                    <div
+                      data-testid="inv-hero-fellowship-row"
+                      className="mt-1.5 flex flex-wrap items-center gap-1.5 border-t border-[#ded3c7] pt-1.5 text-[10px] font-bold tabular-nums text-[#365f4d] sm:text-[11px]"
+                    >
+                      <Sparkles className="h-3 w-3 shrink-0 text-[#365f4d]" aria-hidden="true" />
+                      <span>
+                        {isKo
+                          ? `${totalStats.heroFellowship.activeTier.nameKo} (특성 Lv.${totalStats.heroFellowship.totalRanks})`
+                          : `${totalStats.heroFellowship.activeTier.nameEn} (Traits Lv.${totalStats.heroFellowship.totalRanks})`}
+                      </span>
+                      {totalStats.heroFellowship.nextTier && (
+                        <span className="font-normal text-[#574b42]">
+                          {isKo
+                            ? `· 다음 Lv.${totalStats.heroFellowship.nextTier.minRanks}`
+                            : `· Next Lv.${totalStats.heroFellowship.nextTier.minRanks}`}
                         </span>
                       )}
                     </div>
