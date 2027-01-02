@@ -30,6 +30,7 @@ export interface VictoryShareParams {
   streak?: number;
   actNumber?: number;
   reincarnation?: number;
+  prestigeTitle?: string;
   level?: number;
 }
 
@@ -312,14 +313,16 @@ export function buildVictorySharePayload(params: VictoryShareParams): {
 
   if (params.mode === 'finale_ending') {
     const lvTag = params.level && params.level > 0 ? ` Lv.${params.level}` : '';
+    const cleanPrestige = params.prestigeTitle ? sanitizeShortLabel(params.prestigeTitle, 28) : '';
+    const prestigeTag = cleanPrestige ? ` [${cleanPrestige}]` : '';
     return {
       url,
       title: isKo
         ? `눈히어로 — 전 40화 완결 & 최종 보스 루시안 토벌!`
         : `SNSHero — All 40 Episodes Cleared & Final Boss Lucian Defeated!`,
       text: isKo
-        ? `${cleanHero}${lvTag}${ngBadge} · 카단의 여정 전 40화 완결! 설치·로그인 없이 브라우저에서 바로 도전해 보세요.`
-        : `${cleanHero}${lvTag}${ngBadge} completed all 40 episodes of Kadan's Journey! Challenge the campaign in your browser with zero install.`,
+        ? `${cleanHero}${lvTag}${ngBadge}${prestigeTag} · 카단의 여정 전 40화 완결! 설치·로그인 없이 브라우저에서 바로 도전해 보세요.`
+        : `${cleanHero}${lvTag}${ngBadge}${prestigeTag} completed all 40 episodes of Kadan's Journey! Challenge the campaign in your browser with zero install.`,
     };
   }
 
@@ -1001,6 +1004,7 @@ export interface HeroBuildShareParams {
   resonanceTierLabel: string | null;
   activeSetLabels: string[];
   activeRunewordLabels: string[];
+  activeSynergyLabels?: string[];
   masteryLabels?: string[];
 }
 
@@ -1035,6 +1039,9 @@ export function buildHeroBuildSharePayload(params: HeroBuildShareParams): {
   }
   if (params.activeSetLabels.length > 0) {
     highlights.push(params.activeSetLabels[0]);
+  }
+  if (params.activeSynergyLabels && params.activeSynergyLabels.length > 0) {
+    highlights.push(params.activeSynergyLabels[0]);
   }
   if (params.resonanceTierLabel) {
     highlights.push(`${params.resonanceTierLabel} +${params.enhanceTotal}`);
@@ -1150,13 +1157,15 @@ export async function renderHeroBuildShareCardBlob(params: HeroBuildShareParams)
         accent: '#9c7432',
       },
       {
-        tag: isKo ? '세트 효과' : 'SETS',
+        tag: isKo ? '세트·시너지' : 'SETS & SYN',
         value:
-          params.activeSetLabels.length > 0
-            ? params.activeSetLabels.slice(0, 2).join('  ·  ')
+          params.activeSetLabels.length > 0 || (params.activeSynergyLabels && params.activeSynergyLabels.length > 0)
+            ? [...params.activeSetLabels.slice(0, 2), ...(params.activeSynergyLabels || []).slice(0, 2)]
+                .slice(0, 3)
+                .join('  ·  ')
             : isKo
-              ? '전설 세트 수집 진행 중'
-              : 'Collecting Legendary Sets',
+              ? '4세트 캡스톤·12종 스킬 시너지 수집 중'
+              : 'Building 4pc Set Capstones & 12 Synergies',
         accent: '#365f4d',
       },
       {
@@ -1165,8 +1174,8 @@ export async function renderHeroBuildShareCardBlob(params: HeroBuildShareParams)
           params.activeRunewordLabels.length > 0
             ? params.activeRunewordLabels.slice(0, 3).join('  ·  ')
             : isKo
-              ? '룬 소켓 각성 대기'
-              : 'Ready for Runeword Awakening',
+              ? '12종 룬워드 소켓 각성 대기'
+              : 'Ready for 12-Runeword Awakening',
         accent: '#a12f35',
       },
       {

@@ -313,6 +313,16 @@ export const InventoryModal: React.FC<InventoryModalProps> = ({
                       : totalStats.runewordResonance.activeTier.nameEn,
                   );
                 }
+                if (totalStats.reincarnationMastery.activeTier) {
+                  masteryLabels.unshift(
+                    isKo
+                      ? `${totalStats.reincarnationMastery.activeTier.nameKo} (${totalStats.reincarnationMastery.reincarnation}환생)`
+                      : `${totalStats.reincarnationMastery.activeTier.nameEn} (NG+${totalStats.reincarnationMastery.reincarnation})`,
+                  );
+                }
+                const activeSynergyLabels = totalStats.activeSynergies.map((syn) =>
+                  isKo ? syn.nameKo : syn.nameEn,
+                );
                 const status = await shareHeroBuild({
                   lang,
                   heroName: hud.activeHeroName || (isKo ? '카단' : 'Kadan'),
@@ -324,7 +334,7 @@ export const InventoryModal: React.FC<InventoryModalProps> = ({
                   attackPower: totalStats.attackPower,
                   armor: totalStats.armor,
                   maxHp: totalStats.maxHp,
-                  critPct: Math.round((totalStats.critChance || 0) * 100),
+                  critPct: Math.round(totalStats.critChance || 0),
                   enhanceTotal: totalStats.enhanceResonance.totalEnhance,
                   resonanceTierLabel: totalStats.enhanceResonance.activeTier
                     ? isKo
@@ -333,6 +343,7 @@ export const InventoryModal: React.FC<InventoryModalProps> = ({
                     : null,
                   activeSetLabels,
                   activeRunewordLabels,
+                  activeSynergyLabels,
                   masteryLabels,
                 });
                 if (status === 'shared' || status === 'copied') {

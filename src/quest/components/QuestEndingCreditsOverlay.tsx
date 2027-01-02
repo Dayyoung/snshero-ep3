@@ -171,6 +171,8 @@ export const QuestEndingCreditsOverlay: React.FC<QuestEndingCreditsOverlayProps>
 
   const handleShareFinale = useCallback(async () => {
     setSharePausedAuto(true);
+    const unlockedReinc = Math.max(1, banner.nextReincarnation || 1);
+    const unlockedMastery = getReincarnationMasterySummary(unlockedReinc);
     const status = await shareQuestVictory({
       lang,
       mode: 'finale_ending',
@@ -178,6 +180,11 @@ export const QuestEndingCreditsOverlay: React.FC<QuestEndingCreditsOverlayProps>
       stageTitle: isKo ? banner.titleKo : banner.titleEn,
       heroName: playerName || (isKo ? '카단' : 'Kadan'),
       reincarnation: Math.max(0, (banner.nextReincarnation || 1) - 1),
+      prestigeTitle: unlockedMastery.activeTier
+        ? isKo
+          ? unlockedMastery.activeTier.nameKo
+          : unlockedMastery.activeTier.nameEn
+        : undefined,
       level,
     });
     if (status === 'copied' || status === 'shared') {
