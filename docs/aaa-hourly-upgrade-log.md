@@ -861,3 +861,15 @@
   - `game.html` & `scripts/generate-seo-pages.mjs`
     - 한국어 `/game` 및 영문 `/en/game/`의 `<meta name="description">`, JSON-LD `VideoGame.featureList`·`description`, `<noscript>` 본문을 최신 코어 피처(4원소 반응·탄환 반사·처형 피니셔, 4세트 캡스톤·12종 스킬 시너지·12종 룬워드·4티어 환생 초월 마스터리)와 1:1 동기화.
 - **빌드 검증 결과**: `npx tsc --noEmit` 통과(에러 0건), `npm run build` 성공(`vite build` 33.04s + `post-build.js` 190개 다국어 SEO 페이지 생성), `public/version.json`·`public/sitemap.xml` 원복 완료.
+
+## AAA-045
+- **실행 일시**: 2027-01-02 13:20 KST
+- **작업 브랜치**: `dev`
+- **선정 영역**: 영역 (1) 전투 타격감·액션·게임플레이 깊이 (액티브 스킬 연계 마검 연격(Spellblade Weave), 오버킬 연쇄 폭발(Overkill Chain Detonation), 성진 피버 종결 슈퍼노바 폭발(Fever Supernova Climax))
+- **안티-클러터 준수**: 신규 HUD 버튼·게이지·모달 0건. 모든 연쇄 전투 메커니즘을 캔버스 충격파 링·스파크·지면 그을음·플로팅 콜아웃(`마검 연격!`, `오버킬 폭발!`, `성진 피버 폭발!`)·절차적 폴레이·모바일 햅틱으로만 다이제틱하게 전달. 전용 `overkillQueryBuf` 분리로 중첩 쿼리 안전성 확보, Zero-Emoji·`ko`/`en` 이중 언어·`localStorage` 100% 하위 호환.
+- **핵심 변경 파일 및 내용**:
+  - `src/quest/arenaEngine.ts`
+    - **마검 연격(`spellbladeTimer`, `spellbladeColor`)**: 액티브 스킬 시전 시 2.4초간 다음 기본 공격(원거리 투사체·근접 베기 양쪽 모두)을 스킬 원소 색상의 강화 공격으로 승격 — 피해 `+28%`, 보스 무력화 `+10`, 원거리 관통 `+1`/근접 사거리 `+14%`, 충격파 링·스파크·콜아웃 연출.
+    - **오버킬 연쇄 폭발(`overkillQueryBuf`, `lastOverkillBlastAt`)**: 처형 피니셔·치명타·피버 상태에서 비보스 몬스터를 초과 피해로 처치 시(350ms 쿨다운, 재귀 방지 `allowOverkill=false`) 반경 `88px` 주변 적에게 처치 타격의 `35%`(최대 `1.8×` ATK) 광역 폭발·넉백·그을음·크림슨-골드 충격파·햅틱(`10ms`) 발동.
+    - **성진 피버 종결 폭발(`triggerFeverSupernova`)**: 성진 피버 종료 순간 반경 `178px` 범위에 `2.4×` ATK(처형 가능·보스 무력화 `+18`) 슈퍼노바 충격파와 `0.045s` 히트스톱·카메라 쉐이크(`5.4`)·모바일 햅틱(`24ms`)·이중 황금/에메랄드 링을 방출해 피버에 확실한 클라이맥스를 부여.
+- **빌드 검증 결과**: `npx tsc --noEmit` 통과(에러 0건), `npm run build` 성공(`vite build` 33.52s + `post-build.js`), `public/version.json`·`public/sitemap.xml` 원복 완료.

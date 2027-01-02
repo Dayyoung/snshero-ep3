@@ -390,6 +390,10 @@ export class QuestArenaEngine {
   private feverTimer = 0;
   private feverMaxDuration = 6.5;
   private feverCooldown = 0;
+  private spellbladeTimer = 0;
+  private spellbladeColor = '#fde047';
+  private lastOverkillBlastAt = 0;
+  private overkillQueryBuf: ArenaMob[] = [];
   private hpPotions = 3;
   private mpPotions = 3;
 
@@ -2323,7 +2327,15 @@ export class QuestArenaEngine {
     if (this.perfectDodgeWindow > 0) this.perfectDodgeWindow = Math.max(0, this.perfectDodgeWindow - dt);
     if (this.perfectDodgeCd > 0) this.perfectDodgeCd = Math.max(0, this.perfectDodgeCd - dt);
     if (this.perfectDodgeBuffTimer > 0) this.perfectDodgeBuffTimer = Math.max(0, this.perfectDodgeBuffTimer - dt);
-    if (this.feverTimer > 0) this.feverTimer = Math.max(0, this.feverTimer - dt);
+    if (this.spellbladeTimer > 0) this.spellbladeTimer = Math.max(0, this.spellbladeTimer - dt);
+    if (this.feverTimer > 0) {
+      this.feverTimer = Math.max(0, this.feverTimer - dt);
+      // AAA-045: Starlight Fever Climactic Supernova Finisher on expiration
+      if (this.feverTimer === 0 && this.status === 'running' && this.hp > 0) {
+        this.triggerFeverSupernova(stats, now);
+        if (this.status !== 'running') return;
+      }
+    }
     if (this.feverCooldown > 0) this.feverCooldown = Math.max(0, this.feverCooldown - dt);
     if (this.dashAfterimages.length > 0) {
       let aWrite = 0;
@@ -2670,7 +2682,11 @@ export class QuestArenaEngine {
         if (heroDef.primaryAttack.projectile) {
           this.primaryComboStep = (this.primaryComboStep % 3) + 1;
           const isFinisher = this.primaryComboStep === 3;
-          const comboDmgMult = isFinisher ? 1.55 : this.primaryComboStep === 2 ? 1.08 : 1.0;
+          // AAA-045: Spellblade Weave (Active Skill -> Empowered Next Primary Strike +28% DMG & +10 Stagger)
+          const isSpellblade = this.spellbladeTimer > 0;
+          const weaveColor = this.spellbladeColor;
+          if (isSpellblade) this.spellbladeTimer = 0;
+          const comboDmgMult = (isFinisher ? 1.55 : this.primaryComboStep === 2 ? 1.08 : 1.0) * (isSpellblade ? 1.28 : 1);
           const comboPitch = isFinisher ? 1.2 : this.primaryComboStep === 2 ? 1.08 : 1.0;
           this.primaryAtkTimer = baseCd * (isFinisher ? 1.08 : this.primaryComboStep === 2 ? 0.94 : 1.0);
           this.triggerPlayerAtkAnim(now, isFinisher ? 260 : 220);
@@ -2682,9 +2698,29 @@ export class QuestArenaEngine {
                 ? 'flame'
                 : 'lance';
 
+          if (isSpellblade) {
+            this.effects.push({
+              x: this.playerX,
+              y: this.playerY,
+              radius: 46,
+              color: weaveColor,
+              life: 0.24,
+              maxLife: 0.24,
+              kind: 'ring',
+            });
+            this.spawnParticles(this.playerX, this.playerY, weaveColor, 7);
+            this.pushFloatingNum({
+              x: this.playerX,
+              y: this.playerY - 40,
+              text: this.lang === 'ko' ? '마검 연격!' : 'SPELLBLADE!',
+              color: weaveColor,
+              life: 0.72,
+            });
+          }
+
           if (isFinisher) {
             this.audio?.playCombatFoley('slash', comboPitch);
-            this.triggerCamKick(dx, dy, 2.4);
+            this.triggerCamKick(dx, dy, isSpellblade ? 3.2 : 2.4);
             this.effects.push({
               x: this.playerX,
               y: this.playerY,
@@ -2701,11 +2737,11 @@ export class QuestArenaEngine {
               vx: Math.cos(atkAng) * 540,
               vy: Math.sin(atkAng) * 540,
               dmg: Math.max(1, Math.round(stats.attackPower * comboDmgMult)),
-              radius: 11,
-              color: '#fde047',
+              radius: isSpellblade ? 13 : 11,
+              color: isSpellblade ? weaveColor : '#fde047',
               life: 1.35,
-              pierce: 3,
-              staggerPower: 22,
+              pierce: isSpellblade ? 4 : 3,
+              staggerPower: isSpellblade ? 32 : 22,
               shape: 'blade',
               canExecute: true,
             });
@@ -2731,37 +2767,63 @@ export class QuestArenaEngine {
             this.projectiles.push({
               x: this.playerX,
               y: this.playerY,
-              vx: (dx / d) * 450,
-              vy: (dy / d) * 450,
+              vx: (dx / d) * (isSpellblade ? 510 : 450),
+              vy: (dy / d) * (isSpellblade ? 510 : 450),
               dmg: Math.max(1, Math.round(stats.attackPower * comboDmgMult)),
-              radius: 8,
-              color: heroDef.primaryAttack.color,
+              radius: isSpellblade ? 10 : 8,
+              color: isSpellblade ? weaveColor : heroDef.primaryAttack.color,
               life: 1.2,
-              pierce: 1,
-              shape: baseShape,
+              pierce: isSpellblade ? 2 : 1,
+              staggerPower: isSpellblade ? 16 : 6,
+              shape: isSpellblade ? 'blade' : baseShape,
             });
           }
         } else if (d <= heroDef.primaryAttack.range + 48) {
           this.primaryComboStep = (this.primaryComboStep % 3) + 1;
           const isFinisher = this.primaryComboStep === 3;
-          const comboDmgMult = isFinisher ? 1.55 : this.primaryComboStep === 2 ? 1.08 : 1.0;
+          // AAA-045: Spellblade Weave (Active Skill -> Empowered Next Melee Cleave +28% DMG & +10 Stagger)
+          const isSpellblade = this.spellbladeTimer > 0;
+          const weaveColor = this.spellbladeColor;
+          if (isSpellblade) this.spellbladeTimer = 0;
+          const comboDmgMult = (isFinisher ? 1.55 : this.primaryComboStep === 2 ? 1.08 : 1.0) * (isSpellblade ? 1.28 : 1);
           const comboPitch = isFinisher ? 1.2 : this.primaryComboStep === 2 ? 1.08 : 1.0;
           this.primaryAtkTimer = baseCd * (isFinisher ? 1.08 : this.primaryComboStep === 2 ? 0.94 : 1.0);
 
           this.triggerPlayerAtkAnim(now, isFinisher ? 280 : 240);
-          this.audio?.playCombatFoley('slash', comboPitch);
+          this.audio?.playCombatFoley('slash', isSpellblade ? comboPitch + 0.08 : comboPitch);
 
-          const slashRange = isFinisher ? heroDef.primaryAttack.range * 1.22 : heroDef.primaryAttack.range;
+          const slashRange =
+            (isFinisher ? heroDef.primaryAttack.range * 1.22 : heroDef.primaryAttack.range) *
+            (isSpellblade ? 1.14 : 1);
           this.effects.push({
             x: this.playerX,
             y: this.playerY,
             radius: slashRange * 0.88,
-            color: isFinisher ? '#fde047' : heroDef.primaryAttack.color,
-            life: isFinisher ? 0.28 : 0.22,
-            maxLife: isFinisher ? 0.28 : 0.22,
+            color: isSpellblade ? weaveColor : isFinisher ? '#fde047' : heroDef.primaryAttack.color,
+            life: isFinisher || isSpellblade ? 0.28 : 0.22,
+            maxLife: isFinisher || isSpellblade ? 0.28 : 0.22,
             kind: 'slash',
             angle: atkAng,
           });
+          if (isSpellblade) {
+            this.effects.push({
+              x: this.playerX,
+              y: this.playerY,
+              radius: slashRange * 0.96,
+              color: weaveColor,
+              life: 0.24,
+              maxLife: 0.24,
+              kind: 'ring',
+            });
+            this.spawnParticles(this.playerX, this.playerY, weaveColor, 7);
+            this.pushFloatingNum({
+              x: this.playerX,
+              y: this.playerY - 40,
+              text: this.lang === 'ko' ? '마검 연격!' : 'SPELLBLADE!',
+              color: weaveColor,
+              life: 0.72,
+            });
+          }
           if (isFinisher) {
             this.effects.push({
               x: this.playerX,
@@ -2773,7 +2835,7 @@ export class QuestArenaEngine {
               kind: 'slash',
               angle: atkAng + 0.14,
             });
-            this.triggerCamKick(dx, dy, 3.6);
+            this.triggerCamKick(dx, dy, isSpellblade ? 4.4 : 3.6);
             this.triggerHitstop(0.018, 220);
             this.pulseMobileHaptic(10);
             this.triggerCompanionFollowUpAssist();
@@ -2788,7 +2850,7 @@ export class QuestArenaEngine {
             const mdy = m.y - this.playerY;
             const lim = slashRange + m.radius;
             if (mdx * mdx + mdy * mdy <= lim * lim) {
-              this.damageMob(m, hitDmg, stats, now, isFinisher ? 22 : 6, isFinisher);
+              this.damageMob(m, hitDmg, stats, now, (isFinisher ? 22 : 6) + (isSpellblade ? 10 : 0), isFinisher);
               if (this.status !== 'running') return;
               if (isFinisher && !m.isBoss && m.hp > 0) {
                 const md = Math.max(1, Math.hypot(mdx, mdy));
@@ -3595,6 +3657,9 @@ export class QuestArenaEngine {
     const dmg = Math.round((sk.baseDamage + stats.attackPower * 0.8) * (1 + (lv - 1) * 0.22));
     const now = Date.now();
     this.triggerPlayerAtkAnim(now, 240);
+    // AAA-045: Prime Spellblade Weave for next primary attack within 2.4s
+    this.spellbladeTimer = 2.4;
+    this.spellbladeColor = sk.color || '#fde047';
 
     if (sk.pattern === 'wind_volley') {
       const target = this.findNearestMob();
@@ -3973,8 +4038,10 @@ export class QuestArenaEngine {
     now: number,
     staggerPower = 6,
     canExecute = false,
+    allowOverkill = true,
   ): void {
     if (mob.hp <= 0) return;
+    const hpBefore = mob.hp;
     const effectiveCritChance = stats.critChance + (this.feverTimer > 0 ? 12 : 0);
     const isCrit = Math.random() * 100 < effectiveCritChance;
     const hasStagger = mob.isBoss || (this.config.mode === 'colosseum' && mob.isElite);
@@ -3985,20 +4052,21 @@ export class QuestArenaEngine {
       (this.perfectDodgeBuffTimer > 0 ? 1.3 : 1) *
       (isStaggered ? 1.45 : 1) *
       (isDefShred ? 1.25 : 1);
-    const hpPctBefore = mob.hp / Math.max(1, mob.maxHp);
+    const hpPctBefore = hpBefore / Math.max(1, mob.maxHp);
     let dmg = Math.max(1, Math.round(rawDmg * buffMult * (isCrit ? stats.critDamage / 100 : 1)));
     let executed = false;
     let bossExecBoost = false;
     // AAA-041: Execution Finisher on low-HP targets hit by 3rd-combo finishers, dash-strikes, or deflected blades
     if (canExecute) {
-      if (!hasStagger && (hpPctBefore <= 0.22 || (mob.hp - dmg) / Math.max(1, mob.maxHp) < 0.12)) {
-        dmg = Math.max(dmg, mob.hp);
+      if (!hasStagger && (hpPctBefore <= 0.22 || (hpBefore - dmg) / Math.max(1, mob.maxHp) < 0.12)) {
+        dmg = Math.max(dmg, hpBefore);
         executed = true;
       } else if (hasStagger && hpPctBefore <= 0.15) {
         dmg = Math.max(1, Math.round(dmg * 1.35));
         bossExecBoost = true;
       }
     }
+    const overkill = Math.max(0, dmg - hpBefore);
     mob.hp -= dmg;
     mob.hitFlashUntil = now + 130;
     if (executed) {
@@ -4136,7 +4204,136 @@ export class QuestArenaEngine {
       }
     }
     if (mob.hp <= 0) {
+      // AAA-045: Overkill Chain Detonation on high-overkill Crit / Execution / Fever kills (350ms ICD)
+      const qualifyOverkill =
+        allowOverkill &&
+        !mob.isBoss &&
+        now - this.lastOverkillBlastAt >= 350 &&
+        (executed ||
+          overkill >= mob.maxHp * 0.3 ||
+          ((isCrit || this.feverTimer > 0) && overkill >= mob.maxHp * 0.18));
+      const bx = mob.x;
+      const by = mob.y;
       this.handleMobKilled(mob);
+      if (qualifyOverkill && this.status === 'running') {
+        this.lastOverkillBlastAt = now;
+        const blastDmg = Math.min(
+          Math.round(stats.attackPower * 1.8),
+          Math.max(12, Math.round(dmg * 0.35)),
+        );
+        const blastR = 88;
+        const nearby = this.queryMobsInRadius(bx, by, blastR + 24, this.overkillQueryBuf);
+        let hitCount = 0;
+        for (let bi = 0; bi < nearby.length; bi++) {
+          const om = nearby[bi];
+          if (om === mob || om.hp <= 0) continue;
+          const odx = om.x - bx;
+          const ody = om.y - by;
+          const lim = blastR + om.radius;
+          if (odx * odx + ody * ody <= lim * lim) {
+            hitCount += 1;
+            this.damageMob(om, blastDmg, stats, now, 8, false, false);
+            if (this.status !== 'running') return;
+            if (!om.isBoss && om.hp > 0) {
+              const od = Math.max(1, Math.hypot(odx, ody));
+              om.x += (odx / od) * 16;
+              om.y += (ody / od) * 16;
+            }
+          }
+        }
+        if (hitCount > 0) {
+          this.audio?.playCombatFoley('crit', 1.16);
+          this.pulseMobileHaptic(10);
+          this.pushGroundDecal(bx, by, 42, 'scorch', 4200);
+          this.effects.push({
+            x: bx,
+            y: by,
+            radius: blastR,
+            color: '#fb7185',
+            life: 0.3,
+            maxLife: 0.3,
+            kind: 'ring',
+          });
+          this.effects.push({
+            x: bx,
+            y: by,
+            radius: blastR * 0.65,
+            color: '#fde047',
+            life: 0.22,
+            maxLife: 0.22,
+            kind: 'ring',
+          });
+          this.spawnParticles(bx, by, '#fde047', 8);
+          this.spawnParticles(bx, by, '#fb7185', 6);
+          this.pushFloatingNum({
+            x: bx,
+            y: by - 36,
+            text: this.lang === 'ko' ? '오버킬 폭발!' : 'OVERKILL BLAST!',
+            color: '#fde047',
+            life: 0.9,
+            isCrit: true,
+          });
+        }
+      }
+    }
+  }
+
+  /**
+   * AAA-045: Starlight Fever Supernova Climax — unleashes a 178px starburst shockwave
+   * with heavy Boss Stagger and Execution capability when Starlight Fever concludes.
+   */
+  private triggerFeverSupernova(stats: ReturnType<typeof computeHeroTotalStats>, now: number): void {
+    const novaR = 178;
+    const novaDmg = Math.max(18, Math.round(stats.attackPower * 2.4));
+    this.audio?.playCombatFoley('level_up', 0.96);
+    this.triggerHitstop(0.045, 0);
+    this.triggerShake(5.4, 0.28, true);
+    this.pulseMobileHaptic(24);
+    this.pushGroundDecal(this.playerX, this.playerY, 72, 'scorch', 5500);
+    this.effects.push({
+      x: this.playerX,
+      y: this.playerY,
+      radius: novaR,
+      color: '#fde047',
+      life: 0.48,
+      maxLife: 0.48,
+      kind: 'ring',
+    });
+    this.effects.push({
+      x: this.playerX,
+      y: this.playerY,
+      radius: novaR * 0.68,
+      color: '#365f4d',
+      life: 0.36,
+      maxLife: 0.36,
+      kind: 'ring',
+    });
+    this.spawnParticles(this.playerX, this.playerY, '#fde047', 14);
+    this.spawnParticles(this.playerX, this.playerY, '#fb923c', 8);
+    this.pushFloatingNum({
+      x: this.playerX,
+      y: this.playerY - 56,
+      text: this.lang === 'ko' ? '성진 피버 폭발!' : 'FEVER NOVA!',
+      color: '#fde047',
+      life: 1.35,
+      isCrit: true,
+    });
+    const nearby = this.queryMobsInRadius(this.playerX, this.playerY, novaR + 36, this.queryBuf);
+    for (let i = 0; i < nearby.length; i++) {
+      const m = nearby[i];
+      if (m.hp <= 0) continue;
+      const dx = m.x - this.playerX;
+      const dy = m.y - this.playerY;
+      const lim = novaR + m.radius;
+      if (dx * dx + dy * dy <= lim * lim) {
+        this.damageMob(m, novaDmg, stats, now, 18, true, false);
+        if (this.status !== 'running') return;
+        if (!m.isBoss && m.hp > 0) {
+          const d = Math.max(1, Math.hypot(dx, dy));
+          m.x += (dx / d) * 28;
+          m.y += (dy / d) * 28;
+        }
+      }
     }
   }
 
