@@ -2519,6 +2519,7 @@ export interface ComputedHeroStats {
   campaignMastery: CampaignMasterySummary;
   runewordResonance: RunewordResonanceSummary;
   reincarnationMastery: ReincarnationMasterySummary;
+  heroFellowship: HeroFellowshipSummary;
 }
 
 export interface AltarDevotionTier {
@@ -2906,6 +2907,123 @@ export function getReincarnationMasterySummary(reincarnation: number | undefined
   return { reincarnation: count, activeTier, nextTier };
 }
 
+export interface HeroFellowshipTier {
+  minRanks: number;
+  altAllFourMinRanks?: number;
+  nameKo: string;
+  nameEn: string;
+  atkMult: number;
+  hpMult: number;
+  critBonus: number;
+  critDmgBonus: number;
+  cdrBonus: number;
+  expBonus: number;
+  goldBonus: number;
+  magicFindBonus: number;
+  summaryKo: string;
+  summaryEn: string;
+}
+
+export interface HeroFellowshipSummary {
+  totalRanks: number;
+  trainedHeroes: number;
+  heroRanks: Record<QuestHeroId, number>;
+  activeTier: HeroFellowshipTier | null;
+  nextTier: HeroFellowshipTier | null;
+}
+
+export const HERO_FELLOWSHIP_TIERS: HeroFellowshipTier[] = [
+  {
+    minRanks: 5,
+    nameKo: '엘윈 결속 I',
+    nameEn: 'Elwin Fellowship I',
+    atkMult: 1.06,
+    hpMult: 1.06,
+    critBonus: 0,
+    critDmgBonus: 0,
+    cdrBonus: 0,
+    expBonus: 10,
+    goldBonus: 0,
+    magicFindBonus: 0,
+    summaryKo: '공격력 +6% · 최대 HP +6% · EXP +10%',
+    summaryEn: 'ATK +6% · Max HP +6% · EXP +10%',
+  },
+  {
+    minRanks: 15,
+    nameKo: '성진 기사단 II',
+    nameEn: 'Starlight Order II',
+    atkMult: 1.12,
+    hpMult: 1.12,
+    critBonus: 5,
+    critDmgBonus: 0,
+    cdrBonus: 0,
+    expBonus: 12,
+    goldBonus: 15,
+    magicFindBonus: 0,
+    summaryKo: '공격력 +12% · HP +12% · 치명타 +5% · 골드 +15%',
+    summaryEn: 'ATK +12% · HP +12% · CRIT +5% · Gold +15%',
+  },
+  {
+    minRanks: 30,
+    nameKo: '4인 영웅 서약 III',
+    nameEn: 'Four-Hero Oath III',
+    atkMult: 1.2,
+    hpMult: 1.18,
+    critBonus: 8,
+    critDmgBonus: 0,
+    cdrBonus: 6,
+    expBonus: 15,
+    goldBonus: 20,
+    magicFindBonus: 15,
+    summaryKo: '공격력 +20% · HP +18% · 치명 +8% · 쿨감 +6% · MF +15%',
+    summaryEn: 'ATK +20% · HP +18% · CRIT +8% · CDR +6% · MF +15%',
+  },
+  {
+    minRanks: 50,
+    altAllFourMinRanks: 40,
+    nameKo: '전설의 원정대 IV',
+    nameEn: 'Mythic Fellowship IV',
+    atkMult: 1.3,
+    hpMult: 1.26,
+    critBonus: 12,
+    critDmgBonus: 30,
+    cdrBonus: 10,
+    expBonus: 20,
+    goldBonus: 25,
+    magicFindBonus: 25,
+    summaryKo: '공격력 +30% · HP +26% · 치명 +12% · 치피 +30% · 쿨감 +10% · MF +25%',
+    summaryEn: 'ATK +30% · HP +26% · CRIT +12% · CRIT DMG +30% · CDR +10% · MF +25%',
+  },
+];
+
+export function getHeroFellowshipSummary(heroTraits: Record<string, number> | undefined): HeroFellowshipSummary {
+  const heroRanks: Record<QuestHeroId, number> = { kadan: 0, celia: 0, ignis: 0, grimli: 0 };
+  let totalRanks = 0;
+  let trainedHeroes = 0;
+  for (const h of QUEST_HEROES) {
+    let sum = 0;
+    for (const tr of h.traits) {
+      sum += Math.max(0, Math.floor(Number(heroTraits?.[tr.id]) || 0));
+    }
+    heroRanks[h.id] = sum;
+    totalRanks += sum;
+    if (sum > 0) trainedHeroes += 1;
+  }
+  let activeTier: HeroFellowshipTier | null = null;
+  let nextTier: HeroFellowshipTier | null = null;
+  for (const tier of HERO_FELLOWSHIP_TIERS) {
+    const qualifies =
+      totalRanks >= tier.minRanks ||
+      (tier.altAllFourMinRanks !== undefined && trainedHeroes >= 4 && totalRanks >= tier.altAllFourMinRanks);
+    if (qualifies) {
+      activeTier = tier;
+    } else if (!nextTier) {
+      nextTier = tier;
+    }
+  }
+  return { totalRanks, trainedHeroes, heroRanks, activeTier, nextTier };
+}
+
 export function computeHeroTotalStats(save: QuestSaveData): ComputedHeroStats {
   const hero = getQuestHeroDef(save.selectedHero || 'kadan');
   const lvBonus = Math.max(0, (save.level || 1) - 1);
@@ -2920,6 +3038,7 @@ export function computeHeroTotalStats(save: QuestSaveData): ComputedHeroStats {
   const siegeConqueror = getCachedSiegeConquerorSummary();
   const campaignMastery = getCampaignMasterySummary(save.clearedStages);
   const reincarnationMastery = getReincarnationMasterySummary(reincBonus);
+  const heroFellowship = getHeroFellowshipSummary(save.heroTraits);
 
   const stats: ComputedHeroStats = {
     maxHp: hero.baseStats.maxHp + lvBonus * 8 + reincBonus * 45 + (save.blessings?.bonusMaxHp || 0),
@@ -2951,16 +3070,20 @@ export function computeHeroTotalStats(save: QuestSaveData): ComputedHeroStats {
     campaignMastery,
     runewordResonance: getRunewordResonanceSummary(0),
     reincarnationMastery,
+    heroFellowship,
   };
 
   const applyStat = (key: QuestStatKey, val: number) => {
     stats[key] += val;
   };
 
-  // Hero Class Traits (Town Progression Core)
-  for (const trait of hero.traits) {
-    const lv = save.heroTraits?.[trait.id] || 0;
-    if (lv > 0) applyStat(trait.stat, trait.valuePerLevel * lv * 1.5);
+  // Hero Class Traits (Active hero 100% + Cross-Hero Party Fellowship 20% Passive Echo — AAA-047)
+  for (const h of QUEST_HEROES) {
+    const echoMult = h.id === hero.id ? 1.0 : 0.2;
+    for (const trait of h.traits) {
+      const lv = save.heroTraits?.[trait.id] || 0;
+      if (lv > 0) applyStat(trait.stat, trait.valuePerLevel * lv * 1.5 * echoMult);
+    }
   }
 
   // Elwin Altar Upgrades (Town Progression Core)
@@ -3113,6 +3236,18 @@ export function computeHeroTotalStats(save: QuestSaveData): ComputedHeroStats {
     stats.expGain += reincarnationMastery.activeTier.expBonus;
     stats.goldGain += reincarnationMastery.activeTier.goldBonus;
     stats.magicFind += reincarnationMastery.activeTier.magicFindBonus;
+  }
+
+  // Account-Wide 4-Hero Party Fellowship Mastery (Total Trait Ranks across all 4 heroes — AAA-047)
+  if (heroFellowship.activeTier) {
+    stats.attackPower *= heroFellowship.activeTier.atkMult;
+    stats.maxHp *= heroFellowship.activeTier.hpMult;
+    stats.critChance += heroFellowship.activeTier.critBonus;
+    stats.critDamage += heroFellowship.activeTier.critDmgBonus;
+    stats.cooldownReduction += heroFellowship.activeTier.cdrBonus;
+    stats.expGain += heroFellowship.activeTier.expBonus;
+    stats.goldGain += heroFellowship.activeTier.goldBonus;
+    stats.magicFind += heroFellowship.activeTier.magicFindBonus;
   }
 
   // Elemental Skill Synergies (Base Lv.1+1 -> Awakened Resonance Lv.3+2 at 1.5x potency)

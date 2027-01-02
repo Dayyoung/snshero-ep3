@@ -873,3 +873,32 @@
     - **오버킬 연쇄 폭발(`overkillQueryBuf`, `lastOverkillBlastAt`)**: 처형 피니셔·치명타·피버 상태에서 비보스 몬스터를 초과 피해로 처치 시(350ms 쿨다운, 재귀 방지 `allowOverkill=false`) 반경 `88px` 주변 적에게 처치 타격의 `35%`(최대 `1.8×` ATK) 광역 폭발·넉백·그을음·크림슨-골드 충격파·햅틱(`10ms`) 발동.
     - **성진 피버 종결 폭발(`triggerFeverSupernova`)**: 성진 피버 종료 순간 반경 `178px` 범위에 `2.4×` ATK(처형 가능·보스 무력화 `+18`) 슈퍼노바 충격파와 `0.045s` 히트스톱·카메라 쉐이크(`5.4`)·모바일 햅틱(`24ms`)·이중 황금/에메랄드 링을 방출해 피버에 확실한 클라이맥스를 부여.
 - **빌드 검증 결과**: `npx tsc --noEmit` 통과(에러 0건), `npm run build` 성공(`vite build` 33.52s + `post-build.js`), `public/version.json`·`public/sitemap.xml` 원복 완료.
+
+## AAA-046
+- **실행 일시**: 2027-01-02 14:21 KST
+- **작업 브랜치**: `dev`
+- **선정 영역**: 영역 (2) 비주얼·UI/UX·아트 완성도 (다이제틱 마검 연격 회전 원소 문장 & 성진 피버 폭발 예고 링, 오픈월드 256×256 Zero-GC 비네팅 캐시 및 엘윈 마을·선술집 60fps 조명 최적화)
+- **안티-클러터 준수**: 신규 HUD 버튼·게이지·모달 0건. AAA-045의 마검 연격·피버 폭발 타이밍을 영웅 발밑 캔버스 다이제틱 링만으로 시각화해 화면 밀도를 유지했으며, `prefers-reduced-motion`·`perfTier === 'low'`·Zero-Emoji·`ko`/`en`·`localStorage` 100% 하위 호환.
+- **핵심 변경 파일 및 내용**:
+  - `src/quest/arenaEngine.ts`
+    - **다이제틱 마검 연격 회전 원소 문장(`spellbladeTimer > 0`)**: 액티브 스킬 시전 후 다음 기본 공격이 강화된 상태임을 영웅 발밑의 스킬 원소 색상 이중 회전 아크(반경 `33px`) 및 Zero-GC 글로우 스탬프로 직관적으로 표시.
+    - **성진 피버 슈퍼노바 폭발 예고 펄스**: 피버 종료 1.25초 전부터 카운트다운 링이 크림슨-골드 펄스로 전환되며 외곽 확장 예고 링이 나타나 178px 종결 폭발 타이밍을 자연스럽게 인지 가능.
+  - `src/quest/engine.ts`
+    - **오픈월드 Zero-GC 비네팅 캐시(`getFieldVignetteStamp`)**: 매 프레임 60~240회 동적 할당되던 풀스크린 `createRadialGradient`(시네마틱 깊이·저체력·피격·치명타 비네팅)를 사전 베이킹된 `256×256` 오프스크린 캔버스 3종(`fieldDepthVigCanvas`·`fieldDangerVigCanvas`·`fieldGoldVigCanvas`) + `globalAlpha` 합성으로 전면 교체(`destroy()` 해제 포함).
+    - **엘윈 마을·선술집 조명 Zero-GC 최적화**: 선술집 벽난로·촛불 및 엘윈 기지마을 가로등의 매 프레임 `createRadialGradient` 생성을 캐시된 `getCachedRadialStamp('warm')` + `reducedMotion` 대응으로 교체해 60fps 안정성 향상.
+- **빌드 검증 결과**: `npx tsc --noEmit` 통과(에러 0건), `npm run build` 성공(`vite build` 32.75s + `post-build.js`), `public/version.json`·`public/sitemap.xml` 원복 완료.
+
+## AAA-047
+- **실행 일시**: 2027-01-02 15:11 KST
+- **작업 브랜치**: `dev`
+- **선정 영역**: 영역 (3) 기획·성장·콘텐츠 루프 (4인 영웅 결속 마스터리 4티어 & 비출전 영웅 특성 20% 패시브 공명 시스템 통합)
+- **안티-클러터 준수**: 신규 HUD 버튼·모달·탭 0건. 기존 영웅 전당 카드 부제에 각 영웅의 누적 특성 레벨을 통합하고, 특성 강화 섹션 상단에 웜 파치먼트 결속 요약 바 1줄과 인벤토리 마스터리 요약 줄(해금 시에만 노출)만 추가. Zero-Emoji·`ko`/`en` 이중 언어·`localStorage` 100% 하위 호환.
+- **핵심 변경 파일 및 내용**:
+  - `src/quest/rpgData.ts`
+    - **비출전 영웅 특성 20% 패시브 공명(`computeHeroTotalStats`)**: 기존에는 출전 중인 단일 영웅의 직업 특성만 적용되던 구조를 개선해, 비출전 3인 영웅에게 투자한 특성 수치의 20%가 자동으로 출전 영웅에게 공명되도록 변경.
+    - **4인 영웅 결속 마스터리 4티어(`HERO_FELLOWSHIP_TIERS`, `getHeroFellowshipSummary`)**: 4인 영웅 전체 특성 총합 레벨(5 / 15 / 30 / 50, 또는 4인 모두 육성 시 40)에 따라 `엘윈 결속 I`·`성진 기사단 II`·`4인 영웅 서약 III`·`전설의 원정대 IV`(최대 ATK +30%·HP +26%·치명타 +12%·치명피해 +30%·쿨감 +10%·MF +25%) 계정 영구 마스터리를 부여하고 `ComputedHeroStats`에 통합.
+  - `src/quest/components/ElwinFacilityModals.tsx`
+    - 영웅 선택 카드 하단에 각 영웅의 누적 특성 레벨(`특성 Lv.X` / `Traits Lv.X`)을 표기하고, 특성 강화 영역 상단에 4인 결속 현재 티어·육성 영웅 수(`X/4`)·20% 공명 안내·다음 목표를 한눈에 보여주는 요약 바를 통합.
+  - `src/quest/components/InventoryModal.tsx`
+    - 인벤토리 마스터리 요약 스트립에 4인 영웅 결속 티어를 연동(해금 시 노출)하고, 빌드 도전장 공유 카드 `masteryLabels`에도 자동 포함.
+- **빌드 검증 결과**: `npx tsc --noEmit` 통과(에러 0건), `npm run build` 성공(`vite build` 32.97s + `post-build.js`), `public/version.json`·`public/sitemap.xml` 원복 완료.

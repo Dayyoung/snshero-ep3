@@ -485,6 +485,9 @@ export class BrowserQuestEngine {
   private snowStreakTileZoomKey = 0;
   private warmGlowStampCanvas: HTMLCanvasElement | null = null;
   private citadelBrazierStampCanvas: HTMLCanvasElement | null = null;
+  private fieldDepthVigCanvas: HTMLCanvasElement | null = null;
+  private fieldDangerVigCanvas: HTMLCanvasElement | null = null;
+  private fieldGoldVigCanvas: HTMLCanvasElement | null = null;
   private citadelDaisStampCanvas: HTMLCanvasElement | null = null;
   private readonly streetLampProps: Array<{ x: number; y: number }>;
   private readonly citadelBrazierTiles: Array<{ gx: number; gy: number }>;
@@ -2165,6 +2168,9 @@ export class BrowserQuestEngine {
     this.snowStreakTileZoomKey = 0;
     this.warmGlowStampCanvas = null;
     this.citadelBrazierStampCanvas = null;
+    this.fieldDepthVigCanvas = null;
+    this.fieldDangerVigCanvas = null;
+    this.fieldGoldVigCanvas = null;
     this.citadelDaisStampCanvas = null;
     this.hubTileKindsCache = null;
     this.hubTileKindsCacheKey = '';
@@ -16001,55 +16007,71 @@ export class BrowserQuestEngine {
     ctx.restore();
   }
 
+  // AAA-046: Zero-GC 256x256 pre-baked vignette stamps (eliminates 60-240/sec full-screen createRadialGradient allocations)
+  private getFieldVignetteStamp(kind: 'depth' | 'danger' | 'gold'): HTMLCanvasElement {
+    if (kind === 'depth' && this.fieldDepthVigCanvas) return this.fieldDepthVigCanvas;
+    if (kind === 'danger' && this.fieldDangerVigCanvas) return this.fieldDangerVigCanvas;
+    if (kind === 'gold' && this.fieldGoldVigCanvas) return this.fieldGoldVigCanvas;
+    const c = document.createElement('canvas');
+    c.width = 256;
+    c.height = 256;
+    const vctx = c.getContext('2d');
+    if (vctx) {
+      const g =
+        kind === 'depth'
+          ? vctx.createRadialGradient(128, 123, 86, 128, 128, 180)
+          : kind === 'danger'
+            ? vctx.createRadialGradient(128, 128, 66, 128, 128, 178)
+            : vctx.createRadialGradient(128, 128, 86, 128, 128, 178);
+      if (kind === 'depth') {
+        g.addColorStop(0, 'rgba(20, 14, 10, 0)');
+        g.addColorStop(0.72, 'rgba(20, 14, 10, 0.25)');
+        g.addColorStop(1, 'rgba(20, 14, 10, 1)');
+      } else if (kind === 'danger') {
+        g.addColorStop(0, 'rgba(185, 28, 28, 0)');
+        g.addColorStop(1, 'rgba(220, 38, 38, 1)');
+      } else {
+        g.addColorStop(0, 'rgba(253, 224, 71, 0)');
+        g.addColorStop(1, 'rgba(253, 224, 71, 1)');
+      }
+      vctx.fillStyle = g;
+      vctx.fillRect(0, 0, 256, 256);
+    }
+    if (kind === 'depth') this.fieldDepthVigCanvas = c;
+    else if (kind === 'danger') this.fieldDangerVigCanvas = c;
+    else this.fieldGoldVigCanvas = c;
+    return c;
+  }
+
   private renderFieldScreenVignettes(ctx: CanvasRenderingContext2D, now: number): void {
     if (!this.started) return;
     const w = this.viewportW;
     const h = this.viewportH;
+    ctx.save();
     // Subtle cinematic edge depth vignette (frames focal hero & Warm Parchment HUD cleanly)
-    const depthVig = ctx.createRadialGradient(
-      w * 0.5,
-      h * 0.48,
-      Math.min(w, h) * 0.34,
-      w * 0.5,
-      h * 0.5,
-      Math.hypot(w, h) * 0.58,
-    );
-    depthVig.addColorStop(0, 'rgba(20, 14, 10, 0)');
-    depthVig.addColorStop(0.72, 'rgba(20, 14, 10, 0.04)');
-    depthVig.addColorStop(1, 'rgba(20, 14, 10, 0.16)');
-    ctx.fillStyle = depthVig;
-    ctx.fillRect(0, 0, w, h);
-    if (this.reducedMotion.matches) return;
-    const inDangerContext = now < this.playerInCombatUntil || (this.worldRaid && this.worldRaid.status === 'active');
-    if (inDangerContext && !this.player.isDead && this.player.hp > 0 && this.player.maxHp > 0) {
-      const hpRatio = this.player.hp / this.player.maxHp;
-      if (hpRatio <= 0.3) {
-        const severity = (0.3 - hpRatio) / 0.3;
-        const heartbeat = 0.55 + 0.45 * Math.sin(now * 0.009);
-        const lowAlpha = (0.08 + severity * 0.16) * heartbeat;
-        const lowVig = ctx.createRadialGradient(w * 0.5, h * 0.5, Math.min(w, h) * 0.28, w * 0.5, h * 0.5, Math.hypot(w, h) * 0.56);
-        lowVig.addColorStop(0, 'rgba(153, 27, 27, 0)');
-        lowVig.addColorStop(1, `rgba(185, 28, 28, ${lowAlpha.toFixed(3)})`);
-        ctx.fillStyle = lowVig;
-        ctx.fillRect(0, 0, w, h);
+    ctx.globalAlpha = 0.16;
+    ctx.drawImage(this.getFieldVignetteStamp('depth'), 0, 0, w, h);
+    if (!this.reducedMotion.matches) {
+      const inDangerContext = now < this.playerInCombatUntil || (this.worldRaid && this.worldRaid.status === 'active');
+      if (inDangerContext && !this.player.isDead && this.player.hp > 0 && this.player.maxHp > 0) {
+        const hpRatio = this.player.hp / this.player.maxHp;
+        if (hpRatio <= 0.3) {
+          const severity = (0.3 - hpRatio) / 0.3;
+          const heartbeat = 0.55 + 0.45 * Math.sin(now * 0.009);
+          ctx.globalAlpha = (0.08 + severity * 0.16) * heartbeat;
+          ctx.drawImage(this.getFieldVignetteStamp('danger'), 0, 0, w, h);
+        }
+      }
+      if (this.fieldDamageFlash > 0.01) {
+        ctx.globalAlpha = Math.min(0.4, this.fieldDamageFlash * 0.4);
+        ctx.drawImage(this.getFieldVignetteStamp('danger'), 0, 0, w, h);
+      }
+      if (this.fieldCritFlash > 0.01) {
+        ctx.globalAlpha = Math.min(0.16, this.fieldCritFlash * 0.16);
+        ctx.drawImage(this.getFieldVignetteStamp('gold'), 0, 0, w, h);
       }
     }
-    if (this.fieldDamageFlash > 0.01) {
-      const dmgAlpha = Math.min(0.4, this.fieldDamageFlash * 0.4);
-      const vig = ctx.createRadialGradient(w * 0.5, h * 0.5, Math.min(w, h) * 0.24, w * 0.5, h * 0.5, Math.hypot(w, h) * 0.56);
-      vig.addColorStop(0, 'rgba(220, 38, 38, 0)');
-      vig.addColorStop(1, `rgba(220, 38, 38, ${dmgAlpha.toFixed(3)})`);
-      ctx.fillStyle = vig;
-      ctx.fillRect(0, 0, w, h);
-    }
-    if (this.fieldCritFlash > 0.01) {
-      const critAlpha = Math.min(0.16, this.fieldCritFlash * 0.16);
-      const glint = ctx.createRadialGradient(w * 0.5, h * 0.5, Math.min(w, h) * 0.34, w * 0.5, h * 0.5, Math.hypot(w, h) * 0.56);
-      glint.addColorStop(0, 'rgba(253, 224, 71, 0)');
-      glint.addColorStop(1, `rgba(253, 224, 71, ${critAlpha.toFixed(3)})`);
-      ctx.fillStyle = glint;
-      ctx.fillRect(0, 0, w, h);
-    }
+    ctx.restore();
   }
 
   private pushBubble(entityId: string, text: string, now: number, duration = 3500, isHtml = false): void {
@@ -17316,49 +17338,37 @@ export class BrowserQuestEngine {
     }
 
     // Post-Pass Lighting & Atmosphere Overlay
-    if (isTavern) {
+    const warmStamp = this.getCachedRadialStamp('warm');
+    const reducedMotion = this.reducedMotion.matches;
+    if (isTavern && warmStamp) {
       ctx.save();
       ctx.globalCompositeOperation = 'lighter';
-      // Warm fireplace glow pool
-      const hearthGlowR = tilePx * (4.6 + Math.sin(now * 0.009) * 0.25);
+      // AAA-046: Zero-GC cached fireplace & candlelight glow pools
+      const hearthGlowR = tilePx * (reducedMotion ? 4.6 : 4.6 + Math.sin(now * 0.009) * 0.25);
       const hx = 12 * tilePx;
       const hy = 2.1 * tilePx;
-      const hg = ctx.createRadialGradient(hx, hy, 4, hx, hy, hearthGlowR);
-      hg.addColorStop(0, 'rgba(251, 146, 60, 0.26)');
-      hg.addColorStop(0.55, 'rgba(245, 158, 11, 0.09)');
-      hg.addColorStop(1, 'rgba(0, 0, 0, 0)');
-      ctx.fillStyle = hg;
-      ctx.beginPath();
-      ctx.arc(hx, hy, hearthGlowR, 0, Math.PI * 2);
-      ctx.fill();
-
+      ctx.globalAlpha = 0.28;
+      ctx.drawImage(warmStamp, hx - hearthGlowR, hy - hearthGlowR, hearthGlowR * 2, hearthGlowR * 2);
       // Candlelight glow pools over card tables
+      ctx.globalAlpha = 0.17;
+      const candleR = tilePx * 2.4;
       for (const tx of [8, 16]) {
-        const cg = ctx.createRadialGradient(tx * tilePx, 7.3 * tilePx, 2, tx * tilePx, 7.3 * tilePx, tilePx * 2.4);
-        cg.addColorStop(0, 'rgba(253, 224, 71, 0.16)');
-        cg.addColorStop(1, 'rgba(0, 0, 0, 0)');
-        ctx.fillStyle = cg;
-        ctx.beginPath();
-        ctx.arc(tx * tilePx, 7.3 * tilePx, tilePx * 2.4, 0, Math.PI * 2);
-        ctx.fill();
+        ctx.drawImage(warmStamp, tx * tilePx - candleR, 7.3 * tilePx - candleR, candleR * 2, candleR * 2);
       }
       ctx.restore();
-    } else {
+    } else if (!isTavern) {
       ctx.save();
       ctx.globalCompositeOperation = 'lighter';
-      for (const prop of ELWIN_HUB_DECOR_TREES) {
-        if (prop.kind !== 'lamp') continue;
-        const lx = (prop.x + 1.0) * tilePx;
-        const ly = (prop.y + 0.9) * tilePx;
-        const pulse = tilePx * (2.6 + Math.sin(now * 0.004 + prop.x) * 0.18);
-        const lg = ctx.createRadialGradient(lx, ly, 2, lx, ly, pulse);
-        lg.addColorStop(0, 'rgba(253, 224, 71, 0.26)');
-        lg.addColorStop(0.55, 'rgba(251, 191, 36, 0.09)');
-        lg.addColorStop(1, 'rgba(0, 0, 0, 0)');
-        ctx.fillStyle = lg;
-        ctx.beginPath();
-        ctx.arc(lx, ly, pulse, 0, Math.PI * 2);
-        ctx.fill();
+      if (warmStamp) {
+        ctx.globalAlpha = 0.26;
+        for (const prop of ELWIN_HUB_DECOR_TREES) {
+          if (prop.kind !== 'lamp') continue;
+          const lx = (prop.x + 1.0) * tilePx;
+          const ly = (prop.y + 0.9) * tilePx;
+          const pulse = tilePx * (reducedMotion ? 2.6 : 2.6 + Math.sin(now * 0.004 + prop.x) * 0.18);
+          ctx.drawImage(warmStamp, lx - pulse, ly - pulse, pulse * 2, pulse * 2);
+        }
+        ctx.globalAlpha = 1;
       }
       // Subtle sunlit golden motes drifting over Elwin Village
       ctx.fillStyle = 'rgba(254, 249, 195, 0.55)';

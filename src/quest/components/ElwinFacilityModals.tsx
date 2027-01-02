@@ -29,6 +29,7 @@ import { shareQuestVictory } from '../shareBridge';
 import {
   ELWIN_ALTAR_UPGRADES,
   getAltarDevotionSummary,
+  getHeroFellowshipSummary,
   getTowerAscensionSummary,
   QUEST_HEROES,
   RARITY_COLORS,
@@ -414,8 +415,11 @@ export const ElwinFacilityModal: React.FC<ElwinFacilityModalProps> = ({
                           <div className="text-[11px] font-bold text-[#704c24]">
                             {isKo ? hero.titleKo : hero.titleEn}
                           </div>
-                          <div className="mt-0.5 truncate text-[10px] text-[#574b42]">
-                            {isKo ? hero.primaryAttack.nameKo : hero.primaryAttack.nameEn} · HP {hero.baseStats.maxHp}
+                          <div className="mt-0.5 truncate text-[10px] tabular-nums text-[#574b42]">
+                            {isKo ? hero.primaryAttack.nameKo : hero.primaryAttack.nameEn} ·{' '}
+                            {isKo
+                              ? `특성 Lv.${hero.traits.reduce((s, t) => s + (hud.heroTraits[t.id] || 0), 0)}`
+                              : `Traits Lv.${hero.traits.reduce((s, t) => s + (hud.heroTraits[t.id] || 0), 0)}`}
                           </div>
                         </div>
                       </button>
@@ -423,6 +427,52 @@ export const ElwinFacilityModal: React.FC<ElwinFacilityModalProps> = ({
                   })}
                 </div>
               </div>
+
+              {(() => {
+                const fellowship = getHeroFellowshipSummary(hud.heroTraits);
+                return (
+                  <div
+                    data-testid="armory-hero-fellowship"
+                    className={`${overlaySection} border-[#c7b59d] bg-[#f5eee3] p-2.5 text-[11px] leading-snug`}
+                  >
+                    <div className="flex flex-wrap items-center justify-between gap-1.5">
+                      <span className="inline-flex items-center gap-1.5 font-extrabold text-[#704c24]">
+                        <Sparkles className="h-3.5 w-3.5 shrink-0 text-[#9c7432]" aria-hidden="true" />
+                        <span>
+                          {fellowship.activeTier
+                            ? isKo
+                              ? `4인 결속 · ${fellowship.activeTier.nameKo}`
+                              : `Party Fellowship · ${fellowship.activeTier.nameEn}`
+                            : isKo
+                              ? '4인 영웅 결속 마스터리'
+                              : '4-Hero Fellowship Mastery'}
+                        </span>
+                      </span>
+                      <span className="font-bold tabular-nums text-[#365f4d]">
+                        {isKo
+                          ? `총 Lv.${fellowship.totalRanks} · 육성 ${fellowship.trainedHeroes}/4`
+                          : `Total Lv.${fellowship.totalRanks} · ${fellowship.trainedHeroes}/4 Trained`}
+                      </span>
+                    </div>
+                    <div className="mt-1 text-[10px] text-[#574b42]">
+                      {fellowship.activeTier
+                        ? isKo
+                          ? `${fellowship.activeTier.summaryKo} · 비출전 영웅 특성 20% 자동 공명`
+                          : `${fellowship.activeTier.summaryEn} · 20% Passive Trait Echo from benched heroes`
+                        : isKo
+                          ? '비출전 영웅의 특성도 20% 자동 공명됩니다. 총 특성 Lv.5 달성 시 엘윈 결속 I 해금.'
+                          : 'Benched heroes echo 20% of their traits passively. Reach Total Lv.5 to unlock Fellowship I.'}
+                      {fellowship.activeTier && fellowship.nextTier && (
+                        <span className="font-bold text-[#704c24]">
+                          {isKo
+                            ? ` · 다음: ${fellowship.nextTier.nameKo} (Lv.${fellowship.nextTier.minRanks})`
+                            : ` · Next: ${fellowship.nextTier.nameEn} (Lv.${fellowship.nextTier.minRanks})`}
+                        </span>
+                      )}
+                    </div>
+                  </div>
+                );
+              })()}
 
               <div>
                 <div className="mb-2 text-xs font-extrabold text-[#241c17]">

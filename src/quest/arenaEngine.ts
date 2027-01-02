@@ -6572,23 +6572,62 @@ export class QuestArenaEngine {
         ctx.save();
         ctx.translate(this.playerX, this.playerY + 18);
         ctx.scale(1, 0.46);
-        // AAA-042: Zero-GC cached player foot aura glow
-        const pFootR = this.feverTimer > 0 ? 32 : 25;
+        // AAA-042 & AAA-046: Zero-GC cached player foot aura glow + Spellblade Weave elemental aura
+        const pFootR = this.feverTimer > 0 ? 32 : this.spellbladeTimer > 0 ? 29 : 25;
         const pFootStamp = this.getGlowStamp(
-          this.perfectDodgeBuffTimer > 0 ? '#38bdf8' : '#facc15',
-          this.perfectDodgeBuffTimer > 0 ? 0.42 : this.feverTimer > 0 ? 0.48 : 0.24,
+          this.perfectDodgeBuffTimer > 0
+            ? '#38bdf8'
+            : this.spellbladeTimer > 0
+              ? this.spellbladeColor
+              : '#facc15',
+          this.perfectDodgeBuffTimer > 0
+            ? 0.42
+            : this.feverTimer > 0
+              ? 0.48
+              : this.spellbladeTimer > 0
+                ? 0.36
+                : 0.24,
         );
         if (pFootStamp) {
           ctx.drawImage(pFootStamp, -pFootR, -pFootR, pFootR * 2, pFootR * 2);
         }
         if (this.feverTimer > 0 && this.perfTier !== 'low') {
           const feverRatio = Math.max(0, Math.min(1, this.feverTimer / Math.max(1, this.feverMaxDuration)));
-          const feverPulse = this.isReducedMotion() ? 1 : 0.96 + Math.sin(this.elapsedSec * 9) * 0.04;
-          ctx.strokeStyle = 'rgba(253, 224, 71, 0.82)';
-          ctx.lineWidth = 2.8;
+          const imminentNova = this.feverTimer <= 1.25;
+          const reducedMotion = this.isReducedMotion();
+          const feverPulse = reducedMotion
+            ? 1
+            : imminentNova
+              ? 0.94 + Math.sin(this.elapsedSec * 22) * 0.09
+              : 0.96 + Math.sin(this.elapsedSec * 9) * 0.04;
+          ctx.strokeStyle = imminentNova ? 'rgba(251, 113, 133, 0.92)' : 'rgba(253, 224, 71, 0.82)';
+          ctx.lineWidth = imminentNova ? 3.4 : 2.8;
           ctx.beginPath();
           ctx.arc(0, 0, 30 * feverPulse, -Math.PI * 0.5, -Math.PI * 0.5 + Math.PI * 2 * feverRatio);
           ctx.stroke();
+          // AAA-046: Fever Supernova imminent anticipation ring (final 1.25s)
+          if (imminentNova && !reducedMotion) {
+            const chargeT = 1 - Math.max(0, Math.min(1, this.feverTimer / 1.25));
+            ctx.strokeStyle = `rgba(253, 224, 71, ${(0.75 * (1 - chargeT * 0.5)).toFixed(2)})`;
+            ctx.lineWidth = 1.8;
+            ctx.beginPath();
+            ctx.arc(0, 0, 31 + chargeT * 14, 0, Math.PI * 2);
+            ctx.stroke();
+          }
+        }
+        // AAA-046: Diegetic Spellblade Weave Rotating Elemental Crest (active skill -> next strike +28% DMG)
+        if (this.spellbladeTimer > 0 && this.perfTier !== 'low') {
+          const spin = this.isReducedMotion() ? 0 : this.elapsedSec * 3.2;
+          ctx.strokeStyle = this.spellbladeColor;
+          ctx.globalAlpha = Math.min(0.9, 0.45 + (this.spellbladeTimer / 2.4) * 0.45);
+          ctx.lineWidth = 2.4;
+          ctx.beginPath();
+          ctx.arc(0, 0, 33, spin, spin + Math.PI * 0.65);
+          ctx.stroke();
+          ctx.beginPath();
+          ctx.arc(0, 0, 33, spin + Math.PI, spin + Math.PI * 1.65);
+          ctx.stroke();
+          ctx.globalAlpha = 1;
         }
         if (this.perfectDodgeBuffTimer > 0) {
           ctx.strokeStyle = 'rgba(125, 211, 252, 0.72)';
