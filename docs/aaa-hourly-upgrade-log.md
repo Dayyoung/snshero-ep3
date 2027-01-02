@@ -827,3 +827,19 @@
   - `src/quest/components/QuestArenaOverlay.tsx`
     - 액트 보스 및 일반 보스 HP바 기존 페이즈 눈금(`30%`·`65%`) 옆에 **15% 처형(+35%) 임계 눈금**을 추가해 보스 마무리 구간을 직관적으로 인지 가능하도록 통합.
 - **빌드 검증 결과**: `npx tsc --noEmit` 통과(에러 0건), `npm run build` 성공(`vite build` 1m 34s + `post-build.js`), `public/version.json`·`public/sitemap.xml` 원복 완료.
+
+## AAA-043
+- **실행 일시**: 2027-01-02 11:38 KST
+- **작업 브랜치**: `dev`
+- **선정 영역**: 영역 (3) 기획·성장·콘텐츠 루프 (4대 장비 세트 4세트 종결 캡스톤 확장, 스킬 각성 시너지 8종→12종 교차 빌드 확장, 계정 영구 환생 초월 마스터리 4티어 통합)
+- **안티-클러터 준수**: 신규 HUD 버튼·모달·탭 0건. 4세트 캡스톤은 기존 인벤토리 세트 검사기(`X/4`)에 자동 반영하고, 환생 초월 마스터리는 환생 진행 모달의 기존 요약 표와 인벤토리 마스터리 스트립(`reincarnation > 0` 시에만 노출)에 자연스럽게 통합. Zero-Emoji·`ko`/`en` 이중 언어·`localStorage` 100% 하위 호환.
+- **핵심 변경 파일 및 내용**:
+  - `src/quest/rpgData.ts`
+    - **4대 장비 세트 4세트 종결 캡스톤(`QUEST_EQUIP_SETS`)**: `QuestEquipSetTier.pieces`를 `2 | 3 | 4`로 확장하고 4개 세트 모두에 4세트 캡스톤 효과 추가 — 성진 수호단(ATK +18%·쿨감 +10%·치명피해 +40%), 백은 성기사단(HP +22%·방어 +40·흡혈 +4%), 홍련의 심연(ATK +22%·치명타 +12%·치명피해 +55%), 엘윈 질풍단(공속 +0.35·이속 +22·골드/매직 발견 +30%).
+    - **스킬 각성 시너지 8종→12종 확장(`QUEST_SKILL_SYNERGIES`)**: 교차 아키타입 보조 시너지 4종(`성진 결투가`, `질풍의 사냥꾼`, `빙결 요새`, `뇌전 과부하`)을 추가해 레벨업 드래프트 빌드 선택지 다변화.
+    - **환생 초월 마스터리 4티어(`REINCARNATION_MASTERY_TIERS`, `getReincarnationMasterySummary`)**: NG+1(`성진의 귀환자`)·NG+3(`윤회의 검성`)·NG+5(`영겁의 수호자`)·NG+10(`신화의 초월자`) 4단계 영구 마스터리를 추가하고 `computeHeroTotalStats`에 완전 통합.
+  - `src/quest/components/InventoryModal.tsx`
+    - 장비 세트 검사기 분모를 고정 `/3`에서 세트 최대 티어(`/4`) 동적 표기로 개선하고, `reincarnation > 0` 플레이어의 인벤토리 마스터리 요약 줄에 현재 환생 마스터리 칭호 및 다음 환생 목표를 표시.
+  - `src/quest/components/QuestEndingCreditsOverlay.tsx`
+    - 환생 안내 모달의 구형 계승 수치(`+6 ATK, +25 HP`)를 실제 스탯 공식(`+10 ATK, +45 HP`)과 동기화하고, 다음 환생 회차에 활성화되는 **환생 초월 마스터리 칭호·효과** 미리보기 행을 통합.
+- **빌드 검증 결과**: `npx tsc --noEmit` 통과(에러 0건), `npm run build` 성공(`vite build` 39.08s + `post-build.js`), `public/version.json`·`public/sitemap.xml` 원복 완료.
