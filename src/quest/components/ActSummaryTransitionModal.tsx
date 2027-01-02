@@ -3,6 +3,7 @@ import { BookOpen, Check, ChevronLeft, ChevronRight, FastForward, Share2, Sparkl
 import { buildStoryCompanionLinks, shareQuestVictory, trackQuestGrowthEvent } from '../shareBridge';
 import { getStageTitle } from '../storyCampaign';
 import { getDiaUiVfxUrl } from '../../dia/diaUiVfxAssets';
+import { isCrazyGamesPortal } from '../../hearthstone/portalBridge';
 import type { QuestLang } from '../types';
 
 export interface ActDef {
@@ -307,7 +308,7 @@ export const ActSummaryWebtoonModal: React.FC<ActSummaryWebtoonModalProps> = ({
                   ? `ACT ${completedAct} · ${prevDef.titleKo}`
                   : `ACT ${completedAct} · ${prevDef.titleEn}`}
               </div>
-              {(() => {
+              {!isCrazyGamesPortal() && (() => {
                 const links = buildStoryCompanionLinks(activeCard.ep, lang);
                 return (
                   <div className="flex shrink-0 items-center gap-2 text-[11px] font-bold">

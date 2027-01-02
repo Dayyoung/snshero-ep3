@@ -1054,7 +1054,7 @@ export function collectDiscoveredItemIds(
 // =============================================================================
 
 export interface QuestEquipSetTier {
-  pieces: 2 | 3;
+  pieces: 2 | 3 | 4;
   summaryKo: string;
   summaryEn: string;
   bonuses: Partial<Record<QuestStatKey, number>>;
@@ -1066,7 +1066,7 @@ export interface QuestEquipSetDef {
   nameKo: string;
   nameEn: string;
   baseIds: string[];
-  tiers: [QuestEquipSetTier, QuestEquipSetTier];
+  tiers: QuestEquipSetTier[];
 }
 
 export interface ActiveEquipSetState {
@@ -1095,6 +1095,13 @@ export const QUEST_EQUIP_SETS: QuestEquipSetDef[] = [
         summaryEn: 'CRIT +10% · Lifesteal +3% · Max HP +90',
         bonuses: { critChance: 10, lifesteal: 3, maxHp: 90 },
       },
+      {
+        pieces: 4,
+        summaryKo: '공격력 +18% · 쿨감 +10% · 치명피해 +40%',
+        summaryEn: 'ATK +18% · CDR +10% · CRIT DMG +40%',
+        bonuses: { cooldownReduction: 10, critDamage: 40 },
+        multipliers: { attackPower: 1.18 },
+      },
     ],
   },
   {
@@ -1117,6 +1124,13 @@ export const QUEST_EQUIP_SETS: QuestEquipSetDef[] = [
         bonuses: { armor: 24, hpRegen: 3.5 },
         multipliers: { attackPower: 1.12 },
       },
+      {
+        pieces: 4,
+        summaryKo: '최대 HP +22% · 방어력 +40 · 흡혈 +4%',
+        summaryEn: 'Max HP +22% · DEF +40 · Lifesteal +4%',
+        bonuses: { armor: 40, lifesteal: 4 },
+        multipliers: { maxHp: 1.22 },
+      },
     ],
   },
   {
@@ -1138,6 +1152,13 @@ export const QUEST_EQUIP_SETS: QuestEquipSetDef[] = [
         bonuses: { critChance: 8, mpRegen: 3 },
         multipliers: { attackPower: 1.16 },
       },
+      {
+        pieces: 4,
+        summaryKo: '공격력 +22% · 치명타 +12% · 치명피해 +55%',
+        summaryEn: 'ATK +22% · CRIT +12% · CRIT DMG +55%',
+        bonuses: { critChance: 12, critDamage: 55 },
+        multipliers: { attackPower: 1.22 },
+      },
     ],
   },
   {
@@ -1157,6 +1178,12 @@ export const QUEST_EQUIP_SETS: QuestEquipSetDef[] = [
         summaryKo: '치명타 +8% · 골드 +20% · 매직 발견 +20%',
         summaryEn: 'CRIT +8% · Gold +20% · MF +20%',
         bonuses: { critChance: 8, goldGain: 20, magicFind: 20 },
+      },
+      {
+        pieces: 4,
+        summaryKo: '공속 +0.35 · 이동속도 +22 · 골드 +30% · 매직 발견 +30%',
+        summaryEn: 'ATK SPD +0.35 · Move +22 · Gold +30% · MF +30%',
+        bonuses: { attackSpeed: 0.35, moveSpeed: 22, goldGain: 30, magicFind: 30 },
       },
     ],
   },
@@ -2211,6 +2238,49 @@ export const QUEST_SKILL_SYNERGIES: QuestSkillSynergyDef[] = [
     bonuses: { critChance: 10, magicFind: 20 },
     multipliers: { attackPower: 1.18 },
   },
+  // AAA-043: 4 Cross-Archetype Secondary Skill Synergies (8 -> 12 total build paths)
+  {
+    id: 'syn_astral_vanguard',
+    activeSkillId: 'skill_star_slash',
+    passiveSkillId: 'pas_crit',
+    nameKo: '성진 결투가',
+    nameEn: 'Astral Duelist',
+    summaryKo: '치명타 +10% · 치명피해 +40% · 이속 +10',
+    summaryEn: 'CRIT +10% · CRIT DMG +40% · Move +10',
+    bonuses: { critChance: 10, critDamage: 40, moveSpeed: 10 },
+  },
+  {
+    id: 'syn_gale_reaper',
+    activeSkillId: 'skill_celia_gale',
+    passiveSkillId: 'pas_lifesteal',
+    nameKo: '질풍의 사냥꾼',
+    nameEn: 'Gale Reaper',
+    summaryKo: '흡혈 +4% · 치명타 +9% · 골드 +15%',
+    summaryEn: 'Lifesteal +4% · CRIT +9% · Gold +15%',
+    bonuses: { lifesteal: 4, critChance: 9, goldGain: 15 },
+  },
+  {
+    id: 'syn_frost_bastion',
+    activeSkillId: 'skill_frost_seal',
+    passiveSkillId: 'pas_vitality',
+    nameKo: '빙결 요새',
+    nameEn: 'Glacial Bastion',
+    summaryKo: '최대 HP +16% · 방어 +18 · 쿨감 +8%',
+    summaryEn: 'Max HP +16% · DEF +18 · CDR +8%',
+    bonuses: { armor: 18, cooldownReduction: 8 },
+    multipliers: { maxHp: 1.16 },
+  },
+  {
+    id: 'syn_thunder_overclock',
+    activeSkillId: 'skill_thunder_chain',
+    passiveSkillId: 'pas_cdr',
+    nameKo: '뇌전 과부하',
+    nameEn: 'Storm Overclock',
+    summaryKo: '공격력 +14% · 쿨감 +12% · MP 재생 +3',
+    summaryEn: 'ATK +14% · CDR +12% · MP Regen +3',
+    bonuses: { cooldownReduction: 12, mpRegen: 3 },
+    multipliers: { attackPower: 1.14 },
+  },
 ];
 
 export const SYNERGY_AWAKEN_ACTIVE_LV = 3;
@@ -2448,6 +2518,7 @@ export interface ComputedHeroStats {
   siegeConqueror: SiegeConquerorSummary;
   campaignMastery: CampaignMasterySummary;
   runewordResonance: RunewordResonanceSummary;
+  reincarnationMastery: ReincarnationMasterySummary;
 }
 
 export interface AltarDevotionTier {
@@ -2741,6 +2812,100 @@ export function getCampaignMasterySummary(clearedEpisodes: number[] | undefined)
   return { clearedCount, activeTier, nextTier };
 }
 
+export interface ReincarnationMasteryTier {
+  minReinc: number;
+  nameKo: string;
+  nameEn: string;
+  atkMult: number;
+  hpMult: number;
+  critDmgBonus: number;
+  cdrBonus: number;
+  expBonus: number;
+  goldBonus: number;
+  magicFindBonus: number;
+  summaryKo: string;
+  summaryEn: string;
+}
+
+export interface ReincarnationMasterySummary {
+  reincarnation: number;
+  activeTier: ReincarnationMasteryTier | null;
+  nextTier: ReincarnationMasteryTier | null;
+}
+
+export const REINCARNATION_MASTERY_TIERS: ReincarnationMasteryTier[] = [
+  {
+    minReinc: 1,
+    nameKo: '성진의 귀환자',
+    nameEn: 'Astral Returnee',
+    atkMult: 1.08,
+    hpMult: 1.08,
+    critDmgBonus: 0,
+    cdrBonus: 0,
+    expBonus: 15,
+    goldBonus: 15,
+    magicFindBonus: 0,
+    summaryKo: '공격력 +8% · 최대 HP +8% · EXP +15% · 골드 +15%',
+    summaryEn: 'ATK +8% · Max HP +8% · EXP +15% · Gold +15%',
+  },
+  {
+    minReinc: 3,
+    nameKo: '윤회의 검성',
+    nameEn: 'Samsara Blademaster',
+    atkMult: 1.18,
+    hpMult: 1.16,
+    critDmgBonus: 25,
+    cdrBonus: 0,
+    expBonus: 30,
+    goldBonus: 30,
+    magicFindBonus: 20,
+    summaryKo: '공격력 +18% · HP +16% · 치명피해 +25% · EXP/골드 +30% · MF +20%',
+    summaryEn: 'ATK +18% · HP +16% · CRIT DMG +25% · EXP/Gold +30% · MF +20%',
+  },
+  {
+    minReinc: 5,
+    nameKo: '영겁의 수호자',
+    nameEn: 'Eternal Sovereign',
+    atkMult: 1.3,
+    hpMult: 1.26,
+    critDmgBonus: 45,
+    cdrBonus: 8,
+    expBonus: 45,
+    goldBonus: 45,
+    magicFindBonus: 35,
+    summaryKo: '공격력 +30% · HP +26% · 치명피해 +45% · 쿨감 +8% · MF +35%',
+    summaryEn: 'ATK +30% · HP +26% · CRIT DMG +45% · CDR +8% · MF +35%',
+  },
+  {
+    minReinc: 10,
+    nameKo: '신화의 초월자',
+    nameEn: 'Mythic Transcendent',
+    atkMult: 1.48,
+    hpMult: 1.4,
+    critDmgBonus: 70,
+    cdrBonus: 14,
+    expBonus: 65,
+    goldBonus: 65,
+    magicFindBonus: 55,
+    summaryKo: '공격력 +48% · HP +40% · 치명피해 +70% · 쿨감 +14% · MF +55%',
+    summaryEn: 'ATK +48% · HP +40% · CRIT DMG +70% · CDR +14% · MF +55%',
+  },
+];
+
+export function getReincarnationMasterySummary(reincarnation: number | undefined): ReincarnationMasterySummary {
+  const count = Math.max(0, Math.floor(Number(reincarnation) || 0));
+  let activeTier: ReincarnationMasteryTier | null = null;
+  let nextTier: ReincarnationMasteryTier | null = null;
+  for (const tier of REINCARNATION_MASTERY_TIERS) {
+    if (count >= tier.minReinc) {
+      activeTier = tier;
+    } else if (!nextTier) {
+      nextTier = tier;
+    }
+  }
+  return { reincarnation: count, activeTier, nextTier };
+}
+
 export function computeHeroTotalStats(save: QuestSaveData): ComputedHeroStats {
   const hero = getQuestHeroDef(save.selectedHero || 'kadan');
   const lvBonus = Math.max(0, (save.level || 1) - 1);
@@ -2754,6 +2919,7 @@ export function computeHeroTotalStats(save: QuestSaveData): ComputedHeroStats {
   const colosseumPrestige = getCachedColosseumPrestigeSummary();
   const siegeConqueror = getCachedSiegeConquerorSummary();
   const campaignMastery = getCampaignMasterySummary(save.clearedStages);
+  const reincarnationMastery = getReincarnationMasterySummary(reincBonus);
 
   const stats: ComputedHeroStats = {
     maxHp: hero.baseStats.maxHp + lvBonus * 8 + reincBonus * 45 + (save.blessings?.bonusMaxHp || 0),
@@ -2784,6 +2950,7 @@ export function computeHeroTotalStats(save: QuestSaveData): ComputedHeroStats {
     siegeConqueror,
     campaignMastery,
     runewordResonance: getRunewordResonanceSummary(0),
+    reincarnationMastery,
   };
 
   const applyStat = (key: QuestStatKey, val: number) => {
@@ -2935,6 +3102,17 @@ export function computeHeroTotalStats(save: QuestSaveData): ComputedHeroStats {
     stats.maxHp *= campaignMastery.activeTier.hpMult;
     stats.expGain += campaignMastery.activeTier.expBonus;
     stats.cooldownReduction += campaignMastery.activeTier.cdrBonus;
+  }
+
+  // Account-Wide Reincarnation Prestige Mastery (NG+1 / NG+3 / NG+5 / NG+10 — AAA-043)
+  if (reincarnationMastery.activeTier) {
+    stats.attackPower *= reincarnationMastery.activeTier.atkMult;
+    stats.maxHp *= reincarnationMastery.activeTier.hpMult;
+    stats.critDamage += reincarnationMastery.activeTier.critDmgBonus;
+    stats.cooldownReduction += reincarnationMastery.activeTier.cdrBonus;
+    stats.expGain += reincarnationMastery.activeTier.expBonus;
+    stats.goldGain += reincarnationMastery.activeTier.goldBonus;
+    stats.magicFind += reincarnationMastery.activeTier.magicFindBonus;
   }
 
   // Elemental Skill Synergies (Base Lv.1+1 -> Awakened Resonance Lv.3+2 at 1.5x potency)

@@ -2,6 +2,7 @@ import React, { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { Award, Bell, BookOpen, Bot, Check, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, Compass, ExternalLink, Globe, Info, Lock, Map as MapIcon, Music, Pencil, Play, RotateCcw, Settings, Share2, Sparkles, Trash2, Trophy, Volume2, VolumeX, X } from 'lucide-react';
 import { buildStoryCompanionLinks, shareQuestVictory, trackQuestGrowthEvent } from '../shareBridge';
 import { getStoryEpisodeEncounter } from '../../hearthstone/storyEncounterData';
+import { isCrazyGamesPortal } from '../../hearthstone/portalBridge';
 import { getDiaTestSpeedMult } from '../../dia/diaRpgState';
 import type { QuestUIStrings } from '../i18n';
 import {
@@ -1510,26 +1511,28 @@ export const CampaignMapModal: React.FC<CampaignMapModalProps> = ({
                       <p className="mt-1 text-xs leading-relaxed text-[#2f2a22]">
                         {entry.synopsis}
                       </p>
-                      <div className="mt-2 flex flex-wrap items-center gap-2">
-                        <a
-                          href={entry.novelUrl}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className={`${overlaySecondary} inline-flex items-center gap-1`}
-                        >
-                          <ExternalLink className="h-3 w-3" />
-                          <span>{lang === 'ko' ? '원작 소설 보기' : 'Read Novel'}</span>
-                        </a>
-                        <a
-                          href={entry.webtoonUrl}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className={`${overlaySecondary} inline-flex items-center gap-1`}
-                        >
-                          <ExternalLink className="h-3 w-3" />
-                          <span>{lang === 'ko' ? '웹툰 보기' : 'View Webtoon'}</span>
-                        </a>
-                      </div>
+                      {!isCrazyGamesPortal() && (
+                        <div className="mt-2 flex flex-wrap items-center gap-2">
+                          <a
+                            href={entry.novelUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className={`${overlaySecondary} inline-flex items-center gap-1`}
+                          >
+                            <ExternalLink className="h-3 w-3" />
+                            <span>{lang === 'ko' ? '원작 소설 보기' : 'Read Novel'}</span>
+                          </a>
+                          <a
+                            href={entry.webtoonUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className={`${overlaySecondary} inline-flex items-center gap-1`}
+                          >
+                            <ExternalLink className="h-3 w-3" />
+                            <span>{lang === 'ko' ? '웹툰 보기' : 'View Webtoon'}</span>
+                          </a>
+                        </div>
+                      )}
                     </div>
                   </div>
                 ))}
@@ -2099,7 +2102,7 @@ export const StageClearModal: React.FC<StageClearModalProps> = ({
               </span>
             </button>
           </div>
-          {banner.episode >= 1 && banner.episode <= 40 && (() => {
+          {!isCrazyGamesPortal() && banner.episode >= 1 && banner.episode <= 40 && (() => {
             const companion = buildStoryCompanionLinks(banner.episode, lang);
             return (
               <div

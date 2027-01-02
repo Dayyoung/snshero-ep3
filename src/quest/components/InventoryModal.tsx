@@ -501,6 +501,26 @@ export const InventoryModal: React.FC<InventoryModalProps> = ({
                       )}
                     </div>
                   )}
+                  {totalStats.reincarnationMastery.activeTier && (
+                    <div
+                      data-testid="inv-reincarnation-mastery-row"
+                      className="mt-1.5 flex flex-wrap items-center gap-1.5 border-t border-[#ded3c7] pt-1.5 text-[10px] font-bold tabular-nums text-[#704c24] sm:text-[11px]"
+                    >
+                      <Sparkles className="h-3 w-3 shrink-0 text-[#9c7432]" aria-hidden="true" />
+                      <span>
+                        {isKo
+                          ? `${totalStats.reincarnationMastery.activeTier.nameKo} (${totalStats.reincarnationMastery.reincarnation}환생)`
+                          : `${totalStats.reincarnationMastery.activeTier.nameEn} (NG+${totalStats.reincarnationMastery.reincarnation})`}
+                      </span>
+                      {totalStats.reincarnationMastery.nextTier && (
+                        <span className="font-normal text-[#574b42]">
+                          {isKo
+                            ? `· 다음 ${totalStats.reincarnationMastery.nextTier.minReinc}환생`
+                            : `· Next NG+${totalStats.reincarnationMastery.nextTier.minReinc}`}
+                        </span>
+                      )}
+                    </div>
+                  )}
                 </div>
 
                 {/* Selected Item Inspector */}
@@ -622,7 +642,7 @@ export const InventoryModal: React.FC<InventoryModalProps> = ({
                                 <Layers className="h-3 w-3 shrink-0 text-[#9c7432]" aria-hidden="true" />
                                 <span>{isKo ? eqSet.nameKo : eqSet.nameEn}</span>
                               </span>
-                              <span className="tabular-nums text-[#574b42]">{count}/3</span>
+                              <span className="tabular-nums text-[#574b42]">{count}/{eqSet.tiers[eqSet.tiers.length - 1]?.pieces ?? 4}</span>
                             </div>
                             <div className="mt-1 space-y-0.5">
                               {eqSet.tiers.map((tier) => {

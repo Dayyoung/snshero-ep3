@@ -43,6 +43,17 @@ import {
 } from 'lucide-react';
 import { type LoadedQuestAssets, ensureQuestSpriteSheets, loadQuestAssets } from './assets';
 import { QuestAudioManager } from './audio';
+import {
+  getCrazyGamesMuteAudio,
+  initCrazyGamesSdk,
+  isCrazyGamesPortal,
+  portalGameplayStart,
+  portalGameplayStop,
+  portalHappyTime,
+  portalLoadingStart,
+  portalLoadingStop,
+  subscribeCrazyGamesAudioMute,
+} from '../hearthstone/portalBridge';
 import { preloadDiaXmasAssets } from '../dia/quarterViewPatch';
 import type { ArenaResultPayload } from './arenaEngine';
 import {
@@ -256,12 +267,17 @@ export const QuestApp: React.FC = () => {
     (typeof window !== 'undefined' &&
       new URLSearchParams(window.location.search).has('payapp_success') &&
       new URLSearchParams(window.location.search).get('from_popup') === '1');
-  const [lang, setLang] = useState<QuestLang>(() => detectInitialQuestLang(savedSettings.lang));
+  const isCrazyGames = isCrazyGamesPortal();
+  const [lang, setLang] = useState<QuestLang>(() =>
+    isCrazyGames ? 'en' : detectInitialQuestLang(savedSettings.lang),
+  );
   const [sfxMuted, setSfxMuted] = useState<boolean>(() =>
-    typeof savedSettings.sfxMuted === 'boolean' ? savedSettings.sfxMuted : Boolean(savedSettings.muted),
+    (isCrazyGames && getCrazyGamesMuteAudio()) ||
+    (typeof savedSettings.sfxMuted === 'boolean' ? savedSettings.sfxMuted : Boolean(savedSettings.muted)),
   );
   const [bgmMuted, setBgmMuted] = useState<boolean>(() =>
-    typeof savedSettings.bgmMuted === 'boolean' ? savedSettings.bgmMuted : Boolean(savedSettings.muted),
+    (isCrazyGames && getCrazyGamesMuteAudio()) ||
+    (typeof savedSettings.bgmMuted === 'boolean' ? savedSettings.bgmMuted : Boolean(savedSettings.muted)),
   );
   const muted = sfxMuted && bgmMuted;
   // Restore persisted AUTO mode state across page reloads
@@ -434,8 +450,9 @@ export const QuestApp: React.FC = () => {
 
   useEffect(() => {
     document.documentElement.lang = lang;
-    document.title =
-      lang === 'ko'
+    document.title = isCrazyGames
+      ? "SNSHero: Kadan's Journey"
+      : lang === 'ko'
         ? 'SNSHero 퀘스트 — 카단의 여정 40화 스토리 액션 RPG'
         : 'SNSHero Quest — 40-Episode Story Action RPG';
     try {
@@ -474,6 +491,41 @@ export const QuestApp: React.FC = () => {
   useEffect(() => {
     persistSettingsSnapshot(autoPlay);
   }, [persistSettingsSnapshot, autoPlay]);
+
+  // CrazyGames SDK v3 lifecycle, loading state & audio mute synchronization
+  useEffect(() => {
+    if (!isCrazyGames) return;
+    void initCrazyGamesSdk();
+    portalLoadingStart();
+    const unsubMute = subscribeCrazyGamesAudioMute((cgMuted) => {
+      audioRef.current?.setMuted(cgMuted);
+      setSfxMuted(cgMuted);
+      setBgmMuted(cgMuted);
+    });
+    return () => {
+      unsubMute();
+      portalGameplayStop();
+    };
+  }, [isCrazyGames]);
+
+  useEffect(() => {
+    if (!isCrazyGames) return;
+    const isPlaying = Boolean(hud?.started && !hud?.isDead && !activeModal);
+    if (isPlaying) {
+      portalGameplayStart();
+    } else {
+      portalGameplayStop();
+    }
+  }, [isCrazyGames, hud?.started, hud?.isDead, activeModal]);
+
+  const lastHappyBannerRef = useRef<string | null>(null);
+  useEffect(() => {
+    if (!isCrazyGames || !hud?.stageClearBanner) return;
+    const key = `${hud.stageClearBanner.episode}:${hud.stageClearBanner.title}`;
+    if (lastHappyBannerRef.current === key) return;
+    lastHappyBannerRef.current = key;
+    portalHappyTime();
+  }, [isCrazyGames, hud?.stageClearBanner]);
 
   useEffect(() => {
     if (isPaymentPopup || hud || loadError) {
@@ -641,6 +693,9 @@ export const QuestApp: React.FC = () => {
           return;
         }
         setLoadPct(100);
+        if (isCrazyGames) {
+          portalLoadingStop();
+        }
 
         suppressBootHud = false;
         const snap = engine.getHudSnapshot();
@@ -3427,28 +3482,30 @@ export const QuestApp: React.FC = () => {
                 </button>
               ) : (
                 <>
-                  <button
-                    type="button"
-                    data-testid="quest-death-ad-revive-btn"
-                    disabled={reviveAdStatus === 'playing'}
-                    onClick={handleTriggerReviveAd}
-                    className="flex min-h-[50px] w-full items-center justify-center gap-2 rounded-sm border border-[#365f4d] bg-[#365f4d] px-3 text-xs font-black text-[#faf7f0] transition-colors hover:bg-[#284b3c] disabled:opacity-65"
-                  >
-                    <Sparkles className="h-4 w-4 shrink-0 text-amber-300" aria-hidden="true" />
-                    {reviveAdStatus === 'playing' ? (
-                      <span>
-                        {lang === 'ko' ? '광고 재생 중… 종료 후 자동 부활' : 'Ad Playing… Auto-Revive after completion'}
-                      </span>
-                    ) : isHsGameAdRemoved() ? (
-                      <span>
-                        {lang === 'ko' ? '광고 제거 특전 · 즉시 제자리 부활' : 'Ad-Free Perk · Instant Revive Here'}
-                      </span>
-                    ) : (
-                      <span>
-                        {lang === 'ko' ? '보상형 광고 시청 & 제자리 즉시 부활' : 'Watch Rewarded Ad & Revive Here'}
-                      </span>
-                    )}
-                  </button>
+                  {!isCrazyGames && (
+                    <button
+                      type="button"
+                      data-testid="quest-death-ad-revive-btn"
+                      disabled={reviveAdStatus === 'playing'}
+                      onClick={handleTriggerReviveAd}
+                      className="flex min-h-[50px] w-full items-center justify-center gap-2 rounded-sm border border-[#365f4d] bg-[#365f4d] px-3 text-xs font-black text-[#faf7f0] transition-colors hover:bg-[#284b3c] disabled:opacity-65"
+                    >
+                      <Sparkles className="h-4 w-4 shrink-0 text-amber-300" aria-hidden="true" />
+                      {reviveAdStatus === 'playing' ? (
+                        <span>
+                          {lang === 'ko' ? '광고 재생 중… 종료 후 자동 부활' : 'Ad Playing… Auto-Revive after completion'}
+                        </span>
+                      ) : isHsGameAdRemoved() ? (
+                        <span>
+                          {lang === 'ko' ? '광고 제거 특전 · 즉시 제자리 부활' : 'Ad-Free Perk · Instant Revive Here'}
+                        </span>
+                      ) : (
+                        <span>
+                          {lang === 'ko' ? '보상형 광고 시청 & 제자리 즉시 부활' : 'Watch Rewarded Ad & Revive Here'}
+                        </span>
+                      )}
+                    </button>
+                  )}
                   {(reviveAdStatus === 'unavailable' || reviveAdStatus === 'dismissed') && (
                     <div
                       data-testid="quest-death-ad-fallback-msg"

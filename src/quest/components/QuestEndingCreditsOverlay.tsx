@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useId, useMemo, useRef, useState } from 
 import { Check, FastForward, RotateCcw, Share2, Sparkles } from 'lucide-react';
 import { getDiaReincarnationDifficulty } from '../../dia/diaRpgState';
 import { getDiaUiVfxUrl } from '../../dia/diaUiVfxAssets';
+import { getReincarnationMasterySummary } from '../rpgData';
 import { shareQuestVictory } from '../shareBridge';
 import type { QuestLang, StageClearBanner } from '../types';
 
@@ -315,10 +316,29 @@ export const QuestEndingCreditsOverlay: React.FC<QuestEndingCreditsOverlayProps>
               <span className="font-extrabold text-[#574b42]">{isKo ? '계승 · 보너스' : 'Carried & Bonus'}</span>
               <span className="font-black text-emerald-800 sm:text-right">
                 {isKo
-                  ? `Lv.${level} · 성물·장비 (+${nextReinc * 6} ATK, +${nextReinc * 25} HP)`
-                  : `Lv.${level}, Relics & Gear (+${nextReinc * 6} ATK, +${nextReinc * 25} HP)`}
+                  ? `Lv.${level} · 성물·장비 (+${nextReinc * 10} ATK, +${nextReinc * 45} HP)`
+                  : `Lv.${level}, Relics & Gear (+${nextReinc * 10} ATK, +${nextReinc * 45} HP)`}
               </span>
             </div>
+            {(() => {
+              const reincMastery = getReincarnationMasterySummary(nextReinc);
+              if (!reincMastery.activeTier) return null;
+              return (
+                <div
+                  data-testid="quest-reincarnation-mastery-row"
+                  className="flex flex-col gap-0.5 py-2 sm:flex-row sm:items-center sm:justify-between sm:gap-2"
+                >
+                  <span className="font-extrabold text-[#574b42]">
+                    {isKo ? '환생 마스터리' : 'Prestige Mastery'}
+                  </span>
+                  <span className="font-black text-amber-900 sm:text-right">
+                    {isKo
+                      ? `${reincMastery.activeTier.nameKo} · ${reincMastery.activeTier.summaryKo}`
+                      : `${reincMastery.activeTier.nameEn} · ${reincMastery.activeTier.summaryEn}`}
+                  </span>
+                </div>
+              );
+            })()}
           </div>
 
           {!sharePausedAuto && (
